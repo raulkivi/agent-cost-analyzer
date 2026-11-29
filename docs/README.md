@@ -1,12 +1,11 @@
 # Developer documentation
 
-**Last changed:** 2026-11-22 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-11-29 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 For people building or changing Agent Cost Analyzer and the AI Credits
 Analyzer extension. Users: start at the [root README](../README.md).
 Contribution rules are in [CONTRIBUTING.md](../CONTRIBUTING.md); guidance
-for AI coding agents is in [AGENTS.md](../AGENTS.md) and
-[CLAUDE.md](../CLAUDE.md).
+for AI coding agents is in [AGENTS.md](../AGENTS.md).
 
 ## Build and test
 

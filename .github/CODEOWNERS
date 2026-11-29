@@ -39,9 +39,8 @@
 /.github/dependabot.yml             @raulkivi
 
 # Agent instructions steer the AI reviewers and coding agents that run on PRs.
-/.github/copilot-instructions.md    @raulkivi
 /.github/instructions/              @raulkivi
-/CLAUDE.md                          @raulkivi
+/AGENTS.md                          @raulkivi
 /.claude/                           @raulkivi
 
 # ---------------------------------------------------------------------------
