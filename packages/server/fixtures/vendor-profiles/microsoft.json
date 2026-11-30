@@ -57,6 +57,21 @@
       "vendorId": "microsoft",
       "releaseStatus": "GA",
       "sourceIds": ["gh-pricing-table", "gh-model-hosting-mai"]
+    },
+    {
+      "modelId": "mai-code-2",
+      "displayName": "MAI Code 2",
+      "vendorId": "microsoft",
+      "releaseStatus": "GA",
+      "cheaperSiblingId": "mai-code-2-flash",
+      "sourceIds": ["gh-pricing-table", "gh-models-pricing-mai-promo"]
+    },
+    {
+      "modelId": "mai-code-2-flash",
+      "displayName": "MAI Code 2 Flash",
+      "vendorId": "microsoft",
+      "releaseStatus": "GA",
+      "sourceIds": ["gh-pricing-table", "gh-models-pricing-mai-promo"]
     }
   ],
   "assumptions": [
@@ -74,9 +89,16 @@
     {
       "id": "gh-pricing-table",
       "title": "GitHub Copilot price table (github/docs models-and-pricing.yml)",
-      "url": "https://github.com/github/docs/blob/cc0c29a040c251c48ed65198f108a484c33406fa/data/tables/copilot/models-and-pricing.yml",
+      "url": "https://github.com/github/docs/blob/240664c0875ef93e33e4e39d518cfb8574cc0a5e/data/tables/copilot/models-and-pricing.yml",
       "quote": "provider: microsoft",
-      "checkedAt": "2026-11-05"
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "gh-models-pricing-mai-promo",
+      "title": "GitHub Docs: Models and pricing for GitHub Copilot (MAI Code 2 promotions)",
+      "url": "https://github.com/github/docs/blob/5baaf9699698ed5f935ebc84ea2693a88ab6d8f7/content/copilot/reference/copilot-billing/models-and-pricing.md",
+      "quote": "MAI Code 2 and MAI Code 2 Flash promotional pricing applies until May 17, 2027.",
+      "checkedAt": "2026-11-30"
     },
     {
       "id": "gh-model-hosting-mai",

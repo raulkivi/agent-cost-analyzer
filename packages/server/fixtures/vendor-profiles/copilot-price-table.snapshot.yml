@@ -1,11 +1,10 @@
 # Snapshot of github/docs data/tables/copilot/models-and-pricing.yml, copied
-# verbatim below this header (nothing edited). Fetched 2026-11-16 with
+# verbatim below this header (nothing edited). Fetched 2026-11-30 with
 # `curl` from raw.githubusercontent.com at the commit below.
-# Last commit touching the file: 63ea423926305be335413f4cbafb72766f1e6100
-# (2026-11-13, "Tented Model 0082 (Gemini 4 Hydrogen) (#64700)").
-# github/docs main at fetch time: 84bdf4c88dcbd2402b0a2b3ab537c5a104e23a6a.
-# Blob sha: 6e872a0f738f8ba571b89dbd409f344dc9d9a01c.
-# Source: https://github.com/github/docs/blob/63ea423926305be335413f4cbafb72766f1e6100/data/tables/copilot/models-and-pricing.yml
+# Last commit touching the file: 240664c0875ef93e33e4e39d518cfb8574cc0a5e
+# (2026-11-18, "Copilot Tented Model 0083 (Beige) model release docs (#64793)").
+# Blob sha: d5fa69e147021761844ce45eb45e73d709a1f33c.
+# Source: https://github.com/github/docs/blob/240664c0875ef93e33e4e39d518cfb8574cc0a5e/data/tables/copilot/models-and-pricing.yml
 # Rendered: https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing
 
 # This file defines per-token pricing for AI models available in GitHub Copilot.
@@ -96,28 +95,6 @@
   cached_input: $0.80
   output: $30.00
   cache_write: $10.00
-
-- model: GPT-5.6 Terra
-  provider: openai
-  release_status: GA
-  category: Versatile
-  threshold: '≤ 272K'
-  tier: Default
-  input: $2.00
-  cached_input: $0.20
-  output: $12.00
-  cache_write: $2.50
-
-- model: GPT-5.6 Terra
-  provider: openai
-  release_status: GA
-  category: Versatile
-  threshold: '> 272K'
-  tier: 'Long context'
-  input: $4.00
-  cached_input: $0.40
-  output: $18.00
-  cache_write: $5.00
 
 - model: GPT-6 Astra
   provider: openai
@@ -229,6 +206,50 @@
   output: $7.50
   cache_write: $2.50
 
+- model: GPT-6.2 Astra
+  provider: openai
+  release_status: GA
+  category: Powerful
+  threshold: '≤ 272K'
+  tier: Default
+  input: $8.00
+  cached_input: $0.40
+  output: $40.00
+  cache_write: $10.00
+
+- model: GPT-6.2 Astra
+  provider: openai
+  release_status: GA
+  category: Powerful
+  threshold: '> 272K'
+  tier: 'Long context'
+  input: $16.00
+  cached_input: $0.80
+  output: $60.00
+  cache_write: $20.00
+
+- model: GPT-6.2 Sol
+  provider: openai
+  release_status: GA
+  category: Powerful
+  threshold: '≤ 272K'
+  tier: Default
+  input: $2.00
+  cached_input: $0.10
+  output: $10.00
+  cache_write: $2.50
+
+- model: GPT-6.2 Sol
+  provider: openai
+  release_status: GA
+  category: Powerful
+  threshold: '> 272K'
+  tier: 'Long context'
+  input: $4.00
+  cached_input: $0.20
+  output: $15.00
+  cache_write: $5.00
+
 # Anthropic
 - model: Claude Haiku 4.5
   provider: anthropic
@@ -280,15 +301,6 @@
   cache_write: $3.75
 
 - model: Claude Opus 4.8
-  provider: anthropic
-  release_status: GA
-  category: Powerful
-  input: $5.00
-  cached_input: $0.50
-  output: $25.00
-  cache_write: $6.25
-
-- model: Claude Opus 5
   provider: anthropic
   release_status: GA
   category: Powerful
@@ -407,6 +419,16 @@
   cached_input: $0.075
   output: $7.50
 
+- model: 'Gemini 4 Neon'
+  provider: google
+  release_status: GA
+  category: Versatile
+  threshold: 'Not applicable'
+  tier: 'Default'
+  input: $3.00
+  cached_input: $0.15
+  output: $15.00
+
 # xAI
 - model: 'Grok 4.5'
   provider: xai
@@ -476,6 +498,22 @@
   input: $0.20
   cached_input: $0.02
   output: $1.20
+
+- model: 'MAI Code 2[^mai-code-2-promo]'
+  provider: microsoft
+  release_status: GA
+  category: Powerful
+  input: $0.50
+  cached_input: $0.025
+  output: $2.50
+
+- model: 'MAI Code 2 Flash[^mai-code-2-flash-promo]'
+  provider: microsoft
+  release_status: GA
+  category: Lightweight
+  input: $0.05
+  cached_input: $0.005
+  output: $0.25
 
 # Open-weight models
 - model: 'Kimi K3'

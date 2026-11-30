@@ -161,19 +161,6 @@
       ]
     },
     {
-      "modelId": "claude-opus-5",
-      "displayName": "Claude Opus 5",
-      "vendorId": "anthropic",
-      "releaseStatus": "GA",
-      "cheaperSiblingId": "claude-sonnet-5",
-      "sourceIds": [
-        "gh-pricing-table",
-        "gh-models-pricing-anthropic",
-        "anthropic-pc-pricing-1h",
-        "anthropic-pc-limitations-512"
-      ]
-    },
-    {
       "modelId": "claude-opus-5.5",
       "displayName": "Claude Opus 5.5",
       "vendorId": "anthropic",

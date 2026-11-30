@@ -4,9 +4,9 @@
     {
       "id": "gh-pricing-table",
       "title": "GitHub Copilot price table (github/docs models-and-pricing.yml)",
-      "url": "https://github.com/github/docs/blob/63ea423926305be335413f4cbafb72766f1e6100/data/tables/copilot/models-and-pricing.yml",
+      "url": "https://github.com/github/docs/blob/240664c0875ef93e33e4e39d518cfb8574cc0a5e/data/tables/copilot/models-and-pricing.yml",
       "quote": "This file defines per-token pricing for AI models available in GitHub Copilot.",
-      "checkedAt": "2026-11-16"
+      "checkedAt": "2026-11-30"
     },
     {
       "id": "anthropic-pc-pricing-1h",
@@ -441,6 +441,55 @@
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pricing",
       "quote": "Claude Fable 5.2 | $8 / MTok | $40 / MTok | $10 / MTok | $16 / MTok | $0.20 / MTok (input, output, 5m writes, 1h writes, hits and refreshes)",
       "checkedAt": "2026-11-16"
+    },
+    {
+      "id": "gh-pricing-table-623045c-removals",
+      "title": "GitHub Docs: November 16, 2026 Copilot model deprecations",
+      "url": "https://github.com/github/docs/commit/623045c4670439beb3e6b8fb6745ab77fee9b64a",
+      "quote": "November 16, 2026 Copilot model deprecations",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "gh-pricing-table-bb006de-gpt-6.2-astra",
+      "title": "GitHub Copilot price table at github/docs bb006de (2026-11-17): GPT-6.2 Astra",
+      "url": "https://github.com/github/docs/blob/bb006de4a5d7733f84212771ac84b947f657060d/data/tables/copilot/models-and-pricing.yml",
+      "quote": "model: GPT-6.2 Astra; threshold: ≤ 272K; input: $8.00; cached_input: $0.40; cache_write: $10.00; output: $40.00 / threshold: > 272K; input: $16.00; cached_input: $0.80; cache_write: $20.00; output: $60.00",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "gh-pricing-table-bb006de-gpt-6.2-sol",
+      "title": "GitHub Copilot price table at github/docs bb006de (2026-11-17): GPT-6.2 Sol",
+      "url": "https://github.com/github/docs/blob/bb006de4a5d7733f84212771ac84b947f657060d/data/tables/copilot/models-and-pricing.yml",
+      "quote": "model: GPT-6.2 Sol; threshold: ≤ 272K; input: $2.00; cached_input: $0.10; cache_write: $2.50; output: $10.00 / threshold: > 272K; input: $4.00; cached_input: $0.20; cache_write: $5.00; output: $15.00",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "gh-pricing-table-240664c-gemini-4-neon",
+      "title": "GitHub Copilot price table at github/docs 240664c (2026-11-18): Gemini 4 Neon",
+      "url": "https://github.com/github/docs/blob/240664c0875ef93e33e4e39d518cfb8574cc0a5e/data/tables/copilot/models-and-pricing.yml",
+      "quote": "model: Gemini 4 Neon; input: $3.00; cached_input: $0.15; output: $15.00",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "gh-pricing-table-5baaf96-mai-code-2",
+      "title": "GitHub Copilot price table at github/docs 5baaf96 (2026-11-17): MAI Code 2",
+      "url": "https://github.com/github/docs/blob/5baaf9699698ed5f935ebc84ea2693a88ab6d8f7/data/tables/copilot/models-and-pricing.yml",
+      "quote": "model: MAI Code 2[^mai-code-2-promo]; input: $0.50; cached_input: $0.025; output: $2.50",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "gh-pricing-table-5baaf96-mai-code-2-flash",
+      "title": "GitHub Copilot price table at github/docs 5baaf96 (2026-11-17): MAI Code 2 Flash",
+      "url": "https://github.com/github/docs/blob/5baaf9699698ed5f935ebc84ea2693a88ab6d8f7/data/tables/copilot/models-and-pricing.yml",
+      "quote": "model: MAI Code 2 Flash[^mai-code-2-flash-promo]; input: $0.05; cached_input: $0.005; output: $0.25",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "gh-pricing-page-5baaf96-mai-promos",
+      "title": "GitHub Docs: MAI Code 2 promotional pricing",
+      "url": "https://github.com/github/docs/blob/5baaf9699698ed5f935ebc84ea2693a88ab6d8f7/content/copilot/reference/copilot-billing/models-and-pricing.md",
+      "quote": "until May 17, 2027. Starting May 17, 2027, pricing is $1.00 per 1M input tokens, $0.05 per 1M cached input tokens, and $5.00 per 1M output tokens. ... until May 17, 2027. Starting May 17, 2027, pricing is $0.10 per 1M input tokens, $0.01 per 1M cached input tokens, and $0.50 per 1M output tokens.",
+      "checkedAt": "2026-11-30"
     }
   ],
   "versions": [
@@ -579,6 +628,7 @@
       "modelId": "claude-opus-5",
       "currency": "USD",
       "effectiveFrom": "2026-10-01",
+      "effectiveTo": "2026-11-16",
       "tiers": [
         {
           "inputUsdPerM": 5.0,
@@ -591,11 +641,11 @@
       "kind": "list",
       "sourceIds": [
         "gh-pricing-table-7f63f3a-claude-opus-5",
-        "gh-pricing-table",
+        "gh-pricing-table-623045c-removals",
         "gh-models-pricing-anthropic",
         "anthropic-pc-pricing-1h"
       ],
-      "note": "In force on 2026-10-01: the github/docs price table at 7f63f3a (2026-09-29), unchanged until 9c7da1a (2026-10-02), lists it. Unchanged through cc0c29a (2026-10-26), the last commit to the table as of 2026-11-05. extendedCacheWriteUsdPerM (1-hour cache write) is 2x the input price, from Anthropic's prompt-caching docs; GitHub's table has no 1-hour column."
+      "note": "In force on 2026-10-01: the github/docs price table at 7f63f3a (2026-09-29), unchanged until 9c7da1a (2026-10-02), lists it. Removed from the table in 623045c (2026-11-16); no price is known after that. extendedCacheWriteUsdPerM (1-hour cache write) is 2x the input price, from Anthropic's prompt-caching docs; GitHub's table has no 1-hour column."
     },
     {
       "id": "github-copilot:claude-opus-5.5:2026-10-01",
@@ -963,6 +1013,7 @@
       "modelId": "gpt-5.6-terra",
       "currency": "USD",
       "effectiveFrom": "2026-10-01",
+      "effectiveTo": "2026-11-16",
       "tiers": [
         {
           "maxInputTokens": 272000,
@@ -981,10 +1032,10 @@
       "kind": "list",
       "sourceIds": [
         "gh-pricing-table-7f63f3a-gpt-5.6-terra",
-        "gh-pricing-table",
+        "gh-pricing-table-623045c-removals",
         "gh-models-pricing-openai"
       ],
-      "note": "In force on 2026-10-01: the github/docs price table at 7f63f3a (2026-09-29), unchanged until 9c7da1a (2026-10-02), lists it. Unchanged through cc0c29a (2026-10-26), the last commit to the table as of 2026-11-05."
+      "note": "In force on 2026-10-01: the github/docs price table at 7f63f3a (2026-09-29), unchanged until 9c7da1a (2026-10-02), lists it. Removed from the table in 623045c (2026-11-16); no price is known after that."
     },
     {
       "id": "github-copilot:gpt-6-astra:2026-10-01",
@@ -1510,6 +1561,77 @@
         "gh-pricing-table"
       ],
       "note": "Added to the github/docs price table in 63ea423 (2026-11-13). Unchanged through 63ea423 (2026-11-13), the last commit to the table as of 2026-11-16."
+    },
+    {
+      "id": "github-copilot:gpt-6.2-astra:2026-11-17",
+      "channel": "github-copilot",
+      "modelId": "gpt-6.2-astra",
+      "currency": "USD",
+      "effectiveFrom": "2026-11-17",
+      "tiers": [
+        { "maxInputTokens": 272000, "inputUsdPerM": 8, "cachedInputUsdPerM": 0.4, "cacheWriteUsdPerM": 10, "outputUsdPerM": 40 },
+        { "inputUsdPerM": 16, "cachedInputUsdPerM": 0.8, "cacheWriteUsdPerM": 20, "outputUsdPerM": 60 }
+      ],
+      "kind": "list",
+      "sourceIds": ["gh-pricing-table-bb006de-gpt-6.2-astra", "gh-pricing-table"],
+      "note": "Added to the github/docs price table in bb006de (2026-11-17)."
+    },
+    {
+      "id": "github-copilot:gpt-6.2-sol:2026-11-17",
+      "channel": "github-copilot",
+      "modelId": "gpt-6.2-sol",
+      "currency": "USD",
+      "effectiveFrom": "2026-11-17",
+      "tiers": [
+        { "maxInputTokens": 272000, "inputUsdPerM": 2, "cachedInputUsdPerM": 0.1, "cacheWriteUsdPerM": 2.5, "outputUsdPerM": 10 },
+        { "inputUsdPerM": 4, "cachedInputUsdPerM": 0.2, "cacheWriteUsdPerM": 5, "outputUsdPerM": 15 }
+      ],
+      "kind": "list",
+      "sourceIds": ["gh-pricing-table-bb006de-gpt-6.2-sol", "gh-pricing-table"],
+      "note": "Added to the github/docs price table in bb006de (2026-11-17)."
+    },
+    {
+      "id": "github-copilot:gemini-4-neon:2026-11-18",
+      "channel": "github-copilot",
+      "modelId": "gemini-4-neon",
+      "currency": "USD",
+      "effectiveFrom": "2026-11-18",
+      "tiers": [
+        { "inputUsdPerM": 3, "cachedInputUsdPerM": 0.15, "cacheWriteUsdPerM": null, "outputUsdPerM": 15 }
+      ],
+      "kind": "list",
+      "sourceIds": ["gh-pricing-table-240664c-gemini-4-neon", "gh-pricing-table"],
+      "note": "Added to the github/docs price table in 240664c (2026-11-18)."
+    },
+    {
+      "id": "github-copilot:mai-code-2:2026-11-17",
+      "channel": "github-copilot",
+      "modelId": "mai-code-2",
+      "currency": "USD",
+      "effectiveFrom": "2026-11-17",
+      "effectiveTo": "2027-05-17",
+      "tiers": [
+        { "inputUsdPerM": 0.5, "cachedInputUsdPerM": 0.025, "cacheWriteUsdPerM": null, "outputUsdPerM": 2.5 }
+      ],
+      "kind": "promo",
+      "promoEndsAt": "2027-05-17",
+      "sourceIds": ["gh-pricing-table-5baaf96-mai-code-2", "gh-pricing-table", "gh-pricing-page-5baaf96-mai-promos"],
+      "note": "Added to the github/docs price table in 5baaf96 (2026-11-17). Promotional price until 2027-05-17; GitHub states the subsequent price as $1 input, $0.05 cached input and $5 output per 1M tokens. Add that version on 2027-05-17 because the newest version drives the vendor profile."
+    },
+    {
+      "id": "github-copilot:mai-code-2-flash:2026-11-17",
+      "channel": "github-copilot",
+      "modelId": "mai-code-2-flash",
+      "currency": "USD",
+      "effectiveFrom": "2026-11-17",
+      "effectiveTo": "2027-05-17",
+      "tiers": [
+        { "inputUsdPerM": 0.05, "cachedInputUsdPerM": 0.005, "cacheWriteUsdPerM": null, "outputUsdPerM": 0.25 }
+      ],
+      "kind": "promo",
+      "promoEndsAt": "2027-05-17",
+      "sourceIds": ["gh-pricing-table-5baaf96-mai-code-2-flash", "gh-pricing-table", "gh-pricing-page-5baaf96-mai-promos"],
+      "note": "Added to the github/docs price table in 5baaf96 (2026-11-17). Promotional price until 2027-05-17; GitHub states the subsequent price as $0.10 input, $0.01 cached input and $0.50 output per 1M tokens. Add that version on 2027-05-17 because the newest version drives the vendor profile."
     }
   ]
 }

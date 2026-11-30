@@ -21,10 +21,12 @@ function versionAt(modelId: string, at: string) {
 
 // Models added to the table after 2026-10-01, with the commit date that added them.
 const ADDED = { "claude-haiku-5.5": "2026-10-07", "gemini-4-argon": "2026-10-13", "gpt-6.1-terra": "2026-10-26",
-  "claude-fable-5.2": "2026-11-09", "gemini-4-carbon": "2026-11-10", "gemini-4-hydrogen": "2026-11-13" } as const;
+  "claude-fable-5.2": "2026-11-09", "gemini-4-carbon": "2026-11-10", "gemini-4-hydrogen": "2026-11-13",
+  "mai-code-2": "2026-11-17", "mai-code-2-flash": "2026-11-17", "gpt-6.2-astra": "2026-11-17",
+  "gpt-6.2-sol": "2026-11-17", "gemini-4-neon": "2026-11-18" } as const;
 
-// Models in the table on 2026-10-01 that GitHub removed later in October,
-// with the date of the commit that removed them (9c7da1a, 4dd188c). They
+// Models in the table on 2026-10-01 that GitHub removed later, with the
+// date of the commit that removed them (9c7da1a, 4dd188c, 623045c). They
 // stay in the book so October turns on them are priced (owner, 2026-11-05).
 const REMOVED = {
   "claude-opus-4.7": "2026-10-02",
@@ -36,12 +38,14 @@ const REMOVED = {
   "gpt-5.4-mini": "2026-10-19",
   "gpt-5.5": "2026-10-19",
   "gemini-3.7-flash": "2026-10-19",
+  "claude-opus-5": "2026-11-16",
+  "gpt-5.6-terra": "2026-11-16",
 } as const;
 
 describe("GitHub Copilot price history (step 15.5, D8 from 2026-10-01)", () => {
   it("prices every model listed on 2026-10-01 from that day", () => {
     const models = [...new Set(copilot.map((version) => version.modelId))];
-    expect(models.length).toBe(41);
+    expect(models.length).toBe(46);
     for (const modelId of models.filter((id) => !(id in ADDED))) {
       expect(versionAt(modelId, "2026-10-01T00:00:00Z")?.effectiveFrom, modelId).toBe("2026-10-01");
       expect(book.priceFor("github-copilot", modelId, "2026-09-30T23:59:59Z").known, modelId).toBe(false);
@@ -63,11 +67,38 @@ describe("GitHub Copilot price history (step 15.5, D8 from 2026-10-01)", () => {
     }
   });
 
-  it("prices the three models added in November from the day their rows were added", () => {
+  it("prices Claude Fable 5.2 from the day its row was added", () => {
     expect(versionAt("claude-fable-5.2", "2026-11-09")).toMatchObject({
       kind: "list",
       tiers: [{ inputUsdPerM: 8, cachedInputUsdPerM: 0.2, cacheWriteUsdPerM: 10, extendedCacheWriteUsdPerM: 16, outputUsdPerM: 40 }],
     });
+  });
+
+  it("prices the new November models, including long-context tiers and promotions", () => {
+    expect(versionAt("gpt-6.2-astra", "2026-11-17")?.tiers).toEqual([
+      { maxInputTokens: 272000, inputUsdPerM: 8, cachedInputUsdPerM: 0.4, cacheWriteUsdPerM: 10, outputUsdPerM: 40 },
+      { inputUsdPerM: 16, cachedInputUsdPerM: 0.8, cacheWriteUsdPerM: 20, outputUsdPerM: 60 },
+    ]);
+    expect(versionAt("gpt-6.2-sol", "2026-11-17")?.tiers).toEqual([
+      { maxInputTokens: 272000, inputUsdPerM: 2, cachedInputUsdPerM: 0.1, cacheWriteUsdPerM: 2.5, outputUsdPerM: 10 },
+      { inputUsdPerM: 4, cachedInputUsdPerM: 0.2, cacheWriteUsdPerM: 5, outputUsdPerM: 15 },
+    ]);
+    expect(versionAt("gemini-4-neon", "2026-11-18")?.tiers).toEqual([
+      { inputUsdPerM: 3, cachedInputUsdPerM: 0.15, cacheWriteUsdPerM: null, outputUsdPerM: 15 },
+    ]);
+    for (const [modelId, input, cached, output] of [
+      ["mai-code-2", 0.5, 0.025, 2.5],
+      ["mai-code-2-flash", 0.05, 0.005, 0.25],
+    ] as const) {
+      expect(versionAt(modelId, "2026-11-17")).toMatchObject({
+        kind: "promo", promoEndsAt: "2027-05-17", effectiveTo: "2027-05-17",
+        tiers: [{ inputUsdPerM: input, cachedInputUsdPerM: cached, cacheWriteUsdPerM: null, outputUsdPerM: output }],
+      });
+      expect(versionAt(modelId, "2027-05-17")).toBeUndefined();
+    }
+  });
+
+  it("prices the November Gemini models from their addition dates", () => {
     expect(versionAt("gemini-4-carbon", "2026-11-10")).toMatchObject({
       kind: "promo",
       promoEndsAt: "2026-12-01",
@@ -93,7 +124,7 @@ describe("GitHub Copilot price history (step 15.5, D8 from 2026-10-01)", () => {
     expect(book.newestVersion("github-copilot", "claude-sonnet-5.5")?.id).toBe("github-copilot:claude-sonnet-5.5:2026-10-07");
   });
 
-  it("ends each model GitHub removed in October on the day of the commit that removed it", () => {
+  it("ends each removed model on the day of the commit that removed it", () => {
     for (const [modelId, removedOn] of Object.entries(REMOVED)) {
       const version = versionAt(modelId, "2026-10-01T12:00:00Z");
       expect(version?.effectiveTo, modelId).toBe(removedOn);
@@ -135,13 +166,17 @@ describe("GitHub Copilot price history (step 15.5, D8 from 2026-10-01)", () => {
       "2026-11-09": "0b4f88436db837e6e125efaaf953a8496d165ad1",
       "2026-11-10": "d8541d452854274e2d37ddaba9613dc8c4fa524d",
       "2026-11-13": "63ea423926305be335413f4cbafb72766f1e6100",
+      "2026-11-18": "240664c0875ef93e33e4e39d518cfb8574cc0a5e",
     };
     for (const version of copilot) {
       const first = byId.get(version.sourceIds[0]!);
+      const commit = version.effectiveFrom === "2026-11-17"
+        ? version.modelId.startsWith("mai-") ? "5baaf9699698ed5f935ebc84ea2693a88ab6d8f7" : "bb006de4a5d7733f84212771ac84b947f657060d"
+        : proving[version.effectiveFrom];
       expect(first?.url, version.id).toBe(
-        `https://github.com/github/docs/blob/${proving[version.effectiveFrom]}/data/tables/copilot/models-and-pricing.yml`,
+        `https://github.com/github/docs/blob/${commit}/data/tables/copilot/models-and-pricing.yml`,
       );
-      expect(first?.checkedAt, version.id).toBe(version.effectiveFrom >= "2026-11-09" ? "2026-11-16" : "2026-11-05");
+      expect(first?.checkedAt, version.id).toBe(version.effectiveFrom >= "2026-11-17" ? "2026-11-30" : version.effectiveFrom >= "2026-11-09" ? "2026-11-16" : "2026-11-05");
       expect(first?.quote ?? "", version.id).not.toBe("");
       // A version still in force also cites the table as of its last commit (cc0c29a).
       if (!(version.modelId in REMOVED) && (version.effectiveTo === undefined || version.kind === "promo")) expect(version.sourceIds, version.id).toContain("gh-pricing-table");
