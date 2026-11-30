@@ -287,7 +287,7 @@ describe("CacheBreakDetector: golden report", () => {
     const profiles = loadVendorProfiles(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../fixtures/vendor-profiles"));
     const claude = claudeSession(
       "cc",
-      [cold(0, 10_000), warm(1, 10_400), cold(91, 10_600), warm(92, 10_800), cold(93, 11_000), cold(94, 11_200, { model: "claude-opus-5" }), cold(95, 11_400, { event: "compaction" })],
+      [cold(0, 10_000), warm(1, 10_400), cold(91, 10_600), warm(92, 10_800), cold(93, 11_000), cold(94, 11_200, { model: "claude-opus-5.5" }), cold(95, 11_400, { event: "compaction" })],
       new Map([[4, { tools: true, instructions: false }]]),
     );
     const copilot = sessionInput(session("cp", { providerId: "vscode" }), {

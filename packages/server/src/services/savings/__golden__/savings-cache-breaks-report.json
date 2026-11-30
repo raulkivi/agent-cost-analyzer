@@ -154,11 +154,11 @@
             "known": true,
             "currency": "USD",
             "low": 0,
-            "high": 0.1045,
+            "high": 0.0858,
             "basis": "priced",
             "label": "upper-bound",
             "priceVersionIds": [
-              "anthropic-api:claude-opus-5:2026-10-01"
+              "anthropic-api:claude-opus-5.5:2026-10-01"
             ]
           }
         }
@@ -176,22 +176,22 @@
         "known": true,
         "currency": "USD",
         "low": 0,
-        "high": 0.024383333333333333,
+        "high": 0.02002,
         "basis": "priced",
         "label": "upper-bound",
         "priceVersionIds": [
-          "anthropic-api:claude-opus-5:2026-10-01"
+          "anthropic-api:claude-opus-5.5:2026-10-01"
         ]
       },
       "perWindow": {
         "known": true,
         "currency": "USD",
         "low": 0,
-        "high": 0.1045,
+        "high": 0.0858,
         "basis": "priced",
         "label": "upper-bound",
         "priceVersionIds": [
-          "anthropic-api:claude-opus-5:2026-10-01"
+          "anthropic-api:claude-opus-5.5:2026-10-01"
         ]
       },
       "coverage": {
