@@ -97,7 +97,7 @@
       "id": "gh-models-pricing-mai-promo",
       "title": "GitHub Docs: Models and pricing for GitHub Copilot (MAI Code 2 promotions)",
       "url": "https://github.com/github/docs/blob/5baaf9699698ed5f935ebc84ea2693a88ab6d8f7/content/copilot/reference/copilot-billing/models-and-pricing.md",
-      "quote": "MAI Code 2 and MAI Code 2 Flash promotional pricing applies until May 17, 2027.",
+      "quote": "until May 17, 2027. Starting May 17, 2027, pricing is $1.00 per 1M input tokens, $0.05 per 1M cached input tokens, and $5.00 per 1M output tokens.",
       "checkedAt": "2026-11-30"
     },
     {
