@@ -93,6 +93,14 @@
       "releaseStatus": "GA",
       "cheaperSiblingId": "gemini-3.8-flash",
       "sourceIds": ["gh-pricing-table", "google-caching-min-tokens"]
+    },
+    {
+      "modelId": "gemini-4-neon",
+      "displayName": "Gemini 4 Neon",
+      "vendorId": "google",
+      "releaseStatus": "GA",
+      "cheaperSiblingId": "gemini-4-hydrogen",
+      "sourceIds": ["gh-pricing-table", "google-caching-min-tokens"]
     }
   ],
   "assumptions": [
@@ -133,9 +141,9 @@
     {
       "id": "gh-pricing-table",
       "title": "GitHub Copilot price table (github/docs models-and-pricing.yml)",
-      "url": "https://github.com/github/docs/blob/63ea423926305be335413f4cbafb72766f1e6100/data/tables/copilot/models-and-pricing.yml",
+      "url": "https://github.com/github/docs/blob/240664c0875ef93e33e4e39d518cfb8574cc0a5e/data/tables/copilot/models-and-pricing.yml",
       "quote": "Promotional pricing expires 2026-12-01. Google hasn't shared post-promo pricing yet.",
-      "checkedAt": "2026-11-16"
+      "checkedAt": "2026-11-30"
     },
     {
       "id": "gh-models-pricing-gemini-flash-promo",

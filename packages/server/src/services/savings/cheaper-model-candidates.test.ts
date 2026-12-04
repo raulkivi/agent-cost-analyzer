@@ -15,11 +15,11 @@ const candidates = new ProfileCheaperModels(profiles);
 describe("ProfileCheaperModels", () => {
   it("follows the cheaper-sibling chain, nearest first, up to 3 models", () => {
     expect(candidates.candidatesFor("claude-fable-5")).toEqual(["claude-opus-5.5", "claude-sonnet-5.5", "claude-haiku-5.5"]);
-    expect(candidates.candidatesFor("claude-opus-5")).toEqual(["claude-sonnet-5", "claude-haiku-5.5"]);
+    expect(candidates.candidatesFor("claude-opus-5.5")).toEqual(["claude-sonnet-5.5", "claude-haiku-5.5"]);
   });
 
   it("resolves a log's spelling of the model", () => {
-    expect(candidates.candidatesFor("claude-opus-5-20261001")).toEqual(candidates.candidatesFor("claude-opus-5"));
+    expect(candidates.candidatesFor("claude-opus-5.5-20261001")).toEqual(["claude-sonnet-5.5", "claude-haiku-5.5"]);
   });
 
   it("has none for the cheapest of a chain, an unknown model or no model", () => {
