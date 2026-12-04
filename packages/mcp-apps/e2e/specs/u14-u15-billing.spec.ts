@@ -12,7 +12,8 @@ import { APP_VERSION, expect, inEachClaudeSet, test } from "../support/host-fixt
 // results in a32-coverage-gaps.spec.ts; the refusal here is real.
 
 const PORTAL_OCTOBER = { projectId: "portal", period: "2026-10" };
-const PORTAL_NOVEMBER = { projectId: "portal", period: "2026-11" };
+// The current UTC month: a period that has ended can be issued, so a fixed month goes stale.
+const PORTAL_OPEN_PERIOD = { projectId: "portal", period: new Date().toISOString().slice(0, 7) };
 const PLAN = { projectId: "portal", activeDays: 10 };
 const NARROW = { width: 360 };
 
@@ -50,7 +51,7 @@ inEachClaudeSet(() => {
   });
 
   test("board 4 U14 draft that cannot be issued yet: says why, with one full stop; axe clean", async ({ host }) => {
-    const view = await host.show("get_statement", PORTAL_NOVEMBER);
+    const view = await host.show("get_statement", PORTAL_OPEN_PERIOD);
 
     const note = view.statement.draftNote();
     await expect(note).toContainText("Not issued. A draft is built from the logs when asked and can change. It can't be issued yet:");
