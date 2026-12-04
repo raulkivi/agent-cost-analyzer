@@ -121,7 +121,7 @@ const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
 const REPLAY_MODEL = "gpt-6.1-sol";
 const MAIN_MODEL = "claude-sonnet-5";
-const SWITCH_MODEL = "claude-opus-5";
+const SWITCH_MODEL = "claude-opus-5.5";
 const SUBAGENT_MODEL = "claude-haiku-5.5";
 // Two workspace-storage folders named like a workspace id (see ui-fixture.mts: VS Code deletes the others).
 const WORKSPACE_STORAGE_IDS = { demo: "a11ce5ed1f1a4e0dbf7e0c0de0000d01", ledger: "a11ce5ed1f1a4e0dbf7e0c0de0000d02" } as const;
@@ -157,7 +157,7 @@ const round2 = (value: number): number => Math.round(value * 100) / 100;
 // request's billed AI Credits agree with what a replay prices (1 AI Credit = $0.01).
 const RATES: Record<string, { write: number; cached: number; output: number }> = {
   "claude-sonnet-5": { write: 2.5, cached: 0.2, output: 10 },
-  "claude-opus-5": { write: 6.25, cached: 0.5, output: 25 },
+  "claude-opus-5.5": { write: 5, cached: 0.2, output: 20 },
   "claude-haiku-5.5": { write: 0.125, cached: 0.01, output: 0.5 },
 };
 
