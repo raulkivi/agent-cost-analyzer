@@ -28,10 +28,11 @@ test("runs on every PR into main and on pushes to main, with no path or actor fi
   assert.equal(analyze.if, undefined, "a job-level if would skip the required checks");
 });
 
-test("one job whose matrix yields exactly the two required check names", () => {
+test("one job whose matrix yields the two required check names and keeps default setup's languages", () => {
   assert.deepEqual(Object.keys(jobs), ["analyze"]);
   assert.equal(analyze.name, "Analyze (${{ matrix.language }})");
-  assert.deepEqual(analyze.strategy?.matrix?.language, ["actions", "javascript-typescript"]);
+  // actions and javascript-typescript are required; python covers the demo scripts, as default setup did.
+  assert.deepEqual(analyze.strategy?.matrix?.language, ["actions", "javascript-typescript", "python"]);
   assert.equal(analyze.strategy?.["fail-fast"], false);
 });
 
