@@ -1,6 +1,6 @@
 # Developer documentation
 
-**Last changed:** 2026-11-29 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 For people building or changing Agent Cost Analyzer and the AI Credits
 Analyzer extension. Users: start at the [root README](../README.md).
@@ -179,6 +179,7 @@ Completed plans were removed from `docs/plans/` on 2026-11-22. Links to them poi
   step 10.16 (merged): automating the manual
   checks that need a real VS Code window with `wdio-vscode-service` under
   xvfb. §8: demo recording commands, privacy rules and the GIF budget.
+- [Ledger v2 plans](plans/ledger-v2/): design system and architecture change, phases 0 to 7 (not a product phase).
 - [pi-system-prompt-logger](../packages/pi-system-prompt-logger/README.md) —
   optional Pi coding-agent extension, vendored in this repo, that captures
   pi's assembled system prompt to a JSONL sidecar log so Analyze mode's

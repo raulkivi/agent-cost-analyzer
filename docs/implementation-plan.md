@@ -1,6 +1,6 @@
 # Implementation Plan: Agent Cost Analyzer and AI Credits Analyzer
 
-**Last changed:** 2026-11-22 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 This plan sequences [architecture.md](architecture.md) into buildable phases.
 Phases 0-9.12 build the standalone app, **Agent Cost Analyzer** (every
@@ -10,6 +10,7 @@ app's pi provider against a real captured session, postponed from Phase 9.6.
 Phase 12 adds branded, interactive MCP Apps views for both products.
 Phase 17 makes the UI denser in every host, then gives the standalone app a ledger theme.
 Phase 18 makes registering the standalone app's MCP server with MCP clients one command.
+Ledger v2 is a design system and architecture change outside the product phase numbers; its plan is in [plans/ledger-v2/README.md](plans/ledger-v2/README.md).
 The [1.0.0 release](#100-release) section lists what both products need for 1.0.0.
 
 **Overall status (2026-11-14):**
@@ -1799,6 +1800,16 @@ done 2026-11-18: Increment 1 complete, released in app 1.1.0 on 2026-11-19. Incr
 (registry, `.mcpb` bundle, Claude Code plugin) done 2026-11-19. MC13 (panel
 Playwright spec) and MC17 (Increment 3 docs) done 2026-11-19: Increments 2
 and 3 released in app 1.2.0 on 2026-11-19. The owner's MC18 install check on that release passed 2026-11-20; next: MC22, the GitHub MCP Registry listing. Testing is Linux only (D13).
+
+## Ledger v2 (design system and architecture change)
+
+Full design: [plans/ledger-v2/README.md](plans/ledger-v2/README.md) and [plans/ledger-v2/architecture-plan.md](plans/ledger-v2/architecture-plan.md). This is not a product phase: its own phases are numbered 0 to 7 inside its plan.
+
+**Goal**: move shared UI and chart code into `ui-kit` and `charts-core` packages, split the web app by URL and feature, apply one rule for missing data, and adopt the Ledger design tokens. No feature is added or removed.
+
+**Dependencies**: none on open product phases.
+
+**Exit criterion**: the "Done when" list in [plans/ledger-v2/README.md](plans/ledger-v2/README.md#done-when).
 
 ## 1.0.0 release
 

@@ -100,6 +100,9 @@ gantt
     section MCP client setup
     18 MCP client setup (96%, 22 of 23 tasks) :active, p18, 2026-11-18, 3d
 
+    section Ledger v2
+    Ledger v2 phase 0 guardrails (50%, 3 of 6 pull requests) :active, lv0, 2026-12-09, 3d
+
     section 1.0.0
     C1 Phase 10 closed (100%)                 :done, c1, 2026-11-14, 1d
     C2 Phase 11 pi generated fixtures (100%) :done, c2, 2026-11-14, 1d
