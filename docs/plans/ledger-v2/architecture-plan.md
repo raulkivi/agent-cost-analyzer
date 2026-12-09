@@ -101,16 +101,16 @@ Nothing is moved until these exist.
 
 Pull requests for this phase:
 
-| Pull request | Content | Done |
-| --- | --- | --- |
-| 0.0 | Correct this plan and `design-system/migration.md` against the repository | [x] |
-| 0.1 | Dependency test: `scripts/package-dependencies.mjs` and its repository test, with the known failures listed | [x] |
-| 0.2a | Baseline rendering tests: session turns, session tool audit, all-sessions rollup | [x] |
-| 0.2b | Baseline rendering tests: dashboard tabs, savings, replay, inspectors, settings | [x] |
-| 0.3a | Generated large fixture and a timing script, reported in CI without failing it | [x] |
-| 0.3b | Record the numbers, agree a budget and enforce it | [x] |
+| Pull request | Content | Complexity | Model | Done |
+| --- | --- | --- | --- | --- |
+| 0.0 | Correct this plan and `design-system/migration.md` against the repository | low | Haiku | [x] |
+| 0.1 | Dependency test: `scripts/package-dependencies.mjs` and its repository test, with the known failures listed | low | setup8 (module), Haiku (repository test) | [x] |
+| 0.2a | Baseline rendering tests: session turns, session tool audit, all-sessions rollup | medium | Sonnet | [x] |
+| 0.2b | Baseline rendering tests: dashboard tabs, savings, replay, inspectors, settings | medium | Sonnet | [x] |
+| 0.3a | Generated large fixture and a timing script, reported in CI without failing it | medium | setup8 (generator), Sonnet (timing script) | [x] |
+| 0.3b | Record the numbers, agree a budget and enforce it | medium | Sonnet | [x] |
 
-Local model record: in pull request 0.1 the local model (setup8) wrote `scripts/package-dependencies.mjs`. Its first run failed 1 of 112 acceptance tests it never saw (specifier order followed the import form, not the source position). The second run, briefed with that rule and four concrete cases, passed all 112. No task was reassigned to a Claude model. In pull request 0.3a it wrote `packages/server/scripts/perf-fixture-lib.mts` and passed all 67 unseen acceptance tests on its first run.
+Local model record: in pull request 0.1 the local model (setup8) wrote `scripts/package-dependencies.mjs`. Its first run failed 1 of 112 acceptance tests it never saw (specifier order followed the import form, not the source position). The second run, briefed with that rule and four concrete cases, passed all 112. No task was reassigned to a Claude model. In pull request 0.3a it wrote `packages/server/scripts/perf-fixture-lib.mts` and passed all 67 unseen acceptance tests on its first run. In pull request 1.0 it changed `checkEdges` and passed all 43 on its first run.
 
 #### Performance baseline (9 December 2026)
 
@@ -192,6 +192,79 @@ The 16 steps already written in the Ledger design system's migration section. It
 *Change:* replace the single architecture document with a short overview and one decision record per row of the Decisions table. Move step-by-step history into the changelog. This can happen at any time.
 
 **Done when:** the overview fits on a few screens and links to every decision record.
+
+## Task breakdown: complexity and model
+
+Every task has a complexity rating (low, medium, high) and the model that suits it. Haiku takes mechanical edits, Sonnet typical feature work, and Opus cross-cutting design or tricky logic. The local model setup8 takes only a task of about three files with an exact specification, verified by acceptance tests it never sees; a Sonnet agent writes those tests from the same specification. Only one setup8 task runs at a time.
+
+Phase 0 is rated in its pull request table above. Phase 1 is broken down to pull requests. Phases 2 to 7 are rated per step as a first assessment, and each is broken down to pull requests when it starts. Phase 5 is rated in `design-system/migration.md`.
+
+### Phase 1 tasks
+
+| Pull request | Content | Complexity | Model | Done |
+| --- | --- | --- | --- | --- |
+| 1.0 | A known failure in `scripts/package-dependencies.mjs` can name one specifier, so `mcp-apps` to web can narrow to single imports | low | setup8 | [x] |
+| 1.1 | Scaffold `packages/ui-kit`: manifest, TypeScript and test configuration, workspace and build order, the Vite bundling plugin's package list | medium | Sonnet | [x] |
+| 1.2 | Move the formatters with their tests: `ai-credits-usd`, `format-ai-credits`, `cost-format`. Web re-exports them from the old paths | low | Haiku | [x] |
+| 1.3 | Move the primitives with their tests: `Tag`, `StatTile`, `SegmentedControl`. Web re-exports them. Their styles stay in `theme.css` until phase 5 | low | Haiku | [x] |
+| 1.4 | Move `savings-view`, `subagent-priced` and `contrast` with their tests. Web re-exports them | low | Haiku | [x] |
+| 1.5 | `mcp-apps` imports from `ui-kit`. Its known failures narrow to the `Waterfall` import (until phase 4) and the `theme.css` import (until phase 5). `package-exports.test.ts` follows | medium | Sonnet | [ ] |
+| 1.6 | Declare the `cli` to server dependency, or record why it stays relative, and remove that known failure | medium | Sonnet | [x] |
+
+### Phase 2 tasks
+
+| Step | Content | Complexity | Model |
+| --- | --- | --- | --- |
+| 2.0 | Route grammar: which view state is in the URL, its defaults and its fallbacks. Needs the owner's answer on the extension's dashboard tabs | high | Opus |
+| 2.1 | Pure route module (`parse`, `format`) from that grammar, with property tests | low | setup8 |
+| 2.2 | The shell reads and writes the route; Back works; the last route is stored and restored | high | Opus |
+| 2.3 | The same tests in the VS Code webview harness; the extension restores the route from saved state | medium | Sonnet |
+
+### Phase 3 tasks
+
+One pull request per feature, each guarded by its baseline in `packages/web/src/baselines/`.
+
+| Step | Feature | Complexity | Model |
+| --- | --- | --- | --- |
+| 3.1 | Session turns. The first extraction sets the container, hooks and presentation pattern, and the in-memory transport and route | high | Opus |
+| 3.2 | Session tool audit | medium | Sonnet |
+| 3.3 | All-sessions rollup | medium | Sonnet |
+| 3.4 | Dashboard, six tabs | high | Opus |
+| 3.5 | Savings | medium | Sonnet |
+| 3.6 | Replay | medium | Sonnet |
+| 3.7 | Inspectors | medium | Sonnet |
+| 3.8 | Settings | medium | Sonnet |
+| 3.9 | Size check: the shell stays under 200 lines and imports no feature internals | low | setup8 |
+
+### Phase 4 tasks
+
+| Step | Content | Complexity | Model |
+| --- | --- | --- | --- |
+| 4.1a | `packages/charts-core`: the chart model, the missing-data model and the table data | high | Opus |
+| 4.1b | Scales and tick layout as pure functions | low | setup8 |
+| 4.2 | Renderer contract test: hatched gap for unknown, table twin exposed | medium | Sonnet |
+| 4.3a | Port the simple web charts one at a time: columns over time first, then stacked columns, horizontal bars, sparkline, replay bars | medium | Sonnet |
+| 4.3b | Port the cost time chart (columns, lines, compact, reference line) and the waterfall | high | Opus |
+| 4.4 | Replace the eight chat-view charts with thin renderers and delete the duplicates | medium | Sonnet |
+| 4.5 | Bundle-size test for the chat-view file. Needs the owner's size budget | low | Haiku |
+
+### Phase 6 tasks
+
+| Step | Content | Complexity | Model |
+| --- | --- | --- | --- |
+| 6.1a | Split the first router out of `api-service.ts` and set the pattern | high | Opus |
+| 6.1b | Split the remaining routers, one per pull request | medium | Sonnet |
+| 6.2a | Cache key and eviction for parsed sessions (path, size, modified time) as a pure module | low | setup8 |
+| 6.2b | Wire the cache into the providers, with a test that edits a log and expects fresh data; tighten the regression guard | high | Opus |
+| 6.3 | Per-round usage in the turn inspector payload, for every log source | high | Opus |
+
+### Phase 7 tasks
+
+| Step | Content | Complexity | Model |
+| --- | --- | --- | --- |
+| 7.1 | Short architecture overview with current diagrams | medium | Sonnet |
+| 7.2 | One decision record per row of the Decisions table | low | Haiku |
+| 7.3 | Move step-by-step history into the changelog | low | Haiku |
 
 ## Risks and rollback
 
