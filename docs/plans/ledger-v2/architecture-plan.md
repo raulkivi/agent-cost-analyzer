@@ -206,7 +206,7 @@ Phase 0 is rated in its pull request table above. Phase 1 is broken down to pull
 | 1.0 | A known failure in `scripts/package-dependencies.mjs` can name one specifier, so `mcp-apps` to web can narrow to single imports | low | setup8 | [x] |
 | 1.1 | Scaffold `packages/ui-kit`: manifest, TypeScript and test configuration, workspace and build order, the Vite bundling plugin's package list | medium | Sonnet | [x] |
 | 1.2 | Move the formatters with their tests: `ai-credits-usd`, `format-ai-credits`, `cost-format`. Web re-exports them from the old paths | low | Haiku | [x] |
-| 1.3 | Move the primitives with their tests: `Tag`, `StatTile`, `SegmentedControl`. Web re-exports them. Their styles stay in `theme.css` until phase 5 | low | Haiku | [ ] |
+| 1.3 | Move the primitives with their tests: `Tag`, `StatTile`, `SegmentedControl`. Web re-exports them. Their styles stay in `theme.css` until phase 5 | low | Haiku | [x] |
 | 1.4 | Move `savings-view`, `subagent-priced` and `contrast` with their tests. Web re-exports them | low | Haiku | [ ] |
 | 1.5 | `mcp-apps` imports from `ui-kit`. Its known failures narrow to the `Waterfall` import (until phase 4) and the `theme.css` import (until phase 5). `package-exports.test.ts` follows | medium | Sonnet | [ ] |
 | 1.6 | Declare the `cli` to server dependency, or record why it stays relative, and remove that known failure | medium | Sonnet | [x] |
