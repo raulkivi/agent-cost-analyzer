@@ -5,7 +5,11 @@
   "license": "MIT",
   "author": "Raul Kivi",
   "type": "module",
-  "exports": {},
+  "exports": {
+    "./lib/ai-credits-usd": "./src/lib/ai-credits-usd.ts",
+    "./lib/format-ai-credits": "./src/lib/format-ai-credits.ts",
+    "./lib/cost/cost-format": "./src/lib/cost/cost-format.ts"
+  },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json"

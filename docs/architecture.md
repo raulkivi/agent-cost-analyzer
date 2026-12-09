@@ -367,6 +367,8 @@ result itself instead of importing the server's zod schemas, so zod stays
 out of the bundle. The build order is `domain`, `ui-kit`, `web`, `mcp-apps`, then
 `server` and `vscode-extension` (`scripts/build-order.test.mjs`).
 
+The AI Credits and cost formatters (`lib/ai-credits-usd`, `lib/format-ai-credits`, `lib/cost/cost-format`) now live in `ui-kit` (Ledger v2 phase 1); `web` re-exports them from their old paths, so existing imports and the `exports` entries above keep working.
+
 ## 5. Domain model
 
 Both modes normalize into the same shapes. Fields that only make sense for
