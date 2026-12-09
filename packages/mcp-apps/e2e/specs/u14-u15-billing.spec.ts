@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { messagesOffTemplate, modelTurnsIn, toolCallsIn } from "../support/call-log.js";
-import { APP_VERSION, expect, inEachClaudeSet, test } from "../support/host-fixture.js";
+import { APP_VERSION, expect, FIXTURE_NOW, inEachClaudeSet, test } from "../support/host-fixture.js";
 
 // U14 (statement) and U15 (estimate) in Claude Desktop, light and dark, on
 // the standalone fixture home (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/mcp-apps.md §4.5, §9.2 Q13-Q16,
@@ -12,8 +12,8 @@ import { APP_VERSION, expect, inEachClaudeSet, test } from "../support/host-fixt
 // results in a32-coverage-gaps.spec.ts; the refusal here is real.
 
 const PORTAL_OCTOBER = { projectId: "portal", period: "2026-10" };
-// The current UTC month: a period that has ended can be issued, so a fixed month goes stale.
-const PORTAL_OPEN_PERIOD = { projectId: "portal", period: new Date().toISOString().slice(0, 7) };
+// The month of the server's fixed clock: a period that has ended can be issued.
+const PORTAL_OPEN_PERIOD = { projectId: "portal", period: FIXTURE_NOW.slice(0, 7) };
 const PLAN = { projectId: "portal", activeDays: 10 };
 const NARROW = { width: 360 };
 
