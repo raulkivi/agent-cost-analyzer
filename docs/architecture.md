@@ -369,6 +369,7 @@ out of the bundle. The build order is `domain`, `ui-kit`, `web`, `mcp-apps`, the
 
 The AI Credits and cost formatters (`lib/ai-credits-usd`, `lib/format-ai-credits`, `lib/cost/cost-format`) now live in `ui-kit` (Ledger v2 phase 1); `web` re-exports them from their old paths, so existing imports and the `exports` entries above keep working.
 The `Tag`, `StatTile` and `SegmentedControl` primitives live there too; their styles stay in `web`'s `theme.css` until the Ledger tokens move.
+The savings and subagent view helpers and the contrast math used by the theme tests live there as well.
 
 ## 5. Domain model
 
