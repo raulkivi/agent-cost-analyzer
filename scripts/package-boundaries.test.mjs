@@ -30,8 +30,6 @@ const ALLOWED = [
 const KNOWN_FAILURES = [
   // chat views import web's UI, formatters and the Waterfall chart; phase 1 moves all but Waterfall to ui-kit, phase 4 removes the rest
   { rule: "forbidden", from: "mcp-apps", to: "web" },
-  // cli imports server by relative path with no declared dependency; fixed in its own pull request
-  { rule: "undeclared", from: "cli", to: "server" },
 ];
 
 const { packages, files } = readRepository(root);
@@ -60,7 +58,7 @@ test("every known failure still fails", () => {
 test("the known failures are the ones listed", () => {
   assert.deepEqual(
     [...new Set(result.knownViolations.map(pair))].sort(),
-    ["forbidden: mcp-apps -> web", "undeclared: cli -> server"],
+    ["forbidden: mcp-apps -> web"],
   );
 });
 
