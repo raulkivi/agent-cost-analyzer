@@ -106,7 +106,7 @@ Pull requests for this phase:
 | 0.0 | Correct this plan and `design-system/migration.md` against the repository | [x] |
 | 0.1 | Dependency test: `scripts/package-dependencies.mjs` and its repository test, with the known failures listed | [x] |
 | 0.2a | Baseline rendering tests: session turns, session tool audit, all-sessions rollup | [x] |
-| 0.2b | Baseline rendering tests: dashboard tabs, savings, replay, inspectors, settings | [ ] |
+| 0.2b | Baseline rendering tests: dashboard tabs, savings, replay, inspectors, settings | [x] |
 | 0.3a | Generated large fixture and a timing script, reported in CI without failing it | [x] |
 | 0.3b | Record the numbers, agree a budget and enforce it | [ ] |
 
