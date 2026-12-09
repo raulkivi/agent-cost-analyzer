@@ -110,7 +110,7 @@ Pull requests for this phase:
 | 0.3a | Generated large fixture and a timing script, reported in CI without failing it | medium | setup8 (generator), Sonnet (timing script) | [x] |
 | 0.3b | Record the numbers, agree a budget and enforce it | medium | Sonnet | [x] |
 
-Local model record: in pull request 0.1 the local model (setup8) wrote `scripts/package-dependencies.mjs`. Its first run failed 1 of 112 acceptance tests it never saw (specifier order followed the import form, not the source position). The second run, briefed with that rule and four concrete cases, passed all 112. No task was reassigned to a Claude model. In pull request 0.3a it wrote `packages/server/scripts/perf-fixture-lib.mts` and passed all 67 unseen acceptance tests on its first run.
+Local model record: in pull request 0.1 the local model (setup8) wrote `scripts/package-dependencies.mjs`. Its first run failed 1 of 112 acceptance tests it never saw (specifier order followed the import form, not the source position). The second run, briefed with that rule and four concrete cases, passed all 112. No task was reassigned to a Claude model. In pull request 0.3a it wrote `packages/server/scripts/perf-fixture-lib.mts` and passed all 67 unseen acceptance tests on its first run. In pull request 1.0 it changed `checkEdges` and passed all 43 on its first run.
 
 #### Performance baseline (9 December 2026)
 
@@ -203,7 +203,7 @@ Phase 0 is rated in its pull request table above. Phase 1 is broken down to pull
 
 | Pull request | Content | Complexity | Model | Done |
 | --- | --- | --- | --- | --- |
-| 1.0 | A known failure in `scripts/package-dependencies.mjs` can name one specifier, so `mcp-apps` to web can narrow to single imports | low | setup8 | [ ] |
+| 1.0 | A known failure in `scripts/package-dependencies.mjs` can name one specifier, so `mcp-apps` to web can narrow to single imports | low | setup8 | [x] |
 | 1.1 | Scaffold `packages/ui-kit`: manifest, TypeScript and test configuration, workspace and build order, the Vite bundling plugin's package list | medium | Sonnet | [ ] |
 | 1.2 | Move the formatters with their tests: `ai-credits-usd`, `format-ai-credits`, `cost-format`. Web re-exports them from the old paths | low | Haiku | [ ] |
 | 1.3 | Move the primitives with their tests: `Tag`, `StatTile`, `SegmentedControl`. Web re-exports them. Their styles stay in `theme.css` until phase 5 | low | Haiku | [ ] |

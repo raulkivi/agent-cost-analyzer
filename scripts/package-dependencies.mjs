@@ -180,6 +180,20 @@ export const checkEdges = ({ edges, allowed, known }) => {
     throw new TypeError("checkEdges requires allowed to be an array");
   }
   const knownList = Array.isArray(known) ? known : [];
+  // Reject bad specifiers up front so a typo never silently widens a match.
+  for (const entry of knownList) {
+    const specifier = entry.specifier;
+    if (specifier !== undefined && (typeof specifier !== "string" || specifier === "")) {
+      throw new TypeError(
+        "checkEdges requires known entry specifiers to be non-empty strings",
+      );
+    }
+  }
+  const matchesEntry = (violation, entry) =>
+    violation.rule === entry.rule &&
+    violation.from === entry.from &&
+    violation.to === entry.to &&
+    (entry.specifier === undefined || entry.specifier === violation.specifier);
   const violations = [];
   const knownViolations = [];
   const unjudged = [];
@@ -214,12 +228,7 @@ export const checkEdges = ({ edges, allowed, known }) => {
       file: edge.file,
       specifier: edge.specifier,
     };
-    const matchesKnown = knownList.some(
-      (entry) =>
-        entry.rule === violation.rule &&
-        entry.from === violation.from &&
-        entry.to === violation.to,
-    );
+    const matchesKnown = knownList.some((entry) => matchesEntry(violation, entry));
     if (matchesKnown) {
       knownViolations.push(violation);
     } else {
@@ -228,13 +237,7 @@ export const checkEdges = ({ edges, allowed, known }) => {
   }
   const allViolations = violations.concat(knownViolations);
   const stale = knownList.filter(
-    (entry) =>
-      !allViolations.some(
-        (violation) =>
-          violation.rule === entry.rule &&
-          violation.from === entry.from &&
-          violation.to === entry.to,
-      ),
+    (entry) => !allViolations.some((violation) => matchesEntry(violation, entry)),
   );
   return { violations, knownViolations, stale, unjudged };
 };
