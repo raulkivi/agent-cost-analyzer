@@ -1,6 +1,6 @@
 # Agent Cost Analyzer: target architecture and implementation plan
 
-**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Dec 9, 2026 · @Raul
 
@@ -110,7 +110,7 @@ Pull requests for this phase:
 | 0.3a | Generated large fixture and a timing script, reported in CI without failing it | medium | setup8 (generator), Sonnet (timing script) | [x] |
 | 0.3b | Record the numbers, agree a budget and enforce it | medium | Sonnet | [x] |
 
-Local model record: in pull request 0.1 the local model (setup8) wrote `scripts/package-dependencies.mjs`. Its first run failed 1 of 112 acceptance tests it never saw (specifier order followed the import form, not the source position). The second run, briefed with that rule and four concrete cases, passed all 112. No task was reassigned to a Claude model. In pull request 0.3a it wrote `packages/server/scripts/perf-fixture-lib.mts` and passed all 67 unseen acceptance tests on its first run. In pull request 1.0 it changed `checkEdges` and passed all 43 on its first run.
+Local model record: in pull request 0.1 the local model (setup8) wrote `scripts/package-dependencies.mjs`. Its first run failed 1 of 112 acceptance tests it never saw (specifier order followed the import form, not the source position). The second run, briefed with that rule and four concrete cases, passed all 112. No task was reassigned to a Claude model. In pull request 0.3a it wrote `packages/server/scripts/perf-fixture-lib.mts` and passed all 67 unseen acceptance tests on its first run. In pull request 1.0 it changed `checkEdges` and passed all 43 on its first run. In task 2.1 it wrote the route module (`packages/web/src/routes/route.ts`, 770 lines) with 85 tests of its own and passed all 987 acceptance tests on its first run.
 
 #### Performance baseline (9 December 2026)
 
@@ -216,7 +216,7 @@ Phase 0 is rated in its pull request table above. Phase 1 is broken down to pull
 | Step | Content | Complexity | Model | Done |
 | --- | --- | --- | --- | --- |
 | 2.0 | Route grammar: which view state is in the URL, its defaults and its fallbacks. Written in [route-grammar.md](route-grammar.md) | high | Opus | [x] |
-| 2.1 | Pure route module (`parse`, `format`) from that grammar, with property tests | low | setup8 | [ ] |
+| 2.1 | Pure route module (`parse`, `format`) from that grammar, with property tests | low | setup8 | [x] |
 | 2.2 | The shell reads and writes the route; Back works; the last route is stored and restored | high | Opus | [ ] |
 | 2.3 | The same tests in the VS Code webview harness; the extension restores the route from saved state | medium | Sonnet | [ ] |
 

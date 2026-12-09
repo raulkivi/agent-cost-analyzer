@@ -1,6 +1,6 @@
 # Ledger v2: route grammar
 
-**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Phase 2 task 2.0 of [architecture-plan.md](architecture-plan.md). It fixes which view state is in the URL, its string form, its defaults and fallbacks, and the exact spec task 2.1 implements. Facts about today's code are from commit `67d2c558` (9 December 2026), with file:line references.
 
@@ -626,6 +626,16 @@ Enumeration guard: one test checks that the route module's lists equal the domai
 - L2 and L3 over `fc.string({ unit: "binary", maxLength: 300 })` and over near-grammar strings from `fc.stringMatching(/^#\/(learn|analyze)(\/[a-z0-9%._~-]{0,12}){0,6}(\?([a-z.]{1,9}=[A-Za-z0-9%,._+-]{0,10}&?){0,6})?$/)`.
 - L4 over the route arbitrary.
 - L5 over the route arbitrary and an arbitrary of the five feature flags fed through `routeCapabilitiesFor`.
+
+### 9.8 Clarifications found by the acceptance tests
+
+The acceptance tests (`route.acceptance.test.ts`) were written from this document alone. They found these gaps; the module's behavior is stated where it was checked.
+
+- **Id length is checked after decoding.** §4.1 says so; the "before any decoding" rule of §9.2 applies to the raw segment's upper bound only.
+- **Lone surrogates.** A raw lone surrogate in an id or value parses, and `formatRoute` writes it as U+FFFD (`%EF%BF%BD`), so law L3 does not hold for such input. `parseRoute` and `formatRoute` still never throw. The id then matches no session, and the shell's not-found fallback applies.
+- **L3 and the 8,192 limit.** A hash within the limit that holds raw non-ASCII text can have a canonical form over the limit. L3 holds only when the formatted string fits; the shell rule of §4.2 covers the rest.
+- **Not specified and not tested:** whether enumeration values and path keywords are percent-decoded (`range=%37`, `#/%61nalyze`), and whether `parseRoute("")` returns a fresh object.
+- **Derived from the algorithm and tested:** the 100-value limit counts raw items before empty and repeated ones are dropped; the first of a repeated parameter wins even when it is invalid; a piece without `=` is skipped before that rule; after a bad turn the query is still read; the `#` counts toward the 8,192 limit.
 
 ## 10. Decisions
 
