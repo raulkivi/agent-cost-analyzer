@@ -4,11 +4,18 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { REGRESSION_GUARD_MS, TARGET_MS } from "./perf-budgets.mjs";
 import {
+  CALL_NAMES,
+  DEFAULT_SIZES,
+  budgetExitCode,
+  evaluateBudgetSets,
   evaluateBudgets,
+  formatBudgetReport,
   formatReport,
   measure,
   parseBaselineArgs,
+  unmeasuredKeys,
   runBaseline,
   toJson,
   writeFixture,
@@ -123,6 +130,22 @@ describe("evaluateBudgets", () => {
     expect(evaluateBudgets(sample, {})).toEqual({ ok: true, results: [] });
   });
 
+  // One rule everywhere (the extension's performance-budgets.ts too): a
+  // budget is met only when the best time is strictly under it.
+  it("meets a budget one step below the limit, misses it at and above the limit", () => {
+    const withLimit = (budget: number) => evaluateBudgets(sample, { "2x3:session-list": budget }).results[0]?.withinBudget;
+    expect(withLimit(10.02)).toBe(true);
+    expect(withLimit(10.01)).toBe(false);
+    expect(withLimit(10)).toBe(false);
+  });
+
+  it.each(["2000:session-list", "2000x:session-list", "x20:session-list", "2x3:", "2x3:unknown-call", "2x3 :session-list", "session-list"])(
+    "rejects the malformed or unknown key %j",
+    (key) => {
+      expect(() => evaluateBudgets(sample, { [key]: 10 })).toThrow(RangeError);
+    },
+  );
+
   it("meets a budget when the best time is under it", () => {
     const report = evaluateBudgets(sample, { "2x3:session-list": 20 });
     expect(report).toEqual({ ok: true, results: [{ key: "2x3:session-list", budgetMs: 20, actualMs: 10.01, withinBudget: true }] });
@@ -151,6 +174,7 @@ describe("parseBaselineArgs", () => {
       attempts: 3,
       seed: 1,
       jsonPath: undefined,
+      enforce: false,
     });
   });
 
@@ -160,7 +184,14 @@ describe("parseBaselineArgs", () => {
       attempts: 5,
       seed: 7,
       jsonPath: "out.json",
+      enforce: false,
     });
+  });
+
+  it("takes --enforce as a flag without a value, anywhere in the arguments", () => {
+    expect(parseBaselineArgs(["--enforce"]).enforce).toBe(true);
+    const args = parseBaselineArgs(["--attempts", "2", "--enforce", "--seed", "3"]);
+    expect(args).toMatchObject({ attempts: 2, seed: 3, enforce: true });
   });
 
   it.each([
@@ -236,5 +267,97 @@ describe("runBaseline and writeFixture", () => {
         expect(value).toBeGreaterThanOrEqual(0);
       }
     }
+  });
+});
+
+describe("budget sets", () => {
+  const guard = { "2x3:session-list": 20, "2x3:session-detail": 1.5, "9x9:session-list": 5 };
+  const targets = { "2x3:session-list": 5 };
+
+  it("evaluates both sets against the same measurements", () => {
+    const sets = evaluateBudgetSets(sample, { guard, targets });
+    expect(sets.guard.results.map((entry) => entry.withinBudget)).toEqual([true, false, false]);
+    expect(sets.targets.results.map((entry) => entry.withinBudget)).toEqual([false]);
+  });
+
+  it("lists the keys that were not measured", () => {
+    const sets = evaluateBudgetSets(sample, { guard, targets });
+    expect(unmeasuredKeys(sets.guard)).toEqual(["9x9:session-list"]);
+    expect(unmeasuredKeys(sets.targets)).toEqual([]);
+  });
+
+  it("exits 0 without --enforce whatever the guard says", () => {
+    expect(budgetExitCode(evaluateBudgetSets(sample, { guard, targets }).guard, false)).toBe(0);
+  });
+
+  it("exits 1 with --enforce when a guard is missed or not measured", () => {
+    expect(budgetExitCode(evaluateBudgets(sample, { "2x3:session-detail": 1.5 }), true)).toBe(1);
+    expect(budgetExitCode(evaluateBudgets(sample, { "9x9:session-list": 5 }), true)).toBe(1);
+  });
+
+  it("exits 0 with --enforce when every guard is met", () => {
+    expect(budgetExitCode(evaluateBudgets(sample, { "2x3:session-list": 20 }), true)).toBe(0);
+  });
+
+  it("never lets a missed target change the exit code", () => {
+    const sets = evaluateBudgetSets(sample, { guard: { "2x3:session-list": 20 }, targets: { "2x3:session-list": 1 } });
+    expect(sets.targets.ok).toBe(false);
+    expect(budgetExitCode(sets.guard, true)).toBe(0);
+  });
+
+  it("renders both tables as Markdown with words for each status", () => {
+    const markdown = formatBudgetReport(evaluateBudgetSets(sample, { guard, targets }));
+    expect(markdown).toBe(
+      [
+        "#### Regression guard (fails the build)",
+        "",
+        "| Size (sessions x turns) | Call | Limit ms | Best ms | Status |",
+        "| --- | --- | ---: | ---: | --- |",
+        "| 2x3 | session-list | 20.0 | 10.0 | met |",
+        "| 2x3 | session-detail | 1.5 | 1.5 | missed |",
+        "| 9x9 | session-list | 5.0 | n/a | not measured |",
+        "",
+        "#### Targets (reported only)",
+        "",
+        "| Size (sessions x turns) | Call | Limit ms | Best ms | Status |",
+        "| --- | --- | ---: | ---: | --- |",
+        "| 2x3 | session-list | 5.0 | 10.0 | missed |",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it.each([0, -1, NaN, 1e20, 3_600_001])("rejects a limit of %s in either set", (limit) => {
+    expect(() => evaluateBudgetSets(sample, { guard: { "2x3:session-list": limit }, targets: {} })).toThrow(RangeError);
+    expect(() => evaluateBudgetSets(sample, { guard: {}, targets: { "2x3:session-list": limit } })).toThrow(RangeError);
+  });
+});
+
+describe("perf-budgets.mts", () => {
+  it("passes its own validation", () => {
+    expect(() => evaluateBudgets([], REGRESSION_GUARD_MS)).not.toThrow();
+    expect(() => evaluateBudgets([], TARGET_MS)).not.toThrow();
+  });
+
+  it("names only calls that runBaseline measures, at default sizes", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "perf-budgets-test-"));
+    try {
+      const [size] = await runBaseline({ dir, sizes: [{ sessions: 1, turnsPerSession: 1 }], attempts: 1, seed: 1 });
+      const measuredCalls = new Set(size?.calls.map((call) => call.name));
+      const defaultSizes = new Set(DEFAULT_SIZES.map((entry) => `${entry.sessions}x${entry.turnsPerSession}`));
+      for (const key of [...Object.keys(REGRESSION_GUARD_MS), ...Object.keys(TARGET_MS)]) {
+        const [sizeLabel, call] = key.split(":") as [string, string];
+        expect(defaultSizes.has(sizeLabel), key).toBe(true);
+        expect(measuredCalls.has(call), key).toBe(true);
+        expect(CALL_NAMES as readonly string[], key).toContain(call);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("has a guard for every call at every default size", () => {
+    const expected = DEFAULT_SIZES.flatMap((entry) => CALL_NAMES.map((call) => `${entry.sessions}x${entry.turnsPerSession}:${call}`));
+    expect(Object.keys(REGRESSION_GUARD_MS).sort()).toEqual([...expected].sort());
   });
 });

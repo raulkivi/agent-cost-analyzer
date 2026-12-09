@@ -13,7 +13,8 @@ import {
 
 // Ledger v2 phase 0.3a: times the server calls behind the Sessions list and
 // the dashboard over a generated fixture. It records numbers; it enforces
-// nothing until budgets are passed to evaluateBudgets (phase 0.3b).
+// nothing until budgets are passed to evaluateBudgets; the numbers live in
+// perf-budgets.mts (phase 0.3b).
 //
 // Cold or warm: the Claude Code provider keeps no cache for main session
 // files. Only ClaudeCodeRunTranscriptCache (claude-code-run-cache.ts) caches,
@@ -252,11 +253,19 @@ export interface PerfBudgetReport {
   results: PerfBudgetResult[];
 }
 
+const BUDGET_KEY_PATTERN = /^\d{1,6}x\d{1,6}:(.+)$/;
+
 // Judges the best attempt against each budget. A budget with no measurement
-// fails: an unmeasured budget is never reported as met.
+// fails: an unmeasured budget is never reported as met. Met means strictly
+// under the limit, the rule the extension's performance-budgets.ts uses too.
 export function evaluateBudgets(results: readonly SizeResult[], budgets: PerfBudgets): PerfBudgetReport {
   const entries = Object.entries(budgets);
   for (const [key, budgetMs] of entries) {
+    const call = BUDGET_KEY_PATTERN.exec(key)?.[1];
+    // A renamed call must not leave a budget silently unmeasured.
+    if (call === undefined || !(CALL_NAMES as readonly string[]).includes(call)) {
+      throw new RangeError(`budget key "${key}" must look like 2000x20:<call> with a call from ${CALL_NAMES.join(", ")}`);
+    }
     if (typeof budgetMs !== "number" || !Number.isFinite(budgetMs) || budgetMs <= 0 || budgetMs > MAX_BUDGET_MS) {
       throw new RangeError(`budget ${key} must be a number above 0 and at most ${MAX_BUDGET_MS} ms`);
     }
@@ -270,11 +279,53 @@ export function evaluateBudgets(results: readonly SizeResult[], budgets: PerfBud
   return { ok: budgetResults.every((result) => result.withinBudget), results: budgetResults };
 }
 
+export interface PerfBudgetSets {
+  guard: PerfBudgets;
+  targets: PerfBudgets;
+}
+
+export interface PerfBudgetSetReports {
+  guard: PerfBudgetReport;
+  targets: PerfBudgetReport;
+}
+
+export function evaluateBudgetSets(results: readonly SizeResult[], sets: PerfBudgetSets): PerfBudgetSetReports {
+  return { guard: evaluateBudgets(results, sets.guard), targets: evaluateBudgets(results, sets.targets) };
+}
+
+export function unmeasuredKeys(report: PerfBudgetReport): string[] {
+  return report.results.filter((entry) => entry.actualMs === null).map((entry) => entry.key);
+}
+
+// Only the regression guard can fail a run, and only with --enforce; targets
+// are never passed in.
+export function budgetExitCode(guard: PerfBudgetReport, enforce: boolean): 0 | 1 {
+  return enforce && !guard.ok ? 1 : 0;
+}
+
+function budgetTable(title: string, report: PerfBudgetReport): string[] {
+  const lines = [`#### ${title}`, "", "| Size (sessions x turns) | Call | Limit ms | Best ms | Status |", "| --- | --- | ---: | ---: | --- |"];
+  for (const entry of report.results) {
+    const separator = entry.key.indexOf(":");
+    const status = entry.actualMs === null ? "not measured" : entry.withinBudget ? "met" : "missed";
+    const best = entry.actualMs === null ? "n/a" : entry.actualMs.toFixed(1);
+    lines.push(`| ${entry.key.slice(0, separator)} | ${entry.key.slice(separator + 1)} | ${entry.budgetMs.toFixed(1)} | ${best} | ${status} |`);
+  }
+  return lines;
+}
+
+// Words carry the verdict, so the tables read without color.
+export function formatBudgetReport(reports: PerfBudgetSetReports): string {
+  const lines = [...budgetTable("Regression guard (fails the build)", reports.guard), "", ...budgetTable("Targets (reported only)", reports.targets)];
+  return `${lines.join("\n")}\n`;
+}
+
 export interface BaselineArgs {
   sizes: FixtureSize[];
   attempts: number;
   seed: number;
   jsonPath: string | undefined;
+  enforce: boolean;
 }
 
 const SIZE_PATTERN = /^(\d{1,6})x(\d{1,6})$/;
@@ -302,8 +353,14 @@ export function parseBaselineArgs(argv: readonly string[]): BaselineArgs {
   let attempts = DEFAULT_ATTEMPTS;
   let seed = DEFAULT_SEED;
   let jsonPath: string | undefined;
+  let enforce = false;
   for (let index = 0; index < argv.length; index += 2) {
     const flag = argv[index] as string;
+    if (flag === "--enforce") {
+      enforce = true;
+      index -= 1;
+      continue;
+    }
     const value = argv[index + 1];
     if (!["--sizes", "--attempts", "--seed", "--json"].includes(flag)) throw new RangeError(`unknown argument "${flag}"`);
     if (value === undefined) throw new RangeError(`${flag} needs a value`);
@@ -313,5 +370,5 @@ export function parseBaselineArgs(argv: readonly string[]): BaselineArgs {
     else if (value === "") throw new RangeError("--json needs a path");
     else jsonPath = value;
   }
-  return { sizes, attempts, seed, jsonPath };
+  return { sizes, attempts, seed, jsonPath, enforce };
 }

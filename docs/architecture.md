@@ -3076,6 +3076,11 @@ undeclared `cli` to `server` import are listed there as known failures
   `GET /api/sessions/:id/turns/:turnIndex` instead of embedding full tool-call
   detail in the initial payload — start simple, add pagination if profiling
   shows it's needed.
+- `npm run perf:baseline` times the Sessions list, session detail and the two
+  dashboard calls on a generated folder of 200 and 2000 sessions. CI enforces
+  the regression guard in `packages/server/scripts/perf-budgets.mts`, which
+  fails the build at twice the slowest CI figure of 2026-12-09. The targets in
+  the same file are reported as met or missed and never fail the build.
 
 ### 11.2 Security
 

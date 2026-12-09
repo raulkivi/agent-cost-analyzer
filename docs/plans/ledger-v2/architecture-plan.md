@@ -78,7 +78,7 @@ Three rules are specific to this product:
 | Shared UI          | A new `ui-kit` package: tokens, primitives and formatters                                                            | Keep importing from web; copy the files into `mcp-apps` | It removes the dependency of chat views on the whole web app without duplicating code.                                                                               |
 | Charts             | A new `charts-core` package: scales, layout, the missing-data model and table data, with a thin renderer per surface | Adopt a chart library; keep two implementations       | The chat views ship as one small file and need hatched gaps, which rules out the common libraries. A shared core removes the duplication and keeps the bundle small. |
 | Missing data       | Hatched gap plus the word "unknown", everywhere                                                                    | Leave out; band; per-chart choice                     | It is the most visible of the three current behaviors and does not rest on color.                                                                                  |
-| Server performance | Measure first, then cache parsed logs by path, size and modified time if a budget is missed                        | Cache now; add a database                             | No measurement shows a problem yet. The cache pattern already exists for one source, so it is cheap to extend.                                                       |
+| Server performance | Measure first, then cache parsed logs by path, size and modified time if a budget is missed                        | Cache now; add a database                             | Phase 0 measured it: at 2000 sessions the dashboard calls miss their 2 s target. The cache pattern already exists for one source, so it is cheap to extend.                                                       |
 | Server structure   | Split `api-service.ts` (689 lines) into one router per feature                                                       | Leave it                                              | Each feature then changes in one place, on the server as in the web app.                                                                                             |
 | Documentation      | A short overview plus one decision record per choice                                                               | Keep the single 3,656-line document                   | A reader can find the current design without reading its history.                                                                                                    |
 | Styling            | The Ledger token migration, already planned                                                                        | Redesign again                                        | The plan exists, is tested and was accepted.                                                                                                                         |
@@ -95,7 +95,7 @@ Nothing is moved until these exist.
 
 2.  **Behavior baseline.** *Test:* for each main view, a rendering test records what a fixture session shows (headings, figures, table rows). *Change:* none. These tests must stay green through phases 2 and 3. They live in `packages/web/src/baselines/`, render the whole app over a fake transport and assert visible content only.
 
-3.  **Performance baseline.** *Test:* a script times session list, session detail and dashboard on a large generated fixture. The web's `performance-marks` cover only first render and data ready in the browser, so the script times the server calls itself. *Change:* record the numbers and agree a budget. The fixture comes from `packages/server/scripts/perf-fixture-lib.mts` and the timings from `npm run perf:baseline`, which CI runs as a report-only step.
+3.  **Performance baseline.** *Test:* a script times session list, session detail and dashboard on a large generated fixture. The web's `performance-marks` cover only first render and data ready in the browser, so the script times the server calls itself. *Change:* record the numbers and agree a budget. The fixture comes from `packages/server/scripts/perf-fixture-lib.mts` and the timings from `npm run perf:baseline`, which CI runs as a report-only step. The recorded numbers, the regression guard and the targets are in `packages/server/scripts/perf-budgets.mts`.
 
 **Done when:** the three kinds of test run in CI.
 
@@ -108,9 +108,26 @@ Pull requests for this phase:
 | 0.2a | Baseline rendering tests: session turns, session tool audit, all-sessions rollup | [x] |
 | 0.2b | Baseline rendering tests: dashboard tabs, savings, replay, inspectors, settings | [x] |
 | 0.3a | Generated large fixture and a timing script, reported in CI without failing it | [x] |
-| 0.3b | Record the numbers, agree a budget and enforce it | [ ] |
+| 0.3b | Record the numbers, agree a budget and enforce it | [x] |
 
 Local model record: in pull request 0.1 the local model (setup8) wrote `scripts/package-dependencies.mjs`. Its first run failed 1 of 112 acceptance tests it never saw (specifier order followed the import form, not the source position). The second run, briefed with that rule and four concrete cases, passed all 112. No task was reassigned to a Claude model. In pull request 0.3a it wrote `packages/server/scripts/perf-fixture-lib.mts` and passed all 67 unseen acceptance tests on its first run.
+
+#### Performance baseline (9 December 2026)
+
+Slowest best of three attempts over two runs on GitHub's runner. The guard is twice that figure, rounded up, with a 100 ms floor. Standing is shown for the 2000 x 20 rows only, where the targets apply.
+
+| Size | Call | CI best ms | Guard ms | Target ms | Standing |
+| --- | --- | ---: | ---: | ---: | --- |
+| 200 x 20 | session-list | 159.3 | 320 | | |
+| 200 x 20 | session-detail | 4.7 | 100 | | |
+| 200 x 20 | dashboard-insights | 664.0 | 1330 | | |
+| 200 x 20 | dashboard-cost-series | 700.1 | 1400 | | |
+| 2000 x 20 | session-list | 1448.0 | 2900 | 1000 | missed |
+| 2000 x 20 | session-detail | 15.1 | 100 | 100 | met |
+| 2000 x 20 | dashboard-insights | 7645.7 | 15300 | 2000 | missed |
+| 2000 x 20 | dashboard-cost-series | 7749.1 | 15500 | 2000 | missed |
+
+The development PC is about 3 times faster than the CI runner. There is no cache for main session files, so a repeated call costs the same as the first.
 
 ### Phase 1: Shared UI package
 
@@ -164,7 +181,7 @@ The 16 steps already written in the Ledger design system's migration section. It
 
 1.  *Test:* existing API tests, unchanged. *Change:* split `api-service.ts` into one router per feature.
 
-2.  *Test:* the performance baseline from phase 0. *Change:* only if a budget is missed, cache parsed sessions by path, size and modified time, following the existing Claude Code run cache.
+2.  *Test:* the performance baseline from phase 0. *Change:* cache parsed sessions by path, size and modified time, following the existing Claude Code run cache. Phase 0 measured the targets as missed at 2000 sessions, so this is planned work. When it lands, tighten the regression guard to the new figures.
 
 3.  *Test:* the turn inspector builders return usage per round, and the rounds sum to the turn. *Change:* add per-round usage to the payload.
 
@@ -195,7 +212,7 @@ Out of scope: new features, a change of framework or language, a database, multi
 
 Open questions:
 
-- [ ] Is server speed a real problem? Phase 0 measures it. Until then, caching is not planned work.
+- [x] Is server speed a real problem? Yes at 2000 sessions: on the CI machine the Sessions list takes 1.4 s against a 1 s target and each dashboard call 7.7 s against 2 s. Caching (phase 6 step 2) is planned work (decided 9 December 2026).
 
 - [ ] Which dashboard tabs does the VS Code extension turn on? The route model needs the answer before phase 2.
 
