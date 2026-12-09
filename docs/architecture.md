@@ -162,6 +162,72 @@ outbound call. The diagram stays as drawn for the dev path.
 
 ## 4. Component breakdown
 
+### 4.0 Packages and their dependencies
+
+![4.0 Packages and their dependencies](diagrams/4-0-packages-and-dependencies.drawio.svg)
+
+<!-- mermaid-source: diagrams/4-0-packages-and-dependencies.drawio.svg
+```mermaid
+flowchart LR
+    cli_alias["cli-alias<br/>npm alias package for cli"]
+    cli["cli<br/>npm package agent-cost-analyzer"]
+    vscode["vscode-extension<br/>AI Credits Analyzer extension host"]
+    mcp_apps["mcp-apps<br/>MCP App views, one views.html"]
+    web["web<br/>React SPA, charts, theme"]
+    server["server<br/>local API, providers, MCP server"]
+    ui_kit["ui-kit<br/>shared formatters, primitives, view helpers"]
+    domain["domain<br/>shared types, zod schemas, pure rules"]
+    logger["pi-system-prompt-logger<br/>vendored pi extension, no workspace edges"]
+
+    mcp_apps -.->|"Waterfall, theme.css<br/>(known failure)"| web
+    mcp_apps -->|"formatters,<br/>primitives, helpers"| ui_kit
+    mcp_apps -->|types| domain
+    web -->|"formatters,<br/>primitives, helpers"| ui_kit
+    web -->|"types, schemas"| domain
+    ui_kit -->|types| domain
+    server -->|"types, schemas,<br/>pricing rules"| domain
+    vscode -->|"MCP server,<br/>API service"| server
+    vscode -->|"types, pricing rules"| domain
+    cli -->|"bundled at build<br/>(dev dependency)"| server
+    cli_alias -->|declared| cli
+```
+-->
+
+Each arrow points from a package to a package it depends on at build time.
+`scripts/package-dependencies.mjs` computes the edges from each package's
+`package.json` and the imports in its `src` folder, and
+`scripts/package-boundaries.test.mjs` judges them (§11.4). The dashed arrow is
+the one known failure, `mcp-apps` to `web`, which is forbidden. It stands for
+three entries that each name one import: the `charts/Waterfall` specifier
+(until Ledger v2 phase 4), the `theme.css` specifier (until phase 5) and the
+`@agent-cost-analyzer/web` dependency in `mcp-apps`' `package.json` that
+those two need. Any other import of `web` from `mcp-apps` fails the test.
+
+`cli` to `server` is a judged edge, not a failure: `cli` declares `server` as
+a dev dependency because the CLI bundles the server into `dist/cli.js` at
+build time. A runtime dependency would make `npm install agent-cost-analyzer`
+fetch a private package. The imports stay relative because `server` has no
+`exports` map.
+
+| Package | Responsibility |
+|---|---|
+| `domain` | Shared types, zod schemas and pure rules (§4.3) |
+| `ui-kit` | Formatters, UI primitives and view helpers shared by `web` and `mcp-apps` (§4.5) |
+| `web` | The React SPA (§4.2) |
+| `mcp-apps` | The MCP App views, built to one `dist/views.html` (§4.4) |
+| `server` | Local API, log providers, services and the MCP server (§4.1) |
+| `vscode-extension` | The AI Credits Analyzer extension host (§12) |
+| `cli` | The npm package `agent-cost-analyzer` (§3) |
+| `cli-alias` | An npm alias package that depends on `cli` |
+| `pi-system-prompt-logger` | A vendored pi extension that writes the system prompt to a sidecar log; no workspace package depends on it (§6.2.5) |
+
+Edges the dependency test does not judge, so they are not arrows: the e2e
+support files and the Vite plugin that packages share by relative path, and
+`vscode-extension` and `cli` packaging the built `web` and `mcp-apps` assets
+(`dist` files, not imports). At run time `web` talks to `server` over HTTP and
+the chat views talk to it over MCP tools; the §3 overview diagram shows that
+flow, not these build-time edges.
+
 ### 4.1 Local server (backend)
 
 Responsibilities: own both data sources, normalize their output into the
@@ -292,7 +358,9 @@ Without `dist/mcp-apps/views.html` (the extension) or `--app-views-html`
 
 Responsibilities: render the shared layout (vision §3.3) purely from the
 normalized domain model returned by the API. It has **no knowledge** of
-SQLite, `main.jsonl`, or scenario fixtures.
+SQLite, `main.jsonl`, or scenario fixtures. The AI Credits and cost formatters
+come from `ui-kit` (§4.5); `lib/ai-credits-usd`, `lib/format-ai-credits` and
+`lib/cost/cost-format` here only re-export them.
 
 | Module | Responsibility |
 |---|---|
@@ -366,10 +434,28 @@ result itself instead of importing the server's zod schemas, so zod stays
 out of the bundle. The build order is `domain`, `ui-kit`, `web`, `mcp-apps`, then
 `server` and `vscode-extension` (`scripts/build-order.test.mjs`).
 
-The AI Credits and cost formatters (`lib/ai-credits-usd`, `lib/format-ai-credits`, `lib/cost/cost-format`) now live in `ui-kit` (Ledger v2 phase 1); `web` re-exports them from their old paths, so its own imports and its `exports` entries keep working.
-The `Tag`, `StatTile` and `SegmentedControl` primitives live there too; their styles stay in `web`'s `theme.css` until the Ledger tokens move.
-The savings and subagent view helpers and the contrast math used by the theme tests live there as well.
-`mcp-apps` now imports all of these from `ui-kit`. It still takes the `Waterfall` chart and `theme.css` from `web`, until Ledger v2 phases 4 and 5 move them.
+The formatters, primitives and view helpers that `mcp-apps` takes from `ui-kit` are listed in §4.5. `web` re-exports them from their old paths, so its own imports and its `exports` entries keep working. `mcp-apps` still takes the `Waterfall` chart and `theme.css` from `web`, until Ledger v2 phases 4 and 5 move them.
+
+### 4.5 UI kit package (`packages/ui-kit`, Ledger v2 phase 1)
+
+Responsibilities: hold the presentation code that `web` and `mcp-apps` share, so neither has to import the other for it. The package
+(`@agent-cost-analyzer/ui-kit`) is private and exports TypeScript source
+directly.
+
+- **Holds:**
+  - formatters: `lib/ai-credits-usd`, `lib/format-ai-credits`, `lib/cost/cost-format`;
+  - primitives: `ui/Tag`, `ui/StatTile`, `ui/SegmentedControl`, with their styles still in `web`'s `theme.css`;
+  - view helpers: `lib/savings/savings-view`, `lib/subagent-priced`;
+  - `lib/contrast`, the contrast math the theme tests use.
+- **Consumers:** `web` re-exports every module from its old path; `mcp-apps` imports them from `ui-kit` directly. The tests of `savings-view` and `subagent-priced` stay in `web` because they use its test fixtures.
+- **Constraint:** it depends on `domain` (and `react` as a peer) only. It has
+  no API client, no host bridge and no `fetch`.
+- **Pinned by a test:** `src/package-exports.test.ts` fails when the
+  `exports` map differs from its explicit list, when a subpath has no source
+  file, or when a module reaches outside `ui-kit`, `domain` and `react`.
+- **Planned:** design tokens and their styles move here in phase 5, and the
+  charts go to a separate charts-core package in phase 4
+  ([plan](plans/ledger-v2/architecture-plan.md)).
 
 ## 5. Domain model
 
@@ -3016,7 +3102,7 @@ agent-cost-analyzer/
     agentic-coding-explained.md
   packages/
     domain/           # shared TS types + zod schemas (§5)
-    ui-kit/           # design tokens, UI primitives and formatters shared by web and mcp-apps (Ledger v2 phase 1)
+    ui-kit/           # formatters, UI primitives and view helpers shared by web and mcp-apps (§4.5)
     server/
       src/
         data-sources/
@@ -3054,6 +3140,8 @@ agent-cost-analyzer/
     pi-system-prompt-logger/ # vendored Pi coding-agent extension: captures the
                               # assembled system prompt to a JSONL sidecar log,
                               # optionally consumed by server/pi-agent (§6.2.5)
+    vscode-extension/ # the AI Credits Analyzer extension host (§12)
+    cli-alias/        # npm alias package that depends on cli
     cli/              # the npm package `agent-cost-analyzer` (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/npm-package.md):
                       # src/ (args, serve, mcp, browser opener), bin/ shim,
                       # scripts/build.mts → dist/ (bundle, web, views, JSON data)
@@ -3066,17 +3154,8 @@ on `domain`, on `ui-kit` and, until Ledger v2 phases 4 and 5, on `web`'s
 `Waterfall` chart and `theme.css`, never on `server` (§4.4). `ui-kit` depends on `domain` only, and `web` and `mcp-apps` may
 depend on it.
 
-`scripts/package-boundaries.test.mjs` enforces the package edges: it reads
-every package's `package.json` and the imports in its `src` folder and fails
-on an edge outside its allowed list. Its known failures each name one
-import: `mcp-apps` taking `web`'s `Waterfall` chart (until Ledger v2 phase 4)
-and `theme.css` (until phase 5), and the `package.json` dependency those two
-need. Any other import of `web` from `mcp-apps` fails the test (Ledger v2
-plan, `docs/plans/ledger-v2/architecture-plan.md`, phase 1). The `cli` to `server`
-edge is declared as a dev dependency of `cli`: the CLI bundles the server into
-`dist/cli.js` at build time, so a runtime dependency would make
-`npm install agent-cost-analyzer` fetch a private package. The imports stay
-relative because `server` has no `exports` map.
+§4.0 draws every package edge and `scripts/package-boundaries.test.mjs`
+enforces them (§11.4).
 
 ## 11. Non-functional concerns
 
@@ -3389,6 +3468,29 @@ refactored — red-green-refactor, not tests bolted on afterward.
   recorded theme sets, not each host's own chrome (risk R4 in
   [release-ui-gate.md](plans/release-ui-gate.md)); the views inside the
   real Copilot Chat are G4's.
+- Ledger v2 guardrails (phase 0, `docs/plans/ledger-v2/architecture-plan.md`)
+  keep the restructuring honest:
+  - **Package dependency test.** `scripts/package-dependencies.mjs` reads
+    every workspace package's `package.json` and the imports in its `src`
+    folder; `scripts/package-boundaries.test.mjs` fails on an edge outside
+    its `ALLOWED` list and on an edge that no longer fails but is still
+    listed in `KNOWN_FAILURES` (`mcp-apps` to `web` forbidden: the
+    `Waterfall` and `theme.css` imports and the manifest dependency, each its
+    own entry). Imports from e2e, test and configuration files are
+    not judged. It also pins the list of workspace packages, so a new
+    package must be added on purpose. The edges are drawn in §4.0.
+  - **Behavior baselines.** `packages/web/src/baselines/` holds ten
+    `*.baseline.test.tsx` files and the `baseline-app.tsx` harness. They
+    render the whole `<App />` through the real `HttpTransport` over a fake
+    `fetch` keyed by request path and assert visible content only (text,
+    roles, user actions). They deliberately do not assert component
+    structure, file paths, CSS classes or internal state, so they stay green
+    through the route and feature split of phases 2 and 3.
+  - **Performance baseline and regression guard.** `npm run perf:baseline`
+    (`packages/server/scripts/perf-baseline.mts`, with `perf-fixture-lib.mts`,
+    `perf-baseline-lib.mts` and the limits in `perf-budgets.mts`) times the
+    server on a generated fixture. The CI step "Performance baseline
+    (regression guard)" runs it with `--enforce` (§11.1).
 
 ### 11.5 Code quality: SOLID
 
@@ -3412,7 +3514,9 @@ module should be justified against these before being added:
 - **Interface Segregation** — the frontend depends only on `api-client`'s
   narrow fetch surface, not on server internals; each panel component
   receives only the slice of `Session`/`Turn` it needs, not the full object
-  graph.
+  graph. The same rule holds between packages: `scripts/package-boundaries.test.mjs`
+  limits each package to the edges of §4.0, and the guard test of `ui-kit`
+  pins its exports and its imports (§4.5).
 - **Dependency Inversion** — `server` and `web` both depend on the `domain`
   package's types/schemas as the shared abstraction; neither depends on the
   other's implementation. This is the concrete mechanism behind constraint
@@ -3609,6 +3713,15 @@ Carried over from vision §7 plus new ones raised while designing this layer:
   [agentic-coding-explained.md](agentic-coding-explained.md) as it evolves —
   the vision doc doesn't mandate automated drift-checking, but a periodic
   manual review is worth deciding on explicitly.
+
+**Resolved (Ledger v2, 2026-12-09):** where the presentation code shared by `web`
+and `mcp-apps` (formatters, primitives, view helpers) lives, and how package boundaries are kept. They live in a
+private `packages/ui-kit` that depends on `domain` only (§4.5), and
+`scripts/package-boundaries.test.mjs` fails on any package edge outside its
+allowed list, with the `mcp-apps` to `web` edge named as a known failure
+(§11.4). The rest of the target architecture (routes,
+feature split, charts package, server caching) stays open in
+[plans/ledger-v2/architecture-plan.md](plans/ledger-v2/architecture-plan.md).
 
 **Resolved:** whether a real pi session matches the published schema the
 pi-agent provider (§6.2.5) was built against — yes, for every field the
