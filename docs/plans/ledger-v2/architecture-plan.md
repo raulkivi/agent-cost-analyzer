@@ -1,0 +1,185 @@
+# Agent Cost Analyzer: target architecture and implementation plan
+
+Dec 9, 2026 · @Raul
+
+## Summary
+
+The proposal keeps the current packages and technology, and changes three things: shared UI and chart code move into two new packages, the web app gets URLs and is split by feature, and one rule governs missing data on every surface. No feature is added or removed.
+
+It answers five problems found in the code at commit `fde5fe8` (6 December 2026):
+
+| Problem                                    | Evidence                                                                         | Fix                                                |
+|--------------------------------------------|----------------------------------------------------------------------------------|----------------------------------------------------|
+| The web app's root component does too much | `App.tsx` is 1,044 lines with 23 pieces of state                                   | A thin shell plus one container per feature        |
+| No URLs                                    | The current view lives in local storage, so there is no back button or deep link | A route model, with storage as a fallback          |
+| Charts are implemented twice               | All 8 chat-view charts are redrawn; none reuses a web chart                      | A shared chart core that both surfaces render from |
+| Chat views depend on the whole web app     | `mcp-apps` imports 9 modules from web for tags, tiles and formatting               | A small shared UI package                          |
+| Missing data is drawn three ways           | Left out, shown as a band, or hatched, depending on the chart                    | One rule: a hatched gap and the word "unknown"     |
+
+The work is eight phases, numbered 0 to 7, of small pull requests. Each starts with a failing test, and each can be reverted on its own. The riskiest phase is splitting `App.tsx`, so it goes one view at a time.
+
+This plan has no dates or effort estimates. Those depend on who does the work and what else is in flight.
+
+## Target architecture
+
+Every package depends only on packages below it, and the two surfaces that draw data share one UI package and one chart package.
+
+![Target package dependencies: 8 packages, 2 new](architecture-diagram.png)
+
+The arrows are build-time dependencies. At run time the web app talks to the server over HTTP and the chat views over MCP tools, as they do today.
+
+| Package          | Status              | Holds                                                                       | Depends on                                                                        |
+|------------------|---------------------|-----------------------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| domain           | Unchanged           | Types and pricing rules                                                     | Nothing                                                                           |
+| `ui-kit`           | New                 | Design tokens, Tag, `StatTile`, `SegmentedControl`, number and cost formatters  | domain                                                                            |
+| `charts-core`      | New                 | Scales, layout, the missing-data model and table data. No React, no styles. | domain                                                                            |
+| server           | Restructured        | Log providers, enrichment, pricing, replay; one router per feature          | domain                                                                            |
+| web              | Restructured        | A shell, the route model, one folder per feature, chart renderers           | `ui-kit`, `charts-core`, domain                                                       |
+| `mcp-apps`         | Changed             | Chat views and their chart renderers                                        | `ui-kit`, `charts-core`, domain; no longer web                                        |
+| `vscode-extension` | Unchanged           | Sidebar, status bar, webview host                                           | server, domain                                                                    |
+| cli              | Dependency declared | Starts the server; MCP client setup                                         | server, which it imports today through relative paths with no declared dependency |
+
+Inside web, each feature folder has the same three parts: a container that reads the route and calls the API client, hooks that hold the feature's state, and presentation components that take props only. The features are session turns, session tool audit, all-sessions rollup, dashboard, savings, replay, inspectors and settings.
+
+## Design rules
+
+Each rule is a SOLID principle applied to this codebase, and each has a test that fails when the rule is broken.
+
+| Rule                  | What it means here                                                                                                    | Test that enforces it                                                                     |
+|-----------------------|-----------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| Single responsibility | A feature folder owns one view: its container, its hooks and its presentation. The shell only routes and lays out.    | A size check fails if the shell passes 200 lines or imports a feature's internals.        |
+| Open/closed           | A new host, chart or log source is added as a new file behind an existing interface. Nothing existing is edited.      | Each interface has a contract test that every implementation must pass.                   |
+| Liskov substitution   | Every chart renderer accepts the same chart model, and every log provider returns the same session shape.             | The contract tests run the same cases against each implementation.                        |
+| Interface segregation | Chat views import only the shared UI and chart packages, never the web app.                                           | A dependency test reads each `package.json` and import path, and fails on a forbidden edge. |
+| Dependency inversion  | Features depend on the API client's interface and on the route model, not on fetch, the address bar or local storage. | Feature tests run with an in-memory transport and an in-memory route.                     |
+
+Three rules are specific to this product:
+
+- **One rule for missing data.** A period or turn with no known figure is a hatched gap labeled "unknown". It is never left out, never zero, and never interpolated. The chart core owns this, so no renderer can get it wrong.
+
+- **Every chart has a table twin.** The chart core returns the table data with the chart model, so "View as table" is available on every surface without extra work.
+
+- **The URL is the source of truth for what is on screen.** Mode, source, session, view, turn and dashboard filters are in the route. Stored view state is only used to restore the last route on start.
+
+## Decisions
+
+| Decision           | Chosen                                                                                                             | Considered                                            | Why                                                                                                                                                                  |
+|--------------------|--------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Navigation         | Hash routes (`#/analyze/session/<id>/turn/3`) built from a pure route model                                        | History API paths; keep local storage only            | Hash routes work in the standalone app and inside a VS Code webview, where paths are not available. A pure model is easy to test.                                    |
+| State              | React state and hooks per feature, with the route as shared state                                                  | A global store library                                | The state that features share is the route. A store would add a dependency to solve a problem the route already solves.                                              |
+| Shared UI          | A new `ui-kit` package: tokens, primitives and formatters                                                            | Keep importing from web; copy the files into `mcp-apps` | It removes the dependency of chat views on the whole web app without duplicating code.                                                                               |
+| Charts             | A new `charts-core` package: scales, layout, the missing-data model and table data, with a thin renderer per surface | Adopt a chart library; keep two implementations       | The chat views ship as one small file and need hatched gaps, which rules out the common libraries. A shared core removes the duplication and keeps the bundle small. |
+| Missing data       | Hatched gap plus the word "unknown", everywhere                                                                    | Leave out; band; per-chart choice                     | It is the most visible of the three current behaviors and does not rest on color.                                                                                  |
+| Server performance | Measure first, then cache parsed logs by path, size and modified time if a budget is missed                        | Cache now; add a database                             | No measurement shows a problem yet. The cache pattern already exists for one source, so it is cheap to extend.                                                       |
+| Server structure   | Split `api-service.ts` (689 lines) into one router per feature                                                       | Leave it                                              | Each feature then changes in one place, on the server as in the web app.                                                                                             |
+| Documentation      | A short overview plus one decision record per choice                                                               | Keep the single 3,500-line document                   | A reader can find the current design without reading its history.                                                                                                    |
+| Styling            | The Ledger token migration, already planned                                                                        | Redesign again                                        | The plan exists, is tested and was accepted.                                                                                                                         |
+
+## Implementation plan
+
+Eight phases, numbered 0 to 7, each a series of small pull requests. In every step the test is written first and fails, then the change makes it pass. Phase 0 comes first and phase 1 second. After that, phases 2 to 3, phase 4, phase 5 and phase 6 can run side by side.
+
+### Phase 0: Guardrails
+
+Nothing is moved until these exist.
+
+1.  **Dependency test.** *Test:* a test reads each package's `package.json` and import paths and asserts the allowed edges. It fails today on `mcp-apps` importing web, and is marked as a known failure until phase 1. *Change:* none.
+
+2.  **Behavior baseline.** *Test:* for each main view, a rendering test records what a fixture session shows (headings, figures, table rows). *Change:* none. These tests must stay green through phases 2 and 3.
+
+3.  **Performance baseline.** *Test:* a script times session list, session detail and dashboard on a large fixture, using the existing `performance-marks`. *Change:* record the numbers and agree a budget.
+
+**Done when:** the three kinds of test run in CI.
+
+### Phase 1: Shared UI package
+
+1.  *Test:* the dependency test's `mcp-apps` to web case. *Change:* create `packages/ui-kit` and move Tag, `StatTile`, `SegmentedControl` and the cost and AI Credits formatters into it, with their tests.
+
+2.  *Test:* existing web tests. *Change:* web re-exports the moved modules from their old paths, so no web import changes yet.
+
+3.  *Test:* the dependency test now passes. *Change:* `mcp-apps` imports from `ui-kit` and drops its dependency on web.
+
+**Done when:** the dependency test passes with no known failures.
+
+### Phase 2: Routes
+
+1.  *Test:* property tests that any view state converts to a URL and back unchanged, and that an unknown or malformed URL falls back to a safe default. *Change:* a pure route module with no browser access.
+
+2.  *Test:* browser Back returns to the previous view; opening a session URL shows that session and turn. *Change:* the shell reads and writes the route. Stored view state is used only to restore the last route on start.
+
+3.  *Test:* the same tests inside the VS Code webview harness. *Change:* the extension restores the route through the webview's saved state.
+
+**Done when:** every main view, session, turn and dashboard tab has a URL, and Back works.
+
+### Phase 3: Split the web app by feature
+
+One pull request per feature, in this order: session turns, session tool audit, all-sessions rollup, dashboard, savings, replay, inspectors, settings.
+
+For each: *Test:* the feature's baseline test from phase 0, now run against the feature folder with an in-memory transport and route. *Change:* move the feature's state, effects and markup out of `App.tsx` into `features/<name>/`.
+
+**Done when:** `App.tsx` is a shell under 200 lines that only routes and lays out, and the size check enforces it.
+
+### Phase 4: Chart core
+
+1.  *Test:* unit tests for the missing-data model: known, partly known and unknown periods, and the table data each produces. *Change:* `packages/charts-core` with scales, layout and that model. No React, no styles.
+
+2.  *Test:* a contract test that every renderer draws a hatched gap for unknown and exposes the table twin. *Change:* port the web charts to the core one at a time, starting with columns over time.
+
+3.  *Test:* the same contract test against the chat views. *Change:* replace the eight chat-view charts with thin renderers over the core, and delete the duplicates.
+
+4.  *Test:* bundle size of the chat-view file stays within the agreed budget. *Change:* none unless it fails.
+
+**Done when:** no chart computes its own scale or missing-data handling, and every chart on every surface has "View as table".
+
+### Phase 5: Ledger design tokens
+
+The 16 steps already written in the Ledger design system's migration section. It needs phase 1, because the tokens and primitives belong in `ui-kit`.
+
+**Done when:** no component stylesheet contains a literal color, and the contrast tests pass in all four themes.
+
+### Phase 6: Server
+
+1.  *Test:* existing API tests, unchanged. *Change:* split `api-service.ts` into one router per feature.
+
+2.  *Test:* the performance baseline from phase 0. *Change:* only if a budget is missed, cache parsed sessions by path, size and modified time, following the existing Claude Code run cache.
+
+3.  *Test:* the turn inspector builders return usage per round, and the rounds sum to the turn. *Change:* add per-round usage to the payload.
+
+**Done when:** each feature's server code is in one folder and the budget is met.
+
+### Phase 7: Documentation
+
+*Change:* replace the single architecture document with a short overview and one decision record per row of the Decisions table. Move step-by-step history into the changelog. This can happen at any time.
+
+**Done when:** the overview fits on a few screens and links to every decision record.
+
+## Risks and rollback
+
+| Risk                                                          | Phase  | How it is contained                                                                                                              | Rollback                                                               |
+|---------------------------------------------------------------|--------|----------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------|
+| Moving state out of `App.tsx` breaks a view in a way tests miss | 3      | One feature per pull request, guarded by its baseline test from phase 0                                                          | Revert that one pull request; other features are untouched             |
+| Routes behave differently in the VS Code webview              | 2      | The route model is pure and tested without a browser; the webview only stores and restores a string                              | Keep the stored-state path as the fallback, which is today's behavior |
+| A ported chart looks different from the one it replaces       | 4      | Port one chart at a time and compare it with the old one on the same fixture before deleting the old                             | The old chart stays until its replacement is accepted                  |
+| The chat-view file grows past what hosts accept               | 4      | A bundle-size test with an agreed budget                                                                                         | Keep that chart's old implementation and revisit the core's size       |
+| Shared packages become a dumping ground                       | 1, 4   | `ui-kit` holds only tokens, primitives and formatters; `charts-core` holds no React and no styles; the dependency test enforces both | Move the offending module back to the feature that owns it             |
+| Feature work collides with the refactor                       | 2 to 4 | Small pull requests merged often; re-exports keep old import paths working during the move                                       | Pause the phase; nothing is left half-moved between pull requests      |
+| Caching serves stale data                                     | 6      | Only added if the budget is missed; keyed by path, size and modified time; a test edits a log and expects fresh data             | Turn the cache off behind a setting                                    |
+| Effort is spent without visible change                        | all    | Phases 2 and 4 each deliver something users see: URLs and Back, then consistent charts with tables                               | Stop after any phase; each leaves the app working                      |
+
+## Out of scope and open questions
+
+Out of scope: new features, a change of framework or language, a database, multi-user support, and any change to the log parsers' behavior.
+
+Open questions:
+
+- [ ] Is server speed a real problem? Phase 0 measures it. Until then, caching is not planned work.
+
+- [ ] Which dashboard tabs does the VS Code extension turn on? The route model needs the answer before phase 2.
+
+- [ ] What size budget do the chat hosts impose on a view file? Phase 4 needs a number.
+
+- [ ] Should the standalone app keep hash routes, or move to paths later? Hash routes are enough for both hosts today.
+
+- [ ] Who reviews the phase 3 pull requests? They touch every view, so one consistent reviewer helps.
+
+- [ ] Does the per-round usage in phase 6 exist in every log source? Where it does not, the inspector says "per-round usage unknown".

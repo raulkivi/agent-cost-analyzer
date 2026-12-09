@@ -1,0 +1,11 @@
+<!-- @dsCard group="Inputs" height=230 -->
+<!doctype html><html><body style="padding:16px">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;align-items:start">
+  <label class="field"><span class="field-label">Search sessions</span><span class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input class="input" placeholder="Title, model or tool"></span></label>
+  <label class="field"><span class="field-label">Source</span><select class="select"><option>All sources</option><option>Claude Code</option><option>GitHub Copilot</option><option>pi</option></select></label>
+  <label class="field"><span class="field-label">Monthly allowance</span><input class="input num" value="1,000"><span class="field-hint">AI Credits per month</span></label>
+  <label class="field"><span class="field-label">Retention</span><input class="input num" value="abc" aria-invalid="true"><span class="field-error">Enter a whole number of sessions, for example 200.</span></label>
+  <label class="field"><span class="field-label">Price override</span><input class="input" value="Set by your organization" disabled></label>
+  <div class="field"><span class="field-label">Columns</span><label class="check"><input type="checkbox" checked> Cache read</label><label class="check"><input type="checkbox"> Reasoning</label></div>
+</div>
+</body></html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI Credits Analyzer in VS Code, session view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+body{margin:0}
+a{color:#7aaad4}a:hover{color:#b3cde6}
+button{font:inherit;color:inherit;cursor:pointer}
+.ov{font:600 11px/16px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#9d9d9d}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.mono{font:400 12px/18px "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+th{padding:4px 8px;white-space:nowrap;background:#262626;border-bottom:1px solid #6e6e6e}
+tr.row:hover{outline:1px solid #7d8590;outline-offset:-1px}
+td{height:28px;padding:4px 8px;border-bottom:1px solid #333;white-space:nowrap}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #1f1f1f; color: #d4d4d4; font: 400 13px/20px system-ui, -apple-system, 'Segoe UI', sans-serif; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: center; height: 32px; background: #181818; border-bottom: 1px solid #2b2b2b; font-size: 12px; color: #9d9d9d">billing-service · Session: Explain the billing module</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; min-height: 0">
+<div aria-hidden="true" style="width: 48px; background: #181818; border-right: 1px solid #2b2b2b; display: flex; flex-direction: column; align-items: center; gap: 20px; padding-top: 14px">
+<div style="width: 20px; height: 20px; border: 1.5px solid #6e6e6e"></div>
+<div style="width: 20px; height: 20px; border: 1.5px solid #6e6e6e; border-radius: 50%"></div>
+<div style="width: 48px; display: flex; justify-content: center; box-shadow: inset 2px 0 0 #0078d4; padding: 6px 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d4d4d4" stroke-width="1.5" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></div>
+</div>
+<nav aria-label="AI Credits Analyzer" style="flex: 1 1 240px; max-width: 280px; background: #181818; border-right: 1px solid #2b2b2b; display: flex; flex-direction: column">
+<div class="ov" style="padding: 10px 16px; letter-spacing: .04em">AI Credits Analyzer</div>
+<div style="padding: 4px 16px; font-size: 11px; font-weight: 700; text-transform: uppercase; background: #1f1f1f; border-top: 1px solid #2b2b2b">Sessions</div>
+<div style="padding: 6px 16px 2px; font-size: 12px; color: #9d9d9d">Today</div>
+<a href="#panel" aria-current="true" style="display: flex; justify-content: space-between; gap: 8px; padding: 3px 16px 3px 24px; text-decoration: none; color: #fff; background: #04395e"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Explain the billing module</span><span style="font-variant-numeric: tabular-nums">1.15</span></a>
+<a href="#panel" style="display: flex; justify-content: space-between; gap: 8px; padding: 3px 16px 3px 24px; text-decoration: none; color: #d4d4d4"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Add pagination to invoices</span><span style="font-variant-numeric: tabular-nums">3.67</span></a>
+<div style="padding: 8px 16px 2px; font-size: 12px; color: #9d9d9d">Yesterday</div>
+<a href="#panel" style="display: flex; justify-content: space-between; gap: 8px; padding: 3px 16px 3px 24px; text-decoration: none; color: #d4d4d4"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Write tests for price-book</span><span style="color: #9d9d9d">unknown</span></a>
+<div style="padding: 4px 16px; margin-top: 16px; font-size: 11px; font-weight: 700; text-transform: uppercase; background: #1f1f1f; border-top: 1px solid #2b2b2b">Allowance · December</div>
+<div style="padding: 8px 16px; display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; justify-content: space-between; font-size: 12px"><span>412 of 1,000 AI Credits</span><span style="color: #9d9d9d">22 days left</span></div>
+<div style="position: relative; height: 6px; background: #333"><div style="width: 41%; height: 100%; background: #6a9fcc"></div><div style="position: absolute; top: -3px; bottom: -3px; left: 80%; width: 1px; background: #7d8590"></div></div>
+</div>
+<div style="padding: 4px 16px; margin-top: 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; background: #1f1f1f; border-top: 1px solid #2b2b2b">Setup</div>
+<div style="padding: 6px 16px; font-size: 12px; color: #9d9d9d">Debug file logging is on.</div>
+</nav>
+<main id="panel" style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column">
+<div style="display: flex; background: #181818; border-bottom: 1px solid #2b2b2b"><div style="padding: 7px 14px; background: #1f1f1f; border-top: 1px solid #0078d4; border-right: 1px solid #2b2b2b; font-size: 13px">Session: Explain the billing module</div></div>
+<div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 16px">
+<div role="tablist" aria-label="Session views" style="display: flex; gap: 16px; border-bottom: 1px solid #333; overflow-x: auto"><button role="tab" aria-selected="true" style="min-height: 28px; padding: 0 2px; background: transparent; border: 0; border-bottom: 2px solid #6a9fcc; margin-bottom: -1px; font-size: 13px; font-weight: 600; color: #d4d4d4; white-space: nowrap">Turns<span style="margin-left: 6px; font-weight: 400; color: #9d9d9d; font-variant-numeric: tabular-nums">5</span></button><button role="tab" aria-selected="false" style="min-height: 28px; padding: 0 2px; background: transparent; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 13px; font-weight: 500; color: #9d9d9d; white-space: nowrap">Tool audit<span style="margin-left: 6px; font-weight: 400; color: #9d9d9d; font-variant-numeric: tabular-nums">13</span></button><button role="tab" aria-selected="false" style="min-height: 28px; padding: 0 2px; background: transparent; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 13px; font-weight: 500; color: #9d9d9d; white-space: nowrap">Dashboard</button><button role="tab" aria-selected="false" style="min-height: 28px; padding: 0 2px; background: transparent; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 13px; font-weight: 500; color: #9d9d9d; white-space: nowrap">Savings</button></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+<h1 style="margin: 0; font: 600 24px/30px system-ui, sans-serif">Explain the billing module</h1>
+<span class="mono" style="padding: 2px 8px; background: #243246; border-radius: 2px">gpt-6-luna</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px">
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; background: #262626; border: 1px solid #333"><span class="ov">Total cost</span><span style="font: 500 24px/28px system-ui, sans-serif; font-variant-numeric: tabular-nums">1.15</span><span style="font-size: 11px; line-height: 16px; color: #9d9d9d">AI Credits · 5 of 5 turns known</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; background: #262626; border: 1px solid #333"><span class="ov">Input tokens</span><span style="font: 500 24px/28px system-ui, sans-serif; font-variant-numeric: tabular-nums">437,400</span><span style="font-size: 11px; line-height: 16px; color: #9d9d9d">30,618 uncached</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; background: #262626; border: 1px solid #333"><span class="ov">Cache hit</span><span style="font: 500 24px/28px system-ui, sans-serif; font-variant-numeric: tabular-nums">93.0%</span><span style="font-size: 11px; line-height: 16px; color: #9d9d9d">406,782 tokens read from cache</span></div>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse">
+<thead><tr class="ov"><th class="num">Turn</th><th class="num">Uncached in</th><th class="num">Cache read</th><th class="num">Output</th><th class="num">AI Credits</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<tr class="row" onClick="{{r.pick}}" style="{{r.style}}"><td class="num"><button onClick="{{r.pick}}" aria-label="{{r.label}}" style="min-width: 24px; min-height: 24px; padding: 0 4px; background: transparent; border: 0; text-decoration: underline; text-underline-offset: 3px">{{r.n}}</button></td><td class="num">{{r.unc}}</td><td class="num">{{r.read}}</td><td class="num">{{r.out}}</td><td class="num"><span style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px"><span aria-hidden="true" style="{{r.share}}"></span><span style="min-width: 32px">{{r.cost}}</span></span></td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<section aria-label="Timeline" style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px"><span class="ov">Timeline</span><span style="font-size: 12px; font-variant-numeric: tabular-nums">Turn {{selN}} of 5 · {{selCost}} AI Credits</span></div>
+<div style="display: flex; align-items: flex-end; gap: 2px; height: 32px; border-bottom: 1px solid #6e6e6e">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><button onClick="{{r.pick}}" aria-label="{{r.label}}" style="{{r.bar}}"></button></sc-for>
+</div>
+</section>
+<section aria-label="Explanation" style="display: flex; flex-direction: column; gap: 8px; padding: 12px; background: #262626; border: 1px solid #333">
+<span class="ov" style="color: #7aaad4">Turn {{selN}} · why</span>
+<p style="margin: 0; font-size: 14px; line-height: 22px; max-width: 68ch">{{why1}}</p>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><sc-for list="{{tools}}" as="t" hint-placeholder-count="2"><span class="mono" style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; background: #333; border-radius: 2px"><span aria-hidden="true" style="{{t.dot}}"></span>{{t.name}}</span></sc-for><sc-if value="{{noTools}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: #9d9d9d">No tool calls</span></sc-if><button style="min-height: 24px; padding: 0 8px; font-size: 12px; background: transparent; border: 1px solid #6e6e6e; margin-left: auto">Inspect request/response</button></div>
+</section>
+</div>
+</main>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 22px; padding: 0 12px; background: #181818; border-top: 1px solid #2b2b2b; font-size: 12px; color: #d4d4d4"><span>main</span><span style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>AI Credits today 4.82 · 41% of allowance</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":900}}'>
+class Component extends DCLogic {
+state = { sel: 1 };
+renderVals() {
+const d = [[8388,80012,1180,0.26,2,['read_file × 2']],[6120,82280,1310,0.26,2,['read_file × 3','grep_search']],[5480,68920,890,0.17,1,['read_file']],[3930,76970,1020,0.14,1,[]],[6700,98600,1640,0.32,3,['grep_search · failed','grep_search','read_file × 4']]];
+const f = (n) => n.toLocaleString('en-US');
+const sel = this.state.sel, max = 0.32;
+const go = (i) => () => this.setState({ sel: i });
+const rows = d.map((t, i) => ({ n: i + 1, unc: f(t[0]), read: f(t[1]), out: f(t[2]), cost: t[3].toFixed(2), pick: go(i), label: 'Select turn ' + (i + 1),
+style: 'cursor:pointer;' + (i === sel ? 'background:#243246;box-shadow:inset 2px 0 0 #6a9fcc' : ''),
+share: 'display:inline-block;height:8px;width:' + Math.round(t[3] / max * 40) + 'px;background:#6a9fcc',
+bar: 'flex:1;min-width:6px;border:0;padding:0;height:' + Math.round(t[3] / max * 100) + '%;background:' + (i === sel ? '#b3cde6' : '#6a9fcc') }));
+const t = d[sel];
+return { rows, selN: sel + 1, selCost: t[3].toFixed(2), noTools: t[5].length === 0,
+why1: 'This turn sent ' + f(t[0]) + ' new input tokens and reused ' + f(t[1]) + ' from cache. It produced ' + f(t[2]) + ' output tokens across ' + t[4] + (t[4] === 1 ? ' round' : ' rounds') + ', ' + Math.round(t[3] / 1.15 * 100) + '% of the session cost.',
+tools: t[5].map((n) => ({ name: n, dot: n.indexOf('failed') > -1 ? 'width:8px;height:8px;border-radius:50%;background:#f0708a' : 'display:none' })) };
+}
+}
+</script>
+</body>
+</html>

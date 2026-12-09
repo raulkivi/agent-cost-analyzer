@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agent Cost Analyzer web app, High contrast theme</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#8cc4ff}a:hover{color:#ffffff}
+button{font:inherit;color:inherit;cursor:pointer}
+.ov{font:600 11px/16px "IBM Plex Sans",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#d4d4d4}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.mono{font:400 12px/18px "IBM Plex Mono",ui-monospace,monospace}
+th{padding:4px 8px;white-space:nowrap;background:#0f0f0f;border-bottom:1px solid #ffffff}
+tr.row:hover{outline:1px solid #ffffff;outline-offset:-1px}
+td{height:28px;padding:4px 8px;border-bottom:1px solid #8c8c8c;white-space:nowrap}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #000000; color: #ffffff; font: 400 13px/20px 'IBM Plex Sans', system-ui, sans-serif; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 8px 24px; border-bottom: 1px solid #8c8c8c">
+<svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="Agent Cost Analyzer"><rect width="24" height="24" rx="5" fill="#8cc4ff"/><g transform="translate(3.2 3.6) scale(0.7)" fill="none" stroke="#000000" stroke-width="2.4" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></g></svg>
+<span style="font-weight: 600; font-size: 15px; margin-right: auto">Agent Cost Analyzer</span>
+<div style="display: inline-flex; border: 1px solid #ffffff"><button style="border: 0; background: transparent; min-height: 26px; padding: 0 12px; font-size: 12px; font-weight: 500">Learn</button><button aria-pressed="true" style="border: 0; background: #8cc4ff; color: #000000; min-height: 26px; padding: 0 12px; font-size: 12px; font-weight: 500">Analyze</button></div>
+<label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: #d4d4d4">Source<select style="height: 28px; padding: 0 8px; font: inherit; color: #ffffff; background: #000000; border: 1px solid #ffffff; border-radius: 0"><option>All sources</option></select></label>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 220px">
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 11px; line-height: 16px; color: #d4d4d4"><span>Copilot allowance · December</span><span style="color: #ffffff; font-variant-numeric: tabular-nums">412 of 1,000 AI Credits</span></div>
+<div style="position: relative; height: 6px; background: #000000; box-shadow: inset 0 0 0 1px #8c8c8c"><div style="width: 41%; height: 100%; background: #8cc4ff"></div><div style="position: absolute; top: -3px; bottom: -3px; left: 80%; width: 1px; background: #ffffff"></div></div>
+</div>
+<button style="min-height: 24px; padding: 0 8px; font-size: 12px; font-weight: 500; background: transparent; border: 1px solid #ffffff">Settings</button>
+</header>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 16px 24px; align-items: flex-start">
+<nav aria-label="Sessions" style="flex: 1 1 240px; max-width: 280px; display: flex; flex-direction: column">
+<div class="ov" style="padding: 0 8px 6px">Sessions</div>
+<input aria-label="Search sessions" placeholder="Search sessions" style="height: 28px; padding: 0 8px; font: inherit; color: #ffffff; background: #000000; border: 1px solid #ffffff; border-radius: 0; margin-bottom: 8px">
+<div class="ov" style="padding: 8px 8px 4px">Today</div>
+<a href="#turns" aria-current="true" style="outline: 2px solid #8cc4ff; outline-offset: -2px; display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; text-decoration: none; color: #ffffff; background: #12304d; box-shadow: inset 2px 0 0 #8cc4ff; border-top: 1px solid #8c8c8c; border-bottom: 1px solid #8c8c8c"><span style="font-weight: 500">Add retry to the HTTP client</span><span style="display: flex; justify-content: space-between; font-size: 11px; line-height: 16px; color: #d4d4d4"><span>Claude Code · 8 turns</span><span style="color: #ffffff; font-variant-numeric: tabular-nums">$3.24</span></span></a>
+<a href="#turns" style="display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; text-decoration: none; color: #ffffff; border-bottom: 1px solid #8c8c8c"><span style="font-weight: 500">Explain the billing module</span><span style="display: flex; justify-content: space-between; font-size: 11px; line-height: 16px; color: #d4d4d4"><span>Copilot Chat · 5 turns</span><span style="color: #ffffff; font-variant-numeric: tabular-nums">1.15 AI Credits</span></span></a>
+<div class="ov" style="padding: 12px 8px 4px">Yesterday</div>
+<a href="#turns" style="display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; text-decoration: none; color: #ffffff; border-top: 1px solid #8c8c8c; border-bottom: 1px solid #8c8c8c"><span style="font-weight: 500">Fix flaky price-book test</span><span style="display: flex; justify-content: space-between; font-size: 11px; line-height: 16px; color: #d4d4d4"><span>pi · 12 turns</span><span>cost unknown</span></span></a>
+<a href="#turns" style="display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; text-decoration: none; color: #ffffff; border-bottom: 1px solid #8c8c8c"><span style="font-weight: 500">Refactor session replay</span><span style="display: flex; justify-content: space-between; font-size: 11px; line-height: 16px; color: #d4d4d4"><span>Claude Code · 21 turns</span><span style="color: #ffffff; font-variant-numeric: tabular-nums">$9.80</span></span></a>
+</nav>
+<main id="turns" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div role="tablist" aria-label="Session views" style="display: flex; gap: 16px; border-bottom: 1px solid #8c8c8c; overflow-x: auto"><button role="tab" aria-selected="true" style="min-height: 28px; padding: 0 2px; background: transparent; border: 0; border-bottom: 2px solid #8cc4ff; margin-bottom: -1px; font-size: 13px; font-weight: 600; color: #ffffff; white-space: nowrap">Turns<span style="margin-left: 6px; font-weight: 400; color: #d4d4d4; font-variant-numeric: tabular-nums">8</span></button><button role="tab" aria-selected="false" style="min-height: 28px; padding: 0 2px; background: transparent; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 13px; font-weight: 500; color: #d4d4d4; white-space: nowrap">Tool audit<span style="margin-left: 6px; font-weight: 400; color: #d4d4d4; font-variant-numeric: tabular-nums">22</span></button><button role="tab" aria-selected="false" style="min-height: 28px; padding: 0 2px; background: transparent; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 13px; font-weight: 500; color: #d4d4d4; white-space: nowrap">All sessions</button><button role="tab" aria-selected="false" style="min-height: 28px; padding: 0 2px; background: transparent; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 13px; font-weight: 500; color: #d4d4d4; white-space: nowrap">Dashboard</button><button role="tab" aria-selected="false" style="min-height: 28px; padding: 0 2px; background: transparent; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 13px; font-weight: 500; color: #d4d4d4; white-space: nowrap">Savings</button></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+<h1 style="margin: 0; font: 600 28px/34px 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: -0.01em">Add retry to the HTTP client</h1>
+<span class="mono" style="padding: 2px 8px; background: #12304d; border-radius: 2px">claude-sonnet-5</span>
+<span style="padding: 2px 8px; font-size: 12px; font-weight: 500; background: #000000; box-shadow: inset 0 0 0 1px #8c8c8c; border-radius: 2px">usage: known</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px">
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; background: #0f0f0f; border: 1px solid #8c8c8c"><span class="ov">Total cost</span><span style="font: 500 24px/28px 'IBM Plex Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums">$3.24</span><span style="font-size: 11px; line-height: 16px; color: #d4d4d4">8 of 8 turns known</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; background: #0f0f0f; border: 1px solid #8c8c8c"><span class="ov">Input tokens</span><span style="font: 500 24px/28px 'IBM Plex Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums">489,036</span><span style="font-size: 11px; line-height: 16px; color: #d4d4d4">38,400 uncached</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; background: #0f0f0f; border: 1px solid #8c8c8c"><span class="ov">Cache hit</span><span style="font: 500 24px/28px 'IBM Plex Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums">85.1%</span><span style="font-size: 11px; line-height: 16px; color: #d4d4d4">416,128 tokens read from cache</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; background: #0f0f0f; border: 1px solid #8c8c8c"><span class="ov">Output tokens</span><span style="font: 500 24px/28px 'IBM Plex Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums">9,825</span><span style="font-size: 11px; line-height: 16px; color: #d4d4d4">across 8 turns</span></div>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse">
+<thead><tr class="ov"><th class="num">Turn</th><th class="num">Uncached in</th><th class="num">Cache read</th><th class="num">Cache write</th><th class="num">Output</th><th class="num">Cost (USD) and share</th><th style="text-align: left">Model</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<tr class="row" onClick="{{r.pick}}" style="{{r.style}}"><td class="num"><button onClick="{{r.pick}}" aria-label="{{r.label}}" style="min-width: 24px; min-height: 24px; padding: 0 4px; background: transparent; border: 0; text-decoration: underline; text-underline-offset: 3px">{{r.n}}</button></td><td class="num">{{r.unc}}</td><td class="num">{{r.read}}</td><td class="num">{{r.write}}</td><td class="num">{{r.out}}</td><td class="num"><span style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px"><span aria-hidden="true" style="{{r.share}}"></span><span style="min-width: 40px">{{r.cost}}</span></span></td><td class="mono">claude-sonnet-5</td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<section aria-label="Timeline" style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px"><span class="ov">Timeline</span><span style="font-size: 12px; font-variant-numeric: tabular-nums">Turn {{selN}} of 8 · {{selCost}}</span></div>
+<div style="display: flex; align-items: flex-end; gap: 2px; height: 32px; border-bottom: 1px solid #ffffff">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8"><button onClick="{{r.pick}}" aria-label="{{r.label}}" style="{{r.bar}}"></button></sc-for>
+</div>
+<div style="display: flex; gap: 8px; align-items: center"><button onClick="{{prev}}" style="min-height: 24px; padding: 0 8px; font-size: 12px; font-weight: 500; background: transparent; border: 1px solid #ffffff">Previous</button><button onClick="{{next}}" style="min-height: 24px; padding: 0 8px; font-size: 12px; font-weight: 500; background: transparent; border: 1px solid #ffffff">Next</button><span style="font-size: 11px; color: #d4d4d4">Click any row or timeline bar to select a turn</span></div>
+</section>
+</main>
+<aside aria-label="Explanation" style="flex: 1 1 300px; max-width: 360px; display: flex; flex-direction: column; gap: 12px; padding: 12px; background: #0f0f0f; border: 1px solid #8c8c8c">
+<span class="ov" style="color: #8cc4ff">Turn {{selN}} · why</span>
+<p style="margin: 0; font-size: 15px; line-height: 24px">{{why1}}</p>
+<p style="margin: 0; font-size: 15px; line-height: 24px">{{why2}}</p>
+<div style="height: 1px; background: #8c8c8c"></div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap"><span class="ov">Tool calls this turn</span><button style="min-height: 24px; padding: 0 8px; font-size: 12px; font-weight: 500; background: transparent; border: 1px solid #ffffff">Inspect request/response</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{tools}}" as="t" hint-placeholder-count="3"><span class="mono" style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; background: #000000; box-shadow: inset 0 0 0 1px #8c8c8c; border-radius: 2px"><span aria-hidden="true" style="{{t.dot}}"></span>{{t.name}}</span></sc-for>
+</div>
+<sc-if value="{{noTools}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: #d4d4d4">This turn made no tool calls.</span></sc-if>
+<a href="#turns" style="font-weight: 500">Replay this session on another model</a>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+state = { sel: 2 };
+renderVals() {
+const d = [[14548,0,13267,451,0.42,1,['read_file']],[1108,29919,942,929,0.22,2,[]],[7045,53423,6473,1821,0.54,3,['run_in_terminal','create_file','read_file × 2','get_errors × 2']],[2358,22701,2114,948,0.23,1,['read_file']],[4297,106905,3881,1387,0.55,4,['run_in_terminal · failed','run_in_terminal','read_file × 3','get_errors']],[3481,61439,2986,1554,0.44,2,['create_file × 2','read_file × 2']],[4092,104812,3609,1714,0.58,3,['run_in_terminal','get_errors × 2']],[1471,36929,1236,1021,0.26,1,['read_file']]];
+const f = (n) => n.toLocaleString('en-US');
+const sel = this.state.sel, total = 3.24, max = 0.58;
+const go = (i) => () => this.setState({ sel: Math.max(0, Math.min(d.length - 1, i)) });
+const rows = d.map((t, i) => ({ n: i + 1, unc: f(t[0]), read: f(t[1]), write: f(t[2]), out: f(t[3]), cost: '$' + t[4].toFixed(2), pick: go(i), label: 'Select turn ' + (i + 1),
+style: 'cursor:pointer;' + (i === sel ? 'background:#12304d;outline:2px solid #8cc4ff;outline-offset:-2px' : ''),
+share: 'display:inline-block;height:8px;width:' + Math.round(t[4] / max * 48) + 'px;background:#8cc4ff',
+bar: 'flex:1;min-width:6px;border:0;padding:0;height:' + Math.round(t[4] / max * 100) + '%;background:' + (i === sel ? '#ffffff' : '#8cc4ff') + (i === sel ? ';outline:2px solid #ffd54a;outline-offset:2px' : '') }));
+const t = d[sel], rank = d.map((x) => x[4]).sort((a, b) => b - a).indexOf(t[4]) + 1;
+const ord = ['the most', 'the second most', 'the third most'][rank - 1];
+return { rows, selN: sel + 1, selCost: '$' + t[4].toFixed(2), prev: go(sel - 1), next: go(sel + 1),
+why1: 'This turn sent ' + f(t[0]) + ' new input tokens, wrote ' + f(t[2]) + ' to cache and reused ' + f(t[1]) + ' from cache. It produced ' + f(t[3]) + ' output tokens across ' + t[5] + (t[5] === 1 ? ' round.' : ' rounds.'),
+why2: (ord ? 'It is ' + ord + ' expensive turn' : 'It ranks ' + rank + ' of 8 by cost') + ', at ' + Math.round(t[4] / total * 100) + '% of the session cost. Every round re-reads the cached context, so more rounds cost more.',
+noTools: t[6].length === 0,
+tools: t[6].map((n) => ({ name: n, dot: n.indexOf('failed') > -1 ? 'width:8px;height:8px;border-radius:50%;background:#ff8fa6' : 'display:none' })) };
+}
+}
+</script>
+</body>
+</html>
