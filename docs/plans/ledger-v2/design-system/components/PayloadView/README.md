@@ -1,5 +1,7 @@
 # PayloadView
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 A height-capped, syntax-coloured view of a captured request or response, used in the Turn Inspector.
 
 - Mono `payload` style on `color-surface-sunken`, scrolling inside its cap (args/result 140px, added messages 260px, response 320px, reasoning 200px).

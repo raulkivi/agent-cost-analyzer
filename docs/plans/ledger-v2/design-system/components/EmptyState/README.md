@@ -1,5 +1,7 @@
 # EmptyState
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 What a view shows when it has nothing to show, and why.
 
 - A dashed `color-border-strong` frame, a 24px muted glyph in the product's stroke style, a `heading` title, one or two sentences of muted body text, then actions.

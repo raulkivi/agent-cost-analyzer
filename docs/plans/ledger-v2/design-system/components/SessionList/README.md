@@ -1,5 +1,7 @@
 # SessionList
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 The left column of sessions, grouped by day, two lines per row.
 
 - Line 1: the session title (the first prompt, truncated, with the full text in a tooltip). Line 2: `caption` meta, with provider and turn count left and cost right in tabular `color-text`.

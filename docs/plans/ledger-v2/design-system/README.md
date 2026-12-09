@@ -1,5 +1,7 @@
 # Ledger
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 One design system for every surface of **Agent Cost Analyzer**: the standalone app, the **AI Credits Analyzer** VS Code extension, and the MCP App views that render inside Claude and VS Code chat.
 
 > **Status: recommendation (v2), direction confirmed with the maintainer** (evolve Ledger, IBM Plex, all three surfaces, dense with a toggle, Light + Dark with Auto, cost unit follows the source, plain and factual tone, step-by-step migration). This system proposes how to replace the three looks the repository ships today: *Industry* (Barlow and blueprint corners in the webview and MCP views), *Ledger* (all-monospace in the standalone app), and the host overrides layered on both. The section **Why a new system, and how to migrate** has the audit, the decisions and a test-first migration plan. Colors, series and status values are kept from the code. The roles, type, cost colors and component rules are new.

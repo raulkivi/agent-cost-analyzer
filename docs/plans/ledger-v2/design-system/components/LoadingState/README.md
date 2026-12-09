@@ -1,5 +1,7 @@
 # LoadingState
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 Placeholder while logs are read or prices are fetched: a thin progress bar, a line saying what is happening, and skeleton rows shaped like the result.
 
 - A 2px `color-accent` bar on `color-surface-sunken`. It slides only when the user allows motion (`prefers-reduced-motion`) and is static otherwise.

@@ -1,5 +1,7 @@
 # Button
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 Square, 28px-high buttons in three kinds: primary for the one action that moves the task forward, secondary for the rest, and ghost for link-like actions inside text and tables.
 
 - **Primary** (`.btn-primary`): `color-accent-fill` ground with a `color-on-accent` label. At most one per view.

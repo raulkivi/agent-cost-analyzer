@@ -1,5 +1,7 @@
 # AppHeader
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 The standalone app's top bar: brand, the Learn/Analyze mode switch, the source picker, the allowance meter and Settings.
 
 - One row at desktop widths, wrapping below. The brand takes the free space, so controls sit right.

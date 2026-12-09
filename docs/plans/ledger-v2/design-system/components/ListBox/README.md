@@ -1,5 +1,7 @@
 # ListBox
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 An associative filter list: click a value to filter everything, and Ctrl/⌘-click to pick several. It replaces the QlikView grays with roles.
 
 - The header uses `overline` on `color-surface`. Rows sit on `color-surface-sunken`, are `size-row` high and show a tabular count on the right.

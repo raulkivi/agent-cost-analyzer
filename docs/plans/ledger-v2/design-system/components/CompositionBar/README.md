@@ -1,5 +1,7 @@
 # CompositionBar
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 A stacked bar of the system prompt by category, with filter chips, so size is the first thing a reader sees.
 
 - One segment per category in the `color-prompt-*` colors, sized by estimated tokens, with a 2px gap between segments.

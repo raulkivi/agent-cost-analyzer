@@ -1,5 +1,7 @@
 # StatTile
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 One headline figure with its label, unit and a note that says how complete it is.
 
 - Label in `overline`, value in `figure-xl` (tabular), unit as a muted 12px suffix, note in `caption`.

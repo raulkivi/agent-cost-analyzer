@@ -1,5 +1,7 @@
 # Agent Cost Analyzer: target architecture and implementation plan
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 Dec 9, 2026 · @Raul
 
 ## Summary

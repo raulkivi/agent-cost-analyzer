@@ -1,5 +1,7 @@
 # Why a new system, and how to migrate
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 This section is the recommendation itself: what the audit of `raulkivi/agent-cost-analyzer` found, what Ledger v2 decides and why, and a step-by-step migration in which every step starts with a failing test.
 
 ## What the audit found

@@ -1,5 +1,7 @@
 # Tabs
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 Switches between views of the same session or dataset: Turns, Tool audit, All sessions, Dashboard, Savings.
 
 - Use Tabs when the content below changes to a different view. Use SegmentedControl when the same view changes unit, period or mode. Today's app uses segmented controls for both, which is why the Dashboard shows five rows of switches.

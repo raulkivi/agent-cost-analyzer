@@ -1,5 +1,7 @@
 # FormControls
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 Text input, search, select and checkbox: the controls for filtering sessions and editing settings.
 
 - Fields are `size-control` high on `color-surface-sunken` with a `color-border-strong` edge (3:1), square, with a `label`-style label above. In a toolbar the label sits to the left.

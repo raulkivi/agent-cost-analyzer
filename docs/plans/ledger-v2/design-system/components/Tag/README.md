@@ -1,5 +1,7 @@
 # Tag
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 A short, non-interactive label for a model, a state or an attachment. Text stays `color-text` on every tint, so a tag is always 4.5:1.
 
 - `.tag-accent`: a model or provider name (with `.tag-code` for identifiers).

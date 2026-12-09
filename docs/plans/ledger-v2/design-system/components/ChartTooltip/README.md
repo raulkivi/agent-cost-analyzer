@@ -1,5 +1,7 @@
 # ChartTooltip
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 The detail card for a hovered or focused point, column or marker.
 
 - `color-surface-overlay` with a `color-border-strong` edge and `shadow-overlay`, the only lifted element besides dialogs and drawers.

@@ -1,5 +1,7 @@
 # Density
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 The same content in Dense (default) and Comfortable, the one per-user setting that changes size.
 
 - **Dense:** 28px rows and controls, 13px text, 24px tile figures. Built for scanning many turns.

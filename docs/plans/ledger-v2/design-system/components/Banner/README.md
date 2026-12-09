@@ -1,5 +1,7 @@
 # Banner
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 A full-width message about the app's setup or a failure that blocks the current view.
 
 - Info/config uses `color-accent-tint`, and errors use `color-danger-tint`. Title in `body` 600, detail in muted text, setting keys in `.mono`.

@@ -1,5 +1,7 @@
 # PromptPart
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 One part of a system prompt: a category rail in the margin, a heading with the literal tag and size, and the text in Readable or Raw form.
 
 - **Color marks the category, in the margin only.** The rail is `size-rail` wide in a `color-prompt-*` color. Nothing is tinted behind the text, so it keeps full contrast.

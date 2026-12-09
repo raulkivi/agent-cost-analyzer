@@ -1,5 +1,7 @@
 # InteractionStates
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 Every interactive element in its default, hover, focus, pressed and disabled states, drawn side by side.
 
 - **Hover** raises a control to `color-surface` (primary: `color-accent-fill-hover`). It never moves or resizes anything.

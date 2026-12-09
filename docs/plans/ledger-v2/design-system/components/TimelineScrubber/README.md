@@ -1,5 +1,7 @@
 # TimelineScrubber
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 A strip of one column per turn, its height the turn's cost, for moving through a session and spotting expensive turns.
 
 - Columns are `color-accent` on a `color-border-strong` baseline, `size-scrubber` (32px) tall, with a 2px gap. The current turn is `color-accent-fill` with a focus-style ring.

@@ -1,5 +1,7 @@
 # Themes
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 The four themes of the standalone app, each drawn with the same tile, table, buttons, status tags and chart lines.
 
 - **Light** (default with Auto): warm parchment. The everyday theme.

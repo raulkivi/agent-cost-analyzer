@@ -1,5 +1,7 @@
 # SegmentedControl
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 Picks one of two to six mutually exclusive views or units, such as Learn/Analyze, 7/30/90 days, or AI Credits/USD.
 
 - The checked option takes `color-accent-fill` with `color-on-accent`. Unchecked options are transparent, separated by `color-border` hairlines, inside one `color-border-strong` edge.

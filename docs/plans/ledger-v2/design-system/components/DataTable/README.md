@@ -1,5 +1,7 @@
 # DataTable
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 The ledger itself: dense, sortable rows of figures, one line per row.
 
 - Headers in `overline`, muted, on `color-surface`, sticky, with a `color-border-strong` underline. Headers never wrap. Shorten them ("Input tok.") and put the full name in a tooltip.

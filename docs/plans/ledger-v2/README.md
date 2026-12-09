@@ -1,5 +1,7 @@
 # Ledger v2 hand-off: design system and architecture change
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 Prepared 9 December 2026 for `raulkivi/agent-cost-analyzer`, from the code at commit `fde5fe8` (6 December 2026).
 
 This folder holds everything needed to implement two accepted proposals: the Ledger v2 design system and the target architecture. Nothing here has been implemented yet. Unzip it into the repository as `docs/plans/ledger-v2/` and work from it with Claude Code.

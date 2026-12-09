@@ -1,5 +1,7 @@
 # AllowanceMeter
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 Month-to-date AI Credits against the monthly allowance, for the app header, the extension's Sessions view and the status bar.
 
 - The head line states the figure in full: "412 of 1,000 AI Credits". The bar repeats it and never stands alone.

@@ -1,5 +1,7 @@
 # CostOverTime
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 A line per series over days, weeks or months, for trends of eight points or more.
 
 - 2px lines in `color-series-N`, an end dot ringed in `color-bg`, `color-border` gridlines and a `color-border-strong` baseline. Axis text is `caption` muted, with short dates ("Aug 17").

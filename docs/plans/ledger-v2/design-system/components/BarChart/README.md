@@ -1,5 +1,7 @@
 # BarChart
 
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 Horizontal bars for ranked lists (tools, models, projects), optionally stacked by status or series.
 
 - Bars are `size-bar` (12px) thick, with a 2px `color-bg` gap between segments and a `radius-md` data end on the last segment only.
