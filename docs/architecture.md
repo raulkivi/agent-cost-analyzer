@@ -1,6 +1,6 @@
 # Architecture: Agent Cost Analyzer and AI Credits Analyzer
 
-**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 ## 1. Purpose & scope
 
@@ -375,13 +375,30 @@ come from `ui-kit` (§4.5); `lib/ai-credits-usd`, `lib/format-ai-credits` and
 | `components/ToolInventoryPanel` | Analyze-mode-only: tools loaded vs. tools actually invoked |
 | `components/ConfigWarningBanner` | Dismissible banner shown when `GET /api/config/status` reports unmet prerequisites; renders the exact setting name, current vs. recommended value, and step-by-step fix instructions (§6.3) |
 | `components/ui/*` | Shared design-system primitives (`Blueprint`, `Tag`, `SegmentedControl`) used across the components above. `theme.css` has two layers: the `:root` "Industry" token set (the fallback for the VS Code webview and MCP Apps, with `--font-mono` and `--font-prose` mapped to system fonts) and the standalone "ledger" light and dark sets under `html[data-color-mode]` (Phase 17; mono UI, serif prose, square hairline panels, `--color-control-border` for control outlines). The VS Code webview and MCP Apps never get the attribute |
-| `state/session-store` | Holds the currently loaded `Session`, selected turn index, Learn/Analyze `mode`, selected Analyze log-provider id, and right-column `rightTab` (Analyze mode only); the rest of the UI is a pure function of this state |
+| `routes/route` | The pure route model ([route-grammar.md](plans/ledger-v2/route-grammar.md)): `parseRoute`, `formatRoute`, `normalizeForHost` and `routeCapabilitiesFor`. No browser access |
+| `routes/route-source`, `browser-route-source`, `memory-route-source` | The route-source seam: `current`, `push`, `replace`, `back` and `subscribe`. The browser source sits over `location.hash`, `hashchange`, `popstate` and `history.pushState`/`replaceState`; the in-memory one serves tests and hosts without an address bar |
+| `routes/use-route`, `wired-route`, `shell-view`, `use-shell-navigation`, `use-provider-route`, `last-route` | The shell's view state is the route: these hooks read it, write it with the history rule of route-grammar.md §7, correct it (§4.2, §6), map it to the view (`shellViewOf`) and keep the last route |
+| `state/use-log-providers`, `state/use-route-session` | The provider list and the server's active provider; the session or scenario the route names, loaded for it, with the not-found and turn-out-of-range fallbacks |
 | `api-client` | Fetches provider descriptors, selects the active provider, and fetches sessions through the stable REST API; it is the only frontend module that knows an HTTP boundary exists |
 | `charts/*` | D3-based AI Credits sparkline rendered in the center column's header row |
 | `components/allowance/*`, `lib/allowance/*`, `state/use-monthly-allowance.ts`, `api-client/monthly-allowance.ts` | MA13 MS6–MS7 (behind `ProductFeatures.monthlyAllowance`, standalone only): `MonthlyAllowance` is the header gauge in Analyze mode (`AllowanceGauge`, `AllowanceMeter`) with its details and settings dialogs (focus trapped, Escape closes, focus returns to the gauge). `lib/allowance/allowance-view.ts` and `allowance-detail-rows.ts` are pure view models over the answer and the domain's `describeMonthlyAllowance`; the hook loads on entering Analyze mode, after a save and on Recount; the client calls `GET /api/monthly-allowance` and `PUT /api/config/monthly-allowance`. Boards: [plans/mockups/monthly-allowance-standalone/](plans/mockups/monthly-allowance-standalone/README.md) |
 | `components/replay/*` | Phase 14 step 14.7 (behind `ProductFeatures.sessionReplay`, both products): `ReplayOnPicker` (Learn's `VendorPicker` with an "Off (measured only)" first choice; disabled with the server's reason for pi and mitmproxy), `ReplaySummaryStrip`, `ReplaySummaryPanel` (a dialog; the assumptions open the first time), `ReplayTurnNote` in the Explanation tab, `ReplayStatus` (loading with Cancel, not replayable, errors), `ReplayPricingNote`, `SimulatedBadge` and `CompareModelsView`. `TurnsTable` gains a dashed "Simulated · <model>" column group. State in `state/use-session-replay.ts`, `use-analyze-replay.ts` and `use-replay-comparison.ts`; the client in `api-client/replay.ts` |
 | `charts/ReplayCompareBars.tsx` | Phase 14 step 14.7: the Compare models bars (one hue, the session's own model hatched and outlined, a measured reference line, an unknown total as "unknown") |
 | `components/savings/*`, `lib/savings/savings-view.ts` | Phase 16 SR14 (behind `ProductFeatures.savingsReport`, both products): `SavingsTab` (the filters, one list per currency, the Simulated and Not analysed sections, cancel and refresh through `useCancellableLoad`), `SavingsRow`, `SavingsDetail` (evidence, replay checks, the fixed action text with Copy, session links, price versions) and `SavingsLabel`. `savings-view.ts` builds every label ("up to", range, "Not priced", "estimate", "inferred", "date unknown") and `copyableText` (one line, capped at 600 characters) from the amount, never in CSS, so tests can assert them; it also formats a session's date in the viewer's time zone and saving (V24) and an unused-tools row's tool list (`toolListOf`, V26). `session-titles.ts` (`sessionTitleLookup`, `titleText`: one line, bidi and control characters out, at most 120 code points) and `use-session-titles.ts` look a session's title up in the insights dataset over the report's window, loaded once a detail opens (V25, D24); `SavingsDetail` takes the lookup as its `titleOf` prop and never fetches, and no title goes into the report, Copy or any request. In the standalone app the tab is the Dashboard's `savings` view after Billing; in the extension (`copilotOnly`) it is a view of its own after Dashboard <!-- codespell:ignore analysed --> |
+
+#### 4.2.1 View state and the route (Ledger v2 task 2.2)
+
+The URL is the source of truth for what the web shell shows.
+
+- The shell reads and writes a hash route (`#/analyze/session/<id>/turn/3`) through the route module and the route-source seam, never through `window`.
+- `App` gets the source as a prop: `main.tsx` passes the browser source in the standalone app, and every other mount gets a fresh in-memory one.
+- In the URL today: mode, log provider, Learn scenario with its turn and pane, Analyze view (Turns, Tool audit, All sessions, Dashboard, Savings, Projects editor), open session, selected turn, inspector, right pane, and the dashboard tab.
+- `wiredRoute` is the one place that lists what the shell wires. It drops the dashboard range, basis, selections and tab filters, the savings filters, the rollup range and the replay options, which phase 3 adds as it extracts each feature. Until then the URL is written without them.
+- `useRoute` is the only writer. A route equal to the current hash is never written, so one user action makes at most one history entry, and a correction cannot bounce.
+- Corrections always replace: host normalization once the product profile has settled, and the semantic fallbacks (unknown log source, session not found, turn past the end, unknown scenario).
+- A route naming another log source switches the server's active provider first, then loads its session. Each fetch belongs to one route, so a slower earlier answer never replaces a newer one.
+- Loaded data (lists, the open session) and stored preferences stay out of the URL. The open session is loaded for the route and cached by provider and id.
+- The last route is kept under `lastRoute` in the view-state storage (`localStorage` in the standalone app), written after every committed route and read once on start, only when the hash is empty. The VS Code webview keeps an in-memory route and stores none yet (task 2.3).
 
 ### 4.3 Shared domain/schema package
 
@@ -971,9 +988,9 @@ interface LogProviderStatus {
 
 The API and UI use these generic shapes only. Provider configuration,
 capture-file discovery, and vendor protocol details do not escape the
-provider implementation. Changing the active provider clears the selected
-Analyze session and reloads the same `GET /api/sessions` resource; Learn mode
-is unaffected.
+provider implementation. Changing the active provider closes the open
+Analyze session (the route names the provider, §4.2.1) and reloads the same
+`GET /api/sessions` resource; Learn mode is unaffected.
 
 `TurnInspectorDetail` (Phase 9.5) is a per-turn analog of
 `SystemPromptComponent`, deliberately **not** a field on `Turn` itself — it's
@@ -3130,6 +3147,7 @@ agent-cost-analyzer/
     web/
       src/
         components/
+        routes/        # Ledger v2 phase 2: the route model and the route-source seam (§4.2.1)
         state/
         api-client/
         charts/

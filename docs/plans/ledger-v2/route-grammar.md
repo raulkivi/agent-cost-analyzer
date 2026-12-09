@@ -648,3 +648,22 @@ The owner decided these on 2026-12-09. The grammar above already follows them.
 | Session ids that change | Claude Code, pi and mitmproxy ids hash the log file's path and modification time, so a link to a session that is still being written stops matching. A route whose session is not found opens that provider's session list with a "session not found" notice (§4.2). No server change in phase 2. |
 | List box selections in the URL | Included. A Compare or Project link opens with the same items selected. |
 | Turn numbers in the URL | The 0-based array position, which the store and the turn detail API use. `turn/0` is never written. This was the designer's recommendation and was not put to the owner as a question. |
+
+## 11. What task 2.2 implemented, and where it differs
+
+Task 2.2 wired the shell to the route (`packages/web/src/routes/`). These points differ from §4.2 and §7, or settle what they leave open.
+
+| Topic | Implemented | Why |
+| --- | --- | --- |
+| Fields wired | Mode, provider, scenario, session, view, turn, inspector, pane and dashboard tab. `wiredRoute` drops the rest, so the URL is written without them | The dashboard filters and selections, the savings filters, the rollup range and the replay options join when phase 3 extracts their features (3.3 to 3.6) |
+| Replay options | Not in the URL yet: `replay`, `channel` and `compare` are dropped, and §4.2's replay fallback does not apply yet | `use-analyze-replay` keeps them per session; making it controlled is a restructure that belongs to step 3.6 |
+| Stored last route | A stored string is used only when it is its own canonical form; anything else is ignored and the app starts in Learn | §7 lets such a string parse to some route; a stored value is always written canonical, so a mismatch means an older grammar, whose meaning is not known |
+| Writing the stored route | Only once the product profile has settled | The stored value is the host-normalized route (§7), which needs the profile |
+| VS Code webview | An in-memory route with no stored route; it starts in Learn as before | Task 2.3 adds the stored route there together with the "Open Learn mode" change |
+| Provider chosen in the header on Dashboard, Savings or the Projects editor | The server switches; no history entry | These routes name no provider, so the route does not change (§7, last row) |
+| A route written before the active provider is known | Takes the server's active provider instead of switching the server to `vscode` | The shell could only write the default as a placeholder; a provider in the address at start still switches the server |
+| Unknown provider on an All sessions route | The `analyze` route of the active provider with the Turns view | §4.2 keeps "the same view", and All sessions has none |
+| `pane` after a session loads | Read from the route at every render | The route is the source of the pane, so loading resets nothing |
+| Turn past the end of a scenario | Turn 0, as for a session | Same reason as the session row of §4.2 |
+| `pane=vendors` on a scenario that is not simulated | The Explanation pane shows at once; the URL drops `pane` once the simulated copy has arrived | Until then the shell cannot tell whether the scenario is simulated |
+| Notices | "Unknown log source <id>" and "Session <id> was not found in this log source. Claude Code, pi and mitmproxy session ids change when their log file changes.", in the page's existing notice line; each goes when the user moves on | §4.2 gives the content, not the wording |

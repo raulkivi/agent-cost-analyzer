@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import type { Session } from "@agent-cost-analyzer/domain";
-import type { Mode } from "../state/session-store.js";
+import type { Mode } from "../routes/shell-view.js";
 import { formatAiCredits } from "../lib/format-ai-credits.js";
 import { formatRelativeTime } from "../lib/format-relative-time.js";
 import { onKeyActivate } from "../lib/on-key-activate.js";

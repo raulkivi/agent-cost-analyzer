@@ -217,13 +217,13 @@ Phase 0 is rated in its pull request table above. Phase 1 is broken down to pull
 | --- | --- | --- | --- | --- |
 | 2.0 | Route grammar: which view state is in the URL, its defaults and its fallbacks. Written in [route-grammar.md](route-grammar.md) | high | Opus | [x] |
 | 2.1 | Pure route module (`parse`, `format`) from that grammar, with property tests | low | setup8 | [x] |
-| 2.2 | The shell reads and writes the route; Back works; the last route is stored and restored | high | Opus | [ ] |
+| 2.2 | The shell reads and writes the route; Back works; the last route is stored and restored | high | Opus | [x] |
 | 2.3 | The same tests in the VS Code webview harness; the extension restores the route from saved state | medium | Sonnet | [ ] |
 
 What task 2.0 found in the code, which changes the later tasks:
 
 - **Session URLs need the provider.** Session ids are unique only within a provider, so the grammar adds a `provider` query parameter (default `vscode`). The form `#/analyze/session/<id>/turn/3` from the Decisions table still parses.
-- **Task 2.2 overlaps phase 3 step 3.4.** Dashboard filters live inside `InsightsDashboard` and five tab components today, so putting them in the route means lifting that state. Task 2.2 covers mode, provider, session, view, turn, inspector and the dashboard tab; the dashboard filters and selections join the route when the dashboard is extracted in phase 3.
+- **Task 2.2 overlaps phase 3 step 3.4.** Dashboard filters live inside `InsightsDashboard` and five tab components today, so putting them in the route means lifting that state. Task 2.2 covers mode, provider, session, view, turn, inspector and the dashboard tab; the dashboard filters and selections join the route when the dashboard is extracted in phase 3. Replay options also wait for phase 3: wiring them needs the replay hook made controlled. `routes/wired-route.ts` states in one place what the shell wires today.
 - **The VS Code webview loses the hash.** The panel has `retainContextWhenHidden: false`, so the page reloads each time the panel is shown again. The stored last route does the restoring there (task 2.3).
 - **Back in the VS Code webview is not verified.** VS Code has no Back control for webviews; task 2.3 checks whether history works there and adds an in-app control if it does not.
 - **"Open Learn mode" relies on the app starting in Learn.** With a stored route it must navigate explicitly (task 2.3).

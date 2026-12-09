@@ -80,6 +80,8 @@ test("install links point at the API's link and are never followed", async ({ pa
   const setup = await fetchSetup(page, app.baseURL);
   expect(setup.clients.some((client) => client.installLink)).toBe(true);
   const { dialog } = await openPanel(page, app.baseURL);
+  // The page's own address, hash route included.
+  const where = page.url();
   for (const client of setup.clients) {
     await dialog.getByRole("tab", { name: client.label, exact: true }).click();
     await expect(dialog.getByRole("heading", { name: "Or set it up by hand" })).toBeVisible();
@@ -88,7 +90,7 @@ test("install links point at the API's link and are never followed", async ({ pa
     else await expect(link).toHaveCount(0);
   }
   // Only the href is asserted: the page stays where it was.
-  expect(page.url()).toBe(`${app.baseURL}/`);
+  expect(page.url()).toBe(where);
 });
 
 test("the close button, the footer button and Escape close it, and focus returns to the header button", async ({ page, app }) => {

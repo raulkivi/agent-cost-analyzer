@@ -84,8 +84,10 @@ export const test = base.extend<{ noProjects: boolean; allowance: AllowanceSeed;
 export { expect };
 
 // Opens the standalone app's Analyze-mode Dashboard and waits for the data.
+// It starts from Learn's own URL: the bare address would restore the last
+// view (route-grammar.md §7), such as a Dashboard tab left open before a reload.
 export async function openDashboard(page: Page, baseURL: string): Promise<void> {
-  await page.goto(baseURL);
+  await page.goto(`${baseURL}/#/learn`);
   await page.getByText("Analyze", { exact: true }).click();
   const view = page.getByRole("combobox", { name: /^view$/i });
   if (await view.isVisible().catch(() => false)) await view.selectOption({ label: "Dashboard" });
