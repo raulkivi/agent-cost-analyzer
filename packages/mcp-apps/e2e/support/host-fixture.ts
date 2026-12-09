@@ -28,7 +28,7 @@ export const APP_VERSION = (JSON.parse(readFileSync(path.join(mcpAppsDir, "../se
 
 export const CLAUDE_DARK = CLAUDE_SETS.find((set) => set.theme === "dark")!;
 export const CLAUDE_LIGHT = CLAUDE_SETS.find((set) => set.theme === "light")!;
-export { CLAUDE_SETS, VSCODE_SETS };
+export { CLAUDE_SETS, FIXTURE_NOW, VSCODE_SETS };
 
 export type HostKind = "claude" | "vscode";
 
@@ -49,7 +49,7 @@ export const test = base.extend<{ hostKind: HostKind; hostSet: HostSet; withProj
     if (!existsSync(VIEWS_HTML)) throw new Error("packages/mcp-apps/dist/views.html is not built: run `npm run build --workspace=packages/mcp-apps` first");
     const home = mkdtempSync(path.join(os.tmpdir(), "aca-e2e-mcp-apps-"));
     (demoHome ? createDemoFixtureHome : createFixtureHome)(home, { projects: withProjects });
-    const server = await connectStdioMcp(home, { args: ["--app-views-html", VIEWS_HTML], clientName: "fake-mcp-apps-host", ...(demoHome ? { env: { AGENT_COST_ANALYZER_NOW: FIXTURE_NOW } } : {}) });
+    const server = await connectStdioMcp(home, { args: ["--app-views-html", VIEWS_HTML], clientName: "fake-mcp-apps-host", env: { AGENT_COST_ANALYZER_NOW: FIXTURE_NOW } });
     try {
       const host = await McpHost.open(page, server, recordedProfile(hostKind, hostSet), hostSet);
       await use(host);
