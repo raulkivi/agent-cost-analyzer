@@ -1,6 +1,6 @@
 # Read VS Code Stable and Insiders together (1.0 C16)
 
-**Last changed:** 2026-11-22 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-11-29 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Status: **post-1.0 plan; 1.0 takes VB1 only (owner 2026-11-14), done in PR #302.** Decisions D1–D11 stay open until the post-1.0 work starts. 1.0 criterion C16 (owner, 2026-11-14), found while planning MA13 ([monthly-allowance-standalone.md](https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/monthly-allowance-standalone.md) §3.2, D5). No code before the owner approves this plan.
 
@@ -227,7 +227,7 @@ Rows for [threat-model.md](../threat-model.md) §4 (task VB13, test names cited 
 
 ## 8. Tasks
 
-TDD in every code task: the failing test is written and seen red first ([CLAUDE.md](../../CLAUDE.md), architecture §11.4). No local model in this repo. The extension's tests stay unchanged in what they assert.
+TDD in every code task: the failing test is written and seen red first ([AGENTS.md](../../AGENTS.md), architecture §11.4). No local model in this repo. The extension's tests stay unchanged in what they assert.
 
 | ID | Task | Exit | Complexity | Model | Depends on |
 |---|---|---|---|---|---|
@@ -247,7 +247,7 @@ TDD in every code task: the failing test is written and seen red first ([CLAUDE.
 | VB12 | `REAL_DATA` check `variants-exit.real.test.mts` and `variants-oracle.mts`; npm script `test:real-data:variants`, added to `test:real-data` | §11 met on the owner's logs; owner signs off its output | high | Opus | VB0b, VB5, VB9 |
 | VB13 | Threat-model rows (§6) | Rows written with test names | low | Haiku | VB4, VB9 |
 | VB14 | Docs (§12); app CHANGELOG `[Unreleased]` | Each doc updated with its header; links resolve | low | Sonnet | VB7, VB9 |
-| VB15 | Review: code review, full suite, `npm run headers:check`, `npm run lint`, the real-data run; Gantt updated | §11 met; one `main` commit per CLAUDE.md | medium | Opus | VB8, VB10, VB11, VB12, VB13, VB14 |
+| VB15 | Review: code review, full suite, `npm run headers:check`, `npm run lint`, the real-data run; Gantt updated | §11 met; one `main` commit per AGENTS.md | medium | Opus | VB8, VB10, VB11, VB12, VB13, VB14 |
 
 Parallelism: VB1 with VB2; VB7's mock-up with VB3 and VB4; VB9 with VB6 to VB8; VB12 once VB0b and VB9 land.
 
