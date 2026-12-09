@@ -11,6 +11,9 @@
     "agent-cost-analyzer": "bin/agent-cost-analyzer.js"
   },
   "files": ["bin/", "dist/", "THIRD-PARTY-NOTICES.md"],
+  "devDependencies": {
+    "@agent-cost-analyzer/server": "*"
+  },
   "engines": {
     "node": ">=22.18"
   },
