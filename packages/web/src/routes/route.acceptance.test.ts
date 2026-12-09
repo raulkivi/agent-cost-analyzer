@@ -1240,7 +1240,7 @@ describe("G4 encoding", () => {
 describe("G5 syntactic fallbacks", () => {
   const toLearn = [
     "", "#", "#/", "/", "//", "#//", "#///", "#/?range=7", "?range=7", "#?range=7", "#/#", "##", "##/analyze", "# /analyze", " #/analyze", " /analyze",
-    "#analyze", "analyze", "#analyze/session/s1", "#learn", "learn", "#x/learn", "#.", "#.analyze", "#\u0000", "\n", "#\n/analyze", "﻿#/analyze",
+    "#analyze", "analyze", "#analyze/session/s1", "#learn", "learn", "#x/learn", "#.", "#.analyze", "#\u0000", "\n", "#\n/analyze", "\uFEFF#/analyze",
     "#/Analyze", "#/ANALYZE", "#/Learn", "#/LEARN", "#/aNalyze", "#/analyze2", "#/analyzer", "#/analyse", "#/learns", "#/lear", "#/settings", // codespell:ignore analyse
     "#/unknown/x", "#/unknown", "#/rollup", "#/dashboard", "#/session/s1", "#/projects", "#/savings", "#/audit", "#//analyze", "#/ /analyze",
     "#/constructor", "#/__proto__", "#/toString", "#/hasOwnProperty", "#/valueOf",
@@ -1381,7 +1381,7 @@ const HOSTILE: readonly string[] = [
   `#/analyze/dashboard?${"f.model=a&".repeat(700)}`, `#/analyze/dashboard?f.model=${"a,".repeat(4000)}`,
   `#/analyze/dashboard?${Array.from({ length: 200 }, (_, i) => `f.model=${i}`).join("&")}`,
   "a".repeat(100000), "%".repeat(8192), "#" + "/".repeat(8191), "#/analyze" + "/".repeat(8000), `#/analyze/session/${"%C3%A9".repeat(1300)}`,
-  `#/analyze/session/${"é".repeat(600)}`, "😀".repeat(5000), "‮#/analyze", "﻿#/analyze", "#/analyze\u0000/audit",
+  `#/analyze/session/${"é".repeat(600)}`, "😀".repeat(5000), "\u202E#/analyze", "\uFEFF#/analyze", "#/analyze\u0000/audit",
   "#/analyze/session/s1/turn/\u0000", "#/analyze?provider=\u0000", "=", "&", "?&=&", "#/analyze?=&==&==", "#/analyze/dashboard/%E0%A4%A?range=7",
   "javascript:alert(1)", "#/analyze/session/../..", "#/analyze/session/%2e%2e/%2E", "#/analyze/session/%EF%BF%BD", "#/analyze/session/%F0%9F",
   "#/analyze/session/" + "%".repeat(500), "#/analyze/dashboard?f.model=" + "%2C".repeat(1000), "#/analyze/dashboard?f.model=" + "%".repeat(3000),
