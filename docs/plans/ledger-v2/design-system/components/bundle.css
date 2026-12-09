@@ -1,3 +1,6 @@
+/* SPDX-FileCopyrightText: 2026 Raul Kivi
+   SPDX-License-Identifier: MIT
+*/
 /* Ledger v2 — component classes. Roles only: no hex, no color-mix(). Successor to theme.css's component section. */
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--color-bg); color: var(--color-text); font-family: var(--font-sans); font-size: 13px; line-height: 20px; }
