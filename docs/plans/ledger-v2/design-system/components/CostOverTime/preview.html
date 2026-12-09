@@ -1,0 +1,19 @@
+<!-- @dsCard group="Charts" height=290 -->
+<!doctype html><html><body style="padding:16px">
+<div class="chart">
+  <div class="chart-head"><div><div class="chart-kicker">Cost over time · weekly · AI Credits</div><h3 class="chart-title">4 projects</h3></div><button class="btn btn-ghost btn-sm">View as table</button></div>
+  <ul class="legend"><li><span class="swatch" style="background:var(--color-series-1)"></span>Customer portal</li><li><span class="swatch" style="background:var(--color-series-2)"></span>Billing service</li><li><span class="swatch swatch-unknown"></span>Unknown cost</li></ul>
+  <div class="chart-scroll"><svg width="560" height="150" viewBox="0 0 560 150" role="img" aria-label="Weekly AI Credits for two projects, with one week of unknown cost">
+    <line class="grid" x1="40" y1="20" x2="560" y2="20"/><line class="grid" x1="40" y1="70" x2="560" y2="70"/><line class="baseline" x1="40" y1="120" x2="560" y2="120"/>
+    <text class="axis" x="32" y="24" text-anchor="end">40</text><text class="axis" x="32" y="74" text-anchor="end">20</text><text class="axis" x="32" y="124" text-anchor="end">0</text>
+    <rect class="unknown-gap" x="250" y="20" width="60" height="100"/><text class="axis" x="280" y="14" text-anchor="middle">unknown</text>
+    <polyline fill="none" stroke="var(--color-series-1)" stroke-width="2" points="60,104 130,92 200,80 250,74"/>
+    <polyline fill="none" stroke="var(--color-series-1)" stroke-width="2" points="310,60 380,48 450,40 520,30"/>
+    <polyline fill="none" stroke="var(--color-series-2)" stroke-width="2" points="60,114 130,110 200,104 250,102"/>
+    <polyline fill="none" stroke="var(--color-series-2)" stroke-width="2" points="310,96 380,100 450,92 520,86"/>
+    <circle cx="520" cy="30" r="4" fill="var(--color-series-1)" stroke="var(--color-bg)" stroke-width="2"/><circle cx="520" cy="86" r="4" fill="var(--color-series-2)" stroke="var(--color-bg)" stroke-width="2"/>
+    <text class="axis" x="60" y="140" text-anchor="middle">Aug 3</text><text class="axis" x="200" y="140" text-anchor="middle">Aug 17</text><text class="axis" x="380" y="140" text-anchor="middle">Sep 7</text><text class="axis" x="520" y="140" text-anchor="middle">Sep 21</text>
+  </svg></div>
+  <p class="muted" style="margin:0;font-size:11px;line-height:16px">A period whose turns have no known cost is a gap, never 0. USD at 1 AI Credit = $0.01.</p>
+</div>
+</body></html>

@@ -1,0 +1,36 @@
+<!-- @dsCard height=288 -->
+<!doctype html><html><head><style>
+  html, body { margin: 0; background: var(--color-bg); }
+  .cover { position: relative; width: 960px; height: 288px; overflow: hidden; background: var(--color-bg); }
+  svg { position: absolute; inset: 0; }
+  .rule { stroke: var(--color-border); stroke-width: 1; }
+  .base { stroke: var(--color-border-strong); stroke-width: 1; }
+  .ink { fill: var(--color-text); }
+  .slate { fill: var(--color-accent); }
+  .rust { fill: var(--color-rust); }
+  .bar { rx: var(--radius-none); }
+  .name { position: absolute; left: 48px; bottom: 84px; max-width: 440px; margin: 0;
+    font: 600 120px/0.92 var(--font-sans); letter-spacing: -0.02em; color: var(--color-text); }
+  .tagline { position: absolute; left: 48px; bottom: 28px; max-width: 440px; margin: 0;
+    font: 400 14px/20px var(--font-sans); color: var(--color-text-muted); }
+</style></head><body>
+<div class="cover">
+  <svg width="960" height="288" viewBox="0 0 960 288" aria-hidden="true">
+    <!-- blocks: color-text 96x144, color-accent 128x256 (bleeds off the top), color-rust 96x80 — the product glyph's three rising bars
+         arrangement: bars stand on one baseline right of x=480, unequal widths, the tallest cut by the top edge
+         pattern: hairline ledger rules (color-border), 5 at space-16 x1.5 = 48px pitch — "square and hairline, borders not shadows" from the README
+         scales: widths space-16x3 / x4, gaps space-8, radius-none corners, baseline color-border-strong -->
+    <line class="rule" x1="480" y1="48.5" x2="960" y2="48.5"/>
+    <line class="rule" x1="480" y1="96.5" x2="960" y2="96.5"/>
+    <line class="rule" x1="480" y1="144.5" x2="960" y2="144.5"/>
+    <line class="rule" x1="480" y1="192.5" x2="960" y2="192.5"/>
+    <line class="rule" x1="480" y1="240.5" x2="960" y2="240.5"/>
+    <rect class="bar ink" x="560" y="112" width="96" height="144"/>
+    <rect class="bar slate" x="672" y="0" width="128" height="256"/>
+    <rect class="bar rust" x="816" y="176" width="96" height="80"/>
+    <line class="base" x1="528" y1="256.5" x2="960" y2="256.5"/>
+  </svg>
+  <h1 class="name">Ledger</h1>
+  <p class="tagline">One design system for Agent Cost Analyzer, in the app, in VS Code and in chat.</p>
+</div>
+</body></html>

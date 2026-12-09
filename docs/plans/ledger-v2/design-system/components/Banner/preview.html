@@ -1,0 +1,15 @@
+<!-- @dsCard group="Feedback" height=200 -->
+<!doctype html><html><body style="padding:16px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<div class="banner" role="status">
+  <svg class="banner-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
+  <div><div class="banner-title">Only the last 50 sessions' logs are kept on disk.</div><div class="muted">Set <span class="mono">maxRetainedSessionLogs</span> to 200 so Analyze can show more history.</div></div>
+  <button class="btn btn-ghost btn-sm">Dismiss</button>
+</div>
+<div class="banner banner--error" role="alert">
+  <svg class="banner-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
+  <div><div class="banner-title">Couldn't read the session log.</div><div class="muted">The file was moved or deleted. Pick another session.</div></div>
+  <span></span>
+</div>
+</div>
+</body></html>

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Charts" height=230 -->
+<!doctype html><html><body style="padding:16px">
+<div class="chart">
+  <div class="chart-head"><div><div class="chart-kicker">Tool calls · this session</div><h3 class="chart-title">Calls by tool and status</h3></div><button class="btn btn-ghost btn-sm">View as table</button></div>
+  <ul class="legend"><li><span class="swatch" style="background:var(--color-status-success)"></span>Succeeded</li><li><span class="swatch" style="background:var(--color-status-error)"></span>Failed</li><li><span class="swatch" style="background:var(--color-status-denied)"></span>Denied</li></ul>
+  <div class="hbars" role="list">
+    <div class="hbar" role="listitem"><span class="mono">read_file</span><span class="hbar-track"><span class="hbar-seg" style="width:62%;background:var(--color-status-success)"></span><span class="hbar-value">24</span></span></div>
+    <div class="hbar" role="listitem" aria-selected="true"><span class="mono">run_in_terminal</span><span class="hbar-track"><span class="hbar-seg" style="width:30%;background:var(--color-status-success)"></span><span class="hbar-seg" style="width:10%;background:var(--color-status-error)"></span><span class="hbar-value">15 · 4 failed</span></span></div>
+    <div class="hbar" role="listitem"><span class="mono">create_file</span><span class="hbar-track"><span class="hbar-seg" style="width:18%;background:var(--color-status-success)"></span><span class="hbar-seg" style="width:4%;background:var(--color-status-denied)"></span><span class="hbar-value">8 · 1 denied</span></span></div>
+  </div>
+</div>
+</body></html>

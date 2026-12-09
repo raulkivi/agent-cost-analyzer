@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Turn inspector, web app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+a{color:#4b607c}a:hover{color:#252f3d}
+button{font:inherit;color:inherit;cursor:pointer}
+.ov{font:600 11px/16px 'IBM Plex Sans',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#5c5752}
+.mono{font:400 12px/18px 'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace}
+.well{margin:0;overflow:auto;padding:8px 12px;background:#e2ddd9;border:1px solid #cfc8c2;white-space:pre-wrap;overflow-wrap:anywhere}
+.card{display:flex;flex-direction:column;gap:8px;padding:12px;background:#f4f2f0;border:1px solid #cfc8c2;min-width:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #ebe7e4; color: #252f3d; font: 400 13px/20px 'IBM Plex Sans',system-ui,sans-serif; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 8px 24px; border-bottom: 1px solid #cfc8c2">
+<svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="Agent Cost Analyzer"><rect width="24" height="24" rx="5" fill="#4b607c"/><g transform="translate(3.2 3.6) scale(0.7)" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></g></svg>
+<span style="font-weight: 600; font-size: 15px; margin-right: auto">Agent Cost Analyzer</span>
+<span style="font-size: 12px; color: #5c5752">Analyze · All sources</span>
+<button style="min-height: 24px; padding: 0 8px; font-size: 12px; font-weight: 500; background: transparent; border: 1px solid #7d766f">Settings</button>
+</header>
+<main style="flex: 1; padding: 16px 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; font-weight: 500; text-decoration: none; color: #252f3d; border: 1px solid #7d766f">Back to session</a>
+<span style="font-size: 12px; color: #5c5752">Add retry to the HTTP client</span>
+<div role="group" aria-label="Payload format" style="margin-left: auto; display: inline-flex; border: 1px solid #7d766f"><button onClick="{{setPretty}}" aria-pressed="{{isPretty}}" style="{{prettyStyle}}">Pretty</button><button onClick="{{setRaw}}" aria-pressed="{{isRaw}}" style="{{rawStyle}}">Raw</button></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+<h1 style="margin: 0; font: 600 28px/34px 'IBM Plex Sans',system-ui,sans-serif">Turn 3 inspector</h1>
+<span class="mono" style="padding: 2px 8px; background: #dde3ea; border-radius: 2px">claude-sonnet-5</span>
+<span style="padding: 1px 8px; font-size: 12px; font-weight: 500; border: 1px solid #7d766f; border-radius: 2px">user prompt</span>
+<span style="font-size: 12px; color: #5c5752; font-variant-numeric: tabular-nums">3 rounds · 6 tool calls · $0.54</span>
+</div>
+<section class="card" aria-label="User message">
+<span class="ov">User message</span>
+<p style="margin: 0; font-size: 15px; line-height: 24px; max-width: 68ch">Add retry with exponential backoff to the HTTP client. Three attempts at most, and don't retry on 4xx responses.</p>
+<div><span class="mono" style="padding: 1px 8px; border: 1px solid #7d766f; border-radius: 2px">src/http/client.ts · 7.0 KB</span></div>
+</section>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px">
+<div role="group" aria-label="Round" style="display: inline-flex; border: 1px solid #7d766f">
+<sc-for list="{{rounds}}" as="r" hint-placeholder-count="3"><button onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="{{r.style}}">{{r.label}}</button></sc-for>
+</div>
+<span style="font-size: 12px; color: #5c5752">3 rounds in this turn</span>
+<span style="margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums">{{usage}}</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section class="card" aria-label="Request" style="flex: 1 1 420px">
+<span class="ov">{{reqTitle}}</span>
+<sc-if value="{{noTools}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: #5c5752">No tool results were sent in this round.</span></sc-if>
+<sc-for list="{{tools}}" as="t" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid #cfc8c2">
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span class="mono" style="padding: 1px 8px; background: #e2ddd9; border: 1px solid #cfc8c2; border-radius: 2px">{{t.name}}</span><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px"><span aria-hidden="true" style="{{t.dot}}"></span>{{t.status}}</span></div>
+<span class="ov">Args</span>
+<pre class="well mono" style="max-height: 140px"><sc-for list="{{t.args}}" as="l" hint-placeholder-count="2"><span style="color: #34445a">{{l.k}}</span>{{l.v}}
+</sc-for></pre>
+<span class="ov">Result</span>
+<pre class="well mono" style="max-height: 140px"><sc-for list="{{t.result}}" as="l" hint-placeholder-count="2"><span style="color: #34445a">{{l.k}}</span>{{l.v}}
+</sc-for></pre>
+</div>
+</sc-for>
+<sc-if value="{{hasAdded}}" hint-placeholder-val="{{true}}">
+<span class="ov">Added messages</span>
+<pre class="well mono" style="max-height: 260px"><sc-for list="{{added}}" as="l" hint-placeholder-count="3"><span style="color: #34445a">{{l.k}}</span>{{l.v}}
+</sc-for></pre>
+</sc-if>
+</section>
+<section class="card" aria-label="Response" style="flex: 1 1 420px">
+<span class="ov">{{resTitle}}</span>
+<pre class="well" style="max-height: 320px; white-space: pre-wrap; font: 400 13px/20px 'IBM Plex Sans',system-ui,sans-serif">{{response}}</pre>
+<sc-for list="{{calls}}" as="c" hint-placeholder-count="2"><div style="display: flex; align-items: center; gap: 8px; font-size: 12px"><span style="color: #5c5752">calls</span><span class="mono" style="padding: 1px 8px; background: #e2ddd9; border: 1px solid #cfc8c2; border-radius: 2px">{{c.name}}</span></div></sc-for>
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid #cfc8c2"><span class="ov">Reasoning</span><span style="padding: 1px 8px; font-size: 12px; font-weight: 500; border: 1px solid #7d766f; border-radius: 2px">encrypted</span><span style="font-size: 11px; color: #5c5752">withheld by the provider</span></div>
+</section>
+</div>
+</main>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+state = { round: 0, fmt: 'pretty' };
+renderVals() {
+const R = [
+{ usage: [2410, 16902, 2010, 214, 0.16], tools: [], added: { role: 'user', content: 'Add retry with exponential backoff to the HTTP client. Three attempts at most, and don’t retry on 4xx responses.', attachments: ['src/http/client.ts'] },
+  response: 'I’ll read the client and its tests before changing anything.', calls: ['read_file', 'read_file'] },
+{ usage: [2095, 17811, 2160, 705, 0.18], tools: [
+  ['read_file', 'succeeded', { path: 'src/http/client.ts' }, { bytes: 7168, text: 'export async function request(url, init) { … }' }],
+  ['read_file', 'succeeded', { path: 'src/http/client.test.ts' }, { bytes: 3276, text: 'describe("request", () => { … })' }]],
+  response: 'The client has no retry. I’ll add a wrapper with exponential backoff and jitter, then run the tests.', calls: ['create_file', 'run_in_terminal', 'get_errors × 2'] },
+{ usage: [2540, 18710, 2303, 902, 0.20], tools: [
+  ['create_file', 'succeeded', { path: 'src/http/retry.ts', bytes: 1184 }, { created: true }],
+  ['run_in_terminal', 'succeeded', { command: 'npm test -- http', timeout: 120000 }, { exitCode: 0, stdout: 'Tests: 14 passed' }],
+  ['get_errors × 2', 'succeeded', { paths: ['src/http/retry.ts', 'src/http/client.ts'] }, { errors: [] }]],
+  response: 'Added src/http/retry.ts and wrapped request() with at most 3 attempts. The delay is 200 ms, doubling each time, plus jitter. 4xx responses are not retried. 14 tests pass.', calls: [] }];
+const fmt = this.state.fmt, i = this.state.round, r = R[i];
+const f = (n) => n.toLocaleString('en-US');
+const lines = (o) => fmt === 'raw' ? [{ k: '', v: JSON.stringify(o) }] : [{ k: '', v: '{' }].concat(Object.keys(o).map((key, n, a) => ({ k: '  "' + key + '"', v: ': ' + JSON.stringify(o[key]) + (n < a.length - 1 ? ',' : '') })), [{ k: '', v: '}' }]);
+const seg = (on) => 'border:0;min-height:26px;padding:0 12px;font-size:12px;font-weight:500;background:' + (on ? '#4b607c;color:#ffffff' : 'transparent');
+return {
+rounds: R.map((x, n) => ({ label: 'Round ' + n, on: n === i ? 'true' : 'false', style: seg(n === i) + (n ? ';border-left:1px solid #cfc8c2' : ''), pick: () => this.setState({ round: n }) })),
+setPretty: () => this.setState({ fmt: 'pretty' }), setRaw: () => this.setState({ fmt: 'raw' }),
+isPretty: fmt === 'pretty' ? 'true' : 'false', isRaw: fmt === 'raw' ? 'true' : 'false',
+prettyStyle: seg(fmt === 'pretty'), rawStyle: seg(fmt === 'raw') + ';border-left:1px solid #cfc8c2',
+usage: 'Uncached in ' + f(r.usage[0]) + ' · Cache read ' + f(r.usage[1]) + ' · Cache write ' + f(r.usage[2]) + ' · Output ' + f(r.usage[3]) + ' · $' + r.usage[4].toFixed(2),
+reqTitle: 'Request · round ' + i, resTitle: 'Response · round ' + i,
+noTools: r.tools.length === 0 && !r.added, hasAdded: !!r.added, added: r.added ? lines(r.added) : [],
+tools: r.tools.map((t) => ({ name: t[0], status: t[1], dot: 'width:8px;height:8px;border-radius:50%;background:#0f6b5f', args: lines(t[2]), result: lines(t[3]) })),
+response: r.response, calls: r.calls.map((n) => ({ name: n })) };
+}
+}
+</script>
+</body>
+</html>
