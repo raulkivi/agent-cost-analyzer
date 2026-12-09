@@ -20,6 +20,15 @@ test("builds packages/mcp-apps before the server and the extension", () => {
   assert.ok(at("mcp-apps") < at("vscode-extension"), "mcp-apps before vscode-extension");
 });
 
+test("builds packages/ui-kit after domain and before web and mcp-apps", () => {
+  const { workspaces } = read("package.json");
+  const at = (name) => workspaces.indexOf(`packages/${name}`);
+  assert.ok(at("ui-kit") >= 0);
+  assert.ok(at("domain") < at("ui-kit"), "domain before ui-kit");
+  assert.ok(at("ui-kit") < at("web"), "ui-kit before web");
+  assert.ok(at("ui-kit") < at("mcp-apps"), "ui-kit before mcp-apps");
+});
+
 test("the extension's own build builds mcp-apps first, so building it alone still packages the views", () => {
   const { scripts } = read("packages/vscode-extension/package.json");
   assert.match(scripts.build, /^npm run build --prefix \.\.\/mcp-apps && /);

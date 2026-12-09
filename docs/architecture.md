@@ -364,7 +364,7 @@ turn never imports `mcp-apps`: it reads the built HTML through `ViewSource`
 (DIP). The extension's build copies the file. The only link between a view
 and the server is the MCP tool contract, and the view checks the shape of a
 result itself instead of importing the server's zod schemas, so zod stays
-out of the bundle. The build order is `domain`, `web`, `mcp-apps`, then
+out of the bundle. The build order is `domain`, `ui-kit`, `web`, `mcp-apps`, then
 `server` and `vscode-extension` (`scripts/build-order.test.mjs`).
 
 ## 5. Domain model
@@ -3012,6 +3012,7 @@ agent-cost-analyzer/
     agentic-coding-explained.md
   packages/
     domain/           # shared TS types + zod schemas (§5)
+    ui-kit/           # design tokens, UI primitives and formatters shared by web and mcp-apps (Ledger v2 phase 1)
     server/
       src/
         data-sources/
@@ -3058,7 +3059,8 @@ agent-cost-analyzer/
 `domain` has no dependency on `server` or `web`; both of those depend on
 `domain`. This is the enforced version of constraint 3. `mcp-apps` depends
 on `domain` and on `web`'s presentational exports only, never on `server`
-(§4.4).
+(§4.4). `ui-kit` depends on `domain` only, and `web` and `mcp-apps` may
+depend on it.
 
 `scripts/package-boundaries.test.mjs` enforces the package edges: it reads
 every package's `package.json` and the imports in its `src` folder and fails
