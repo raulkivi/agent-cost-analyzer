@@ -95,7 +95,7 @@ Nothing is moved until these exist.
 
 2.  **Behavior baseline.** *Test:* for each main view, a rendering test records what a fixture session shows (headings, figures, table rows). *Change:* none. These tests must stay green through phases 2 and 3.
 
-3.  **Performance baseline.** *Test:* a script times session list, session detail and dashboard on a large generated fixture. The web's `performance-marks` cover only first render and data ready in the browser, so the script times the server calls itself. *Change:* record the numbers and agree a budget.
+3.  **Performance baseline.** *Test:* a script times session list, session detail and dashboard on a large generated fixture. The web's `performance-marks` cover only first render and data ready in the browser, so the script times the server calls itself. *Change:* record the numbers and agree a budget. The fixture comes from `packages/server/scripts/perf-fixture-lib.mts` and the timings from `npm run perf:baseline`, which CI runs as a report-only step.
 
 **Done when:** the three kinds of test run in CI.
 
