@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { resolveCssColor, type Rgb } from "@agent-cost-analyzer/web/lib/contrast";
+import { resolveCssColor, type Rgb } from "@agent-cost-analyzer/ui-kit/lib/contrast";
 
 // A small reader for the custom properties the MCP App theme sets on <html>.
 // jsdom computes no colours, so the contrast tests read the real stylesheets

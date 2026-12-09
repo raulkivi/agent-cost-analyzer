@@ -3,7 +3,7 @@
 import { activeView } from "./active-session.js";
 import type { ActiveView } from "./active-session.js";
 import type { CostRollup } from "@agent-cost-analyzer/domain";
-import { formatAiCreditsValue } from "@agent-cost-analyzer/web/lib/format-ai-credits";
+import { formatAiCreditsValue } from "@agent-cost-analyzer/ui-kit/lib/format-ai-credits";
 import { UNKNOWN_TEXT, coverageNote, formatCount, formatDay, formatPercent, formatTokens, measureView, periodText, pluralize, valueView } from "./format.js";
 import type { MeasureView } from "./format.js";
 import { rankingLabel } from "./ranking.js";

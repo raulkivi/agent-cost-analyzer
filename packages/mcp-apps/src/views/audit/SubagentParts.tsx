@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { SegmentedControl } from "@agent-cost-analyzer/web/ui/SegmentedControl";
+import { SegmentedControl } from "@agent-cost-analyzer/ui-kit/ui/SegmentedControl";
 import type { AgentScope, AuditRunRow, SubagentsSection } from "../../view-models/index.js";
 import "./audit.css";
 

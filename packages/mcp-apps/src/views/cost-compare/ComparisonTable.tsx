@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { formatAmount } from "@agent-cost-analyzer/web/lib/cost/cost-format";
+import { formatAmount } from "@agent-cost-analyzer/ui-kit/lib/cost/cost-format";
 import { useRef } from "react";
 import type { ChangeView, ComparisonRowView, CostComparisonViewModel, MoneyView } from "../../view-models/index.js";
 import { UNKNOWN_TEXT } from "../../view-models/index.js";

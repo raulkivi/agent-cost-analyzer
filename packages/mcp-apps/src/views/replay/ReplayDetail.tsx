@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { Tag } from "@agent-cost-analyzer/web/ui/Tag";
+import { Tag } from "@agent-cost-analyzer/ui-kit/ui/Tag";
 import { useId, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { ViewBrand } from "../../brand/view-brand.js";

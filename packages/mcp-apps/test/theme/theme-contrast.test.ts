@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { contrastRatio, type Rgb } from "@agent-cost-analyzer/web/lib/contrast";
+import { contrastRatio, type Rgb } from "@agent-cost-analyzer/ui-kit/lib/contrast";
 import { describe, expect, it } from "vitest";
 import { cascadeVars, parseRules, resolveColor } from "./css-vars.js";
 import { CLAUDE_SETS, FALLBACK_SETS, SHEETS, VSCODE_SETS, type HostSet } from "./host-sets.js";

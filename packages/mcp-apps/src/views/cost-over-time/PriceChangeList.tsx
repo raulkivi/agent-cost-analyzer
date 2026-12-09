@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { Tag } from "@agent-cost-analyzer/web/ui/Tag";
+import { Tag } from "@agent-cost-analyzer/ui-kit/ui/Tag";
 import type { PriceMarker } from "../../view-models/index.js";
 import { describeDocumented, describeObserved } from "./chart-model.js";
 import "./cost-over-time.css";

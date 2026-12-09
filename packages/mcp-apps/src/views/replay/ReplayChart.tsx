@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { formatTick } from "@agent-cost-analyzer/web/lib/cost/cost-format";
+import { formatTick } from "@agent-cost-analyzer/ui-kit/lib/cost/cost-format";
 import { useId } from "react";
 import { AXIS_TO_PLOT } from "../cost-over-time/chart-model.js";
 import { selectLabelIndices, MIN_LABEL_SPACING } from "../session-cost/TurnChart.js";

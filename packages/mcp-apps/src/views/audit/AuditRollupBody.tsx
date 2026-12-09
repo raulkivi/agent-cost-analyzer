@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { StatTile } from "@agent-cost-analyzer/web/ui/StatTile";
+import { StatTile } from "@agent-cost-analyzer/ui-kit/ui/StatTile";
 import { useId, useState } from "react";
 import type { AuditRollupViewModel } from "../../view-models/index.js";
 import { AuditTile } from "./AuditTile.js";

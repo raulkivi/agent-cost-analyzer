@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import type { Currency } from "@agent-cost-analyzer/domain";
-import { SegmentedControl } from "@agent-cost-analyzer/web/ui/SegmentedControl";
+import { SegmentedControl } from "@agent-cost-analyzer/ui-kit/ui/SegmentedControl";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { ViewBrand } from "../brand/view-brand.js";
