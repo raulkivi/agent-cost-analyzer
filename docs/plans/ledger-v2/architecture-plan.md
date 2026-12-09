@@ -95,7 +95,7 @@ Nothing is moved until these exist.
 
 2.  **Behavior baseline.** *Test:* for each main view, a rendering test records what a fixture session shows (headings, figures, table rows). *Change:* none. These tests must stay green through phases 2 and 3. They live in `packages/web/src/baselines/`, render the whole app over a fake transport and assert visible content only.
 
-3.  **Performance baseline.** *Test:* a script times session list, session detail and dashboard on a large generated fixture. The web's `performance-marks` cover only first render and data ready in the browser, so the script times the server calls itself. *Change:* record the numbers and agree a budget.
+3.  **Performance baseline.** *Test:* a script times session list, session detail and dashboard on a large generated fixture. The web's `performance-marks` cover only first render and data ready in the browser, so the script times the server calls itself. *Change:* record the numbers and agree a budget. The fixture comes from `packages/server/scripts/perf-fixture-lib.mts` and the timings from `npm run perf:baseline`, which CI runs as a report-only step.
 
 **Done when:** the three kinds of test run in CI.
 
@@ -107,10 +107,10 @@ Pull requests for this phase:
 | 0.1 | Dependency test: `scripts/package-dependencies.mjs` and its repository test, with the known failures listed | [x] |
 | 0.2a | Baseline rendering tests: session turns, session tool audit, all-sessions rollup | [x] |
 | 0.2b | Baseline rendering tests: dashboard tabs, savings, replay, inspectors, settings | [ ] |
-| 0.3a | Generated large fixture and a timing script, reported in CI without failing it | [ ] |
+| 0.3a | Generated large fixture and a timing script, reported in CI without failing it | [x] |
 | 0.3b | Record the numbers, agree a budget and enforce it | [ ] |
 
-Local model record: in pull request 0.1 the local model (setup8) wrote `scripts/package-dependencies.mjs`. Its first run failed 1 of 112 acceptance tests it never saw (specifier order followed the import form, not the source position). The second run, briefed with that rule and four concrete cases, passed all 112. No task was reassigned to a Claude model.
+Local model record: in pull request 0.1 the local model (setup8) wrote `scripts/package-dependencies.mjs`. Its first run failed 1 of 112 acceptance tests it never saw (specifier order followed the import form, not the source position). The second run, briefed with that rule and four concrete cases, passed all 112. No task was reassigned to a Claude model. In pull request 0.3a it wrote `packages/server/scripts/perf-fixture-lib.mts` and passed all 67 unseen acceptance tests on its first run.
 
 ### Phase 1: Shared UI package
 

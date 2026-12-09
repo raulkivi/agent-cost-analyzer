@@ -58,6 +58,7 @@
     "mcp": "bash scripts/mcp-server.sh",
     "scenarios:docs": "npm run scenarios:docs --workspace=packages/server",
     "scenarios:docs:check": "npm run scenarios:docs:check --workspace=packages/server",
+    "perf:baseline": "tsx packages/server/scripts/perf-baseline.mts",
     "vendor-prices:diff": "tsx packages/server/scripts/vendor-prices-diff.mts",
     "test:cli-alias": "vitest run --root packages/cli-alias"
   },

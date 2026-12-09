@@ -52,8 +52,9 @@ export default tseslint.config(
           // with its oracle past 48, the pi fixture generator (script, lib, tests) past 56, the tool-audit check (oracle, its tests, the suite) past 60,
           // the Claude Code subagent check (oracle, scan, their tests, the suite) past 66,
           // the subagent-run oracle and the check view (with their tests) past 70,
-          // the package dependency test (module, its tests, the repository test) past 76.
-          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 80,
+          // the package dependency test (module, its tests, the repository test) past 76,
+          // the performance baseline (fixture lib, its tests, the timing script) past 80.
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 90,
         },
         tsconfigRootDir: import.meta.dirname,
       },

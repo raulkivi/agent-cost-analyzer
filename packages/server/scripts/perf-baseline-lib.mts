@@ -1,0 +1,317 @@
+// SPDX-FileCopyrightText: 2026 Raul Kivi
+// SPDX-License-Identifier: MIT
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { createStandaloneApiService } from "../src/composition/create-standalone-api-service.js";
+import {
+  generatePerfFixture,
+  MAX_SEED,
+  MAX_SESSIONS,
+  MAX_TURNS_PER_SESSION,
+  type PerfFixtureFile,
+} from "./perf-fixture-lib.mjs";
+
+// Ledger v2 phase 0.3a: times the server calls behind the Sessions list and
+// the dashboard over a generated fixture. It records numbers; it enforces
+// nothing until budgets are passed to evaluateBudgets (phase 0.3b).
+//
+// Cold or warm: the Claude Code provider keeps no cache for main session
+// files. Only ClaudeCodeRunTranscriptCache (claude-code-run-cache.ts) caches,
+// and only subagent transcripts, which the fixture has none of. Repeated calls
+// on one service therefore cost the same, so there is no separate warm series.
+
+export const MIN_ATTEMPTS = 1;
+export const MAX_ATTEMPTS = 20;
+export const MAX_SIZES = 10;
+// A budget above one hour is a typo, not a budget.
+export const MAX_BUDGET_MS = 3_600_000;
+export const DEFAULT_SIZES: readonly FixtureSize[] = [
+  { sessions: 200, turnsPerSession: 20 },
+  { sessions: 2000, turnsPerSession: 20 },
+];
+export const DEFAULT_ATTEMPTS = 3;
+export const DEFAULT_SEED = 1;
+// Dashboard queries cap sessions per provider at 500 (audit-query-service.ts).
+const DASHBOARD_SESSION_LIMIT = 500;
+// Fixed "now" and range so results do not depend on the clock: the generator
+// starts on 2026-10-10 and adds one hour per session.
+const FIXED_NOW = new Date("2027-12-31T00:00:00Z");
+const COST_SINCE = "2026-10-01";
+const COST_UNTIL = "2027-12-31";
+
+export interface FixtureSize {
+  sessions: number;
+  turnsPerSession: number;
+}
+
+export interface Measurement {
+  name: string;
+  attemptsMs: number[];
+  bestMs: number;
+  medianMs: number;
+}
+
+export interface CallCounts {
+  sessionsListed: number;
+  turnsInDetail: number;
+  insightsSessions: number;
+  costSeriesTurns: number;
+}
+
+export interface SizeResult extends FixtureSize {
+  counts: CallCounts;
+  calls: Measurement[];
+}
+
+function assertIntegerInRange(value: unknown, min: number, max: number, label: string): asserts value is number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) {
+    throw new RangeError(`${label} must be an integer from ${min} to ${max}`);
+  }
+}
+
+function assertSizes(sizes: readonly FixtureSize[]): void {
+  assertIntegerInRange(sizes.length, 1, MAX_SIZES, "sizes count");
+  for (const size of sizes) {
+    assertIntegerInRange(size.sessions, 1, MAX_SESSIONS, "sessions");
+    assertIntegerInRange(size.turnsPerSession, 1, MAX_TURNS_PER_SESSION, "turnsPerSession");
+  }
+}
+
+// The only filesystem writer: puts generator output under `dir`.
+export function writeFixture(files: readonly PerfFixtureFile[], dir: string): void {
+  const root = path.resolve(dir);
+  for (const file of files) {
+    const target = path.resolve(root, file.path);
+    if (!target.startsWith(root + path.sep)) throw new RangeError(`fixture path escapes the directory: ${file.path}`);
+  }
+  for (const file of files) {
+    const target = path.resolve(root, file.path);
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, file.content);
+  }
+}
+
+function median(sorted: readonly number[]): number {
+  const middle = Math.floor(sorted.length / 2);
+  const upper = sorted[middle] as number;
+  return sorted.length % 2 === 1 ? upper : ((sorted[middle - 1] as number) + upper) / 2;
+}
+
+export interface MeasureOptions {
+  attempts: number;
+  now?: () => number;
+}
+
+export async function measure(name: string, run: () => Promise<unknown>, options: MeasureOptions): Promise<Measurement> {
+  assertIntegerInRange(options.attempts, MIN_ATTEMPTS, MAX_ATTEMPTS, "attempts");
+  const now = options.now ?? (() => performance.now());
+  const attemptsMs: number[] = [];
+  for (let attempt = 0; attempt < options.attempts; attempt += 1) {
+    const started = now();
+    await run();
+    attemptsMs.push(now() - started);
+  }
+  const sorted = [...attemptsMs].sort((a, b) => a - b);
+  return { name, attemptsMs, bestMs: sorted[0] as number, medianMs: median(sorted) };
+}
+
+export interface BaselineOptions {
+  dir: string;
+  sizes: readonly FixtureSize[];
+  attempts: number;
+  seed: number;
+  now?: () => number;
+}
+
+export const CALL_NAMES = ["session-list", "session-detail", "dashboard-insights", "dashboard-cost-series"] as const;
+
+async function runSize(size: FixtureSize, options: BaselineOptions): Promise<SizeResult> {
+  const home = path.join(options.dir, `${size.sessions}x${size.turnsPerSession}`);
+  const projects = path.join(home, "projects");
+  writeFixture(generatePerfFixture({ ...size, seed: options.seed }), projects);
+  // Other providers are switched off with null/empty paths so only the
+  // generated folder is read.
+  const api = createStandaloneApiService({
+    sessionStoreDbPath: path.join(home, "missing.db"),
+    debugLogsDirPaths: [],
+    vscodeSettingsPath: null,
+    agentTracesDbPath: null,
+    agentHostUserDataDir: null,
+    appSettingsDir: path.join(home, "settings"),
+    mitmproxyCapturesDirPath: null,
+    piAgentSessionsDirPath: null,
+    systemPromptLogPath: null,
+    claudeCodeProjectsDirPath: projects,
+    now: () => FIXED_NOW,
+  });
+  await api.setActiveLogProvider("claude-code");
+
+  const counts: CallCounts = { sessionsListed: 0, turnsInDetail: 0, insightsSessions: 0, costSeriesTurns: 0 };
+  let firstSessionId = "";
+  const measureOptions = { attempts: options.attempts, now: options.now };
+  const list = await measure(
+    "session-list",
+    async () => {
+      const sessions = await api.listSessions();
+      counts.sessionsListed = sessions.length;
+      firstSessionId = sessions[0]?.id ?? "";
+    },
+    measureOptions,
+  );
+  const detail = await measure(
+    "session-detail",
+    async () => {
+      counts.turnsInDetail = (await api.getSession(firstSessionId)).turns.length;
+    },
+    measureOptions,
+  );
+  // Limits are strings: getInsights takes the HTTP query shape and ignores a number.
+  const limit = String(DASHBOARD_SESSION_LIMIT);
+  const insights = await measure(
+    "dashboard-insights",
+    async () => {
+      counts.insightsSessions = (await api.getInsights({ limit })).sessions.length;
+    },
+    measureOptions,
+  );
+  const series = await measure(
+    "dashboard-cost-series",
+    async () => {
+      counts.costSeriesTurns = (await api.getCostTimeSeries({ since: COST_SINCE, until: COST_UNTIL, bucket: "week", limit })).turns;
+    },
+    measureOptions,
+  );
+  return { ...size, counts, calls: [list, detail, insights, series] };
+}
+
+export async function runBaseline(options: BaselineOptions): Promise<SizeResult[]> {
+  assertSizes(options.sizes);
+  assertIntegerInRange(options.attempts, MIN_ATTEMPTS, MAX_ATTEMPTS, "attempts");
+  assertIntegerInRange(options.seed, 0, MAX_SEED, "seed");
+  const results: SizeResult[] = [];
+  // One size at a time: two large fixtures on disk at once add nothing.
+  for (const size of options.sizes) results.push(await runSize(size, options));
+  return results;
+}
+
+const sizeLabel = (size: FixtureSize): string => `${size.sessions}x${size.turnsPerSession}`;
+
+export function formatReport(results: readonly SizeResult[]): string {
+  const lines = ["| Size (sessions x turns) | Call | Best ms | Median ms | Attempts |", "| --- | --- | ---: | ---: | ---: |"];
+  for (const size of results) {
+    for (const call of size.calls) {
+      lines.push(`| ${sizeLabel(size)} | ${call.name} | ${call.bestMs.toFixed(1)} | ${call.medianMs.toFixed(1)} | ${call.attemptsMs.length} |`);
+    }
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+export interface JsonMeta {
+  node: string;
+  generatedAt?: string;
+}
+
+export interface BaselineJson {
+  generatedAt?: string;
+  node: string;
+  sizes: Array<
+    FixtureSize & {
+      counts: CallCounts;
+      calls: Array<{ name: string; bestMs: number; medianMs: number; attemptsMs: number[] }>;
+    }
+  >;
+}
+
+// The timestamp and Node version are passed in so this stays pure.
+export function toJson(results: readonly SizeResult[], meta: JsonMeta): BaselineJson {
+  return {
+    ...(meta.generatedAt === undefined ? {} : { generatedAt: meta.generatedAt }),
+    node: meta.node,
+    sizes: results.map((size) => ({
+      sessions: size.sessions,
+      turnsPerSession: size.turnsPerSession,
+      counts: size.counts,
+      calls: size.calls.map(({ name, bestMs, medianMs, attemptsMs }) => ({ name, bestMs, medianMs, attemptsMs })),
+    })),
+  };
+}
+
+// Keys are `<sessions>x<turns>:<call>`, for example "2000x20:session-list".
+export type PerfBudgets = Readonly<Record<string, number>>;
+
+export interface PerfBudgetResult {
+  key: string;
+  budgetMs: number;
+  // The best attempt, or null when the call was not measured.
+  actualMs: number | null;
+  withinBudget: boolean;
+}
+
+export interface PerfBudgetReport {
+  ok: boolean;
+  results: PerfBudgetResult[];
+}
+
+// Judges the best attempt against each budget. A budget with no measurement
+// fails: an unmeasured budget is never reported as met.
+export function evaluateBudgets(results: readonly SizeResult[], budgets: PerfBudgets): PerfBudgetReport {
+  const entries = Object.entries(budgets);
+  for (const [key, budgetMs] of entries) {
+    if (typeof budgetMs !== "number" || !Number.isFinite(budgetMs) || budgetMs <= 0 || budgetMs > MAX_BUDGET_MS) {
+      throw new RangeError(`budget ${key} must be a number above 0 and at most ${MAX_BUDGET_MS} ms`);
+    }
+  }
+  const measured = new Map<string, number>();
+  for (const size of results) for (const call of size.calls) measured.set(`${sizeLabel(size)}:${call.name}`, call.bestMs);
+  const budgetResults = entries.map(([key, budgetMs]): PerfBudgetResult => {
+    const actualMs = measured.get(key) ?? null;
+    return { key, budgetMs, actualMs, withinBudget: actualMs !== null && actualMs < budgetMs };
+  });
+  return { ok: budgetResults.every((result) => result.withinBudget), results: budgetResults };
+}
+
+export interface BaselineArgs {
+  sizes: FixtureSize[];
+  attempts: number;
+  seed: number;
+  jsonPath: string | undefined;
+}
+
+const SIZE_PATTERN = /^(\d{1,6})x(\d{1,6})$/;
+
+function parseSizes(value: string): FixtureSize[] {
+  const sizes = value.split(",").map((part) => {
+    const match = SIZE_PATTERN.exec(part);
+    if (match === null) throw new RangeError(`--sizes must look like 200x20,2000x20 (sessions x turns), got "${value}"`);
+    return { sessions: Number(match[1]), turnsPerSession: Number(match[2]) };
+  });
+  assertSizes(sizes);
+  return sizes;
+}
+
+function parseInteger(value: string, label: string, min: number, max: number): number {
+  if (!/^\d{1,12}$/.test(value)) throw new RangeError(`${label} must be an integer from ${min} to ${max}, got "${value}"`);
+  const parsed = Number(value);
+  assertIntegerInRange(parsed, min, max, label);
+  return parsed;
+}
+
+// Every problem is a RangeError so the CLI maps them all to exit code 2.
+export function parseBaselineArgs(argv: readonly string[]): BaselineArgs {
+  let sizes = [...DEFAULT_SIZES];
+  let attempts = DEFAULT_ATTEMPTS;
+  let seed = DEFAULT_SEED;
+  let jsonPath: string | undefined;
+  for (let index = 0; index < argv.length; index += 2) {
+    const flag = argv[index] as string;
+    const value = argv[index + 1];
+    if (!["--sizes", "--attempts", "--seed", "--json"].includes(flag)) throw new RangeError(`unknown argument "${flag}"`);
+    if (value === undefined) throw new RangeError(`${flag} needs a value`);
+    if (flag === "--sizes") sizes = parseSizes(value);
+    else if (flag === "--attempts") attempts = parseInteger(value, "--attempts", MIN_ATTEMPTS, MAX_ATTEMPTS);
+    else if (flag === "--seed") seed = parseInteger(value, "--seed", 0, MAX_SEED);
+    else if (value === "") throw new RangeError("--json needs a path");
+    else jsonPath = value;
+  }
+  return { sizes, attempts, seed, jsonPath };
+}
