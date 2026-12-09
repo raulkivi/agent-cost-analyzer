@@ -114,11 +114,9 @@ These need your answer. The agent should not decide them.
 | --- | --- |
 | Which dashboard tabs does the VS Code extension turn on? | Phase 2 |
 | What size limit do chat hosts put on a view file? | Phase 4 |
-| Is server speed a real problem? Phase 0 measures it. | Phase 6 step 2 |
 | Does per-round usage exist in every log source? | Phase 6 step 3 |
 | Who reviews the phase 3 pull requests? | Phase 3 |
 | Items under "Still open" in `design-system/migration.md` | Phase 5 |
-| What time budget do session list, session detail and dashboard get? Phase 0 pull request 0.3a measures them. | Phase 0 pull request 0.3b |
 
 ## Known limits of this package
 

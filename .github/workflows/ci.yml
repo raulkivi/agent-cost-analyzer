@@ -65,12 +65,13 @@ jobs:
       # (set by Actions) a missing dist fails it instead of skipping.
       - run: npm run build
       - run: npm test
-      # Ledger v2 phase 0.3a: records server timings (Sessions list and
-      # dashboard on generated 200 and 2000 session folders) in the job
-      # summary. No budget yet, so it never fails the check; 0.3b enforces one.
-      - name: Performance baseline (report only)
-        continue-on-error: true
-        run: npm run perf:baseline
+      # Ledger v2 phase 0.3: times the Sessions list and dashboard calls on
+      # generated 200 and 2000 session folders and writes the tables to the job
+      # summary. The regression guard fails the build at 2x the slowest CI
+      # figures of 2026-12-09 (perf-budgets.mts). The targets are reported as
+      # met or missed and never fail it.
+      - name: Performance baseline (regression guard)
+        run: npm run perf:baseline -- --enforce
       # The Claude Code plugin and its marketplace (MC16). The CLI is pinned
       # by .github/tools/claude-code/package-lock.json (npm ci checks its
       # hashes), and a throwaway HOME means validation never reads or writes
