@@ -7,6 +7,12 @@ import * as costFormatKit from "@agent-cost-analyzer/ui-kit/lib/cost/cost-format
 import * as aiCreditsUsd from "./ai-credits-usd.js";
 import * as formatAiCredits from "./format-ai-credits.js";
 import * as costFormat from "./cost/cost-format.js";
+import * as tagKit from "@agent-cost-analyzer/ui-kit/ui/Tag";
+import * as statTileKit from "@agent-cost-analyzer/ui-kit/ui/StatTile";
+import * as segmentedControlKit from "@agent-cost-analyzer/ui-kit/ui/SegmentedControl";
+import * as tag from "../components/ui/Tag.js";
+import * as statTile from "../components/ui/StatTile.js";
+import * as segmentedControl from "../components/ui/SegmentedControl.js";
 
 // Old web paths stay as re-exports until the feature split; the same function
 // objects must come through, not copies.
@@ -14,6 +20,9 @@ const pairs: Array<[string, Record<string, unknown>, Record<string, unknown>]> =
   ["ai-credits-usd", aiCreditsUsd, aiCreditsUsdKit],
   ["format-ai-credits", formatAiCredits, formatAiCreditsKit],
   ["cost/cost-format", costFormat, costFormatKit],
+  ["components/ui/Tag", tag, tagKit],
+  ["components/ui/StatTile", statTile, statTileKit],
+  ["components/ui/SegmentedControl", segmentedControl, segmentedControlKit],
 ];
 
 describe("web re-exports of ui-kit modules", () => {

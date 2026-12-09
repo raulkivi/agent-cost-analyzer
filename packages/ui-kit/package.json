@@ -8,7 +8,10 @@
   "exports": {
     "./lib/ai-credits-usd": "./src/lib/ai-credits-usd.ts",
     "./lib/format-ai-credits": "./src/lib/format-ai-credits.ts",
-    "./lib/cost/cost-format": "./src/lib/cost/cost-format.ts"
+    "./lib/cost/cost-format": "./src/lib/cost/cost-format.ts",
+    "./ui/Tag": "./src/components/ui/Tag.tsx",
+    "./ui/StatTile": "./src/components/ui/StatTile.tsx",
+    "./ui/SegmentedControl": "./src/components/ui/SegmentedControl.tsx"
   },
   "scripts": {
     "test": "vitest run",
