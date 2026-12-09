@@ -3068,9 +3068,11 @@ depend on it.
 
 `scripts/package-boundaries.test.mjs` enforces the package edges: it reads
 every package's `package.json` and the imports in its `src` folder and fails
-on an edge outside its allowed list. The `mcp-apps` to `web` edge is listed
-there as a known failure (Ledger v2 plan,
-`docs/plans/ledger-v2/architecture-plan.md`, phase 0). The `cli` to `server`
+on an edge outside its allowed list. Its known failures each name one
+import: `mcp-apps` taking `web`'s `Waterfall` chart (until Ledger v2 phase 4)
+and `theme.css` (until phase 5), and the `package.json` dependency those two
+need. Any other import of `web` from `mcp-apps` fails the test (Ledger v2
+plan, `docs/plans/ledger-v2/architecture-plan.md`, phase 1). The `cli` to `server`
 edge is declared as a dev dependency of `cli`: the CLI bundles the server into
 `dist/cli.js` at build time, so a runtime dependency would make
 `npm install agent-cost-analyzer` fetch a private package. The imports stay
