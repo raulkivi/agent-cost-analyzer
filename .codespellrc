@@ -7,5 +7,5 @@ uri-ignore-words-list = *
 # Fixtures hold recorded or synthetic third-party data verbatim (such as British spellings in Agent Host logs).
 # Mockup sources are design-tool exports kept verbatim.
 skip = *.lock,package-lock.json,*.svg,*.min.js,*.map,*/fixtures/*,*/mockups/source/*
-# Code identifiers codespell splits into words (atLeast, afterAll).
-ignore-words-list = afterall,atleast
+# Code identifiers codespell splits into words (atLeast, afterAll, amountIn).
+ignore-words-list = afterall,atleast,amountin

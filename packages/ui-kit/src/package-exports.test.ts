@@ -15,7 +15,11 @@ const exportsMap = pkg.exports ?? {};
 // The explicit list is the guard against a dumping ground: adding an export
 // means editing it here, in a reviewed change. Pull requests 1.2 to 1.4 of
 // Ledger v2 phase 1 extend it with the tokens, primitives and formatters.
-const REQUIRED: string[] = [];
+const REQUIRED: string[] = [
+  "./lib/ai-credits-usd",
+  "./lib/format-ai-credits",
+  "./lib/cost/cost-format",
+];
 
 // Anything outside ui-kit itself, domain and react is a layering break: the
 // kit must stay free of data sources, the host bridge and the apps that use it.
