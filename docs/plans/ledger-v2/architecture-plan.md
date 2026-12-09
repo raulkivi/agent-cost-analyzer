@@ -110,6 +110,8 @@ Pull requests for this phase:
 | 0.3a | Generated large fixture and a timing script, reported in CI without failing it | [ ] |
 | 0.3b | Record the numbers, agree a budget and enforce it | [ ] |
 
+Local model record: in pull request 0.1 the local model (setup8) wrote `scripts/package-dependencies.mjs`. Its first run failed 1 of 112 acceptance tests it never saw (specifier order followed the import form, not the source position). The second run, briefed with that rule and four concrete cases, passed all 112. No task was reassigned to a Claude model.
+
 ### Phase 1: Shared UI package
 
 1.  *Test:* the dependency test's `mcp-apps` to web case. *Change:* create `packages/ui-kit` and move Tag, `StatTile`, `SegmentedControl` and the cost and AI Credits formatters into it, with their tests.
