@@ -1,6 +1,6 @@
 # Architecture: Agent Cost Analyzer and AI Credits Analyzer
 
-**Last changed:** 2026-11-22 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 ## 1. Purpose & scope
 
@@ -3059,6 +3059,12 @@ agent-cost-analyzer/
 `domain`. This is the enforced version of constraint 3. `mcp-apps` depends
 on `domain` and on `web`'s presentational exports only, never on `server`
 (§4.4).
+
+`scripts/package-boundaries.test.mjs` enforces the package edges: it reads
+every package's `package.json` and the imports in its `src` folder and fails
+on an edge outside its allowed list. The `mcp-apps` to `web` edge and the
+undeclared `cli` to `server` import are listed there as known failures
+(Ledger v2 plan, `docs/plans/ledger-v2/architecture-plan.md`, phase 0).
 
 ## 11. Non-functional concerns
 
