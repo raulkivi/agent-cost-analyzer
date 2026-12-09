@@ -11,7 +11,10 @@
     "./lib/cost/cost-format": "./src/lib/cost/cost-format.ts",
     "./ui/Tag": "./src/components/ui/Tag.tsx",
     "./ui/StatTile": "./src/components/ui/StatTile.tsx",
-    "./ui/SegmentedControl": "./src/components/ui/SegmentedControl.tsx"
+    "./ui/SegmentedControl": "./src/components/ui/SegmentedControl.tsx",
+    "./lib/savings/savings-view": "./src/lib/savings/savings-view.ts",
+    "./lib/subagent-priced": "./src/lib/subagent-priced.ts",
+    "./lib/contrast": "./src/lib/contrast.ts"
   },
   "scripts": {
     "test": "vitest run",
