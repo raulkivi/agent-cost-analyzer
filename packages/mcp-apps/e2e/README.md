@@ -1,6 +1,6 @@
 # MCP App views in a fake host
 
-**Last changed:** 2026-11-22 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Step 10.17 task G5 ([release-ui-gate.md](../../../docs/plans/release-ui-gate.md), decision D3): Playwright runs the built `dist/views.html` in a fake MCP Apps host, against the real MCP server over stdio, in place of the Claude Desktop hand checks (A16 §2, A24 §2). It proves the views against the protocol and Claude's recorded theme sets, not Claude Desktop's own chrome (risk R4).
 
@@ -86,7 +86,7 @@ Not in a fake host:
 
 1. Name the test after the checklist row it covers: `test("A24 2.3 …", …)`.
 2. Import `test` and `expect` from `support/host-fixture.ts`. Wrap Claude specs in `inEachClaudeSet(() => { … })` to run them in light and dark. Use `test.use({ withProjects: false })` for a fixture home without projects, `test.use({ hostSet: CLAUDE_LIGHT })` for one theme set, or `test.use({ hostKind: "vscode", hostSet: VSCODE_SETS[1] })` for a VS Code host (VS Code's tool naming, capabilities and only the inline mode).
-3. Show the view with `host.show(tool, args, { width: 360 })` or `{ displayMode: "fullscreen" }` (Claude only). Pass explicit dates: the stdio server ignores `AGENT_COST_ANALYZER_NOW` and runs on the real clock. Portal's figures are in two currencies (AI Credits and USD), which A24 2.3 needs.
+3. Show the view with `host.show(tool, args, { width: 360 })` or `{ displayMode: "fullscreen" }` (Claude only). The stdio server runs at `FIXTURE_NOW` (`AGENT_COST_ANALYZER_NOW`), so rolling windows such as "the last 12 weeks" do not move with the calendar; take a date from `FIXTURE_NOW`, never from `new Date()`. Portal's figures are in two currencies (AI Credits and USD), which A24 2.3 needs.
 4. Read the view through `ViewFrame` and its lenses. Add a domain-named method there rather than a selector in the spec.
 5. Assert on `host.calls` with `support/call-log.ts`: `toolCallsIn` (which tools the view called), `modelTurnsIn` (nothing reaches the model on a drill-down), and `messagesOffTemplate` (only the fixed template).
 6. Change the host context mid-test with `host.changeHostContext({ theme, styles, containerDimensions })`.
