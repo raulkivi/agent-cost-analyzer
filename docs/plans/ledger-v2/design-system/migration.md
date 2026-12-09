@@ -10,7 +10,7 @@ The audit covered `packages/web/src/theme.css` (1,418 lines), `theme-vscode.css`
 
 1. **Three looks for one product.** The VS Code webview and MCP views use *Industry*: Barlow and Barlow Condensed, cool grays and blueprint corner marks. The standalone app overrides Industry with *Ledger*: parchment, Commit Mono for all UI and Source Serif 4 for prose. A user who has both the extension and the app sees two different products.
 2. **Tokens are palette steps, not roles.** Components name `--color-accent-100` or `--color-neutral-800`. In the Ledger dark theme, the ramps run backwards (100 is a dark tint and 900 is a near-black scrim), so the same class name means opposite things per theme. Each host adapter then re-derives those steps again with `color-mix()`.
-3. **Values hide outside tokens.** `theme.css` has 36 `color-mix()` expressions and about 17 literal hex colors in component rules (the alert red `#b02a2a`, the QlikView list-box grays), each with a dark-mode override bolted on.
+3. **Values hide outside tokens.** `theme.css` has 36 `color-mix()` expressions and 20 literal hex colors (14 distinct) outside token declarations (the alert red `#b02a2a`, the QlikView list-box grays), each with a dark-mode override bolted on.
 4. **All-mono UI costs readability.** In the standalone app, labels, prose-like notes and figures share Commit Mono at one weight, so a KPI value doesn't stand out from its label. Column headers wrap ("CACHE / READ") because mono is wide.
 5. **Decoration competes with data.** Blueprint corner marks on every card add four "+" glyphs per panel. In a stacked list, these fall between rows and read as noise.
 6. **Undersized text.** Kickers are 10px. Body text is 13px in the app, the editor's size in VS Code, and 14–15px in the design handoff.
@@ -46,14 +46,14 @@ Confirmed: **step-by-step PRs**, with aliases so nothing breaks in between. Each
 
 1. **Token source of truth.**
    *Test:* `tokens.test.ts` parses `tokens.json` and asserts that every role exists in light and dark and that there is no `color-mix` or `var()` in values.
-   *Change:* add `packages/web/src/design/tokens.json` (this system's file) and a tiny build step that emits `tokens.css`.
+   *Change:* add `tokens.json` (this system's file) to `packages/ui-kit`, which phase 1 of the architecture plan creates, and a tiny build step that emits `tokens.css`.
 2. **Contrast as a unit test.**
    *Test:* extend `theme-contrast.test.ts` to read pairs from `tokens.json`: text roles 4.5:1 and marks 3:1 on `bg`, `surface` and `surface-sunken`, in both themes. These pairs already pass in this system.
 3. **Role aliases (no visual change).**
    *Test:* a snapshot of computed styles for the five key screens stays unchanged.
    *Change:* define the old names as aliases of roles in `theme.css` (`--color-accent-100: var(--color-accent-tint)`, `--color-neutral-100: var(--color-surface-sunken)`…).
 4. **Replace literals.**
-   *Test:* a lint rule (stylelint `color-no-hex` plus `function-disallowed-list: color-mix`) fails on component CSS.
+   *Test:* a lint rule (stylelint `color-no-hex` plus `function-disallowed-list: color-mix`) fails on component CSS. stylelint is not installed today, so this step adds it as a development dependency.
    *Change:* move `#b02a2a`, the list-box grays and the `color-mix` tints to roles. Delete the `html[data-color-mode="dark"] .stat-tile-value--alert…` overrides.
 5. **Adapters.**
    *Test:* an adapter-completeness test (every role mapped) and the MCP and VS Code contrast tests against the recorded host snapshots in `docs/plans/mcp-apps-spike-results/`.
@@ -74,7 +74,7 @@ Confirmed: **step-by-step PRs**, with aliases so nothing breaks in between. Each
    *Test:* per component, a role-only CSS lint, the a11y checks in its README (dialog focus trap, scrubber arrow keys, `aria-busy` on loading), and the contrast pairs.
    *Change:* port the classes from `bundle.css` view by view.
 11. **Rename and icon.** "Industry" appears in public docs, so the rename is a documented change, not a silent one.
-   *Test:* a docs check (`scripts/*.test.mjs`) fails if `Industry` appears in `README.md`, `docs/vision.md`, `docs/architecture.md` or the guides, outside a "history" note. A snapshot test pins the icon's fill to `color-accent-fill`.
+   *Test:* a docs check (`scripts/*.test.mjs`) fails if `Industry` appears in `README.md`, `docs/vision.md`, `docs/architecture.md` or the guides, outside a "history" note. Today `README.md` has no occurrence, `docs/architecture.md` has three and `docs/vision.md` one. A snapshot test pins the icon's fill to `color-accent-fill`.
    *Change:* in `docs/architecture.md` (the `theme.css` layers and `theme/` rows) and `docs/vision.md` (the fallback-tokens line), say "Ledger" and add one sentence that Ledger v2 replaces the former Industry look. Leave the dated history in `CHANGELOG.md`, `docs/implementation-plan.md` and `implementation-plan-gantt.md` as written, and add a new CHANGELOG entry. Set `icon.svg`'s fill to `#4b607c`, then re-render `icon.png` with the existing `rsvg-convert` command.
 12. **Clean-up.** Remove the alias block from step 3 once a grep for old names returns zero.
 

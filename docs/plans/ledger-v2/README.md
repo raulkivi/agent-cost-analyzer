@@ -99,7 +99,7 @@ Keep the old chart until I accept the new one on the same fixture.
 
 ## Done when
 
-- The dependency test passes with no known failures.
+- The dependency test passes with no known failures. Until phase 4 the waterfall import is the one allowed exception for `mcp-apps`.
 - `App.tsx` is a shell under 200 lines, and a size check enforces it.
 - Every main view, session, turn and dashboard tab has a URL, and Back works.
 - No chart computes its own scale or missing-data handling, and every chart has "View as table".
@@ -118,6 +118,7 @@ These need your answer. The agent should not decide them.
 | Does per-round usage exist in every log source? | Phase 6 step 3 |
 | Who reviews the phase 3 pull requests? | Phase 3 |
 | Items under "Still open" in `design-system/migration.md` | Phase 5 |
+| What time budget do session list, session detail and dashboard get? Phase 0 pull request 0.3a measures them. | Phase 0 pull request 0.3b |
 
 ## Known limits of this package
 
@@ -126,7 +127,8 @@ These need your answer. The agent should not decide them.
 - `mockups/SystemPrompt.png` shows whole-number percentages. The design system specifies one decimal; follow the design system.
 - The mockups show the Turns view, both inspectors and three themes. Other views (dashboard, tool audit, savings, replay, settings) have component rules but no full-screen mockup.
 - In `chart-register.csv`, the dashboard tabs Cost over time, Compare, Project and Billing are listed as web app only, because which tabs the extension enables was not verified.
-- `architecture-plan.md` is an export. If it and the live document disagree, the live document wins.
+- The repository copies of `architecture-plan.md` and `design-system/migration.md` were corrected against the code on 9 December 2026 and are the working source. The live documents do not carry those corrections yet.
+- `architecture-plan.md` began as an export of the live document. Where the two disagree on a fact about the code, the repository copy wins; on design intent, ask the maintainer.
 
 ## Live sources
 
