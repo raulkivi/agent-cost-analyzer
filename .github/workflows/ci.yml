@@ -65,6 +65,12 @@ jobs:
       # (set by Actions) a missing dist fails it instead of skipping.
       - run: npm run build
       - run: npm test
+      # Ledger v2 phase 0.3a: records server timings (Sessions list and
+      # dashboard on generated 200 and 2000 session folders) in the job
+      # summary. No budget yet, so it never fails the check; 0.3b enforces one.
+      - name: Performance baseline (report only)
+        continue-on-error: true
+        run: npm run perf:baseline
       # The Claude Code plugin and its marketplace (MC16). The CLI is pinned
       # by .github/tools/claude-code/package-lock.json (npm ci checks its
       # hashes), and a throwaway HOME means validation never reads or writes
