@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { Tag } from "@agent-cost-analyzer/web/ui/Tag";
+import { Tag } from "@agent-cost-analyzer/ui-kit/ui/Tag";
 import { useId } from "react";
 import type { Ref } from "react";
 import type { SavingsRowView, SessionButtonView } from "../../view-models/savings.js";

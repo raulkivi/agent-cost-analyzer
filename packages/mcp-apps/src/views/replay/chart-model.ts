@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import type { Currency } from "@agent-cost-analyzer/domain";
-import { formatTick } from "@agent-cost-analyzer/web/lib/cost/cost-format";
+import { formatTick } from "@agent-cost-analyzer/ui-kit/lib/cost/cost-format";
 import type { ReplayFigure, ReplayTurnRow } from "../../view-models/index.js";
 import { leftInsetFor } from "../cost-over-time/chart-model.js";
 

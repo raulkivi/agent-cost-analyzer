@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { useId, useRef, useState } from "react";
 import type { AppHostPort } from "../../host/app-host-port.js";
-import { Tag } from "@agent-cost-analyzer/web/ui/Tag";
+import { Tag } from "@agent-cost-analyzer/ui-kit/ui/Tag";
 import { toTurnDetailViewModel } from "../../view-models/index.js";
 import type { MeasureView, PricedTurnViewModel, SubagentSectionViewModel, TopTurnRow, TurnDetailViewModel } from "../../view-models/index.js";
 import { callParsed, parseTurnView, useResource } from "./tool-data.js";

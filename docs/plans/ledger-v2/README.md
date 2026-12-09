@@ -47,6 +47,7 @@ The design goes before the feature split because phase 3 moves every view's mark
 3. Run the whole suite, lint and type check.
 4. Open one pull request per step. It must be revertible on its own.
 5. Tick the step off in `architecture-plan.md` or `design-system/migration.md` in the same pull request.
+6. Run each task in a subagent on the model its row names. The ratings are in `architecture-plan.md` ("Task breakdown: complexity and model") and in `design-system/migration.md` ("Task ratings").
 
 Rules that hold throughout:
 

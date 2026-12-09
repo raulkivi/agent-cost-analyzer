@@ -418,6 +418,196 @@ describe("checkEdges", () => {
     const result = checkEdges({ edges: [], allowed: [], known: [] });
     assert.deepEqual(result, { violations: [], knownViolations: [], stale: [], unjudged: [] });
   });
+
+  describe("known entries with a specifier", () => {
+    const edge = (file, specifier) => ({
+      from: "apps",
+      to: "web",
+      file,
+      specifier,
+      kind: "package",
+      scope: "src",
+    });
+    const E1 = edge("packages/apps/src/a.ts", "@x/web/ui/Tag");
+    const E2 = edge("packages/apps/src/b.ts", "@x/web/charts/Waterfall");
+    const E3 = edge("packages/apps/src/c.ts", "@x/web/charts/Waterfall");
+    const K_ANY = { rule: "forbidden", from: "apps", to: "web" };
+    const K_WATERFALL = {
+      rule: "forbidden",
+      from: "apps",
+      to: "web",
+      specifier: "@x/web/charts/Waterfall",
+    };
+    const violationOf = (e) => ({
+      rule: "forbidden",
+      from: "apps",
+      to: "web",
+      file: e.file,
+      specifier: e.specifier,
+    });
+
+    it("routes only violations with the same specifier to knownViolations", () => {
+      const result = checkEdges({ edges: [E1, E2, E3], allowed: [], known: [K_WATERFALL] });
+      assert.deepEqual(result.violations, [violationOf(E1)]);
+      assert.deepEqual(result.knownViolations, [violationOf(E2), violationOf(E3)]);
+      assert.deepEqual(result.stale, []);
+    });
+
+    it("marks a specifier entry stale when no violation carries it, even for the same pair", () => {
+      const result = checkEdges({ edges: [E1], allowed: [], known: [K_WATERFALL] });
+      assert.deepEqual(result.violations, [violationOf(E1)]);
+      assert.deepEqual(result.knownViolations, []);
+      assert.deepEqual(result.stale, [K_WATERFALL]);
+    });
+
+    it("matches regardless of the entry order in known", () => {
+      const K_SPECIFIC = {
+        rule: "forbidden",
+        from: "apps",
+        to: "web",
+        specifier: "@x/web/ui/Missing",
+      };
+      const expectedKnown = [violationOf(E1), violationOf(E2)];
+      const first = checkEdges({
+        edges: [E1, E2],
+        allowed: [],
+        known: [K_SPECIFIC, K_ANY],
+      });
+      assert.deepEqual(first.violations, []);
+      assert.deepEqual(first.knownViolations, expectedKnown);
+      assert.deepEqual(first.stale, [K_SPECIFIC]);
+      const second = checkEdges({
+        edges: [E1, E2],
+        allowed: [],
+        known: [K_ANY, K_SPECIFIC],
+      });
+      assert.deepEqual(second.violations, []);
+      assert.deepEqual(second.knownViolations, expectedKnown);
+      assert.deepEqual(second.stale, [K_SPECIFIC]);
+    });
+
+    it("matches only the exact string, never a prefix or a different case", () => {
+      const prefixResult = checkEdges({
+        edges: [E2],
+        allowed: [],
+        known: [{ rule: "forbidden", from: "apps", to: "web", specifier: "@x/web/charts" }],
+      });
+      assert.deepEqual(prefixResult.violations, [violationOf(E2)]);
+      assert.deepEqual(prefixResult.knownViolations, []);
+      assert.equal(prefixResult.stale.length, 1);
+      const caseResult = checkEdges({
+        edges: [E2],
+        allowed: [],
+        known: [{ rule: "forbidden", from: "apps", to: "web", specifier: "@x/web/charts/waterfall" }],
+      });
+      assert.deepEqual(caseResult.violations, [violationOf(E2)]);
+      assert.deepEqual(caseResult.knownViolations, []);
+      assert.equal(caseResult.stale.length, 1);
+    });
+
+    it("orders knownViolations by the input order of edges, not by known", () => {
+      const known = [
+        { rule: "forbidden", from: "apps", to: "web", specifier: "@x/web/ui/Tag" },
+        K_WATERFALL,
+      ];
+      const result = checkEdges({ edges: [E2, E1], allowed: [], known });
+      assert.deepEqual(result.knownViolations, [violationOf(E2), violationOf(E1)]);
+      assert.deepEqual(result.stale, []);
+    });
+
+    it("does not match a specific entry carrying the other rule", () => {
+      const known = [
+        { rule: "undeclared", from: "apps", to: "web", specifier: "@x/web/ui/Tag" },
+      ];
+      const result = checkEdges({ edges: [E1], allowed: [], known });
+      assert.deepEqual(result.violations, [violationOf(E1)]);
+      assert.deepEqual(result.knownViolations, []);
+      assert.equal(result.stale.length, 1);
+      assert.equal(result.stale[0], known[0]);
+    });
+
+    it("treats an explicitly undefined specifier like no specifier", () => {
+      const known = [{ rule: "forbidden", from: "apps", to: "web", specifier: undefined }];
+      const result = checkEdges({ edges: [E1, E2], allowed: [], known });
+      assert.deepEqual(result.violations, []);
+      assert.deepEqual(result.knownViolations, [violationOf(E1), violationOf(E2)]);
+      assert.deepEqual(result.stale, []);
+    });
+
+    it("returns the same stale objects that were passed in known", () => {
+      const entry = { ...K_WATERFALL };
+      const result = checkEdges({ edges: [E1], allowed: [], known: [entry] });
+      assert.equal(result.stale.length, 1);
+      assert.equal(result.stale[0], entry);
+      assert.equal(result.stale[0].specifier, "@x/web/charts/Waterfall");
+    });
+
+    it("throws TypeError for a specifier that is not a non-empty string", () => {
+      for (const specifier of [42, null, {}, ""]) {
+        assert.throws(
+          () =>
+            checkEdges({
+              edges: [E1],
+              allowed: [],
+              known: [{ rule: "forbidden", from: "apps", to: "web", specifier }],
+            }),
+          TypeError,
+        );
+        assert.throws(
+          () =>
+            checkEdges({
+              edges: [],
+              allowed: [],
+              known: [{ rule: "forbidden", from: "apps", to: "web", specifier }],
+            }),
+          TypeError,
+        );
+      }
+    });
+
+    it("matches a declared forbidden edge by its manifest specifier", () => {
+      const declared = {
+        from: "apps",
+        to: "web",
+        file: "packages/apps/package.json",
+        specifier: "@x/web",
+        kind: "declared",
+        scope: "manifest",
+      };
+      const expected = {
+        rule: "forbidden",
+        from: "apps",
+        to: "web",
+        file: "packages/apps/package.json",
+        specifier: "@x/web",
+      };
+      const exact = checkEdges({
+        edges: [declared],
+        allowed: [],
+        known: [{ rule: "forbidden", from: "apps", to: "web", specifier: "@x/web" }],
+      });
+      assert.deepEqual(exact.knownViolations, [expected]);
+      assert.deepEqual(exact.violations, []);
+      const mismatched = checkEdges({
+        edges: [declared],
+        allowed: [],
+        known: [{ rule: "forbidden", from: "apps", to: "web", specifier: "@x/web/ui/Tag" }],
+      });
+      assert.deepEqual(mismatched.violations, [expected]);
+      assert.deepEqual(mismatched.knownViolations, []);
+      assert.equal(mismatched.stale.length, 1);
+    });
+
+    it("does not mutate edges, allowed, or known", () => {
+      const known = [K_ANY, { ...K_WATERFALL }];
+      const edges = [E1, E2];
+      const edgesCopy = JSON.parse(JSON.stringify(edges));
+      const knownCopy = JSON.parse(JSON.stringify(known));
+      checkEdges({ edges, allowed: [], known });
+      assert.deepEqual(edges, edgesCopy);
+      assert.deepEqual(known, knownCopy);
+    });
+  });
 });
 
 describe("readRepository", () => {

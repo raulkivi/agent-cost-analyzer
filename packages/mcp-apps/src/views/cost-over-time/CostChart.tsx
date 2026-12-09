@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { formatTick } from "@agent-cost-analyzer/web/lib/cost/cost-format";
+import { formatTick } from "@agent-cost-analyzer/ui-kit/lib/cost/cost-format";
 import type { Currency } from "@agent-cost-analyzer/domain";
 import { useId } from "react";
 import { AXIS_TO_PLOT, type ChartModel } from "./chart-model.js";

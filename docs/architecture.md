@@ -168,45 +168,51 @@ outbound call. The diagram stays as drawn for the dev path.
 
 <!-- mermaid-source: diagrams/4-0-packages-and-dependencies.drawio.svg
 ```mermaid
-flowchart TB
+flowchart LR
     cli_alias["cli-alias<br/>npm alias package for cli"]
     cli["cli<br/>npm package agent-cost-analyzer"]
     vscode["vscode-extension<br/>AI Credits Analyzer extension host"]
     mcp_apps["mcp-apps<br/>MCP App views, one views.html"]
     web["web<br/>React SPA, charts, theme"]
     server["server<br/>local API, providers, MCP server"]
-    ui_kit["ui-kit<br/>formatters shared by web and mcp-apps"]
+    ui_kit["ui-kit<br/>shared formatters, primitives, view helpers"]
     domain["domain<br/>shared types, zod schemas, pure rules"]
     logger["pi-system-prompt-logger<br/>vendored pi extension, no workspace edges"]
 
+    mcp_apps -.->|"Waterfall, theme.css<br/>(known failure)"| web
+    mcp_apps -->|"formatters,<br/>primitives, helpers"| ui_kit
+    mcp_apps -->|types| domain
+    web -->|"formatters,<br/>primitives, helpers"| ui_kit
+    web -->|"types, schemas"| domain
+    ui_kit -->|types| domain
+    server -->|"types, schemas,<br/>pricing rules"| domain
     vscode -->|"MCP server,<br/>API service"| server
     vscode -->|"types, pricing rules"| domain
+    cli -->|"bundled at build<br/>(dev dependency)"| server
     cli_alias -->|declared| cli
-    cli -.->|"relative import<br/>(known failure)"| server
-    mcp_apps -.->|"UI primitives, charts, theme<br/>(known failure)"| web
-    mcp_apps -->|types| domain
-    web -->|formatters| ui_kit
-    web -->|"types, schemas"| domain
-    server -->|"types, schemas,<br/>pricing rules"| domain
-    ui_kit -->|types| domain
 ```
 -->
 
 Each arrow points from a package to a package it depends on at build time.
 `scripts/package-dependencies.mjs` computes the edges from each package's
 `package.json` and the imports in its `src` folder, and
-`scripts/package-boundaries.test.mjs` judges them (§11.4). Dashed arrows are
-the two known failures:
+`scripts/package-boundaries.test.mjs` judges them (§11.4). The dashed arrow is
+the one known failure, `mcp-apps` to `web`, which is forbidden. It stands for
+three entries that each name one import: the `charts/Waterfall` specifier
+(until Ledger v2 phase 4), the `theme.css` specifier (until phase 5) and the
+`@agent-cost-analyzer/web` dependency in `mcp-apps`' `package.json` that
+those two need. Any other import of `web` from `mcp-apps` fails the test.
 
-- `mcp-apps` to `web` is forbidden. The chat views import `web`'s UI
-  primitives, charts and theme; Ledger v2 phases 1, 4 and 5 remove the edge.
-- `cli` to `server` is a relative import with no declared dependency, to be
-  fixed in its own pull request.
+`cli` to `server` is a judged edge, not a failure: `cli` declares `server` as
+a dev dependency because the CLI bundles the server into `dist/cli.js` at
+build time. A runtime dependency would make `npm install agent-cost-analyzer`
+fetch a private package. The imports stay relative because `server` has no
+`exports` map.
 
 | Package | Responsibility |
 |---|---|
 | `domain` | Shared types, zod schemas and pure rules (§4.3) |
-| `ui-kit` | AI Credits and cost formatters shared by `web` (§4.5) |
+| `ui-kit` | Formatters, UI primitives and view helpers shared by `web` and `mcp-apps` (§4.5) |
 | `web` | The React SPA (§4.2) |
 | `mcp-apps` | The MCP App views, built to one `dist/views.html` (§4.4) |
 | `server` | Local API, log providers, services and the MCP server (§4.1) |
@@ -408,19 +414,18 @@ is never published; the server and the extension serve the built file.
 |---|---|
 | `host/` | `AppHostPort`, the view's only gateway to the host (`callTool`, `openLink`, `canSendMessage`, `sendMessage`, `requestDisplayMode`, `onHostContext`, `onToolInput`, `onToolResult`). `canSendMessage` is false only when the host's capabilities say `message: false` (owner, 2026-11-11: try, then fall back). `ExtAppsHostPort` wraps ext-apps' `App`; `FakeAppHostPort` records calls for tests. `ClipboardPort` is the same idea for "copy this text"; a host that blocks the clipboard gets none, and the button is hidden |
 | `router/select-view.ts` | The tool name, else the result's shape, to a view id. A named tool without a view gets the neutral state and is not guessed from its shape |
-| `view-models/` | Pure functions from a domain type to display text: `toSessionCostViewModel`, `toCostRollupViewModel`, `toFindingsViewModel`, `toTurnDetailViewModel`. `toCostSeriesViewModel` (U9) and the other cost-analysis ones. Increment 3: `toReplayViewModel`, `toPriceChangesViewModel`, `toStatementViewModel`, `toEstimateViewModel`, `toSessionAuditViewModel`, `toAuditRollupViewModel` and `toSessionListViewModel`, and (Phase 16) `toSavingsViewModel` (U18: one list per currency in the server's order, "up to" and range from `web`'s `savings-view.ts`, "Not priced" with the reason, the Simulated section's text, D17, and the truncation sentence, D18), which always carry the "Simulated", "inferred" and "estimate" labels. They own the display rules: a `null` measure reads "Unknown" and never 0 (constraint 6), AI Credits round to 2 decimals, partial coverage adds a note, `estimated` adds an "estimate" tag |
+| `view-models/` | Pure functions from a domain type to display text: `toSessionCostViewModel`, `toCostRollupViewModel`, `toFindingsViewModel`, `toTurnDetailViewModel`. `toCostSeriesViewModel` (U9) and the other cost-analysis ones. Increment 3: `toReplayViewModel`, `toPriceChangesViewModel`, `toStatementViewModel`, `toEstimateViewModel`, `toSessionAuditViewModel`, `toAuditRollupViewModel` and `toSessionListViewModel`, and (Phase 16) `toSavingsViewModel` (U18: one list per currency in the server's order, "up to" and range from `ui-kit`'s `savings-view.ts`, "Not priced" with the reason, the Simulated section's text, D17, and the truncation sentence, D18), which always carry the "Simulated", "inferred" and "estimate" labels. They own the display rules: a `null` measure reads "Unknown" and never 0 (constraint 6), AI Credits round to 2 decimals, partial coverage adds a note, `estimated` adds an "estimate" tag |
 | `views/` | `SessionCostView` (U1), `CostRollupView` (U2, drilling into U1 in place), `FindingsView` (U3), `CostOverTimeView` (U9: `get_repository_cost` and `get_project_cost`, with `views/cost-over-time/` for its chart model, chart, tiles, breakdowns and error explanation; a project's top session drills into U1 in place through the shared `DrillDown`) `CostCompareView` (U10, `compare_costs`: `views/cost-compare/` holds the table, the in-place drill-down into U9 and the no-projects text; a row calls `get_repository_cost` or `get_project_cost` with its own `drillDown.arguments`, and U9 takes a `frame` so the U10 → U9 → U1 chain has a back control and a kicker trail at each level), `CostChangeView` (U11, `explain_cost_change`: waterfall, per-model table, not-explained turns, documented price changes; its "Price changes" control opens U13 in place through `price-changes/PriceDrillDown`), `ReplayView` (U12, `replay_session` and `compare_models_for_session`: compare mode, and replay mode in place through `replay/ReplayDrillDown`), `PriceChangesView` (U13, `get_price_changes`), `StatementView` (U14) and `EstimateView` (U15), both standalone only and read-only, `AuditView` (U4, `get_session_audit` and `get_audit_rollup`, display only) and `SessionPickerView` (U5, `list_sessions`, a per-row "Analyse" through the shared `cost-rollup/AskAboutSession.tsx` hook) and `SavingsView` (U18, `get_savings_report`: `views/savings/` holds `SavingsRow` and `parse-savings.ts`; a row opens in place, and its first three sessions open U1 through the shared `DrillDown` or U12 through `ReplayDrillDown`, D16; no host call of its own, no Copy, no Cancel, D20, D21), inside the branded `ViewShell`. `display-mode/` holds the fullscreen control for U2 and U9. A view gets the port, the brand and the tool result as props. An error result reaches a view with its first text as `errorText`, which every view shows as plain text, capped at 500 characters |
 | `brand/` | `ViewBrand` and `readBrand`, which reads the `aca-brand` meta the server filled |
 | `theme/` | `brand.css` (fixed brand tokens), `theme-mcp-host.css` (the Industry tokens pointed at the host's style variables, with fallbacks), `views.css`, and `bindHostTheme`, which applies the host's theme, variables and fonts as they arrive |
 
-**Dependency rules.** `mcp-apps` depends on `domain` (types) and on
-`web`'s presentational exports only: `theme.css`, `ui/Blueprint`,
-`ui/StatTile`, `ui/Tag`, `ui/SegmentedControl`, `lib/format-ai-credits` and
-`lib/contrast`, plus the Phase 14/15 charts (`CostTimeChart`, `Waterfall`,
-`ReplayCompareBars`, `ChartDataTable`, `ViewAsTable`), `lib/cost/*`
-(`cost-format`, `series-model`, `series-colors`, `project-model`) and
-`replay/SimulatedBadge`, `replay/ReplayPricingNote` and `lib/savings/savings-view` (U18's amount text and labels), each listed in
-`web`'s `exports`, which keeps them free of
+**Dependency rules.** `mcp-apps` depends on `domain` (types), on `ui-kit`
+(the formatters `lib/ai-credits-usd`, `lib/format-ai-credits` and
+`lib/cost/cost-format`, the `ui/Tag`, `ui/StatTile` and `ui/SegmentedControl`
+primitives, the view helpers `lib/savings/savings-view` and
+`lib/subagent-priced`, and `lib/contrast`) and on `web`'s presentational
+exports for what has not moved yet: `theme.css` and the `charts/Waterfall`
+chart, each listed in `web`'s `exports`, which keeps them free of
 any data source (constraint 3). It never imports `server`. The server in
 turn never imports `mcp-apps`: it reads the built HTML through `ViewSource`
 (DIP). The extension's build copies the file. The only link between a view
@@ -429,24 +434,27 @@ result itself instead of importing the server's zod schemas, so zod stays
 out of the bundle. The build order is `domain`, `ui-kit`, `web`, `mcp-apps`, then
 `server` and `vscode-extension` (`scripts/build-order.test.mjs`).
 
-The AI Credits and cost formatters (`lib/ai-credits-usd`, `lib/format-ai-credits`, `lib/cost/cost-format`) now live in `ui-kit` (§4.5); `web` re-exports them from their old paths, so the `exports` entries above keep working. `mcp-apps` still imports them through `web`, because its own edge to `ui-kit` is not drawn yet (planned in Ledger v2 phase 1, [plan](plans/ledger-v2/architecture-plan.md)).
+The formatters, primitives and view helpers that `mcp-apps` takes from `ui-kit` are listed in §4.5. `web` re-exports them from their old paths, so its own imports and its `exports` entries keep working. `mcp-apps` still takes the `Waterfall` chart and `theme.css` from `web`, until Ledger v2 phases 4 and 5 move them.
 
 ### 4.5 UI kit package (`packages/ui-kit`, Ledger v2 phase 1)
 
-Responsibilities: hold the presentation helpers that `web` and, later,
-`mcp-apps` share, so neither has to import the other. The package
+Responsibilities: hold the presentation code that `web` and `mcp-apps` share, so neither has to import the other for it. The package
 (`@agent-cost-analyzer/ui-kit`) is private and exports TypeScript source
 directly.
 
-- **Holds today:** `lib/ai-credits-usd`, `lib/format-ai-credits` and
-  `lib/cost/cost-format`. `web` re-exports them from its old paths.
+- **Holds:**
+  - formatters: `lib/ai-credits-usd`, `lib/format-ai-credits`, `lib/cost/cost-format`;
+  - primitives: `ui/Tag`, `ui/StatTile`, `ui/SegmentedControl`, with their styles still in `web`'s `theme.css`;
+  - view helpers: `lib/savings/savings-view`, `lib/subagent-priced`;
+  - `lib/contrast`, the contrast math the theme tests use.
+- **Consumers:** `web` re-exports every module from its old path; `mcp-apps` imports them from `ui-kit` directly. The tests of `savings-view` and `subagent-priced` stay in `web` because they use its test fixtures.
 - **Constraint:** it depends on `domain` (and `react` as a peer) only. It has
   no API client, no host bridge and no `fetch`.
 - **Pinned by a test:** `src/package-exports.test.ts` fails when the
   `exports` map differs from its explicit list, when a subpath has no source
   file, or when a module reaches outside `ui-kit`, `domain` and `react`.
-- **Planned, not built:** tokens, UI primitives and view helpers, and the
-  `mcp-apps` to `ui-kit` edge arrive in later pull requests of phase 1
+- **Planned:** design tokens and their styles move here in phase 5, and the
+  charts go to a separate charts-core package in phase 4
   ([plan](plans/ledger-v2/architecture-plan.md)).
 
 ## 5. Domain model
@@ -3094,7 +3102,7 @@ agent-cost-analyzer/
     agentic-coding-explained.md
   packages/
     domain/           # shared TS types + zod schemas (§5)
-    ui-kit/           # today the AI Credits and cost formatters (§4.5); tokens and primitives are planned (Ledger v2 phase 1)
+    ui-kit/           # formatters, UI primitives and view helpers shared by web and mcp-apps (§4.5)
     server/
       src/
         data-sources/
@@ -3142,15 +3150,12 @@ agent-cost-analyzer/
 
 `domain` has no dependency on `server` or `web`; both of those depend on
 `domain`. This is the enforced version of constraint 3. `mcp-apps` depends
-on `domain` and on `web`'s presentational exports only, never on `server`
-(§4.4). `ui-kit` depends on `domain` only, and `web` and `mcp-apps` may
+on `domain`, on `ui-kit` and, until Ledger v2 phases 4 and 5, on `web`'s
+`Waterfall` chart and `theme.css`, never on `server` (§4.4). `ui-kit` depends on `domain` only, and `web` and `mcp-apps` may
 depend on it.
 
-§4.0 draws every package edge. `scripts/package-boundaries.test.mjs`
-enforces them (§11.4): the `mcp-apps` to `web` edge and the undeclared `cli`
-to `server` import are listed there as known failures (Ledger v2 plan,
-[plans/ledger-v2/architecture-plan.md](plans/ledger-v2/architecture-plan.md),
-phase 0).
+§4.0 draws every package edge and `scripts/package-boundaries.test.mjs`
+enforces them (§11.4).
 
 ## 11. Non-functional concerns
 
@@ -3469,8 +3474,9 @@ refactored — red-green-refactor, not tests bolted on afterward.
     every workspace package's `package.json` and the imports in its `src`
     folder; `scripts/package-boundaries.test.mjs` fails on an edge outside
     its `ALLOWED` list and on an edge that no longer fails but is still
-    listed in `KNOWN_FAILURES` (`mcp-apps` to `web` forbidden, `cli` to
-    `server` undeclared). Imports from e2e, test and configuration files are
+    listed in `KNOWN_FAILURES` (`mcp-apps` to `web` forbidden: the
+    `Waterfall` and `theme.css` imports and the manifest dependency, each its
+    own entry). Imports from e2e, test and configuration files are
     not judged. It also pins the list of workspace packages, so a new
     package must be added on purpose. The edges are drawn in §4.0.
   - **Behavior baselines.** `packages/web/src/baselines/` holds ten
@@ -3708,12 +3714,12 @@ Carried over from vision §7 plus new ones raised while designing this layer:
   the vision doc doesn't mandate automated drift-checking, but a periodic
   manual review is worth deciding on explicitly.
 
-**Resolved (Ledger v2, 2026-12-09):** where the formatters shared by `web`
-and `mcp-apps` live, and how package boundaries are kept. They live in a
+**Resolved (Ledger v2, 2026-12-09):** where the presentation code shared by `web`
+and `mcp-apps` (formatters, primitives, view helpers) lives, and how package boundaries are kept. They live in a
 private `packages/ui-kit` that depends on `domain` only (§4.5), and
 `scripts/package-boundaries.test.mjs` fails on any package edge outside its
-allowed list, with the `mcp-apps` to `web` and `cli` to `server` edges named
-as known failures (§11.4). The rest of the target architecture (routes,
+allowed list, with the `mcp-apps` to `web` edge named as a known failure
+(§11.4). The rest of the target architecture (routes,
 feature split, charts package, server caching) stays open in
 [plans/ledger-v2/architecture-plan.md](plans/ledger-v2/architecture-plan.md).
 
