@@ -78,6 +78,30 @@ Confirmed: **step-by-step PRs**, with aliases so nothing breaks in between. Each
    *Change:* in `docs/architecture.md` (the `theme.css` layers and `theme/` rows) and `docs/vision.md` (the fallback-tokens line), say "Ledger" and add one sentence that Ledger v2 replaces the former Industry look. Leave the dated history in `CHANGELOG.md`, `docs/implementation-plan.md` and `implementation-plan-gantt.md` as written, and add a new CHANGELOG entry. Set `icon.svg`'s fill to `#4b607c`, then re-render `icon.png` with the existing `rsvg-convert` command.
 12. **Clean-up.** Remove the alias block from step 3 once a grep for old names returns zero.
 
+## Task ratings
+
+Each migration step has a complexity rating and the model that suits it, by the rule in `architecture-plan.md` ("Task breakdown: complexity and model"). Where a step has a small pure part with an exact specification, that part is listed for the local model setup8. The ratings are a first assessment, refined when phase 5 starts.
+
+| Step | Content | Complexity | Model |
+| --- | --- | --- | --- |
+| 1a | Emitter from `tokens.json` to `tokens.css` as a pure function | low | setup8 |
+| 1b | `tokens.json` in `ui-kit`, `tokens.test.ts`, the build step | medium | Sonnet |
+| 2 | Contrast and color-meaning tests read from `tokens.json`, ported from `tools/contrast.py`, four themes | medium | Sonnet |
+| 3 | Role aliases with a computed-style snapshot of the five key screens | medium | Sonnet |
+| 4 | Replace literals; add stylelint and its two rules | medium | Sonnet |
+| 5 | Rewrite the VS Code and MCP host adapters to map roles; adapter-completeness test | high | Opus |
+| 6 | Type: IBM Plex Sans and Mono, minimum size, tabular figures | medium | Sonnet |
+| 7 | Port the component styles from `bundle.css`, one component group per pull request | medium | Sonnet |
+| 8 | Cost colors on the waterfall and deltas | low | Haiku |
+| 9 | Density setting | medium | Sonnet |
+| 10 | New component specifications, view by view | medium | Sonnet |
+| 11 | Rename Industry to Ledger in the documents; icon fill | low | Haiku |
+| 12 | Remove the alias block | low | Haiku |
+| 13 | Tag-to-category mapping as a pure function, from a given table | low | setup8 |
+| 14 | Part sizes: estimates, totals and shares over the prompt tree | low | setup8 |
+| 15 | `PromptPart` and `CompositionBar` | medium | Sonnet |
+| 16 | Per-round usage in the turn inspector. The same work as phase 6 step 3 | high | Opus |
+
 ## Answered in the interview
 
 - Direction: evolve Ledger. Type: IBM Plex Sans + Mono (not Commit Mono). Surfaces: all three. Density: Dense with a Comfortable toggle. Themes: Light + Dark, Auto default, and VS Code and chat follow the host. Rollout: step-by-step PRs.
