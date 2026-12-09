@@ -10,13 +10,15 @@ The proposal keeps the current packages and technology, and changes three things
 
 It answers five problems found in the code at commit `fde5fe8` (6 December 2026):
 
-| Problem                                    | Evidence                                                                         | Fix                                                |
-|--------------------------------------------|----------------------------------------------------------------------------------|----------------------------------------------------|
-| The web app's root component does too much | `App.tsx` is 1,044 lines with 23 pieces of state                                   | A thin shell plus one container per feature        |
-| No URLs                                    | The current view lives in local storage, so there is no back button or deep link | A route model, with storage as a fallback          |
-| Charts are implemented twice               | All 8 chat-view charts are redrawn; none reuses a web chart                      | A shared chart core that both surfaces render from |
-| Chat views depend on the whole web app     | `mcp-apps` imports 9 modules from web for tags, tiles and formatting               | A small shared UI package                          |
-| Missing data is drawn three ways           | Left out, shown as a band, or hatched, depending on the chart                    | One rule: a hatched gap and the word "unknown"     |
+| Problem                                    | Evidence                                                                                                                                                                                                                                                                                               | Fix                                                |
+|--------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------|
+| The web app's root component does too much | `App.tsx` is 1,044 lines with 23 pieces of state                                                                                                                                                                                                                                                       | A thin shell plus one container per feature        |
+| No URLs                                    | The current view is held in component state only: a reload resets it, and there is no back button or deep link                                                                                                                                                                                         | A route model, with storage as a fallback          |
+| Charts are implemented twice               | The 8 chat-view charts in the chart register are redrawn. Only the cost-change waterfall, which is not in the register, wraps a web chart (`Waterfall`)                                                                                                                                                | A shared chart core that both surfaces render from |
+| Chat views depend on the whole web app     | `mcp-apps` imports 10 modules and `theme.css` from web through package subpaths: tags, tiles, formatting, the waterfall chart, savings and subagent view helpers, and contrast math in tests. Its e2e tests and `vite.config.ts` also reach web's e2e support files and a Vite plugin by relative path | A small shared UI package                          |
+| Missing data is drawn three ways           | Left out, shown as a band, or hatched, depending on the chart                                                                                                                                                                                                                                          | One rule: a hatched gap and the word "unknown"     |
+
+The figures in this plan were checked against the repository on 9 December 2026 and corrected where they differed.
 
 The work is eight phases, numbered 0 to 7, of small pull requests. Each starts with a failing test, and each can be reverted on its own. The riskiest phase is splitting `App.tsx`, so it goes one view at a time.
 
@@ -27,6 +29,8 @@ This plan has no dates or effort estimates. Those depend on who does the work an
 Every package depends only on packages below it, and the two surfaces that draw data share one UI package and one chart package.
 
 ![Target package dependencies: 8 packages, 2 new](architecture-diagram.png)
+
+The diagram leaves out `cli-alias` and `pi-system-prompt-logger`, which do not change. With them the repository has 10 packages, 2 of them new.
 
 The arrows are build-time dependencies. At run time the web app talks to the server over HTTP and the chat views over MCP tools, as they do today.
 
@@ -40,6 +44,8 @@ The arrows are build-time dependencies. At run time the web app talks to the ser
 | `mcp-apps`         | Changed             | Chat views and their chart renderers                                        | `ui-kit`, `charts-core`, domain; no longer web                                        |
 | `vscode-extension` | Unchanged           | Sidebar, status bar, webview host                                           | server, domain                                                                    |
 | cli              | Dependency declared | Starts the server; MCP client setup                                         | server, which it imports today through relative paths with no declared dependency |
+| `cli-alias`        | Unchanged | The `agent-cost-analyser` spelling alias of the CLI package | cli |
+| `pi-system-prompt-logger` | Unchanged | A pi extension that logs the assembled system prompt | Nothing |
 
 Inside web, each feature folder has the same three parts: a container that reads the route and calls the API client, hooks that hold the feature's state, and presentation components that take props only. The features are session turns, session tool audit, all-sessions rollup, dashboard, savings, replay, inspectors and settings.
 
@@ -74,7 +80,7 @@ Three rules are specific to this product:
 | Missing data       | Hatched gap plus the word "unknown", everywhere                                                                    | Leave out; band; per-chart choice                     | It is the most visible of the three current behaviors and does not rest on color.                                                                                  |
 | Server performance | Measure first, then cache parsed logs by path, size and modified time if a budget is missed                        | Cache now; add a database                             | No measurement shows a problem yet. The cache pattern already exists for one source, so it is cheap to extend.                                                       |
 | Server structure   | Split `api-service.ts` (689 lines) into one router per feature                                                       | Leave it                                              | Each feature then changes in one place, on the server as in the web app.                                                                                             |
-| Documentation      | A short overview plus one decision record per choice                                                               | Keep the single 3,500-line document                   | A reader can find the current design without reading its history.                                                                                                    |
+| Documentation      | A short overview plus one decision record per choice                                                               | Keep the single 3,656-line document                   | A reader can find the current design without reading its history.                                                                                                    |
 | Styling            | The Ledger token migration, already planned                                                                        | Redesign again                                        | The plan exists, is tested and was accepted.                                                                                                                         |
 
 ## Implementation plan
@@ -85,13 +91,24 @@ Eight phases, numbered 0 to 7, each a series of small pull requests. In every st
 
 Nothing is moved until these exist.
 
-1.  **Dependency test.** *Test:* a test reads each package's `package.json` and import paths and asserts the allowed edges. It fails today on `mcp-apps` importing web, and is marked as a known failure until phase 1. *Change:* none.
+1.  **Dependency test.** *Test:* a test reads each package's `package.json` and import paths and asserts the allowed edges. It judges each package's `src` folder and its `package.json`; imports from e2e, test and configuration files are reported but not judged. It fails today on `mcp-apps` importing web and on `cli` importing server without declaring it. Both are listed as known failures, and the test also fails when a listed failure no longer occurs. *Change:* none.
 
 2.  **Behavior baseline.** *Test:* for each main view, a rendering test records what a fixture session shows (headings, figures, table rows). *Change:* none. These tests must stay green through phases 2 and 3.
 
-3.  **Performance baseline.** *Test:* a script times session list, session detail and dashboard on a large fixture, using the existing `performance-marks`. *Change:* record the numbers and agree a budget.
+3.  **Performance baseline.** *Test:* a script times session list, session detail and dashboard on a large generated fixture. The web's `performance-marks` cover only first render and data ready in the browser, so the script times the server calls itself. *Change:* record the numbers and agree a budget.
 
 **Done when:** the three kinds of test run in CI.
+
+Pull requests for this phase:
+
+| Pull request | Content | Done |
+| --- | --- | --- |
+| 0.0 | Correct this plan and `design-system/migration.md` against the repository | [x] |
+| 0.1 | Dependency test: `scripts/package-dependencies.mjs` and its repository test, with the known failures listed | [ ] |
+| 0.2a | Baseline rendering tests: session turns, session tool audit, all-sessions rollup | [ ] |
+| 0.2b | Baseline rendering tests: dashboard tabs, savings, replay, inspectors, settings | [ ] |
+| 0.3a | Generated large fixture and a timing script, reported in CI without failing it | [ ] |
+| 0.3b | Record the numbers, agree a budget and enforce it | [ ] |
 
 ### Phase 1: Shared UI package
 
@@ -101,13 +118,15 @@ Nothing is moved until these exist.
 
 3.  *Test:* the dependency test now passes. *Change:* `mcp-apps` imports from `ui-kit` and drops its dependency on web.
 
-**Done when:** the dependency test passes with no known failures.
+The move list in step 1 does not cover everything `mcp-apps` takes from web. `lib/savings/savings-view`, `lib/subagent-priced`, `lib/ai-credits-usd` and `lib/contrast` move to `ui-kit` with the formatters. `charts/Waterfall` stays in web until phase 4 ports it to `charts-core`, so the dependency test keeps that one import as a known failure until then. `packages/web/src/package-exports.test.ts` pins web's export list and changes in the same pull request as each move.
+
+**Done when:** the dependency test passes, and its only known failure for `mcp-apps` is the `Waterfall` import that phase 4 removes.
 
 ### Phase 2: Routes
 
 1.  *Test:* property tests that any view state converts to a URL and back unchanged, and that an unknown or malformed URL falls back to a safe default. *Change:* a pure route module with no browser access.
 
-2.  *Test:* browser Back returns to the previous view; opening a session URL shows that session and turn. *Change:* the shell reads and writes the route. Stored view state is used only to restore the last route on start.
+2.  *Test:* browser Back returns to the previous view; opening a session URL shows that session and turn. *Change:* the shell reads and writes the route. Stored view state is used only to restore the last route on start. No view is stored today, so this step adds the stored last route.
 
 3.  *Test:* the same tests inside the VS Code webview harness. *Change:* the extension restores the route through the webview's saved state.
 
@@ -127,7 +146,7 @@ For each: *Test:* the feature's baseline test from phase 0, now run against the 
 
 2.  *Test:* a contract test that every renderer draws a hatched gap for unknown and exposes the table twin. *Change:* port the web charts to the core one at a time, starting with columns over time.
 
-3.  *Test:* the same contract test against the chat views. *Change:* replace the eight chat-view charts with thin renderers over the core, and delete the duplicates.
+3.  *Test:* the same contract test against the chat views. *Change:* replace the eight chat-view charts with thin renderers over the core, and delete the duplicates. The cost-change waterfall moves to the core in this step, which removes the last `mcp-apps` import from web.
 
 4.  *Test:* bundle size of the chat-view file stays within the agreed budget. *Change:* none unless it fails.
 
@@ -185,3 +204,9 @@ Open questions:
 - [ ] Who reviews the phase 3 pull requests? They touch every view, so one consistent reviewer helps.
 
 - [ ] Does the per-round usage in phase 6 exist in every log source? Where it does not, the inspector says "per-round usage unknown".
+
+- [x] Where does the waterfall chart go? It stays in web as a known failure of the dependency test until phase 4 (decided 9 December 2026).
+
+- [x] Does the dependency test judge e2e, test and configuration files? No: it judges `src` and `package.json` only, so the e2e support files and the Vite plugin that `mcp-apps` shares with web stay where they are (decided 9 December 2026).
+
+- [x] Is the undeclared `cli` to server import fixed in phase 0? No: it is a known failure, fixed in its own later pull request (decided 9 December 2026).
