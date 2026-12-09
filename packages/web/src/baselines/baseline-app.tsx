@@ -116,3 +116,12 @@ export function tileValues(container: HTMLElement, labels: string[]): Record<str
     }),
   );
 }
+
+// A chart's "View as table" rows keep their label in a row header, which
+// tableRows leaves out; this returns header then cells, in order.
+export function chartTableRows(table: HTMLElement): string[][] {
+  return within(table)
+    .getAllByRole("row")
+    .filter((row) => within(row).queryAllByRole("columnheader").length === 0)
+    .map((row) => [...within(row).getAllByRole("rowheader"), ...within(row).getAllByRole("cell")].map((cell) => (cell.textContent ?? "").trim()));
+}
