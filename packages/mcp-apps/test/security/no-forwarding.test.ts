@@ -393,19 +393,27 @@ describe("no-forwarding rule (static, over every call site in src/)", () => {
   });
 });
 
-const WEB = path.resolve(here, "../../../web");
+const PACKAGES = path.resolve(here, "../../..");
+const WEB = path.join(PACKAGES, "web");
+const UI_KIT = path.join(PACKAGES, "ui-kit");
 
-// The web package's files the shipped views import through its exports map,
+// The web and ui-kit files the shipped views import through their exports maps,
 // and their relative imports, transitively.
 function webModules(): string[] {
-  const exportsMap = (JSON.parse(readFileSync(path.join(WEB, "package.json"), "utf8")) as { exports: Record<string, string> }).exports;
+  const exportMaps = new Map(
+    [
+      ["web", WEB],
+      ["ui-kit", UI_KIT],
+    ].map(([name, root]) => [name!, { root: root!, exports: (JSON.parse(readFileSync(path.join(root!, "package.json"), "utf8")) as { exports: Record<string, string> }).exports }]),
+  );
   const queue: string[] = [];
   for (const source of SOURCES) {
     for (const statement of source.sf.statements) {
       if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
-      const match = /^@agent-cost-analyzer\/web\/(.+)$/.exec(statement.moduleSpecifier.text);
-      const target = match ? exportsMap[`./${match[1]}`] : undefined;
-      if (target !== undefined && /\.tsx?$/.test(target)) queue.push(path.join(WEB, target));
+      const match = /^@agent-cost-analyzer\/(web|ui-kit)\/(.+)$/.exec(statement.moduleSpecifier.text);
+      const entry = match ? exportMaps.get(match[1]!) : undefined;
+      const target = entry && match ? entry.exports[`./${match[2]}`] : undefined;
+      if (entry && target !== undefined && /\.tsx?$/.test(target)) queue.push(path.join(entry.root, target));
     }
   }
   const seen = new Set<string>();
@@ -442,16 +450,18 @@ describe("no HTML or network sinks (static)", () => {
   });
 
   // U9-U11 (A23) brought web's Waterfall and SegmentedControl into the
-  // bundle; every web module the views import, and its relative imports,
+  // bundle; every web and ui-kit module the views import, and its relative imports,
   // is held to the same rule.
   it("no web module the views import renders HTML from a string, evaluates code or opens a connection", () => {
     const modules = webModules();
-    expect(modules.map((file) => path.relative(WEB, file).split(path.sep).join("/"))).toEqual(expect.arrayContaining(["src/charts/Waterfall.tsx", "src/charts/ViewAsTable.tsx", "src/components/ui/SegmentedControl.tsx"]));
+    expect(modules.map((file) => path.relative(PACKAGES, file).split(path.sep).join("/"))).toEqual(
+      expect.arrayContaining(["web/src/charts/Waterfall.tsx", "web/src/charts/ViewAsTable.tsx", "ui-kit/src/components/ui/SegmentedControl.tsx"]),
+    );
     const hits: string[] = [];
     for (const file of modules) {
       const code = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
       code.split("\n").forEach((line, index) => {
-        if (SINKS.test(line) || /<a[\s>]|\b(href|src|srcSet|xlinkHref|formAction)=/.test(line)) hits.push(`${path.relative(WEB, file)}:${index + 1}: ${line.trim()}`);
+        if (SINKS.test(line) || /<a[\s>]|\b(href|src|srcSet|xlinkHref|formAction)=/.test(line)) hits.push(`${path.relative(PACKAGES, file)}:${index + 1}: ${line.trim()}`);
       });
     }
     expect(hits).toEqual([]);

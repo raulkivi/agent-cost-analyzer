@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { formatAmount } from "@agent-cost-analyzer/web/lib/cost/cost-format";
+import { formatAmount } from "@agent-cost-analyzer/ui-kit/lib/cost/cost-format";
 import { costInCurrency } from "@agent-cost-analyzer/domain";
 import type { CostBasisChoice, CostCurrencyChoice, CostTotal, Currency } from "@agent-cost-analyzer/domain";
 import { MINUS, UNKNOWN_TEXT, coverageNote, formatCount } from "./format.js";

@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import type { SessionCost, TriggeredEvent, TurnSeries } from "@agent-cost-analyzer/domain";
-import { formatAiCreditsValue } from "@agent-cost-analyzer/web/lib/format-ai-credits";
-import { formatUsd } from "@agent-cost-analyzer/web/lib/ai-credits-usd";
+import { formatAiCreditsValue } from "@agent-cost-analyzer/ui-kit/lib/format-ai-credits";
+import { formatUsd } from "@agent-cost-analyzer/ui-kit/lib/ai-credits-usd";
 import { UNKNOWN_TEXT, formatDay, formatPercent, formatTokens, measureView, pluralize, valueView } from "./format.js";
 import type { MeasureView } from "./format.js";
 import { ACTIVE_NOTE, activeView } from "./active-session.js";

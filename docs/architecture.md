@@ -346,19 +346,18 @@ is never published; the server and the extension serve the built file.
 |---|---|
 | `host/` | `AppHostPort`, the view's only gateway to the host (`callTool`, `openLink`, `canSendMessage`, `sendMessage`, `requestDisplayMode`, `onHostContext`, `onToolInput`, `onToolResult`). `canSendMessage` is false only when the host's capabilities say `message: false` (owner, 2026-11-11: try, then fall back). `ExtAppsHostPort` wraps ext-apps' `App`; `FakeAppHostPort` records calls for tests. `ClipboardPort` is the same idea for "copy this text"; a host that blocks the clipboard gets none, and the button is hidden |
 | `router/select-view.ts` | The tool name, else the result's shape, to a view id. A named tool without a view gets the neutral state and is not guessed from its shape |
-| `view-models/` | Pure functions from a domain type to display text: `toSessionCostViewModel`, `toCostRollupViewModel`, `toFindingsViewModel`, `toTurnDetailViewModel`. `toCostSeriesViewModel` (U9) and the other cost-analysis ones. Increment 3: `toReplayViewModel`, `toPriceChangesViewModel`, `toStatementViewModel`, `toEstimateViewModel`, `toSessionAuditViewModel`, `toAuditRollupViewModel` and `toSessionListViewModel`, and (Phase 16) `toSavingsViewModel` (U18: one list per currency in the server's order, "up to" and range from `web`'s `savings-view.ts`, "Not priced" with the reason, the Simulated section's text, D17, and the truncation sentence, D18), which always carry the "Simulated", "inferred" and "estimate" labels. They own the display rules: a `null` measure reads "Unknown" and never 0 (constraint 6), AI Credits round to 2 decimals, partial coverage adds a note, `estimated` adds an "estimate" tag |
+| `view-models/` | Pure functions from a domain type to display text: `toSessionCostViewModel`, `toCostRollupViewModel`, `toFindingsViewModel`, `toTurnDetailViewModel`. `toCostSeriesViewModel` (U9) and the other cost-analysis ones. Increment 3: `toReplayViewModel`, `toPriceChangesViewModel`, `toStatementViewModel`, `toEstimateViewModel`, `toSessionAuditViewModel`, `toAuditRollupViewModel` and `toSessionListViewModel`, and (Phase 16) `toSavingsViewModel` (U18: one list per currency in the server's order, "up to" and range from `ui-kit`'s `savings-view.ts`, "Not priced" with the reason, the Simulated section's text, D17, and the truncation sentence, D18), which always carry the "Simulated", "inferred" and "estimate" labels. They own the display rules: a `null` measure reads "Unknown" and never 0 (constraint 6), AI Credits round to 2 decimals, partial coverage adds a note, `estimated` adds an "estimate" tag |
 | `views/` | `SessionCostView` (U1), `CostRollupView` (U2, drilling into U1 in place), `FindingsView` (U3), `CostOverTimeView` (U9: `get_repository_cost` and `get_project_cost`, with `views/cost-over-time/` for its chart model, chart, tiles, breakdowns and error explanation; a project's top session drills into U1 in place through the shared `DrillDown`) `CostCompareView` (U10, `compare_costs`: `views/cost-compare/` holds the table, the in-place drill-down into U9 and the no-projects text; a row calls `get_repository_cost` or `get_project_cost` with its own `drillDown.arguments`, and U9 takes a `frame` so the U10 → U9 → U1 chain has a back control and a kicker trail at each level), `CostChangeView` (U11, `explain_cost_change`: waterfall, per-model table, not-explained turns, documented price changes; its "Price changes" control opens U13 in place through `price-changes/PriceDrillDown`), `ReplayView` (U12, `replay_session` and `compare_models_for_session`: compare mode, and replay mode in place through `replay/ReplayDrillDown`), `PriceChangesView` (U13, `get_price_changes`), `StatementView` (U14) and `EstimateView` (U15), both standalone only and read-only, `AuditView` (U4, `get_session_audit` and `get_audit_rollup`, display only) and `SessionPickerView` (U5, `list_sessions`, a per-row "Analyse" through the shared `cost-rollup/AskAboutSession.tsx` hook) and `SavingsView` (U18, `get_savings_report`: `views/savings/` holds `SavingsRow` and `parse-savings.ts`; a row opens in place, and its first three sessions open U1 through the shared `DrillDown` or U12 through `ReplayDrillDown`, D16; no host call of its own, no Copy, no Cancel, D20, D21), inside the branded `ViewShell`. `display-mode/` holds the fullscreen control for U2 and U9. A view gets the port, the brand and the tool result as props. An error result reaches a view with its first text as `errorText`, which every view shows as plain text, capped at 500 characters |
 | `brand/` | `ViewBrand` and `readBrand`, which reads the `aca-brand` meta the server filled |
 | `theme/` | `brand.css` (fixed brand tokens), `theme-mcp-host.css` (the Industry tokens pointed at the host's style variables, with fallbacks), `views.css`, and `bindHostTheme`, which applies the host's theme, variables and fonts as they arrive |
 
-**Dependency rules.** `mcp-apps` depends on `domain` (types) and on
-`web`'s presentational exports only: `theme.css`, `ui/Blueprint`,
-`ui/StatTile`, `ui/Tag`, `ui/SegmentedControl`, `lib/format-ai-credits` and
-`lib/contrast`, plus the Phase 14/15 charts (`CostTimeChart`, `Waterfall`,
-`ReplayCompareBars`, `ChartDataTable`, `ViewAsTable`), `lib/cost/*`
-(`cost-format`, `series-model`, `series-colors`, `project-model`) and
-`replay/SimulatedBadge`, `replay/ReplayPricingNote` and `lib/savings/savings-view` (U18's amount text and labels), each listed in
-`web`'s `exports`, which keeps them free of
+**Dependency rules.** `mcp-apps` depends on `domain` (types), on `ui-kit`
+(the formatters `lib/ai-credits-usd`, `lib/format-ai-credits` and
+`lib/cost/cost-format`, the `ui/Tag`, `ui/StatTile` and `ui/SegmentedControl`
+primitives, the view helpers `lib/savings/savings-view` and
+`lib/subagent-priced`, and `lib/contrast`) and on `web`'s presentational
+exports for what has not moved yet: `theme.css` and the `charts/Waterfall`
+chart, each listed in `web`'s `exports`, which keeps them free of
 any data source (constraint 3). It never imports `server`. The server in
 turn never imports `mcp-apps`: it reads the built HTML through `ViewSource`
 (DIP). The extension's build copies the file. The only link between a view
@@ -367,9 +366,10 @@ result itself instead of importing the server's zod schemas, so zod stays
 out of the bundle. The build order is `domain`, `ui-kit`, `web`, `mcp-apps`, then
 `server` and `vscode-extension` (`scripts/build-order.test.mjs`).
 
-The AI Credits and cost formatters (`lib/ai-credits-usd`, `lib/format-ai-credits`, `lib/cost/cost-format`) now live in `ui-kit` (Ledger v2 phase 1); `web` re-exports them from their old paths, so existing imports and the `exports` entries above keep working.
+The AI Credits and cost formatters (`lib/ai-credits-usd`, `lib/format-ai-credits`, `lib/cost/cost-format`) now live in `ui-kit` (Ledger v2 phase 1); `web` re-exports them from their old paths, so its own imports and its `exports` entries keep working.
 The `Tag`, `StatTile` and `SegmentedControl` primitives live there too; their styles stay in `web`'s `theme.css` until the Ledger tokens move.
 The savings and subagent view helpers and the contrast math used by the theme tests live there as well.
+`mcp-apps` now imports all of these from `ui-kit`. It still takes the `Waterfall` chart and `theme.css` from `web`, until Ledger v2 phases 4 and 5 move them.
 
 ## 5. Domain model
 
@@ -3062,8 +3062,8 @@ agent-cost-analyzer/
 
 `domain` has no dependency on `server` or `web`; both of those depend on
 `domain`. This is the enforced version of constraint 3. `mcp-apps` depends
-on `domain` and on `web`'s presentational exports only, never on `server`
-(§4.4). `ui-kit` depends on `domain` only, and `web` and `mcp-apps` may
+on `domain`, on `ui-kit` and, until Ledger v2 phases 4 and 5, on `web`'s
+`Waterfall` chart and `theme.css`, never on `server` (§4.4). `ui-kit` depends on `domain` only, and `web` and `mcp-apps` may
 depend on it.
 
 `scripts/package-boundaries.test.mjs` enforces the package edges: it reads

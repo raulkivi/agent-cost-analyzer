@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { StatTile } from "@agent-cost-analyzer/web/ui/StatTile";
-import { Tag } from "@agent-cost-analyzer/web/ui/Tag";
+import { StatTile } from "@agent-cost-analyzer/ui-kit/ui/StatTile";
+import { Tag } from "@agent-cost-analyzer/ui-kit/ui/Tag";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 import type { ViewBrand } from "../brand/view-brand.js";

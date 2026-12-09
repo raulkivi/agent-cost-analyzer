@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import type { Currency } from "@agent-cost-analyzer/domain";
-import { formatAmount } from "@agent-cost-analyzer/web/lib/cost/cost-format";
+import { formatAmount } from "@agent-cost-analyzer/ui-kit/lib/cost/cost-format";
 import type { MoneyView } from "../../view-models/index.js";
 import { UNKNOWN_TEXT } from "../../view-models/index.js";
 import { unitLabelOf } from "./chart-model.js";
