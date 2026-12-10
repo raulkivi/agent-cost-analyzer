@@ -233,6 +233,8 @@ Layout rules:
 
 Time axes: the caller builds the periods. `alignToPeriods` states how a period with no entry reads: `idle` when the source covers it and nothing ran, `unknown` when the source cannot say. Task 4.1b adds `periodsBetween` (§6.6) to list day, week or month buckets.
 
+Markers implemented in task 4.3b (W15): the model, layout and table had them; 4.3b adds their contract. L9 says the layout has the model's markers, once each, in order and inside the plot; D9 says the DOM has one `[data-marker]` per layout marker (today's cost chart writes the change's date in it). `contractMarkedColumnsModel()` is the fixture: a marker on each edge of the axis and one inside a period. W15 places a price change at its day inside its bucket (`index + (day + 0.5) / days`); a change outside every bucket is a note in the table, off the axis. W15's frame keeps today's columns (`bar: { fraction: 1, inset: 4, max: 24 }`) and today's label stride through `labels.maxLabels` (one label per 64 units of plot).
+
 The inputs of an accessible name: `columnsOverTimeSummary(model)` returns `count`, `peak` (the first highest drawn value, or `null`), `knownCount`, `partialCount`, `unknownCount`, `idleCount`, `estimatedCount` and `simulatedCount`. Renderers word them ("Daily AI Credits, 7 days; highest 4.10 on Oct 3; 2 days unknown").
 
 ### 3.2 Stacked parts (task 4.3a)

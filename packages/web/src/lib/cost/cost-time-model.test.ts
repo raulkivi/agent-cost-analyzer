@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: 2026 Raul Kivi
+// SPDX-License-Identifier: MIT
+import { describe, expect, it } from "vitest";
+import { PRICE_MARKER, sampleCostSeries } from "../../test-support/cost-fixture.js";
+import { SeriesPalette } from "./series-colors.js";
+import { chartLines, groupPriceMarkers, type ChartPoint } from "./series-model.js";
+import { costColumnsModel, pointDatum } from "./cost-time-model.js";
+
+// The cost-over-time charts (W15 to W19) as chart-core models, built from
+// the series model's points: the missing-data rules are the core's.
+const palette = new SeriesPalette(["portal", "billing", "tools"]);
+const lines = chartLines(sampleCostSeries(), { palette, unit: "AI_CREDITS" });
+const point = (value: number | null, turns: number, knownTurns: number): ChartPoint => ({ period: "2026-W40", start: "2026-09-28", end: "2026-10-04", value, turns, knownTurns, partial: knownTurns > 0 && knownTurns < turns });
+
+describe("pointDatum", () => {
+  it("reads an idle period as a known 0, a period with no known cost as unknown, a partly known one as partial", () => {
+    expect(pointDatum(point(0, 0, 0))).toMatchObject({ kind: "known", value: 0, coverage: { known: 0, total: 0 } });
+    expect(pointDatum(point(null, 12, 0))).toMatchObject({ kind: "unknown", reason: "no known cost for these turns", coverage: { known: 0, total: 12 } });
+    expect(pointDatum(point(7, 12, 10))).toMatchObject({ kind: "partial", value: 7, coverage: { known: 10, total: 12 } });
+    expect(pointDatum(point(7, 3, 3))).toMatchObject({ kind: "known", value: 7, coverage: { known: 3, total: 3 } });
+  });
+});
+
+describe("costColumnsModel (W15)", () => {
+  const tools = lines.find((line) => line.key === "tools")!;
+  const markers = groupPriceMarkers([PRICE_MARKER]);
+  const model = costColumnsModel({ title: "Cost over time, Internal tools", line: tools, bucket: "week", unit: "AI_CREDITS", unitLabel: "AI Credits", markers });
+
+  it("has a column per bucket, labeled as the axis and the table write it", () => {
+    expect(model.columns).toHaveLength(tools.points.length);
+    expect(model.columns[0]!.period).toEqual({ key: tools.points[0]!.period, label: "Aug 3", longLabel: "Week of Aug 3, 2026" });
+    expect(model.periodLabel).toBe("Week");
+    expect(model.valueLabel).toBe("Internal tools (AI Credits)");
+  });
+
+  it("puts a price change at its day inside its bucket, described as the table writes it", () => {
+    const index = tools.points.findIndex((item) => item.start <= PRICE_MARKER.date && PRICE_MARKER.date <= item.end);
+    const marker = model.markers[0]!;
+    // Oct 7 is the third day of the week of Oct 5: (2 + 0.5) / 7 of the way in.
+    expect(marker.position).toBeCloseTo(index + 2.5 / 7, 9);
+    expect(marker).toMatchObject({ key: "marker-2026-10-07-claude-sonnet-5.5", kind: "documented", label: "Price change Oct 7, 2026" });
+    expect(marker.description).toMatch(/^claude-sonnet-5\.5 \(GitHub Copilot\): cached input \$0\.20 to \$0\.10 per million tokens/);
+  });
+
+  it("keeps a change outside the buckets in the table as a note, off the axis", () => {
+    const outside = costColumnsModel({ title: "T", line: tools, bucket: "week", unit: "AI_CREDITS", unitLabel: "AI Credits", markers: groupPriceMarkers([{ ...PRICE_MARKER, date: "2027-03-01" }]) });
+    expect(outside.markers).toEqual([]);
+    expect(outside.notes.map((note) => note.header)).toEqual(["Price change Mar 1, 2027"]);
+  });
+});

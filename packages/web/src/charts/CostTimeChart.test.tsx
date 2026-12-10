@@ -6,7 +6,8 @@ import { formatAmount, formatTick } from "../lib/cost/cost-format.js";
 import { SeriesPalette } from "../lib/cost/series-colors.js";
 import { chartLines, groupPriceMarkers } from "../lib/cost/series-model.js";
 import { PRICE_MARKER, sampleCostSeries } from "../test-support/cost-fixture.js";
-import { CostTimeChart, labelPositions } from "./CostTimeChart.js";
+import { costColumnsModel } from "../lib/cost/cost-time-model.js";
+import { CostColumnsChart, CostTimeChart, labelPositions } from "./CostTimeChart.js";
 
 const palette = new SeriesPalette(["portal", "billing", "tools"]);
 const series = sampleCostSeries();
@@ -104,8 +105,9 @@ describe("CostTimeChart (plan §11.2)", () => {
   });
 
   it("draws one series as columns with a hatched cap on a partly covered bucket", () => {
-    const tools = lines.filter((line) => line.key === "tools");
-    const { container } = renderChart({ lines: tools, mode: "columns" });
+    const tools = lines.find((line) => line.key === "tools")!;
+    const model = costColumnsModel({ title: "Cost over time by project", line: tools, bucket: "week", unit: "AI_CREDITS", unitLabel: "AI Credits", markers });
+    const { container } = render(<CostColumnsChart model={model} format={format} formatTick={tick} series={{ label: tools.label, color: tools.style.color }} markers={markers} />);
     expect(container.querySelectorAll("[data-column]").length).toBeGreaterThan(10);
     expect(container.querySelectorAll("[data-partial-cap]")).toHaveLength(1);
     expect(screen.queryByRole("list", { name: "Legend" })).not.toBeInTheDocument();

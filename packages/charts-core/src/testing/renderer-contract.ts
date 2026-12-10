@@ -27,6 +27,7 @@ import { waterfallSummary, waterfallValueText, type WaterfallModel } from "../wa
 //   [data-bar=key]       a drawn bar; never for an unknown slot
 //   [data-reference=key] one per reference line
 //   [data-number]        every number the chart writes (a tick, a value)
+//   [data-marker]        one per marker (a price change, an event) of the layout
 //   a button named "View as table", which swaps the chart for a table
 
 export interface ContractElement {
@@ -161,6 +162,11 @@ function checkDrawing(chart: RenderedChart, { model, layout: drawn, format }: An
   if (referenced.length !== wantReferences.length || wantReferences.some((key) => !referenced.includes(key))) {
     violations.push(`D8: [data-reference] on [${referenced.join(", ")}], reference lines are [${wantReferences.join(", ")}]`);
   }
+
+  // D9: one [data-marker] per marker of the layout (a price change, an event).
+  const marked = all(root, "[data-marker]").length;
+  const wantMarkers = "markers" in drawn ? drawn.markers.length : 0;
+  if (marked !== wantMarkers) violations.push(`D9: ${marked} [data-marker] elements for ${wantMarkers} markers`);
 
   // D7: every number written is the formatter's output for a figure of the layout, and every tick is written.
   const figures = [

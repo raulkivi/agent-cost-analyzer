@@ -121,6 +121,24 @@ export function checkPlotLayout(model: PlotModel, layout: PlotLayout): string[] 
   if (model.kind !== "waterfall" && layout.kind !== "waterfall" && model.series.length > 0) checkSegments(model, layout, violations);
 
   if (model.kind !== "waterfall" && layout.kind !== "waterfall") violations.push(...checkReferenceLines(model, layout, layout.kind === "bars" ? layout.width : layout.height));
+  if (model.kind === "columns-over-time" && layout.kind === "columns-over-time") violations.push(...checkMarkers(model, layout));
+  return violations;
+}
+
+// L9 (added in 4.3b): the layout has the model's markers (price changes,
+// events), once each, in the model's order, every one inside the plot.
+export function checkMarkers(model: { readonly markers: readonly { readonly key: string }[] }, layout: { readonly width: number; readonly markers: readonly { readonly key: string; readonly x: number }[] }): string[] {
+  const violations: string[] = [];
+  const want = model.markers.map((marker) => marker.key);
+  const got = layout.markers.map((marker) => marker.key);
+  if (got.length !== want.length || got.some((key, index) => key !== want[index])) {
+    for (const key of want.filter((candidate) => !got.includes(candidate))) violations.push(`L9: marker ${key} is not in the layout`);
+    if (violations.length === 0) violations.push(`L9: the layout has markers [${got.join(", ")}], the model [${want.join(", ")}]`);
+    return violations;
+  }
+  for (const marker of layout.markers) {
+    if (!(marker.x >= -TOLERANCE && marker.x <= layout.width + TOLERANCE)) violations.push(`L9: marker ${marker.key} is outside the plot`);
+  }
   return violations;
 }
 

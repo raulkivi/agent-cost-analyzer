@@ -9,5 +9,5 @@
 export { checkBarsLayout, checkColumnsLayout } from "./columns-layout-contract.js";
 export { checkLinesLayout } from "./lines-layout-contract.js";
 export { checkWaterfallLayout } from "./waterfall-layout-contract.js";
-export { contractBarsModel, contractColumnsModel, contractLinesModel, contractReferenceBarsModel, contractFormat, contractStackedModel, contractKnownWaterfallModel, contractWaterfallModel } from "./fixtures.js";
+export { contractBarsModel, contractColumnsModel, contractLinesModel, contractMarkedColumnsModel, contractReferenceBarsModel, contractFormat, contractStackedModel, contractKnownWaterfallModel, contractWaterfallModel } from "./fixtures.js";
 export { checkBarsRenderer, checkColumnsRenderer, checkLinesRenderer, checkWaterfallRenderer, type BarsRendererContract, type ColumnsRendererContract, type LinesRendererContract, type WaterfallRendererContract, type RendererContract, type ContractElement, type RenderedChart } from "./renderer-contract.js";

@@ -4,7 +4,8 @@ import { useCallback, useMemo, useState } from "react";
 import type { CostBasisChoice, CostSeries } from "@agent-cost-analyzer/domain";
 import { isAbortError } from "../../api-client/abort.js";
 import { fetchCostTimeSeries, type CostSeriesQuery } from "../../api-client/cost-analysis.js";
-import { costChartTable, CostTimeChart } from "../../charts/CostTimeChart.js";
+import { costChartTable, CostColumnsChart, CostTimeChart } from "../../charts/CostTimeChart.js";
+import { costColumnsModel } from "../../lib/cost/cost-time-model.js";
 import { ViewAsTable } from "../../charts/ViewAsTable.js";
 import { conversionNote, coverageNote, coverageRatio, formatAmount, formatChange, formatPercent, formatTick, unitLabel } from "../../lib/cost/cost-format.js";
 import { seriesScope, type ScopePlaceholders } from "../../lib/cost/cost-scope.js";
@@ -236,7 +237,13 @@ function CostChartCard({ series, lines, groupBy, filters, basis, scale, onScale 
         </div>
         {lines.length === 1 ? (
           <>
-            <CostTimeChart ariaLabel={ariaLabel} lines={lines} bucket={bucket} format={format} formatTick={tick} unitLabel={unitLabel(unit)} markers={markers} mode="columns" />
+            <CostColumnsChart
+              model={costColumnsModel({ title: ariaLabel, line: lines[0]!, bucket, unit, unitLabel: unitLabel(unit), markers })}
+              format={format}
+              formatTick={tick}
+              series={{ label: lines[0]!.label, color: lines[0]!.style.color }}
+              markers={markers}
+            />
             <div className="cost-running-total">
               <div className="card-kicker">Running total {"·"} a separate chart, never a second axis</div>
               <CostTimeChart

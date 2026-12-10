@@ -32,6 +32,24 @@ export function contractColumnsModel(): ColumnsOverTimeModel {
   });
 }
 
+// The columns fixture with price markers (W15): one on the axis' left edge,
+// one inside a period, one on the right edge.
+export function contractMarkedColumnsModel(): ColumnsOverTimeModel {
+  const base = contractColumnsModel();
+  return columnsOverTime({
+    title: base.title,
+    unit: base.unit,
+    periodLabel: base.periodLabel,
+    valueLabel: base.valueLabel,
+    columns: base.columns.map(({ period, datum }) => ({ period, datum })),
+    markers: [
+      { key: "start", position: 0, label: "Price change Oct 1", description: "model-a: input 2.00 to 1.00 per million tokens", kind: "documented" },
+      { key: "price", position: 2.5, label: "Price change Oct 3", description: "model-b: output 8.00 to 4.00 per million tokens", kind: "documented" },
+      { key: "end", position: base.columns.length, label: "Observed change Oct 9", description: "model-c: billed 12% above the price book", kind: "observed" },
+    ],
+  });
+}
+
 // Not a plain `toFixed`: a renderer that formats a number itself writes
 // something else, and rule D7 sees it.
 export const contractFormat = (value: number): string => `${value.toFixed(2)} cr`;

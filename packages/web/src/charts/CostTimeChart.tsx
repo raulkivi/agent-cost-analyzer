@@ -1,13 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { useId, useState } from "react";
-import type { KeyboardEvent, PointerEvent } from "react";
+import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { scaleLinear } from "d3-scale";
-import { channelLabel, type CostBucket, type PriceChangeMarker, type PriceTokenType } from "@agent-cost-analyzer/domain";
+import { columnsOverTimeSummary, coverageText, layoutColumnsOverTime, toTable, UNKNOWN_TEXT, type ColumnsFrame, type ColumnsOverTimeModel, type GapMarker, type ValueFormatter } from "@agent-cost-analyzer/charts-core";
+import { channelLabel, type CostBucket } from "@agent-cost-analyzer/domain";
 import { coverageNote, formatUnitPrice } from "../lib/cost/cost-format.js";
+import { changeSentence, channelsOf, markerKey, observedSentence, tokenTypeLabel } from "../lib/cost/cost-time-model.js";
 import { bucketLongLabel, longDate } from "../lib/cost/date-ranges.js";
 import type { ChartLine, ChartPoint, PriceMarkerGroup } from "../lib/cost/series-model.js";
 import { useContainerWidth } from "../lib/use-container-width.js";
+import { chartTableProps } from "./chart-table-props.js";
 import { ChartLegend, roundedTopRectPath } from "./chart-parts.js";
 import type { ChartDataRow } from "./ChartDataTable.js";
 import { ViewAsTable } from "./ViewAsTable.js";
@@ -30,7 +33,6 @@ interface CostTimeChartProps {
   formatTick: (value: number) => string;
   // The figures' unit, in the table's column headers ("AI Credits").
   unitLabel: string;
-  mode?: "lines" | "columns";
   markers?: PriceMarkerGroup[];
   // A shared y-scale (small multiples' "Shared scale").
   yMax?: number;
@@ -46,46 +48,12 @@ const AXIS_WIDTH = 52;
 const LABEL_WIDTH = 132;
 const TAG_ROW_HEIGHT = 28;
 const TAG_CHAR_WIDTH = 6.6;
-const MAX_COLUMN = 24;
 const MIN_LABEL_GAP = 16;
-
-const TOKEN_TYPE_LABELS: Record<PriceTokenType, string> = {
-  input: "Input",
-  cachedInput: "Cached input",
-  cacheWrite: "Cache write",
-  extendedCacheWrite: "Extended cache write",
-  output: "Output",
-};
 
 function percentText(percent: number | null): string {
   if (percent === null) return "";
   if (percent === 0) return "0%";
   return `${percent > 0 ? "+" : "−"}${Math.abs(percent)}%`;
-}
-
-function tokenTypeLabel(change: PriceChangeMarker["changes"][number]): string {
-  const label = TOKEN_TYPE_LABELS[change.tokenType];
-  return change.tier > 0 ? `${label} (tier ${change.tier + 1})` : label;
-}
-
-function channelsOf(group: PriceMarkerGroup): string {
-  if (group.observed) return channelLabel(group.observed.channel);
-  return [...new Set(group.markers.map((marker) => channelLabel(marker.channel)))].join(" and ");
-}
-
-// Step 15.10: an observed change's sentence (inferred, never a price).
-function observedSentence(change: NonNullable<PriceMarkerGroup["observed"]>): string {
-  return `billed ${Math.abs(change.percent)}% ${change.direction} the price book for ${change.weeks.length} weeks in a row`;
-}
-
-function changeSentence(group: PriceMarkerGroup): string {
-  const first = group.markers[0]!;
-  return first.changes
-    .map((change) => {
-      const direction = change.percent === null ? "" : `, ${Math.abs(change.percent)} percent ${change.percent < 0 ? "lower" : "higher"}`;
-      return `${tokenTypeLabel(change).toLowerCase()} ${formatUnitPrice(change.fromUsdPerM)} to ${formatUnitPrice(change.toUsdPerM)} per million tokens${direction}`;
-    })
-    .join("; ");
 }
 
 // The marker's accessible name: the whole change, not only the tag's text.
@@ -153,7 +121,6 @@ export function CostTimeChart({
   format,
   formatTick,
   unitLabel,
-  mode = "lines",
   markers = [],
   yMax,
   reference,
@@ -172,7 +139,6 @@ export function CostTimeChart({
   }
 
   const width = Math.max(240, measuredWidth || FALLBACK_WIDTH);
-  const columns = mode === "columns" && lines.length === 1;
   const showDirectLabels = (directLabels ?? (lines.length >= 2 && lines.length <= 4)) && !compact && width >= 480;
   const height = compact ? 120 : 240;
   const margin = { top: compact ? 10 : 20, right: showDirectLabels ? LABEL_WIDTH : 12, bottom: 22, left: compact ? 40 : AXIS_WIDTH };
@@ -241,7 +207,6 @@ export function CostTimeChart({
   const labelYs = labelPositions(endYs, margin.top + 6, plotBottom - 6);
   const patternId = `${baseId}-hatch`;
   const tooltipId = `${baseId}-tooltip`;
-  const singleColumnWidth = Math.min(MAX_COLUMN, Math.max(2, step - 4));
 
   const table = costChartTable({ ariaLabel, lines, bucket, format, unitLabel, markers });
 
@@ -345,21 +310,7 @@ export function CostTimeChart({
               className={group.observed ? "cost-marker-line-observed" : "cost-marker-line"}
             />
           ))}
-          {columns
-            ? lines[0]!.points.map((point, index) => {
-                if (point.value === null || point.value <= 0) return null;
-                const top = y(point.value);
-                const x = xOf(index) - singleColumnWidth / 2;
-                return (
-                  <g key={point.period} data-column={point.period}>
-                    <path d={roundedTopRectPath(x, top, singleColumnWidth, Math.max(1, plotBottom - top), 4)} fill={lines[0]!.style.color} />
-                    {point.partial && (
-                      <rect data-partial-cap x={x} y={top - 8} width={singleColumnWidth} height={8} fill={`url(#${patternId})`} stroke={lines[0]!.style.color} strokeWidth={1} />
-                    )}
-                  </g>
-                );
-              })
-            : lines.map((line) => (
+          {lines.map((line) => (
                 <g key={line.key ?? "none"} data-line={line.key ?? "none"}>
                   {segments(line.points).map((run) =>
                     run.length === 1 ? (
@@ -386,7 +337,7 @@ export function CostTimeChart({
                     <circle cx={xOf(lastKnown(line.points))} cy={y(line.points[lastKnown(line.points)]!.value!)} r={4} fill={line.style.color} className="cost-end-dot" />
                   )}
                 </g>
-              ))}
+          ))}
           {showDirectLabels &&
             lines.map((line, index) => {
               const last = lastKnown(line.points);
@@ -584,5 +535,373 @@ function PriceMarkerTooltip({ id, group, left, top }: { id: string; group: Price
       <div className="text-muted">Price version: {group.markers.map((marker) => marker.toVersionId).join(", ")}</div>
       <div className="text-muted">Escape closes</div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Ledger v2 task 4.3b: the cost-over-time charts as thin renderers over the
+// chart core. The core lays out the scale, ticks, bars, gaps, remainders and
+// markers and gives the table; these paint them and keep today's tags,
+// crosshair, tooltip and keyboard.
+
+const CHART_HEIGHT = 240;
+// The partly known cap's height, kept free at the top of the plot.
+const CAP_HEIGHT = 8;
+const COLUMN_MAX = 24;
+
+export interface CostMargin {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+}
+
+export function costMargin({ compact, directLabels }: { compact: boolean; directLabels: boolean }): CostMargin {
+  return { top: compact ? 10 : 20, right: directLabels ? LABEL_WIDTH : 12, bottom: 22, left: compact ? 40 : AXIS_WIDTH };
+}
+
+const chartWidth = (measured: number | undefined) => Math.max(240, measured || FALLBACK_WIDTH);
+const plotWidthOf = (width: number, margin: CostMargin) => Math.max(40, width - margin.left - margin.right);
+// As many axis labels as fit at about 64 units each (70 in a compact chart).
+const maxLabelsOf = (plotWidth: number, compact: boolean) => Math.max(2, Math.floor(plotWidth / (compact ? 70 : 64)));
+
+// W15's frame: columns at most 24 wide with a 4-unit gap, round ticks.
+export function costColumnsGeometry(measuredWidth: number | undefined) {
+  const width = chartWidth(measuredWidth);
+  const margin = costMargin({ compact: false, directLabels: false });
+  const plotWidth = plotWidthOf(width, margin);
+  const frame: ColumnsFrame = {
+    width: plotWidth,
+    height: CHART_HEIGHT - margin.top - margin.bottom,
+    yAxis: "nice",
+    tickCount: 4,
+    bar: { fraction: 1, inset: 4, min: 2, max: COLUMN_MAX },
+    capHeight: CAP_HEIGHT,
+    labels: { maxLabels: maxLabelsOf(plotWidth, false) },
+  };
+  return { width, height: CHART_HEIGHT, margin, frame };
+}
+
+// How a series looks: its name in the legend and tooltip, and its paint.
+export interface CostSeriesLook {
+  readonly label: string;
+  readonly color: string;
+  readonly dash?: string;
+}
+
+interface PlacedMarker {
+  readonly key: string;
+  readonly kind: string;
+  // In the svg's coordinates.
+  readonly x: number;
+  // The tag's details; a marker without them is drawn as a hairline only.
+  readonly group: PriceMarkerGroup | undefined;
+}
+
+export interface CostTooltipContent {
+  readonly title: string;
+  readonly rows: readonly { readonly key: string; readonly label: string; readonly color: string; readonly value: string }[];
+  readonly coverage: string;
+  readonly notes: readonly string[];
+}
+
+// The word "unknown" over each run of unknown periods, kept inside the plot,
+// and the run's dashed band. `data-gap` names the run's first period.
+function CostGaps({ gaps, left, top, plotWidth }: { gaps: readonly GapMarker[]; left: number; top: number; plotWidth: number }) {
+  const wordWidth = UNKNOWN_TEXT.length * TAG_CHAR_WIDTH;
+  return (
+    <>
+      {gaps.map((gap) => {
+        const center = left + gap.rect.x + gap.rect.width / 2;
+        const x = Math.min(Math.max(center, left + wordWidth / 2), left + plotWidth - wordWidth / 2);
+        return (
+          <g key={`${"series" in gap ? String(gap.series) : ""}${gap.keys[0]}`} data-unknown="" data-gap={gap.keys[0]}>
+            <rect x={left + gap.rect.x} y={top + gap.rect.y} width={gap.rect.width} height={gap.rect.height} className="cost-gap-band" />
+            <text x={x} y={top + gap.rect.y - 6} textAnchor="middle" className="chart-axis-text">
+              {gap.label}
+            </text>
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
+interface CostChartShellProps {
+  measure: (element: HTMLDivElement | null) => void;
+  width: number;
+  height: number;
+  margin: CostMargin;
+  compact: boolean;
+  // The chart's kind for the contract's [data-chart].
+  kind: string;
+  name: string;
+  description?: string;
+  count: number;
+  // The x of a period's center, in the svg's coordinates.
+  xOf: (index: number) => number;
+  markers: readonly PlacedMarker[];
+  tooltip: (index: number) => CostTooltipContent;
+  defs?: ReactNode;
+  children: ReactNode;
+}
+
+// The frame every cost-over-time chart shares: the price tags above the plot,
+// the focusable plot whose arrows move a crosshair, the tooltip, and the
+// hairline of each marker.
+function CostChartShell({ measure, width, height, margin, compact, kind, name, description, count, xOf, markers, tooltip, defs, children }: CostChartShellProps) {
+  const [active, setActive] = useState<number | null>(null);
+  const [openMarker, setOpenMarker] = useState<string | null>(null);
+  const baseId = useId();
+  const plotBottom = height - margin.bottom;
+  const plotWidth = plotWidthOf(width, margin);
+  const tagged = markers.flatMap((marker) => (marker.group === undefined ? [] : [{ ...marker, group: marker.group }]));
+  const tagWidths = tagged.map(({ group }) => group.label.length * TAG_CHAR_WIDTH + 18);
+  const tagLefts = tagged.map(({ x }, index) => Math.max(0, Math.min(width - tagWidths[index]!, x - 4)));
+  const rows = tagRows(tagged.map((_, index) => ({ x: tagLefts[index]!, width: tagWidths[index]! })));
+  const tagAreaHeight = compact || tagged.length === 0 ? 0 : (Math.max(...rows) + 1) * TAG_ROW_HEIGHT;
+  const tooltipId = `${baseId}-tooltip`;
+
+  const moveTo = (index: number) => setActive(Math.max(0, Math.min(count - 1, index)));
+  function onPlotKey(event: KeyboardEvent) {
+    const keys: Record<string, () => void> = {
+      ArrowRight: () => moveTo((active ?? -1) + 1),
+      ArrowLeft: () => moveTo((active ?? 1) - 1),
+      Home: () => moveTo(0),
+      End: () => moveTo(count - 1),
+      Escape: () => setActive(null),
+    };
+    const action = keys[event.key];
+    if (action) {
+      event.preventDefault();
+      action();
+    }
+  }
+  function onPointer(event: PointerEvent<SVGRectElement>) {
+    const box = event.currentTarget.getBoundingClientRect();
+    if (box.width === 0) return;
+    moveTo(Math.floor(((event.clientX - box.left) / box.width) * count));
+  }
+  const info = active === null ? null : tooltip(active);
+  const tooltipLeft = active === null ? 0 : Math.max(0, Math.min(width - 220, xOf(active) + 12));
+
+  return (
+    <div ref={measure} className="cost-chart" style={{ position: "relative" }}>
+      {tagAreaHeight > 0 && (
+        <div className="cost-chart-tags" style={{ position: "relative", height: tagAreaHeight }}>
+          {tagged.map(({ group, key }, position) => {
+            const open = openMarker === key;
+            const textId = `${baseId}-marker-${position}-text`;
+            const markerTooltipId = `${baseId}-marker-${position}`;
+            return (
+              <div key={key}>
+                <button
+                  type="button"
+                  className="cost-marker-tag"
+                  style={{ left: tagLefts[position], top: rows[position]! * TAG_ROW_HEIGHT }}
+                  aria-describedby={open ? `${textId} ${markerTooltipId}` : textId}
+                  onFocus={() => setOpenMarker(key)}
+                  onBlur={() => setOpenMarker(null)}
+                  onMouseEnter={() => setOpenMarker(key)}
+                  onMouseLeave={() => setOpenMarker(null)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape" && open) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setOpenMarker(null);
+                    }
+                  }}
+                >
+                  {group.label}
+                </button>
+                <span id={textId} className="sr-only">
+                  {priceMarkerDescription(group)}
+                </span>
+                {open &&
+                  (group.observed ? (
+                    <ObservedMarkerTooltip id={markerTooltipId} group={group} left={Math.min(tagLefts[position]!, Math.max(0, width - 320))} top={tagAreaHeight + 4} />
+                  ) : (
+                    <PriceMarkerTooltip id={markerTooltipId} group={group} left={Math.min(tagLefts[position]!, Math.max(0, width - 320))} top={tagAreaHeight + 4} />
+                  ))}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <div
+        className="cost-chart-plot"
+        role="group"
+        tabIndex={0}
+        data-chart={kind}
+        {...(compact ? { "data-compact": "" } : {})}
+        aria-label={name}
+        {...(description === undefined ? {} : { "aria-description": description })}
+        aria-describedby={info ? tooltipId : undefined}
+        onFocus={() => setActive((current) => current ?? 0)}
+        onBlur={() => setActive(null)}
+        onKeyDown={onPlotKey}
+      >
+        <svg width={width} height={height} className="chart-svg" aria-hidden="true">
+          {defs !== undefined && <defs>{defs}</defs>}
+          {children}
+          {markers.map((marker) => (
+            <line
+              key={marker.key}
+              data-marker={marker.group?.date ?? marker.key}
+              x1={marker.x}
+              x2={marker.x}
+              y1={margin.top}
+              y2={plotBottom}
+              className={marker.kind === "observed" ? "cost-marker-line-observed" : "cost-marker-line"}
+            />
+          ))}
+          <line x1={margin.left} x2={margin.left + plotWidth} y1={plotBottom} y2={plotBottom} className="chart-baseline" />
+          {active !== null && <line x1={xOf(active)} x2={xOf(active)} y1={margin.top} y2={plotBottom} className="cost-crosshair" />}
+          <rect x={margin.left} y={margin.top} width={plotWidth} height={plotBottom - margin.top} fill="transparent" onPointerMove={onPointer} onPointerLeave={() => setActive(null)} />
+        </svg>
+        {info && (
+          <div id={tooltipId} role="tooltip" className="chart-tooltip cost-tooltip" style={{ left: tooltipLeft, top: tagAreaHeight + margin.top }}>
+            <div className="chart-tooltip-title">{info.title}</div>
+            {info.rows.map((row) => (
+              <div key={row.key} className="chart-tooltip-row">
+                <span className="cost-tooltip-key" style={{ background: row.color }} aria-hidden="true" />
+                <span>{row.label}</span>
+                <span>{row.value}</span>
+              </div>
+            ))}
+            <div className="text-muted">Coverage: {info.coverage}</div>
+            {info.notes.map((note) => (
+              <div key={note} className="text-muted">
+                {note}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// The chart's name says how to read it, and how many periods are unknown.
+function plotName(title: string, periodLabel: string): string {
+  return `${title}. Arrow keys read each ${periodLabel.toLowerCase()}.`;
+}
+function unknownDescription(unknownCount: number, periodLabel: string): string | undefined {
+  if (unknownCount === 0) return undefined;
+  const noun = periodLabel.toLowerCase();
+  return `${unknownCount} ${unknownCount === 1 ? noun : `${noun}s`} ${UNKNOWN_TEXT}`;
+}
+
+// The Y-axis ticks and grid, written by the tick formatter.
+function CostTicks({ ticks, margin, plotWidth, formatTick }: { ticks: readonly { value: number; y: number }[]; margin: CostMargin; plotWidth: number; formatTick: ValueFormatter }) {
+  return (
+    <>
+      {ticks.map((tick) => (
+        <g key={tick.value}>
+          <line x1={margin.left} x2={margin.left + plotWidth} y1={margin.top + tick.y} y2={margin.top + tick.y} className="chart-grid" />
+          <text x={margin.left - 6} y={margin.top + tick.y} dy="0.32em" textAnchor="end" className="chart-axis-text" data-number="">
+            {formatTick(tick.value)}
+          </text>
+        </g>
+      ))}
+    </>
+  );
+}
+
+const placeMarkers = (markers: readonly { key: string; kind: string; x: number }[], groups: readonly PriceMarkerGroup[], left: number): PlacedMarker[] => {
+  const byKey = new Map(groups.map((group) => [markerKey(group), group]));
+  return markers.map((marker) => ({ key: marker.key, kind: marker.kind, x: left + marker.x, group: byKey.get(marker.key) }));
+};
+
+interface CostColumnsChartProps {
+  model: ColumnsOverTimeModel;
+  format: ValueFormatter;
+  // The axis' numbers; default `format`.
+  formatTick?: ValueFormatter;
+  series: CostSeriesLook;
+  // The tags' details, by the model's marker keys.
+  markers?: readonly PriceMarkerGroup[];
+  emptyText?: string;
+}
+
+// W15: one series as columns. A period with turns but no known cost is a gap
+// labeled "unknown" (once per run); a partly known one has a hatched cap in
+// room kept free at the top; price changes are hairlines with focusable tags.
+export function CostColumnsChart({ model, format, formatTick = format, series, markers = [], emptyText }: CostColumnsChartProps) {
+  const [measure, measured] = useContainerWidth<HTMLDivElement>();
+  const patternId = `${useId()}-hatch`;
+  if (model.columns.length === 0) return <p className="text-muted chart-empty">{emptyText ?? "No data."}</p>;
+  const { width, height, margin, frame } = costColumnsGeometry(measured);
+  const layout = layoutColumnsOverTime(model, frame);
+  const { left, top } = margin;
+  const plotBottom = height - margin.bottom;
+  const summary = columnsOverTimeSummary(model);
+  const xOf = (index: number) => left + layout.slots[index]!.band.x + layout.slots[index]!.band.width / 2;
+
+  const tooltip = (index: number): CostTooltipContent => {
+    const { period, datum } = model.columns[index]!;
+    return {
+      title: period.longLabel ?? period.label,
+      rows: [{ key: period.key, label: series.label, color: series.color, value: datum.kind === "unknown" ? UNKNOWN_TEXT : format(datum.value) }],
+      coverage: datum.coverage === undefined ? "" : coverageText(datum.coverage, model.coverageNoun),
+      notes: [],
+    };
+  };
+
+  return (
+    <ViewAsTable table={chartTableProps(toTable(model, format))}>
+      <CostChartShell
+        measure={measure}
+        width={width}
+        height={height}
+        margin={margin}
+        compact={false}
+        kind={layout.kind}
+        name={plotName(model.title, model.periodLabel)}
+        {...(unknownDescription(summary.unknownCount, model.periodLabel) === undefined ? {} : { description: unknownDescription(summary.unknownCount, model.periodLabel)! })}
+        count={model.columns.length}
+        xOf={xOf}
+        markers={placeMarkers(layout.markers, markers, left)}
+        tooltip={tooltip}
+        defs={
+          <pattern id={patternId} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="6" height="6" fill="var(--color-bg)" />
+            <line x1="0" y1="0" x2="0" y2="6" stroke={series.color} strokeWidth="2" />
+          </pattern>
+        }
+      >
+        <CostTicks ticks={layout.ticks} margin={margin} plotWidth={frame.width} formatTick={formatTick} />
+        {layout.axisLabels.map((label) => (
+          <text key={label.key} x={left + label.x} y={plotBottom + 15} textAnchor="middle" className="chart-axis-text">
+            {label.label}
+          </text>
+        ))}
+        <CostGaps gaps={layout.gaps} left={left} top={top} plotWidth={frame.width} />
+        {layout.slots.map((slot) =>
+          slot.kind === "unknown" ? null : (
+            <g key={slot.key}>
+              {slot.bar.height > 0 && (
+                <g data-column={slot.key}>
+                  <path d={roundedTopRectPath(left + slot.bar.x, top + slot.bar.y, slot.bar.width, slot.bar.height, 4)} fill={series.color} data-bar={slot.key} />
+                </g>
+              )}
+              {slot.kind === "partial" && (
+                <rect
+                  data-partial={slot.key}
+                  data-partial-cap=""
+                  x={left + slot.remainder.x}
+                  y={top + slot.remainder.y}
+                  width={slot.remainder.width}
+                  height={slot.remainder.height}
+                  fill={`url(#${patternId})`}
+                  stroke={series.color}
+                  strokeWidth={1}
+                />
+              )}
+            </g>
+          ),
+        )}
+      </CostChartShell>
+    </ViewAsTable>
   );
 }
