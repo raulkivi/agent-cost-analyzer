@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import type { AlignedDatum, Period } from "../value/align.js";
-import { drawnValue, isIdle, MAX_ABS_VALUE, type ChartUnit } from "../value/datum.js";
+import { drawnValue, MAX_ABS_VALUE, type ChartUnit } from "../value/datum.js";
+import { summarize, type ChartSummary } from "../value/summary.js";
 import { checkSeries, stackTotal, type StackPart, type StackSeries } from "../value/stack.js";
 
 // Columns over time (docs/plans/ledger-v2/charts-core.md §3.1): one measure
@@ -170,35 +171,8 @@ export function columnsOverTime(input: ColumnsOverTimeInput): ColumnsOverTimeMod
   };
 }
 
-// What an accessible name needs to say what a sighted reader sees: the
-// size, the peak and how much is partly known or unknown. Renderers word it.
-export interface ColumnsOverTimeSummary {
-  readonly count: number;
-  // The highest drawn figure (the first of equal ones); null when none is known.
-  readonly peak: { readonly key: string; readonly label: string; readonly value: number } | null;
-  readonly knownCount: number;
-  readonly partialCount: number;
-  readonly unknownCount: number;
-  readonly idleCount: number;
-  readonly estimatedCount: number;
-  readonly simulatedCount: number;
-}
+export type ColumnsOverTimeSummary = ChartSummary;
 
 export function columnsOverTimeSummary(model: ColumnsOverTimeModel): ColumnsOverTimeSummary {
-  let peak: ColumnsOverTimeSummary["peak"] = null;
-  const count = (test: (column: AlignedDatum) => boolean) => model.columns.filter(test).length;
-  for (const { period, datum } of model.columns) {
-    const value = drawnValue(datum);
-    if (value !== null && (peak === null || value > peak.value)) peak = { key: period.key, label: period.label, value };
-  }
-  return {
-    count: model.columns.length,
-    peak,
-    knownCount: count(({ datum }) => datum.kind === "known"),
-    partialCount: count(({ datum }) => datum.kind === "partial"),
-    unknownCount: count(({ datum }) => datum.kind === "unknown"),
-    idleCount: count(({ datum }) => isIdle(datum)),
-    estimatedCount: count(({ datum }) => datum.kind !== "unknown" && datum.estimated),
-    simulatedCount: count(({ datum }) => datum.simulated),
-  };
+  return summarize(model.columns.map(({ period, datum }) => ({ key: period.key, label: period.label, datum })));
 }

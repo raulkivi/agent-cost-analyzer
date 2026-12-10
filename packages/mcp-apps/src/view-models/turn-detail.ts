@@ -82,7 +82,7 @@ function figure(count: TokenCount, format: (value: number) => string): MeasureVi
   return { text: format(count.value), known: true, estimate: count.estimated === true };
 }
 
-function summariseToolCalls(view: TurnView): TurnDetailViewModel["toolCalls"] {
+function summarizeToolCalls(view: TurnView): TurnDetailViewModel["toolCalls"] {
   if (view.toolCallsUnavailableReason !== undefined) return { count: UNKNOWN_TEXT, summary: view.toolCallsUnavailableReason, failed: 0 };
   const byName = new Map<string, number>();
   for (const call of view.toolCalls) byName.set(call.name, (byName.get(call.name) ?? 0) + 1);
@@ -92,7 +92,7 @@ function summariseToolCalls(view: TurnView): TurnDetailViewModel["toolCalls"] {
 
 type Runs = NonNullable<TurnView["usage"]["subagents"]>;
 
-function summariseSubagents(runs: Runs, ownUsage: NonNullable<TurnView["usage"]["ownUsage"]>): SubagentSectionViewModel {
+function summarizeSubagents(runs: Runs, ownUsage: NonNullable<TurnView["usage"]["ownUsage"]>): SubagentSectionViewModel {
   const rows: SubagentRunRow[] = runs.map((run) => {
     const credits = figure(run.costAiCredits, formatAiCreditsValue);
     const row: SubagentRunRow = {
@@ -167,7 +167,7 @@ export function toTurnDetailViewModel(view: TurnView): TurnDetailViewModel {
       { label: "Output", value: figure(usage.output, formatCount) },
     ],
     aiCredits: figure(usage.costAiCredits, formatAiCreditsValue),
-    toolCalls: summariseToolCalls(view),
+    toolCalls: summarizeToolCalls(view),
   };
   const eventText = view.explanation || (view.triggeredEvent === undefined ? "" : eventLabel(view.triggeredEvent));
   if (eventText) vm.eventText = eventText;
@@ -175,6 +175,6 @@ export function toTurnDetailViewModel(view: TurnView): TurnDetailViewModel {
   if (priced) {
     vm.priced = priced;
     vm.aiCredits = { text: "n/a", known: true, estimate: false, unknownNote: "Claude Code has no AI Credits" };
-  } else if (usage.subagents !== undefined && usage.ownUsage !== undefined) vm.subagents = summariseSubagents(usage.subagents, usage.ownUsage);
+  } else if (usage.subagents !== undefined && usage.ownUsage !== undefined) vm.subagents = summarizeSubagents(usage.subagents, usage.ownUsage);
   return vm;
 }

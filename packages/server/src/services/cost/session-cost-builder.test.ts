@@ -156,7 +156,7 @@ describe("buildSessionCost", () => {
     ]);
   });
 
-  it("summarises context overhead from the system prompt and tool inventory", () => {
+  it("summarizes context overhead from the system prompt and tool inventory", () => {
     const cost = buildSessionCost(
       session([turn(0)], {
         systemPrompt: [
@@ -296,7 +296,7 @@ describe("buildSessionCost", () => {
   });
 
   describe("subagent runs (step 10.19)", () => {
-    it("summarises the runs and their AI Credits from the session's subagent spend", () => {
+    it("summarizes the runs and their AI Credits from the session's subagent spend", () => {
       const withSpend = session([turn(0)], { subagentSpend: { runs: 3, costAiCredits: k(54.65) } });
       const cost = buildSessionCost(withSpend);
       expect(sessionCostSchema.parse(cost)).toEqual(cost);

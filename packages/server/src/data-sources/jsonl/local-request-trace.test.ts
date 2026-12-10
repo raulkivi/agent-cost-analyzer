@@ -148,7 +148,7 @@ describe("buildLocalRequestTrace", () => {
 // Phase 16 SR6 (docs/plans/savings-report.md §4 O3, §15 a): the main agent's
 // chain (`debugName` panel/editAgent) with what changed in each prompt, from
 // content hashes of the prompt and tools files and the "Custom Instructions"
-// event. Other agents (summariser, todo agent) have their own prompts and are
+// event. Other agents (summarizer, todo agent) have their own prompts and are
 // left out. Synthetic envelopes only.
 describe("buildLocalCacheBreakTrace", () => {
   let ts = 1_786_200_000_000;

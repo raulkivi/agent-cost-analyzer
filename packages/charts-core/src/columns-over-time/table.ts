@@ -3,27 +3,13 @@
 import type { ChartTable, TableCell, TableRow, ValueFormatter } from "../table/chart-table.js";
 import { sumOf, type Datum } from "../value/datum.js";
 import type { StackPart } from "../value/stack.js";
-import { coverageText, PARTLY_KNOWN_TEXT, UNKNOWN_TEXT } from "../value/words.js";
+import { coverageText } from "../value/words.js";
+import { noteOf, stackNote, valueCell } from "../table/cells.js";
 import type { ColumnsOverTimeModel } from "./model.js";
 
 const COVERAGE_HEADER = "Coverage";
 const NOTE_HEADER = "Note";
 const TOTAL_HEADER = "Total";
-
-function valueCell(datum: Datum, format: ValueFormatter): TableCell {
-  return datum.kind === "unknown" ? { text: UNKNOWN_TEXT, state: "unknown" } : { text: format(datum.value), state: datum.kind };
-}
-
-// What the value alone does not say: why it is missing, that it is only
-// partly known when no count says so, that it is an estimate or simulated.
-function noteOf(datum: Datum): string {
-  const notes: string[] = [];
-  if (datum.kind === "unknown") notes.push(datum.reason);
-  if (datum.kind === "partial" && datum.coverage === undefined) notes.push(PARTLY_KNOWN_TEXT);
-  if (datum.kind !== "unknown" && datum.estimated) notes.push("estimate");
-  if (datum.simulated) notes.push("simulated");
-  return notes.join("; ");
-}
 
 // A stacked row: a cell per series (the part's own words), the total when
 // asked for, then the optional columns about the whole figure.
@@ -41,7 +27,7 @@ function stackedRow(model: ColumnsOverTimeModel, format: ValueFormatter, extras:
         ...cells,
         ...(model.totalColumn ? [valueCell(datum, format)] : []),
         ...(extras.coverage ? [{ text: datum.coverage === undefined ? "" : coverageText(datum.coverage, model.coverageNoun), state: "note" as const }] : []),
-        ...(extras.note ? [{ text: stackNote(model, datum, parts), state: "note" as const }] : []),
+        ...(extras.note ? [{ text: stackNote(model.series, datum, parts), state: "note" as const }] : []),
       ],
     };
   };
@@ -52,17 +38,10 @@ function sumCell(model: ColumnsOverTimeModel, series: string, format: ValueForma
   return valueCell(sumOf(model.columns.map((column) => column.parts!.find((part) => part.series === series)!.datum)), format);
 }
 
-// A stacked row says why a part is missing, and what the total adds to that.
-function stackNote(model: ColumnsOverTimeModel, datum: Datum, parts: readonly StackPart[] | undefined): string {
-  const labelOf = (key: string) => model.series.find((series) => series.key === key)!.label;
-  const missing = datum.kind === "unknown" ? [] : (parts ?? []).flatMap((part) => (part.datum.kind === "unknown" ? [`${labelOf(part.series)}: ${part.datum.reason}`] : []));
-  return [noteOf(datum), ...missing].filter((note) => note !== "").join("; ");
-}
-
 function stackedTable(model: ColumnsOverTimeModel, format: ValueFormatter): ChartTable {
   const total = model.totalsRow ? sumOf(model.columns.map(({ datum }) => datum)) : undefined;
   const all = [...model.columns.map(({ datum }) => datum), ...(total === undefined ? [] : [total])];
-  const extras = { coverage: all.some((datum) => datum.coverage !== undefined), note: model.columns.some(({ datum, parts }) => stackNote(model, datum, parts) !== "") };
+  const extras = { coverage: all.some((datum) => datum.coverage !== undefined), note: model.columns.some(({ datum, parts }) => stackNote(model.series, datum, parts) !== "") };
   const row = stackedRow(model, format, extras);
   return {
     caption: model.title,

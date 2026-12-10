@@ -11,6 +11,7 @@ import {
   type ProjectCost,
 } from "@agent-cost-analyzer/domain";
 import { fetchCostVariance, fetchProjectCost, type CostVarianceQuery, type ProjectCostQuery } from "../../api-client/cost-analysis.js";
+import { valueBarsModel } from "../../lib/bars-model.js";
 import { HorizontalBars } from "../../charts/HorizontalBars.js";
 import { Waterfall } from "../../charts/Waterfall.js";
 import { formatAmount, unitLabel, usdIn, type DisplayUnit } from "../../lib/cost/cost-format.js";
@@ -203,12 +204,19 @@ function VendorBreakdown({ cost, unit, kicker }: { cost: ProjectCost; unit: Disp
             Cost by vendor
           </h4>
           <HorizontalBars
-            ariaLabel={`Cost by vendor (${unitLabel(unit)})`}
+            model={valueBarsModel({
+              title: `Cost by vendor (${unitLabel(unit)})`,
+              series: SINGLE_SERIES(unitLabel(unit)),
+              rows: vendors.map((row) => ({
+                key: row.key ?? "",
+                label: row.label,
+                values: { value: shown(row.cost.usd) },
+              })),
+            })}
             series={SINGLE_SERIES(unitLabel(unit))}
-            rows={vendors.map((row) => ({ key: row.key ?? "", label: row.label, values: { value: shown(row.cost.usd) } }))}
+            format={format}
             selectedKey={vendor?.key ?? undefined}
             onSelect={setChosen}
-            format={format}
             emptyText="No cost in this project and range."
           />
           <p className="text-muted cost-note">Click a vendor to see its models.</p>
@@ -227,16 +235,32 @@ function VendorBreakdown({ cost, unit, kicker }: { cost: ProjectCost; unit: Disp
             <div>
               <p className="text-muted cost-subchart-label">By model ({unitLabel(unit)})</p>
               <HorizontalBars
-                ariaLabel={`${vendorName} models`}
+                model={valueBarsModel({
+                  title: `${vendorName} models`,
+                  series: SINGLE_SERIES(unitLabel(unit)),
+                  rows: (vendor?.models ?? []).map((row) => ({
+                    key: row.key ?? row.label,
+                    label: row.label,
+                    values: { value: shown(row.cost.usd) },
+                  })),
+                })}
                 series={SINGLE_SERIES(unitLabel(unit))}
-                rows={(vendor?.models ?? []).map((row) => ({ key: row.key ?? row.label, label: row.label, values: { value: shown(row.cost.usd) } }))}
                 format={format}
                 emptyText="No models."
               />
             </div>
             <div>
               <p className="text-muted cost-subchart-label">Tokens by type (a separate chart, not stacked into the one above)</p>
-              <HorizontalBars ariaLabel={`${vendorName} tokens by type`} series={SINGLE_SERIES("Tokens")} rows={tokenRows} format={formatCompact} emptyText="No tokens." />
+              <HorizontalBars
+                model={valueBarsModel({
+                  title: `${vendorName} tokens by type`,
+                  series: SINGLE_SERIES("Tokens"),
+                  rows: tokenRows,
+                })}
+                series={SINGLE_SERIES("Tokens")}
+                format={formatCompact}
+                emptyText="No tokens."
+              />
             </div>
           </div>
         </section>

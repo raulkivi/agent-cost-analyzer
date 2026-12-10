@@ -147,7 +147,7 @@ The smallest set of core models that covers all 37:
 | --- | --- | --- |
 | `columns-over-time` (one series, or stacked parts) | W02, W06, W10, W15, W18 (columns), C01, C03, C04, C05 | one series implemented in 4.1a; stacked parts in 4.3a (implemented) |
 | `lines` | W01, W16, W17, W18 (lines), W19, C06 | 4.3a (sparkline), 4.3b |
-| `bars` (horizontal, one series or stacked, optional reference line) | W03 to W05, W07 to W09, W11 to W14, W20 to W23, W26 | 4.3a |
+| `bars` (horizontal, one series or stacked, optional reference line) | W03 to W05, W07 to W09, W11 to W14, W20 to W23, W26 | 4.3a (implemented) |
 | `waterfall` | W24 | 4.3b |
 | `partition` (segmented bar, icicle) | C02, W27 | 4.4 (C02), later (W27) |
 | `range` (a span on one axis, optional open end) | W25, W28, C08 | later |
@@ -270,6 +270,14 @@ Output per series: `runs: { from, to, points: { index, x, y, kind: "known" | "pa
 Input: `title`, `unit`, `categoryLabel`, `series` (one, or stacked parts), `rows: { key, label, parts }[]` in the caller's rank order, `referenceLines`.
 
 Output per row: `segments` (x, width), an optional `remainder` at the bar's end, or a `gap` the width of a fixed unknown marker when the row's total is unknown. Ticks as §3.1 with the axis horizontal. A share chart (W20) uses unit `"percent"` and a domain of `[0, 1]`.
+
+Implemented in task 4.3a (`src/bars/`), as specified, with these additions:
+
+- The model is `bars(input)`: `rows` carry `parts` as the stacked columns do (§3.2: every series has one part, a missing part is `unknown`), the row's `datum` is their total, and `totalColumn` (default true) adds a "Total" column to the table. `reference lines` and `notes` work as in §3.1.
+- `layoutBars(model, frame)` has the columns layout's slot shape (`kind`, `band`, `bar`, `segments`, `remainder` or `gap`) turned on its side, with `orientation: "horizontal"`. The frame's `width` is the plot width in any unit; an HTML renderer takes 100 and writes each x and width as a percent of its track.
+- `axis` is `"data"` (ticks at 0 and the largest figure), `"nice"` (round ticks, as §3.1) or `"none"` (no ticks, for bars that write their figure at the tip). `minTop` makes the domain span at least that much (today's bars never span less than 1); `domainTop` fixes it (a share on a 0 to 100 scale).
+- A partly known row's remainder is a fixed-width marker (`capWidth`, default 4 units) after the bar's end, and when any row is partly known that much of the plot is kept free, so the longest bar is slightly shorter. An unknown row's gap is a fixed-width marker (`gapWidth`, default 8 units) at the row's start. Each unknown row has its own gap marker and says "unknown" itself: rows are separate lines, so the columns' run-merging does not apply.
+- The contract: `checkBarsLayout` runs L1 to L6 (L3 now says the remainder is after the bar, not above it) and `checkBarsRenderer` runs D1 to D7. An HTML renderer carries a gap marker's layout box in `data-box="x y width height"` in the layout's units, because it has no SVG `rect` to read.
 
 ### 3.5 Waterfall (task 4.3b)
 

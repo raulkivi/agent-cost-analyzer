@@ -27,6 +27,7 @@ export {
 export { coverageText, PARTLY_KNOWN_TEXT, UNKNOWN_TEXT } from "./value/words.js";
 export { alignToPeriods, type AbsentRule, type AlignedDatum, type Period } from "./value/align.js";
 export type { StackPart, StackSeries } from "./value/stack.js";
+export type { ChartSummary } from "./value/summary.js";
 export {
   columnsOverTime,
   columnsOverTimeSummary,
@@ -52,6 +53,17 @@ export {
   type UnknownSlot,
 } from "./columns-over-time/layout.js";
 export { columnsOverTimeTable } from "./columns-over-time/table.js";
+export {
+  bars,
+  barsSummary,
+  type BarRowInput,
+  type BarRowModel,
+  type BarsInput,
+  type BarsModel,
+  type BarsSummary,
+} from "./bars/model.js";
+export { layoutBars, type BarSlot, type BarsFrame, type BarsLayout, type KnownBarSlot, type PartialBarSlot, type UnknownBarSlot } from "./bars/layout.js";
+export { barsTable } from "./bars/table.js";
 export { toTable, type ChartModel } from "./table/to-table.js";
 export type { CellState, ChartTable, TableAnnotation, TableCell, TableRow, ValueFormatter } from "./table/chart-table.js";
 export type { BandLayout, BandOptions, LabelOptions, LinearScale, ScaleKit, Span } from "./scale/contract.js";

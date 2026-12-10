@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
+import { bars, type BarsModel } from "../bars/model.js";
 import { columnsOverTime, type ColumnsOverTimeModel } from "../columns-over-time/model.js";
 import { known, partial, unknown, type Datum } from "../value/datum.js";
 import type { StackPart } from "../value/stack.js";
@@ -67,5 +68,30 @@ export function contractStackedModel(): ColumnsOverTimeModel {
     coverageNoun: "call",
     series: STACK_SERIES,
     columns: STACKED.map(([key, columnParts]) => ({ period: { key, label: key.slice(5) }, parts: columnParts })),
+  });
+}
+
+// The bars' fixture: whole rows, a row of zeros, a row with an unknown part
+// and one with a partly known part (both partial), and rows with no known
+// part (gaps), first and last included and two of them adjacent.
+const BAR_ROWS: readonly (readonly [string, StackPart[]])[] = [
+  ["lost-first", parts(NOTHING, NOTHING, NOTHING)],
+  ["npm", parts(known(5), known(2), known(1))],
+  ["git", parts(known(4), NOTHING, known(1))],
+  ["idle", parts(known(0), known(0), known(0))],
+  ["lost-a", parts(NOTHING, NOTHING, NOTHING)],
+  ["lost-b", parts(NOTHING, NOTHING, NOTHING)],
+  ["make", parts(known(3), partial(2, { coverage: { known: 2, total: 3 } }), known(0))],
+  ["lost-last", parts(NOTHING, NOTHING, NOTHING)],
+];
+
+export function contractBarsModel(): BarsModel {
+  return bars({
+    title: "Shell calls by program",
+    unit: "count",
+    categoryLabel: "Program",
+    coverageNoun: "call",
+    series: STACK_SERIES,
+    rows: BAR_ROWS.map(([key, rowParts]) => ({ key, label: key, parts: rowParts })),
   });
 }

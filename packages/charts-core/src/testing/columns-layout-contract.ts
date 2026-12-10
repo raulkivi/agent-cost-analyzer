@@ -1,9 +1,27 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
+import type { BarsLayout } from "../bars/layout.js";
+import type { BarsModel } from "../bars/model.js";
 import type { ColumnsLayout } from "../columns-over-time/layout.js";
 import type { ColumnsOverTimeModel } from "../columns-over-time/model.js";
 import { toTable } from "../table/to-table.js";
+import type { Datum } from "../value/datum.js";
+import type { StackPart } from "../value/stack.js";
 import { UNKNOWN_TEXT } from "../value/words.js";
+
+// The columns and the bars share the rules; what differs is the noun in the
+// messages and the direction a remainder points (up for a column, right for a bar).
+export type PlotModel = ColumnsOverTimeModel | BarsModel;
+export type PlotLayout = ColumnsLayout | BarsLayout;
+
+interface Item {
+  readonly key: string;
+  readonly kind: Datum["kind"];
+  readonly parts: readonly StackPart[] | undefined;
+}
+
+const itemsOf = (model: PlotModel): Item[] => (model.kind === "bars" ? model.rows.map((row) => ({ key: row.key, kind: row.datum.kind, parts: row.parts })) : model.columns.map((column) => ({ key: column.period.key, kind: column.datum.kind, parts: column.parts })));
+const nounOf = (model: PlotModel) => (model.kind === "bars" ? "row" : "period");
 
 // Rules L1 to L5 of the renderer contract (docs/plans/ledger-v2/charts-core.md
 // §5), checked over a model and its layout. Pure: it returns the violations,
@@ -23,19 +41,29 @@ function numbersIn(value: unknown, path: string, out: string[]): void {
 }
 
 export function checkColumnsLayout(model: ColumnsOverTimeModel, layout: ColumnsLayout): string[] {
+  return checkPlotLayout(model, layout);
+}
+
+export function checkBarsLayout(model: BarsModel, layout: BarsLayout): string[] {
+  return checkPlotLayout(model, layout);
+}
+
+function checkPlotLayout(model: PlotModel, layout: PlotLayout): string[] {
   const violations: string[] = [];
+  const items = itemsOf(model);
+  const noun = nounOf(model);
 
   // L1: every unknown datum is an unknown slot with a gap of positive area, and no bar.
-  model.columns.forEach(({ period, datum }, index) => {
+  items.forEach(({ key, kind }, index) => {
     const slot = layout.slots[index];
-    if (slot === undefined || slot.key !== period.key) {
-      violations.push(`L1: slot ${index} is not period ${period.key}`);
-    } else if (datum.kind === "unknown") {
-      if (slot.kind !== "unknown") violations.push(`L1: unknown period ${period.key} is a ${slot.kind} slot`);
-      else if (!(slot.gap.width > 0 && slot.gap.height > 0)) violations.push(`L1: the gap of ${period.key} has no area`);
-      if ("bar" in slot) violations.push(`L1: unknown period ${period.key} has a bar`);
+    if (slot === undefined || slot.key !== key) {
+      violations.push(`L1: slot ${index} is not ${noun} ${key}`);
+    } else if (kind === "unknown") {
+      if (slot.kind !== "unknown") violations.push(`L1: unknown ${noun} ${key} is a ${slot.kind} slot`);
+      else if (!(slot.gap.width > 0 && slot.gap.height > 0)) violations.push(`L1: the gap of ${key} has no area`);
+      if ("bar" in slot) violations.push(`L1: unknown ${noun} ${key} has a bar`);
     } else if (slot.kind === "unknown") {
-      violations.push(`L1: ${datum.kind} period ${period.key} is an unknown slot`);
+      violations.push(`L1: ${kind} ${noun} ${key} is an unknown slot`);
     }
   });
 
@@ -56,7 +84,9 @@ export function checkColumnsLayout(model: ColumnsOverTimeModel, layout: ColumnsL
     const inside = remainder.x >= -TOLERANCE && remainder.y >= -TOLERANCE && remainder.x + remainder.width <= layout.width + TOLERANCE && remainder.y + remainder.height <= layout.height + TOLERANCE;
     if (!(remainder.width > 0 && remainder.height > 0)) violations.push(`L3: the remainder of ${slot.key} has no area`);
     else if (!inside) violations.push(`L3: the remainder of ${slot.key} leaves the plot`);
-    else if (remainder.y + remainder.height > bar.y + TOLERANCE) violations.push(`L3: the remainder of ${slot.key} is not above its bar`);
+    else if (layout.kind === "bars" ? remainder.x < bar.x + bar.width - TOLERANCE : remainder.y + remainder.height > bar.y + TOLERANCE) {
+      violations.push(`L3: the remainder of ${slot.key} is not ${layout.kind === "bars" ? "after" : "above"} its bar`);
+    }
   }
 
   // L4: no NaN or infinity anywhere in the layout.
@@ -84,8 +114,8 @@ export function checkColumnsLayout(model: ColumnsOverTimeModel, layout: ColumnsL
   return violations;
 }
 
-function checkSegments(model: ColumnsOverTimeModel, layout: ColumnsLayout, violations: string[]): void {
-  model.columns.forEach(({ period, parts }, index) => {
+function checkSegments(model: PlotModel, layout: PlotLayout, violations: string[]): void {
+  itemsOf(model).forEach(({ key: periodKey, parts }, index) => {
     const slot = layout.slots[index];
     if (slot === undefined || slot.kind === "unknown" || parts === undefined) return;
     const want = model.series.flatMap(({ key }) => {
@@ -93,10 +123,10 @@ function checkSegments(model: ColumnsOverTimeModel, layout: ColumnsLayout, viola
       return datum === undefined || datum.kind === "unknown" || datum.value === 0 ? [] : [`${key}:${datum.kind}`];
     });
     const got = (slot.segments ?? []).map((segment) => `${segment.series}:${segment.kind}`);
-    if (want.join(",") !== got.join(",")) violations.push(`L6: ${period.key} should have segments [${want.join(", ")}], has [${got.join(", ")}]`);
+    if (want.join(",") !== got.join(",")) violations.push(`L6: ${periodKey} should have segments [${want.join(", ")}], has [${got.join(", ")}]`);
     for (const { series, rect } of slot.segments ?? []) {
       const inside = rect.x >= slot.bar.x - TOLERANCE && rect.x + rect.width <= slot.bar.x + slot.bar.width + TOLERANCE && rect.y >= slot.bar.y - TOLERANCE && rect.y + rect.height <= slot.bar.y + slot.bar.height + TOLERANCE;
-      if (!inside) violations.push(`L6: the ${series} segment of ${period.key} leaves its bar`);
+      if (!inside) violations.push(`L6: the ${series} segment of ${periodKey} leaves its bar`);
     }
   });
 }

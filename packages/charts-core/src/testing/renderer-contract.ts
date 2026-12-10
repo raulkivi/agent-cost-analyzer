@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
+import type { BarsLayout } from "../bars/layout.js";
+import { barsSummary, type BarsModel } from "../bars/model.js";
 import type { ColumnsLayout } from "../columns-over-time/layout.js";
 import { columnsOverTimeSummary, type ColumnsOverTimeModel } from "../columns-over-time/model.js";
 import type { ValueFormatter } from "../table/chart-table.js";
@@ -15,7 +17,8 @@ import { UNKNOWN_TEXT } from "../value/words.js";
 // The hooks a renderer writes (the contract's only claim on the markup):
 //   [data-chart]         the chart's root, with aria-label (the name) and optional aria-description
 //   [data-compact]       on the root of a compact chart, whose gap markers carry no visible label
-//   [data-unknown]       one per gap marker: itself or a rect inside it has x, y, width, height
+//   [data-unknown]       one per gap marker: itself or a rect inside it has x, y, width, height;
+//                        an HTML renderer has data-box="x y width height" in the layout's units instead
 //   [data-partial=key]   one per partial slot
 //   [data-bar=key]       a drawn bar; never for an unknown slot
 //   [data-number]        every number the chart writes (a tick, a value)
@@ -36,13 +39,21 @@ export interface RenderedChart {
   showTable(): void | Promise<void>;
 }
 
-export interface ColumnsRendererContract {
-  readonly model: ColumnsOverTimeModel;
-  readonly layout: ColumnsLayout;
+export interface RendererContract<Model, Layout> {
+  readonly model: Model;
+  readonly layout: Layout;
   readonly format: ValueFormatter;
   // Renders the model with this layout and formatter, and returns the DOM.
-  readonly render: (input: { model: ColumnsOverTimeModel; layout: ColumnsLayout; format: ValueFormatter }) => RenderedChart;
+  readonly render: (input: { model: Model; layout: Layout; format: ValueFormatter }) => RenderedChart;
 }
+
+export type ColumnsRendererContract = RendererContract<ColumnsOverTimeModel, ColumnsLayout>;
+export type BarsRendererContract = RendererContract<BarsModel, BarsLayout>;
+
+type AnyContract = RendererContract<ColumnsOverTimeModel, ColumnsLayout> | RendererContract<BarsModel, BarsLayout>;
+
+const unknownCountOf = (model: ColumnsOverTimeModel | BarsModel): number => (model.kind === "bars" ? barsSummary(model).unknownCount : columnsOverTimeSummary(model).unknownCount);
+const nounsOf = (model: ColumnsOverTimeModel | BarsModel): string => (model.kind === "bars" ? "rows" : "periods");
 
 const TOLERANCE = 0.01;
 const TABLE_BUTTON = "View as table";
@@ -52,12 +63,17 @@ const text = (element: ContractElement) => (element.textContent ?? "").replace(/
 const number = (element: ContractElement, name: string) => Number(element.getAttribute(name) ?? 0);
 
 function boxOf(element: ContractElement): { x: number; y: number; width: number; height: number } | null {
+  const declared = element.getAttribute("data-box");
+  if (declared !== null) {
+    const [x, y, width, height] = declared.split(/\s+/).map(Number);
+    return { x: x!, y: y!, width: width!, height: height! };
+  }
   const holder = element.getAttribute("width") === null ? all(element, "rect")[0] : element;
   if (holder === undefined) return null;
   return { x: number(holder, "x"), y: number(holder, "y"), width: number(holder, "width"), height: number(holder, "height") };
 }
 
-function checkDrawing(chart: RenderedChart, { model, layout, format }: ColumnsRendererContract, violations: string[]): void {
+function checkDrawing(chart: RenderedChart, { model, layout, format }: AnyContract, violations: string[]): void {
   const { root, origin } = chart;
   const markers = all(root, "[data-unknown]");
 
@@ -99,10 +115,10 @@ function checkDrawing(chart: RenderedChart, { model, layout, format }: ColumnsRe
   if (name === "") {
     violations.push("D5: the chart has no accessible name");
   } else {
-    const unknownCount = columnsOverTimeSummary(model).unknownCount;
+    const unknownCount = unknownCountOf(model);
     const said = `${name} ${named?.getAttribute("aria-description") ?? ""}`;
     if (unknownCount > 0 && !(said.includes(UNKNOWN_TEXT) && new RegExp(`(^|\\D)${unknownCount}(\\D|$)`).test(said))) {
-      violations.push(`D5: the name "${name}" does not say that ${unknownCount} periods are ${UNKNOWN_TEXT}`);
+      violations.push(`D5: the name "${name}" does not say that ${unknownCount} ${nounsOf(model)} are ${UNKNOWN_TEXT}`);
     }
   }
 
@@ -122,7 +138,7 @@ function checkDrawing(chart: RenderedChart, { model, layout, format }: ColumnsRe
   }
 }
 
-async function checkTable(chart: RenderedChart, { model, format }: ColumnsRendererContract, violations: string[]): Promise<void> {
+async function checkTable(chart: RenderedChart, { model, format }: AnyContract, violations: string[]): Promise<void> {
   const { root } = chart;
   // D6: a "View as table" control that shows the model's table.
   if (!all(root, "button").some((button) => text(button) === TABLE_BUTTON)) {
@@ -152,8 +168,18 @@ async function checkTable(chart: RenderedChart, { model, format }: ColumnsRender
 // Renders the contract's model through the renderer and returns every
 // violation of D1 to D7, one line each starting with the rule's number.
 export async function checkColumnsRenderer(contract: ColumnsRendererContract): Promise<string[]> {
+  return checkRenderer(contract, () => contract.render({ model: contract.model, layout: contract.layout, format: contract.format }));
+}
+
+// The same rules for the bars: a gap marker per unknown row, a remainder at a
+// partly known row's end, and the figures written at the bars.
+export async function checkBarsRenderer(contract: BarsRendererContract): Promise<string[]> {
+  return checkRenderer(contract, () => contract.render({ model: contract.model, layout: contract.layout, format: contract.format }));
+}
+
+async function checkRenderer(contract: AnyContract, draw: () => RenderedChart): Promise<string[]> {
   const violations: string[] = [];
-  const chart = contract.render({ model: contract.model, layout: contract.layout, format: contract.format });
+  const chart = draw();
   checkDrawing(chart, contract, violations);
   await checkTable(chart, contract, violations);
   return violations;

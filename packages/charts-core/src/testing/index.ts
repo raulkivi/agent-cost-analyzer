@@ -6,6 +6,6 @@
 // the package's main entry. It holds no DOM and no test framework: the DOM is
 // typed structurally and each check returns its violations.
 
-export { checkColumnsLayout } from "./columns-layout-contract.js";
-export { contractColumnsModel, contractFormat, contractStackedModel } from "./fixtures.js";
-export { checkColumnsRenderer, type ColumnsRendererContract, type ContractElement, type RenderedChart } from "./renderer-contract.js";
+export { checkBarsLayout, checkColumnsLayout } from "./columns-layout-contract.js";
+export { contractBarsModel, contractColumnsModel, contractFormat, contractStackedModel } from "./fixtures.js";
+export { checkBarsRenderer, checkColumnsRenderer, type BarsRendererContract, type ColumnsRendererContract, type RendererContract, type ContractElement, type RenderedChart } from "./renderer-contract.js";

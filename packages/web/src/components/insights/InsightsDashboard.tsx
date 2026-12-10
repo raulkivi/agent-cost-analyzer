@@ -14,6 +14,7 @@ import type {
 import type { ComparePeriod, CostCompareGroupBy } from "@agent-cost-analyzer/domain";
 import type { CostCompareQuery, CostSeriesQuery, CostVarianceQuery, ProjectCostQuery } from "../../api-client/cost-analysis.js";
 import { fetchInsights, type InsightsQuery } from "../../api-client/insights.js";
+import { valueBarsModel } from "../../lib/bars-model.js";
 import { HorizontalBars } from "../../charts/HorizontalBars.js";
 import { TrendColumns } from "../../charts/TrendColumns.js";
 import { createAssociativeEngine } from "../../lib/associative/engine.js";
@@ -656,14 +657,18 @@ function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostCo
           <div className="audit-grid-2">
             <Blueprint className="audit-section">
               <HorizontalBars
-                kicker="Tokens by model"
-                ariaLabel="Tokens by model"
+                model={valueBarsModel({
+                  title: "Tokens by model",
+                  series: TOKEN_SERIES,
+                  rows: tokensByModel(view.turns).map((row) => ({
+                    key: row.model,
+                    label: row.model,
+                    values: Object.fromEntries(TOKEN_KINDS.map((kind) => [kind, row[kind]])),
+                  })),
+                })}
                 series={TOKEN_SERIES}
-                rows={tokensByModel(view.turns).map((row) => ({
-                  key: row.model,
-                  label: row.model,
-                  values: Object.fromEntries(TOKEN_KINDS.map((kind) => [kind, row[kind]])),
-                }))}
+                format={String}
+                kicker="Tokens by model"
                 selectedKey={singleSelected(FIELD.model)}
                 onSelect={(model) => select(FIELD.model, model)}
                 emptyText="No turns."
@@ -671,12 +676,20 @@ function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostCo
             </Blueprint>
             <Blueprint className="audit-section">
               <HorizontalBars
-                kicker="Tool calls by tool"
-                ariaLabel="Tool calls by tool"
+                model={valueBarsModel({
+                  title: "Tool calls by tool",
+                  series: TOOL_SERIES,
+                  rows: toolCallsByTool(view.toolCalls)
+                    .slice(0, 12)
+                    .map((row) => ({
+                      key: row.name,
+                      label: row.name,
+                      values: { succeeded: row.succeeded, failed: row.failed, unknown: row.unknown },
+                    })),
+                })}
                 series={TOOL_SERIES}
-                rows={toolCallsByTool(view.toolCalls)
-                  .slice(0, 12)
-                  .map((row) => ({ key: row.name, label: row.name, values: { succeeded: row.succeeded, failed: row.failed, unknown: row.unknown } }))}
+                format={String}
+                kicker="Tool calls by tool"
                 selectedKey={singleSelected(FIELD.tool)}
                 onSelect={(tool) => select(FIELD.tool, tool)}
                 emptyText="No tool calls."
@@ -684,14 +697,18 @@ function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostCo
             </Blueprint>
             <Blueprint className="audit-section">
               <HorizontalBars
-                kicker="Why calls failed"
-                ariaLabel="Failures by category"
+                model={valueBarsModel({
+                  title: "Failures by category",
+                  series: FAILED_SERIES,
+                  rows: countBy(view.toolCalls, (call) => call.failureCategory).map((row) => ({
+                    key: row.key,
+                    label: CATEGORY_LABELS[row.key as FailureCategory] ?? row.key,
+                    values: { failed: row.count },
+                  })),
+                })}
                 series={FAILED_SERIES}
-                rows={countBy(view.toolCalls, (call) => call.failureCategory).map((row) => ({
-                  key: row.key,
-                  label: CATEGORY_LABELS[row.key as FailureCategory] ?? row.key,
-                  values: { failed: row.count },
-                }))}
+                format={String}
+                kicker="Why calls failed"
                 selectedKey={singleSelected(FIELD.failureCategory)}
                 onSelect={(category) => select(FIELD.failureCategory, category)}
                 emptyText="No classified failures."
@@ -699,12 +716,16 @@ function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostCo
             </Blueprint>
             <Blueprint className="audit-section">
               <HorizontalBars
-                kicker="Shell programs"
-                ariaLabel="Shell programs"
+                model={valueBarsModel({
+                  title: "Shell programs",
+                  series: CALLS_SERIES,
+                  rows: countBy(view.toolCalls, (call) => call.program)
+                    .slice(0, 12)
+                    .map((row) => ({ key: row.key, label: row.key, values: { calls: row.count } })),
+                })}
                 series={CALLS_SERIES}
-                rows={countBy(view.toolCalls, (call) => call.program)
-                  .slice(0, 12)
-                  .map((row) => ({ key: row.key, label: row.key, values: { calls: row.count } }))}
+                format={String}
+                kicker="Shell programs"
                 selectedKey={singleSelected(FIELD.program)}
                 onSelect={(program) => select(FIELD.program, program)}
                 emptyText="No shell commands."

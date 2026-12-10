@@ -15,6 +15,6 @@ export function viewsPrompt(calls: readonly ViewCall[]): string {
   return [
     `Call these ${calls.length === 1 ? "" : `all ${calls.length} `}ai-credits-analyzer MCP tools in parallel, in one step, each exactly once with exactly these JSON arguments, and nothing else:`,
     ...calls.map((call, index) => `${index + 1}. ${call.tool} ${JSON.stringify(call.args)}`),
-    "Do not summarise the results; reply with the single word: done",
+    "Do not summarize the results; reply with the single word: done",
   ].join("\n");
 }

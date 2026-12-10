@@ -77,7 +77,7 @@ describe("checkFromEvidence (the verdict a run prints on its own record)", () =>
 });
 
 describe("renderVerdict (what the owner and the workflow log read)", () => {
-  it("summarises the evidence and says the release may go ahead", () => {
+  it("summarizes the evidence and says the release may go ahead", () => {
     const text = renderVerdict(checkReleaseEvidence(gitWithNote(note(PASSING)), "HEAD")).join("\n");
     expect(text).toContain(`Release evidence for ${SHA}`);
     expect(text).toContain("extension 0.6.0, VS Code 1.145.0");

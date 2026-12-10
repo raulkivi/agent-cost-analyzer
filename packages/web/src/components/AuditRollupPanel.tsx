@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import type { AuditRollup } from "@agent-cost-analyzer/domain";
 import { fetchAuditRollup, type RollupQuery } from "../api-client/audit.js";
+import { valueBarsModel } from "../lib/bars-model.js";
 import { HorizontalBars } from "../charts/HorizontalBars.js";
 import { StackedColumns } from "../charts/StackedColumns.js";
 import { outcomeColumnsModel } from "../lib/outcome-columns-model.js";
@@ -172,16 +173,24 @@ function RollupBody({ rollup, onOpenSession }: { rollup: AuditRollup; onOpenSess
         <Blueprint className="audit-section">
           <div className="card-kicker">Calls by agent</div>
           <HorizontalBars
-            ariaLabel="Calls by agent"
+            model={valueBarsModel({
+              title: "Calls by agent",
+              series: PROGRAM_SERIES,
+              rows: [
+                {
+                  key: "main",
+                  label: "Main agent",
+                  values: { succeeded: byOrigin.main.succeeded, failed: failedCountOf(byOrigin.main) },
+                },
+                {
+                  key: "subagents",
+                  label: "Subagent runs",
+                  values: { succeeded: byOrigin.subagents.succeeded, failed: failedCountOf(byOrigin.subagents) },
+                },
+              ],
+            })}
             series={PROGRAM_SERIES}
-            rows={[
-              { key: "main", label: "Main agent", values: { succeeded: byOrigin.main.succeeded, failed: failedCountOf(byOrigin.main) } },
-              {
-                key: "subagents",
-                label: "Subagent runs",
-                values: { succeeded: byOrigin.subagents.succeeded, failed: failedCountOf(byOrigin.subagents) },
-              },
-            ]}
+            format={String}
             emptyText="No calls."
           />
         </Blueprint>
@@ -211,22 +220,34 @@ function RollupBody({ rollup, onOpenSession }: { rollup: AuditRollup; onOpenSess
         <Blueprint className="audit-section">
           <div className="card-kicker">Why calls failed</div>
           <HorizontalBars
-            ariaLabel="Failures by category"
+            model={valueBarsModel({
+              title: "Failures by category",
+              series: FAILED_SERIES,
+              rows: rollup.byFailureCategory.map((row) => ({
+                key: row.category,
+                label: CATEGORY_LABELS[row.category],
+                values: { failed: row.count },
+              })),
+            })}
             series={FAILED_SERIES}
-            rows={rollup.byFailureCategory.map((row) => ({ key: row.category, label: CATEGORY_LABELS[row.category], values: { failed: row.count } }))}
+            format={String}
             emptyText="No failed tool calls."
           />
         </Blueprint>
         <Blueprint className="audit-section">
           <div className="card-kicker">Shell programs</div>
           <HorizontalBars
-            ariaLabel="Shell calls by program"
+            model={valueBarsModel({
+              title: "Shell calls by program",
+              series: PROGRAM_SERIES,
+              rows: rollup.byShellProgram.slice(0, 12).map((row) => ({
+                key: row.program,
+                label: row.program,
+                values: { succeeded: row.calls - row.failed, failed: row.failed },
+              })),
+            })}
             series={PROGRAM_SERIES}
-            rows={rollup.byShellProgram.slice(0, 12).map((row) => ({
-              key: row.program,
-              label: row.program,
-              values: { succeeded: row.calls - row.failed, failed: row.failed },
-            }))}
+            format={String}
             emptyText="No shell commands."
           />
         </Blueprint>

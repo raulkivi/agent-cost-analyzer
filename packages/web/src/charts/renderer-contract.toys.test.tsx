@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 import { fireEvent, render } from "@testing-library/react";
 import { useState } from "react";
-import { layoutColumnsOverTime, toTable, type ColumnsLayout, type ColumnsOverTimeModel, type ValueFormatter } from "@agent-cost-analyzer/charts-core";
-import { checkColumnsRenderer, contractColumnsModel, contractFormat, contractStackedModel } from "@agent-cost-analyzer/charts-core/testing";
+import { layoutBars, layoutColumnsOverTime, toTable, type BarsLayout, type BarsModel, type ColumnsLayout, type ColumnsOverTimeModel, type ValueFormatter } from "@agent-cost-analyzer/charts-core";
+import { checkBarsRenderer, checkColumnsRenderer, contractBarsModel, contractColumnsModel, contractFormat, contractStackedModel } from "@agent-cost-analyzer/charts-core/testing";
 import { describe, expect, it } from "vitest";
 
 // The contract has teeth: a minimal correct renderer passes it, and each
@@ -130,6 +130,102 @@ describe("the renderer contract on toy renderers of stacked columns", () => {
 
   it.each(FAULTS)("fails the matching rule when a renderer %s", async (_what, fault, rule) => {
     const violations = await violationsOf(fault, contractStackedModel());
+    expect(rulesOf(violations)).toEqual([rule]);
+  });
+});
+
+// The bars meet the same rules: a toy that writes each row as an HTML line
+// passes, and each fault fires on the bars fixture too (an unknown row's gap
+// carries its box in data-box, in the layout's units, as the HTML bars do).
+function ToyBars({ model, layout, format, fault }: { model: BarsModel; layout: BarsLayout; format: ValueFormatter; fault?: Fault }) {
+  const [showTable, setShowTable] = useState(false);
+  const table = toTable(model, format);
+  const unknownCount = layout.slots.filter((slot) => slot.kind === "unknown").length;
+  const name = fault === "wrongName" ? model.title : unknownCount > 0 ? `${model.title}, ${unknownCount} rows unknown` : model.title;
+  return (
+    <div>
+      {fault !== "noTable" && (
+        <button type="button" onClick={() => setShowTable((current) => !current)}>
+          View as table
+        </button>
+      )}
+      {showTable && fault !== "noTable" ? (
+        <table>
+          <caption>{fault === "wrongCaption" ? "Chart" : table.caption}</caption>
+          <thead>
+            <tr>
+              <th>{table.rowHeader}</th>
+              {table.columns.map((column) => (
+                <th key={column}>{column}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {table.rows.map((row) => (
+              <tr key={row.key}>
+                <th scope="row">{row.header}</th>
+                {row.cells.map((cell, index) => (
+                  <td key={index}>{fault === "wrongTable" && cell.state === "unknown" ? "0.00 cr" : cell.text}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <div data-chart="bars" aria-label={name}>
+          {layout.slots.map((slot) => (
+            <div key={slot.key}>
+              {slot.kind === "unknown" ? (
+                <>
+                  {fault !== "skipsGap" && (
+                    <span data-unknown="" data-box={`${slot.gap.x + (fault === "misplacedGap" ? 7 : 0)} ${slot.gap.y} ${slot.gap.width} ${slot.gap.height}`}>
+                      {fault !== "noWord" && "unknown"}
+                    </span>
+                  )}
+                  {fault === "barForUnknown" && <span data-bar={slot.key} />}
+                </>
+              ) : (
+                <>
+                  <span data-bar={slot.key} />
+                  {slot.kind === "partial" && fault !== "noRemainder" && <span data-partial={slot.key} />}
+                  <span data-number="">{fault === "formatsItself" ? slot.value.toFixed(2) : format(slot.value)}</span>
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+async function barViolationsOf(fault?: Fault): Promise<string[]> {
+  const model = contractBarsModel();
+  return checkBarsRenderer({
+    model,
+    layout: layoutBars(model, { width: 100, axis: "none" }),
+    format: contractFormat,
+    render: (input) => {
+      const { container } = render(<ToyBars {...input} {...(fault === undefined ? {} : { fault })} />);
+      return {
+        root: container,
+        origin: { x: 0, y: 0 },
+        showTable: () => {
+          fireEvent.click(container.querySelector("button")!);
+        },
+      };
+    },
+  });
+}
+
+describe("the renderer contract on toy renderers of bars", () => {
+  it("passes a minimal correct renderer", async () => {
+    expect(await barViolationsOf()).toEqual([]);
+  });
+
+  it.each(FAULTS)("fails the matching rule when a renderer %s", async (_what, fault, rule) => {
+    // A bars chart has no axis ticks, so the tick the columns toy formats itself is a figure at the bar.
+    const violations = await barViolationsOf(fault);
     expect(rulesOf(violations)).toEqual([rule]);
   });
 });
