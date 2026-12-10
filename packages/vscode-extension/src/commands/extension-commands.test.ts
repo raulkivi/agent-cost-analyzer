@@ -379,14 +379,35 @@ describe("ExtensionCommands", () => {
     expect(sidebar.refresh).toHaveBeenCalledTimes(1);
   });
 
-  it("opens the panel for the analyzer and for Learn mode (the web app starts there)", () => {
+  it("opens the panel for the analyzer and leaves the page on its last view", () => {
     const { commands, panel } = setup();
 
     commands.open();
+
+    expect(panel.open).toHaveBeenCalledTimes(1);
+    expect(panel.postWhenReady).not.toHaveBeenCalled();
+  });
+
+  // Task 2.3: a page rebuilt from its stored route no longer starts in Learn,
+  // so the command asks for Learn through the route, also on a fresh panel.
+  it("opens the panel and has the page go to Learn, held until the page listens", () => {
+    const { commands, panel } = setup();
+
     commands.openLearnMode();
 
-    expect(panel.open).toHaveBeenCalledTimes(2);
-    expect(panel.postWhenReady).not.toHaveBeenCalled();
+    expect(panel.open).toHaveBeenCalledTimes(1);
+    expect(panel.postWhenReady).toHaveBeenCalledWith({ kind: "event", name: "openLearn" });
+  });
+
+  it("opens the panel before it posts, so a fresh panel has something to hold the event", () => {
+    const calls: string[] = [];
+    const { commands, panel } = setup();
+    panel.open.mockImplementation(() => void calls.push("open"));
+    panel.postWhenReady.mockImplementation(() => void calls.push("post"));
+
+    commands.openLearnMode();
+
+    expect(calls).toEqual(["open", "post"]);
   });
 
   describe("handlers", () => {

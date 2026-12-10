@@ -297,7 +297,7 @@ describe("rpcRequestSchema, RpcResponse and HostEvent (vscode-extension.md §4)"
   });
 
   it("names the host events", () => {
-    expect(hostEventNameSchema.options).toEqual(["configChanged", "themeChanged", "selectSession"]);
+    expect(hostEventNameSchema.options).toEqual(["configChanged", "themeChanged", "selectSession", "openLearn"]);
   });
 
   it("types a response and an event", () => {

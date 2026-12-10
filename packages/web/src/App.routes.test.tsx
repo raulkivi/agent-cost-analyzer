@@ -3,147 +3,30 @@
 // Ledger v2 task 2.2: the shell reads and writes the route (route-grammar.md
 // §4.2, §7). Each test drives the whole App over the real HttpTransport and a
 // fake fetch, with an in-memory route source whose history it can inspect.
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+// Task 2.3 runs the same behaviors once per host: the standalone app keeps
+// the last route in localStorage, the VS Code webview in its own state (the
+// hosts differ in that storage, and in the route source main.tsx injects).
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ProductProfile, Session, StatementAnswer } from "@agent-cost-analyzer/domain";
-import { App } from "./App.js";
-import { HttpTransport } from "./api-client/http-transport.js";
-import { resetApiTransport, setApiTransport } from "./api-client/current-transport.js";
+import type { ProductProfile } from "@agent-cost-analyzer/domain";
+import { resetApiTransport } from "./api-client/current-transport.js";
 import { dashboardProfile } from "./baselines/dashboard-profile.js";
 import { resetHostCapabilities } from "./host/current-host-capabilities.js";
-import { MemoryRouteSource } from "./routes/memory-route-source.js";
-import { resetViewStateStorage, setViewStateStorage } from "./state/current-view-state-storage.js";
-import { memoryViewStateStorage } from "./state/view-state-storage.js";
-import { makeAuditRollup, makeSessionAudit } from "./test-support/audit-fixture.js";
-import { COST_FIXTURE_NOW, sampleCostComparison, sampleCostVariance } from "./test-support/cost-fixture.js";
-import { sampleInsightsDataset } from "./test-support/insights-fixture.js";
-import { sampleStatement } from "./test-support/statement-sample.js";
-import { makeTurn } from "./test-support/turn-fixture.js";
+import { resetViewStateStorage } from "./state/current-view-state-storage.js";
+import { COST_FIXTURE_NOW } from "./test-support/cost-fixture.js";
+import {
+  canonical,
+  explanation,
+  openS1,
+  renderRouted as renderRoutedIn,
+  turnRows,
+  type RoutedOptions,
+} from "./test-support/routed-app.js";
+import { ROUTE_HOSTS } from "./test-support/route-hosts.js";
 
-const summary = (id: string, title: string, turnCount: number): Session => ({
-  id,
-  mode: "analyze",
-  title,
-  model: "example-model",
-  usageDataAvailable: true,
-  turns: [],
-  turnCount,
-  costAiCredits: { known: false, reason: "not extracted" },
-});
-const full = (base: Session, explanations: string[]): Session => ({
-  ...base,
-  turns: explanations.map((explanation, index) => makeTurn({ index, explanation })),
-  systemPrompt: [],
-  toolInventory: [],
-});
+describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage }) => {
+  const renderRouted = (options: RoutedOptions = {}) => renderRoutedIn({ storage: hostStorage(), ...options });
 
-const S1 = summary("s1", "Fix the loader", 3);
-const S2 = summary("s2", "Write the docs", 1);
-const C1 = summary("c1", "Plan the change", 2);
-const SESSIONS: Record<string, Session> = {
-  s1: {
-    ...full(S1, ["Reads the loader.", "Edits the loader.", "Runs the tests."]),
-    systemPrompt: [{ kind: "built-in", label: "Base system prompt", tokenCount: { known: false, reason: "not broken down" } }],
-  },
-  s2: full(S2, ["Drafts the guide."]),
-  c1: full(C1, ["Plans the change.", "Makes the change."]),
-};
-const SCENARIO: Session = {
-  ...full(summary("cache-basics", "Cache Basics", 2), ["First scenario turn.", "Second scenario turn."]),
-  mode: "learn",
-};
-const PROVIDERS = [
-  { id: "vscode", label: "VS Code", available: true },
-  { id: "claude-code", label: "Claude Code", available: true },
-];
-const draft: StatementAnswer = { statement: sampleStatement(), canIssue: { ok: true }, issuedPeriods: [] };
-const projectsState = { status: "valid", file: { version: 1, projects: [], aliases: {}, captureRules: [] }, problems: [], location: "/x/projects.json" };
-
-interface Options {
-  hash?: string;
-  stored?: unknown;
-  // GET /api/product; null answers 404 (the fallback features), a promise holds it back.
-  profile?: ProductProfile | null | Promise<ProductProfile>;
-  active?: string;
-  // Holds a request back until the returned promise settles (for races).
-  gate?: (request: string) => Promise<void> | undefined;
-}
-
-function renderRouted({ hash = "", stored, profile = null, active: startActive = "vscode", gate }: Options = {}) {
-  const source = new MemoryRouteSource(hash);
-  const storage = memoryViewStateStorage();
-  if (stored !== undefined) storage.set("lastRoute", stored);
-  let active = startActive;
-  const calls: string[] = [];
-  const json = (body: unknown, status = 200) => ({ ok: status < 400, status, json: () => Promise.resolve(body), text: () => Promise.resolve(String(body)) });
-  // The server handles each request at once; a gate holds back its answer.
-  const answer = async (path: string, init?: { method?: string; body?: string }): Promise<ReturnType<typeof json>> => {
-    const request = `${init?.method ?? "GET"} ${path}`;
-    calls.push(request);
-    const response = handle(path, init);
-    await gate?.(`${request} ${init?.body ?? ""}`.trim());
-    return response;
-  };
-  const handle = async (path: string, init?: { method?: string; body?: string }): Promise<ReturnType<typeof json>> => {
-    const bare = path.split("?")[0]!;
-    if (bare === "/api/product") return profile === null ? json({ error: "Not found" }, 404) : json(await profile);
-    if (bare === "/api/log-providers") return json({ providers: PROVIDERS, activeProviderId: active });
-    if (bare === "/api/log-providers/active") {
-      active = (JSON.parse(init?.body ?? "{}") as { id: string }).id;
-      return json({ providers: PROVIDERS, activeProviderId: active });
-    }
-    if (bare === "/api/sessions") return json(active === "claude-code" ? [C1] : [S1, S2]);
-    const session = /^\/api\/sessions\/([^/]+)$/.exec(bare);
-    if (session) {
-      const found = SESSIONS[session[1]!];
-      const ofActive = found && (active === "claude-code") === (found.id === "c1");
-      return ofActive ? json(found) : json({ error: "Session not found" }, 404);
-    }
-    const fixed: Record<string, unknown> = {
-      "/api/health": { status: "ok", version: "0.1.0" },
-      "/api/learn/scenarios": [SCENARIO],
-      "/api/config/status": { checkedAt: "2026-08-08T00:00:00.000Z", vscodeUserSettingsPath: "/x", loggingEnabled: true, maxRetainedSessionLogs: 200, minRetainedSessionLogsThreshold: 200, warnings: [] },
-      "/api/sessions/s1/audit": makeSessionAudit({ sessionId: "s1" }),
-      "/api/sessions/s1/system-prompt": "You are a helpful assistant.",
-      "/api/audit": makeAuditRollup({ sessions: [{ sessionId: "s1", title: "Fix the loader", toolCalls: 4, failed: 3, unknown: 0 }] }),
-      "/api/insights": { ...sampleInsightsDataset(), projects: [{ id: "portal", name: "Customer portal" }, { id: "billing", name: "Billing service" }] },
-      "/api/cost/compare": sampleCostComparison(),
-      "/api/cost/variance": sampleCostVariance(),
-      "/api/statements": draft,
-      "/api/projects": projectsState,
-      "/api/repositories": { repositories: [], unattributed: [], providers: [] },
-    };
-    if (bare in fixed) return json(fixed[bare]);
-    throw new Error(`No fixture for ${path}`);
-  };
-  const http = new HttpTransport(answer as unknown as typeof fetch);
-  // The extension's selectSession event, which the HTTP transport never sends.
-  const handlers = new Set<(payload: unknown) => void>();
-  setApiTransport({
-    call: (method, params, signal) => http.call(method, params, signal),
-    onEvent: (name, handler) => {
-      if (name !== "selectSession") return () => undefined;
-      handlers.add(handler);
-      return () => void handlers.delete(handler);
-    },
-  });
-  const emit = (payload: unknown) => act(() => handlers.forEach((handler) => handler(payload)));
-  setViewStateStorage(memoryViewStateStorage());
-  const user = userEvent.setup();
-  const view = render(<App routeSource={source} lastRouteStorage={storage} />);
-  return { source, storage, user, calls, emit, active: () => active, ...view };
-}
-
-const canonical = async (source: MemoryRouteSource, hash: string) => waitFor(() => expect(source.current()).toBe(hash));
-const explanation = (text: string) => screen.findByText(text);
-const turnRows = () => within(screen.getByRole("table", { name: "" })).getAllByRole("row").slice(1);
-const openS1 = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(await screen.findByRole("button", { name: /Fix the loader/ }));
-  await screen.findByRole("heading", { name: "Fix the loader" });
-};
-
-describe("App routes", () => {
   beforeEach(() => {
     // The dashboard's ranges come from the clock; only Date is faked.
     vi.useFakeTimers({ toFake: ["Date"] });

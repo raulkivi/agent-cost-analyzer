@@ -1,6 +1,6 @@
 # AI Credits Analyzer: extension guide
 
-**Last changed:** 2026-11-19 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 AI Credits Analyzer is a VS Code extension that shows where your GitHub
 Copilot Chat tokens and AI Credits go. It reads the logs Copilot Chat
@@ -193,8 +193,12 @@ Everything else works as the [User Guide](UserGuide.md) describes:
 | **Replay on** and **Compare models** (a session on another model, **Simulated**) | [Replaying a session on another model](#replaying-a-session-on-another-model) below, and in full in the [User Guide](UserGuide.md#replaying-a-session-on-another-model) |
 | Exporting an AI-advice bundle | [Exporting an AI-advice bundle](UserGuide.md#exporting-an-ai-advice-bundle) |
 
-The panel opens in Learn mode. Switch to **Analyze** to see your own
-sessions. The **Retention** field sets the minimum number of retained
+A new panel opens in Learn mode. Switch to **Analyze** to see your own
+sessions. When you hide the panel (for example by opening another editor tab)
+and show it again, it reopens on the view it had: the same session, turn and
+tab. **Open Learn Mode** switches an Analyze view to Learn and leaves a panel
+that is already in Learn as it is. Opening a session from the side bar always
+shows that session. The **Retention** field sets the minimum number of retained
 session logs the Setup check asks for (200 by default). The extension
 stores that value in its own VS Code storage; it doesn't change
 Copilot Chat's setting.
@@ -560,7 +564,7 @@ nothing; with no sessions you get a short message instead.
 | Show Tool Audit | `aiCreditsAnalyzer.showToolAudit` | Opens the panel on a session's tool audit (side bar only) |
 | Copy Advice Bundle | `aiCreditsAnalyzer.copyAdviceBundle` | Opens the panel on a session with the advice dialog open (side bar only) |
 | Fix Setting | `aiCreditsAnalyzer.fixSetting` | Opens the Settings editor on a setting a Setup row names, or the debug-logging setting (side bar and walkthrough only) |
-| Open Learn Mode | `aiCreditsAnalyzer.openLearnMode` | Opens the panel, which starts in Learn mode |
+| Open Learn Mode | `aiCreditsAnalyzer.openLearnMode` | Opens the panel and switches it to Learn mode; a panel already in Learn stays as it is |
 | Open Get Started Walkthrough | `aiCreditsAnalyzer.openWalkthrough` | Opens the Get Started walkthrough |
 | Group Sessions by Repository | `aiCreditsAnalyzer.groupSessionsByRepository` | Groups the Sessions view by repository |
 | Group Sessions by Day | `aiCreditsAnalyzer.groupSessionsByDay` | Groups the Sessions view by day (the default) |

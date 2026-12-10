@@ -65,7 +65,7 @@ import { LIST_COLUMN_WIDTH, layoutFor, type Layout } from "./lib/layout.js";
 import { ALL_TURN_COLUMNS, hiddenTurnColumns, parseTurnColumns, turnColumnsFor, type TurnColumnId } from "./lib/turn-columns.js";
 import { useContainerWidth } from "./lib/use-container-width.js";
 import { MemoryRouteSource } from "./routes/memory-route-source.js";
-import { routeCapabilitiesFor } from "./routes/route.js";
+import { parseRoute, routeCapabilitiesFor } from "./routes/route.js";
 import type { RouteSource } from "./routes/route-source.js";
 import type { CenterView, Mode, RightTab } from "./routes/shell-view.js";
 import { providerReady, useProviderRoute } from "./routes/use-provider-route.js";
@@ -297,10 +297,14 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   // handled like a click in the session list. The subscription is made once;
   // it calls whichever handler the latest render built.
   const selectSessionFromHost = useRef<(payload: unknown) => void>(() => undefined);
+  // The "Open Learn mode" command (openLearn event): the same, for Learn.
+  const openLearnFromHost = useRef<() => void>(() => undefined);
   useEffect(() => {
     selectSessionFromHost.current = handleSelectSessionEvent;
+    openLearnFromHost.current = handleOpenLearnEvent;
   });
   useEffect(() => onHostEvent("selectSession", (payload) => selectSessionFromHost.current(payload)), []);
+  useEffect(() => onHostEvent("openLearn", () => openLearnFromHost.current()), []);
 
   const host = getHostCapabilities();
   const colorMode = useColorMode(host.colorMode === true);
@@ -473,6 +477,17 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   function handleModelChange(modelId: string): void {
     setPickedModelId(modelId);
     getViewStateStorage().set(SIMULATION_MODEL_KEY, modelId);
+  }
+
+  // A page that restores its last route no longer starts in Learn, so the
+  // command goes there through the route from any Analyze view. In Learn
+  // (the list or a scenario) it leaves everything as it is: no entry, and
+  // nothing closed. The route is read from the source, not from this render,
+  // so an event between a render and its effects sees the newest one.
+  function handleOpenLearnEvent(): void {
+    const kind = parseRoute(source.current()).kind;
+    if (kind === "learn" || kind === "scenario") return;
+    handleModeChange("learn");
   }
 
   function handleSelectSessionEvent(payload: unknown): void {
