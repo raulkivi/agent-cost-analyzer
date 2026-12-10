@@ -64,6 +64,8 @@ export interface RoutedOptions {
   stored?: unknown;
   // Where the last route is kept (the host's storage); a fresh one when absent.
   storage?: ViewStateStorage;
+  // Whether the host asks for the app's own Back button.
+  backControl?: boolean;
   // GET /api/product; null answers 404 (the fallback features), a promise holds it back.
   profile?: ProductProfile | null | Promise<ProductProfile>;
   active?: string;
@@ -71,7 +73,7 @@ export interface RoutedOptions {
   gate?: (request: string) => Promise<void> | undefined;
 }
 
-export function renderRouted({ hash = "", stored, storage = memoryViewStateStorage(), profile = null, active: startActive = "vscode", gate }: RoutedOptions = {}) {
+export function renderRouted({ hash = "", stored, storage = memoryViewStateStorage(), backControl = false, profile = null, active: startActive = "vscode", gate }: RoutedOptions = {}) {
   const source = new MemoryRouteSource(hash);
   if (stored !== undefined) storage.set("lastRoute", stored);
   let active = startActive;
@@ -136,7 +138,7 @@ export function renderRouted({ hash = "", stored, storage = memoryViewStateStora
   const emitEventNow = (name: string, payload?: unknown) => (handlers.get(name) ?? []).forEach((handler) => handler(payload));
   setViewStateStorage(memoryViewStateStorage());
   const user = userEvent.setup();
-  const view = render(<App routeSource={source} lastRouteStorage={storage} />);
+  const view = render(<App routeSource={source} lastRouteStorage={storage} backControl={backControl} />);
   return { source, storage, user, calls, emit, emitEvent, emitEventNow, active: () => active, ...view };
 }
 

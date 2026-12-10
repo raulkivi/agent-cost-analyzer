@@ -21,9 +21,13 @@ export interface HostRoutingOptions {
 export function hostRouting({ inWebview, window, storage }: HostRoutingOptions): {
   routeSource: RouteSource;
   lastRouteStorage: ViewStateStorage;
+  // Whether the app shows its own Back button: only where the host has no
+  // browser Back (the webview), and its in-memory source can say what is behind.
+  backControl: boolean;
 } {
   return {
     routeSource: inWebview ? new MemoryRouteSource() : browserRouteSource(window),
     lastRouteStorage: storage,
+    backControl: inWebview,
   };
 }
