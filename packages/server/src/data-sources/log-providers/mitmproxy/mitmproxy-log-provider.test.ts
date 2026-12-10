@@ -3,6 +3,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import type { TurnUsage } from "@agent-cost-analyzer/domain";
 import { describeLogProviderContract } from "../contract.js";
 import { anthropicDecoder } from "./decoders/anthropic.js";
 import { openAiDecoder } from "./decoders/openai.js";
@@ -137,6 +138,28 @@ describe("MitmproxyLogProvider", () => {
       expect(detail!.rounds[0].request.toolCalls).toEqual([]);
       expect(detail!.rounds[0].request.addedMessages[0].kind).toBe("text");
       expect(detail!.rounds[0].response.response[0].kind).toBe("text");
+    });
+
+    // Ledger v2 task 6.3: one HAR entry is one request, so its round's usage is the turn's.
+    it("gives the one round the turn's decoded usage", async () => {
+      const provider = new MitmproxyLogProvider({ capturesDirPath: fixturesDir, decoders: [anthropicDecoder, openAiDecoder] });
+
+      const detail = await provider.readTurnDetail(id, 0);
+      const session = await provider.readSession(id);
+
+      const turnUsage: Partial<TurnUsage> = { ...session!.turns[0].usage };
+      delete turnUsage.roundsCount;
+      expect(detail!.rounds[0].usage).toEqual(turnUsage);
+      expect(detail!.rounds[0].usage!.output.known).toBe(true);
+      expect(detail!.usageOutsideRounds).toBeUndefined();
+    });
+
+    it("gives an undecoded entry's round unknown usage with the decoder's reason, never 0", async () => {
+      const provider = new MitmproxyLogProvider({ capturesDirPath: fixturesDir });
+
+      const usage = (await provider.readTurnDetail(id, 0))!.rounds[0].usage!;
+
+      expect(usage.output).toEqual({ known: false, reason: UNRECOGNIZED_VENDOR_REASON });
     });
 
     it("returns null for an unknown session id", async () => {

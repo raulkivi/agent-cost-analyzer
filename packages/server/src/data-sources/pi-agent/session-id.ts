@@ -10,8 +10,31 @@ const BRANCH_MARKER = "__branch__";
 // to the same hash, and an overwritten file at the same path gets a fresh
 // one rather than reusing stale content.
 export function computePiFileHash(filePath: string): string {
-  const stats = statSync(filePath);
-  return crypto.createHash("sha256").update(`${filePath}:${stats.mtimeMs}`).digest("hex").slice(0, 16);
+  return piFileHashOf(filePath, statSync(filePath).mtimeMs);
+}
+
+export function piFileHashOf(filePath: string, mtimeMs: number): string {
+  return crypto.createHash("sha256").update(`${filePath}:${mtimeMs}`).digest("hex").slice(0, 16);
+}
+
+// Task 6.2b: one pass over the listing gives the session cache's id index
+// every file hash at once, so an id the index lacks costs one scan, not one
+// per read. The first path wins, as the old lookup's find did; a file gone
+// since the listing is left out.
+export function indexPiSessionFileHashes(sessionFiles: readonly string[]): Map<string, string> {
+  const index = new Map<string, string>();
+  for (const file of sessionFiles) {
+    const stats = statSync(file, { throwIfNoEntry: false });
+    if (stats === undefined) continue;
+    const hash = piFileHashOf(file, stats.mtimeMs);
+    if (!index.has(hash)) index.set(hash, file);
+  }
+  return index;
+}
+
+/** The file part of a pi session id: the whole id for an unforked file. */
+export function piFileHashOfSessionId(sessionId: string): string {
+  return parseBranchSessionId(sessionId)?.fileHash ?? sessionId;
 }
 
 // A composite id addressing one branch (leaf) of one session file:

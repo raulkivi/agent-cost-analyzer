@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { Session, TurnInspectorDetail } from "@agent-cost-analyzer/domain";
+import { summarizeRoundUsage, type Session, type TurnInspectorDetail } from "@agent-cost-analyzer/domain";
 import type { LogProvider } from "../../../data-sources/log-providers/log-provider.js";
 import {
   supportsSystemPromptText,
@@ -65,7 +65,7 @@ export class SessionsRouter {
     if (!detail) {
       throw new NotFoundError(`Unknown session id "${sessionId}" or turn index ${index}`);
     }
-    return detail;
+    return withRoundUsageTotals(detail);
   }
 
   // Raw, uninterpreted text of the base system prompt captured for this
@@ -96,6 +96,16 @@ export class SessionsRouter {
         throw new NotFoundError(`Unknown session id "${sessionId}"`);
     }
   }
+}
+
+// Ledger v2 task 6.3: each figure over the rounds, with how many rounds know
+// it, the same for every provider. Rounds that are unknown as a whole
+// (unavailableReason) get none, so no total reads as "no rounds".
+function withRoundUsageTotals(detail: TurnInspectorDetail): TurnInspectorDetail {
+  if (detail.unavailableReason !== undefined) {
+    return detail;
+  }
+  return { ...detail, roundUsageTotals: summarizeRoundUsage(detail.rounds.map((round) => round.usage)) };
 }
 
 // Turn indexes arrive as a path segment over HTTP and as a number over the

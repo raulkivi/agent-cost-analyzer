@@ -154,6 +154,19 @@ export {
   type TurnInspectorDetail,
 } from "./turn-inspector.js";
 export {
+  addRoundUsages,
+  roundFigureTotalSchema,
+  type RoundFigureTotal,
+  roundUsageSchema,
+  type RoundUsage,
+  roundUsageOfRequest,
+  roundUsageTotalsSchema,
+  type RoundUsageTotals,
+  summarizeRoundUsage,
+  usageOutsideRoundsSchema,
+  type UsageOutsideRounds,
+} from "./round-usage.js";
+export {
   insightSessionRowSchema,
   insightTurnRowSchema,
   costLineSchema,
@@ -244,7 +257,7 @@ export {
   type ReconciliationInput,
 } from "./cost-figure.js";
 export { isPricedProvider } from "./priced-provider.js";
-export { turnViewToolCallSchema, turnViewSchema, type TurnView } from "./turn-view.js";
+export { turnViewRoundUsageSchema, turnViewToolCallSchema, turnViewSchema, type TurnView, type TurnViewRoundUsage } from "./turn-view.js";
 export {
   productFeaturesSchema,
   productProfileSchema,

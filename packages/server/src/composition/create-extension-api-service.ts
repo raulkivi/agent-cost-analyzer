@@ -18,8 +18,9 @@ import { createTurnPricer } from "./create-turn-pricer.js";
 import { createCostAnalysis } from "./create-cost-analysis.js";
 import { createSavingsReport } from "./create-savings-report.js";
 import { createSessionReplay } from "./create-session-replay.js";
+import { extensionSessionCacheFactory, resolveSessionCacheFactory, type SessionCacheCompositionOptions } from "./session-cache-factory.js";
 
-export interface ExtensionApiServiceOptions extends CopilotProviderCompositionOptions {
+export interface ExtensionApiServiceOptions extends Omit<CopilotProviderCompositionOptions, "sessionCacheFactory">, SessionCacheCompositionOptions {
   // The effective VS Code settings the config check judges (G6: the
   // extension passes one over vscode.workspace.getConfiguration()). Omitted,
   // the check reads the settings.json at vscodeSettingsPath.
@@ -68,8 +69,13 @@ export function extensionProductProfile(version: string, { sessionReplay, saving
 // it never imports the Express app or any non-Copilot provider; the
 // extension's bundle-boundary test enforces that.
 export function createExtensionApiService(options: ExtensionApiServiceOptions): ApiService {
-  const { learnScriptsDir, vendorProfilesDir, appVersion, settingsSource, ...compositionOptions } = options;
-  const { registry, appSettings, resolvedVscodeSettingsPath } = composeCopilotProviders(compositionOptions);
+  const { learnScriptsDir, vendorProfilesDir, appVersion, settingsSource, sessionCache, sessionCacheFactory, ...compositionOptions } = options;
+  // Task 6.2b (session-cache.md §6): the extension host's budget, behind the
+  // same off switch as the standalone app.
+  const { registry, appSettings, resolvedVscodeSettingsPath } = composeCopilotProviders({
+    ...compositionOptions,
+    sessionCacheFactory: resolveSessionCacheFactory({ sessionCache, sessionCacheFactory }, extensionSessionCacheFactory),
+  });
 
   const vendorProfiles = loadVendorProfiles(vendorProfilesDir);
   // Copilot users see VS Code wording (D13/D14).

@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { JsonlEnvelope } from "../../jsonl/main-jsonl-reader.js";
 import { readMainJsonlEnvelopesForTurn } from "../../jsonl/turn-inspector-reader.js";
+import { readMainJsonlFile } from "../../jsonl/main-jsonl-reader.js";
+import { AGENT_TRACES_UNAVAILABLE_REASON, extractTurnUsages } from "../../jsonl/session-usage-spans.js";
 import { buildTurnInspectorDetail } from "./turn-inspector-builder.js";
 
 const fixturesDir = path.resolve(
@@ -195,5 +197,88 @@ describe("buildTurnInspectorDetail", () => {
     expect(detail1.rounds[1].request.toolCalls[0].name).toBe("run_in_terminal");
     // The fixture's final agent_response (line index 31) has no reasoning key.
     expect(detail1.rounds[1].response.reasoning).toBeUndefined();
+  });
+});
+
+// Ledger v2 task 6.3: each round's usage is its llm_request span's.
+describe("buildTurnInspectorDetail per-round usage", () => {
+  const request = (attrs: Record<string, unknown>): JsonlEnvelope => ({ type: "llm_request", attrs: { inputMessages: "[]", ...attrs } });
+  const response: JsonlEnvelope = { type: "agent_response", attrs: { response: "[]" } };
+  const used = (input: number, cached: number, output: number, nanoAiu: number, responseId?: string) => ({
+    inputTokens: input,
+    cachedTokens: cached,
+    outputTokens: output,
+    copilotUsageNanoAiu: nanoAiu,
+    model: "gpt-x",
+    ...(responseId ? { responseId } : {}),
+  });
+
+  it("reads each round's tokens and AI Credits from its own request, and cache writes and reasoning from agent-traces.db", () => {
+    const envelopes: JsonlEnvelope[] = [
+      { type: "user_message", attrs: { content: "go" } },
+      request(used(1000, 600, 50, 2_000_000_000, "r1")),
+      response,
+      request(used(1500, 1000, 70, 500_000_000, "r2")),
+      response,
+    ];
+
+    const [first, second] = buildTurnInspectorDetail(0, envelopes, 0, new Map([["r1", { cacheWrite: 30, reasoning: 5 }]])).rounds.map((round) => round.usage!);
+
+    expect(first).toMatchObject({
+      uncachedInput: { known: true, value: 400 },
+      cacheRead: { known: true, value: 600 },
+      output: { known: true, value: 50 },
+      costAiCredits: { known: true, value: 2 },
+      cacheWrite: { known: true, value: 30 },
+      reasoning: { known: true, value: 5 },
+      model: "gpt-x",
+    });
+    expect(first.tool.known).toBe(false);
+    expect(second.costAiCredits).toEqual({ known: true, value: 0.5 });
+    expect(second.cacheWrite).toEqual({ known: false, reason: AGENT_TRACES_UNAVAILABLE_REASON });
+  });
+
+  it("makes a request without token counts unknown with a reason, never 0", () => {
+    const envelopes: JsonlEnvelope[] = [{ type: "user_message", attrs: { content: "go" } }, request({}), response];
+
+    const usage = buildTurnInspectorDetail(0, envelopes, 0).rounds[0].usage!;
+
+    expect(usage.output).toEqual({ known: false, reason: expect.stringContaining("no input and output token counts") });
+    expect(usage.costAiCredits.known).toBe(false);
+  });
+
+  it("shows a request that no response follows (a helper agent's, or a cut-off one) as usage outside the rounds", () => {
+    const envelopes: JsonlEnvelope[] = [
+      { type: "user_message", attrs: { content: "go" } },
+      request(used(1000, 600, 50, 1_000_000_000)),
+      request(used(300, 0, 20, 100_000_000)),
+      response,
+      request(used(10, 0, 1, 0)),
+    ];
+
+    const detail = buildTurnInspectorDetail(0, envelopes, 0);
+
+    expect(detail.rounds).toHaveLength(1);
+    expect(detail.rounds[0].usage!.output).toEqual({ known: true, value: 20 });
+    expect(detail.usageOutsideRounds).toMatchObject({ records: 2, usage: { output: { known: true, value: 51 }, costAiCredits: { known: true, value: 1 } } });
+    expect(detail.usageOutsideRounds!.reason).toMatch(/no agent_response/);
+  });
+
+  it("rounds plus the usage outside them sum to the turn's usage in the real debug-log fixture", async () => {
+    const { envelopes } = await readMainJsonlFile(realSessionPath);
+    const turns = extractTurnUsages(envelopes);
+    let checked = 0;
+    for (const [turnIndex, turn] of turns.entries()) {
+      const read = await readMainJsonlEnvelopesForTurn(realSessionPath, turnIndex);
+      const detail = buildTurnInspectorDetail(turnIndex, read!.turnEnvelopes, read!.previousInputMessagesLength);
+      if (!turn) continue;
+      const parts = [...detail.rounds.map((round) => round.usage!), ...(detail.usageOutsideRounds ? [detail.usageOutsideRounds.usage] : [])];
+      for (const figure of ["uncachedInput", "cacheRead", "output"] as const) {
+        const sum = parts.reduce((total, part) => total + (part[figure].known ? (part[figure] as { value: number }).value : Number.NaN), 0);
+        expect(turn[figure]).toEqual({ known: true, value: sum });
+      }
+      checked += 1;
+    }
+    expect(checked).toBeGreaterThan(0);
   });
 });

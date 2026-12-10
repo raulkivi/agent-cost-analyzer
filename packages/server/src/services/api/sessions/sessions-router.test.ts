@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
-import type { CostFigure, Session, TurnCostFigures, TurnInspectorDetail } from "@agent-cost-analyzer/domain";
+import { summarizeRoundUsage, type CostFigure, type RoundUsage, type Session, type TurnCostFigures, type TurnInspectorDetail } from "@agent-cost-analyzer/domain";
 import type { LogProvider } from "../../../data-sources/log-providers/log-provider.js";
 import type { SystemPromptTextLookup } from "../../../data-sources/log-providers/system-prompt-text-reader.js";
 import type { TurnPricer } from "../../pricing/turn-cost-figures.js";
@@ -148,7 +148,42 @@ describe("SessionsRouter", () => {
     const router = new SessionsRouter({ registry: sourceOf(sessionsProvider("vscode")) });
 
     it.each([[0], ["0"]])("returns the detail for turn index %j", async (turnIndex) => {
-      expect(await router.getTurnDetail("old", turnIndex)).toEqual(detail);
+      expect(await router.getTurnDetail("old", turnIndex)).toEqual({ ...detail, roundUsageTotals: summarizeRoundUsage([]) });
+    });
+
+    // Ledger v2 task 6.3: the payload says how many rounds know each figure.
+    it("adds each figure's total over the rounds, with how many rounds know it", async () => {
+      const usage = (output: RoundUsage["output"]): RoundUsage => ({
+        uncachedInput: { known: true, value: 1 },
+        cacheWrite: { known: true, value: 0 },
+        cacheRead: { known: true, value: 2 },
+        tool: { known: false, reason: "no split" },
+        vision: { known: false, reason: "no split" },
+        reasoning: { known: true, value: 0 },
+        output,
+        costAiCredits: { known: false, reason: "no AI Credits" },
+        model: "m",
+      });
+      const round = (index: number, output: RoundUsage["output"]) => ({
+        request: { index, addedMessages: [], toolCalls: [] },
+        response: { index, response: [] },
+        usage: usage(output),
+      });
+      const withRounds: TurnInspectorDetail = { turnIndex: 0, userMessage: [], rounds: [round(0, { known: true, value: 5 }), round(1, { known: false, reason: "not logged" })] };
+      const provider = Object.assign(new FakeProvider("vscode", sampleSessions), { readTurnDetail: async () => withRounds });
+
+      const result = await new SessionsRouter({ registry: sourceOf(provider) }).getTurnDetail("old", 0);
+
+      expect(result.rounds).toEqual(withRounds.rounds);
+      expect(result.roundUsageTotals?.output).toEqual({ value: 5, knownRounds: 1, rounds: 2 });
+      expect(result.roundUsageTotals?.costAiCredits).toEqual({ value: null, knownRounds: 0, rounds: 2 });
+    });
+
+    it("adds no totals when the rounds themselves are unknown", async () => {
+      const unknown: TurnInspectorDetail = { turnIndex: 0, userMessage: [], rounds: [], unavailableReason: "the event log is missing" };
+      const provider = Object.assign(new FakeProvider("vscode", sampleSessions), { readTurnDetail: async () => unknown });
+
+      expect(await new SessionsRouter({ registry: sourceOf(provider) }).getTurnDetail("old", 0)).toEqual(unknown);
     });
 
     it.each([["not-a-number"], ["-1"], [-1], [1.5], [""], [undefined], [null], [Number.NaN], [Infinity], [-1e20]])(

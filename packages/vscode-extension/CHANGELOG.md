@@ -11,7 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- The MCP tool `get_turn` gives a turn's usage per round, one round per model request: tokens, and AI Credits where Copilot Chat's debug log records them per request. A figure the log keeps only per turn, such as an Agent Host turn's AI Credits, is unknown with a reason, never 0. Requests the turn counts that no round shows (a helper agent's request, a subagent's calls) are listed apart, so the rounds plus them add up to the turn's own figures.
+
 ### Changed
+- Copilot Chat sessions load faster when you view them again: the extension keeps each parsed session in memory, up to 500 detailed sessions and 128 MiB of log files, until its debug log folder, its rows in the session store or `agent-traces.db` change. Set `AGENT_COST_ANALYZER_SESSION_CACHE=off` in the environment VS Code starts with to read every file on every view, as before.
 - The Savings view's filters (window, prices, include simulated) are kept when the panel is hidden and shown again.
 - The All sessions view's date range (7, 30 or 90 days, or all time) is kept when the panel is hidden and shown again.
 - A session's replay choices (the model, the price channel and Compare models) are kept when the panel is hidden and shown again, and Back returns to the choices before.

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { TokenCount, TurnUsage } from "@agent-cost-analyzer/domain";
+import type { RoundUsage, TokenCount, TurnUsage } from "@agent-cost-analyzer/domain";
 import { unavailableTokenCount as unavailable } from "@agent-cost-analyzer/domain";
 import type { JsonlEnvelope } from "./main-jsonl-reader.js";
 import {
@@ -162,4 +162,45 @@ export function extractTurnUsages(
       roundsCount: requests.length,
     };
   });
+}
+
+export const REQUEST_USAGE_UNREADABLE_REASON =
+  "This llm_request span has no input and output token counts in Copilot Chat's debug log (an older or unrecognized shape), so the turn does not count it.";
+const AI_CREDITS_NOT_RECORDED_REASON =
+  "This llm_request span does not record a numeric copilotUsageNanoAiu value, so its AI Credits are unknown.";
+
+// Ledger v2 task 6.3: one llm_request span's usage as a turn inspector round,
+// the same figures extractTurnUsages adds up for its turn. Null usage (an
+// unreadable span the turn skips) makes every figure unknown.
+export function requestRoundUsage(
+  request: LlmRequestUsage | null,
+  agentTraceUsageByResponseId: ReadonlyMap<string, AgentTraceUsage> = new Map(),
+): RoundUsage {
+  const notExposed = unavailable(USAGE_CATEGORY_NOT_EXPOSED_REASON);
+  if (request === null) {
+    const unreadable = unavailable(REQUEST_USAGE_UNREADABLE_REASON);
+    return {
+      uncachedInput: unreadable,
+      cacheWrite: unreadable,
+      cacheRead: unreadable,
+      tool: notExposed,
+      vision: notExposed,
+      reasoning: unreadable,
+      output: unreadable,
+      costAiCredits: unreadable,
+      model: UNKNOWN_MODEL,
+    };
+  }
+  const { cacheWrite, reasoning } = aggregateAgentTraceUsage([request], agentTraceUsageByResponseId);
+  return {
+    uncachedInput: { known: true, value: request.uncachedInput },
+    cacheWrite,
+    cacheRead: { known: true, value: request.cacheRead },
+    tool: notExposed,
+    vision: notExposed,
+    reasoning,
+    output: { known: true, value: request.output },
+    costAiCredits: request.aiCredits === null ? unavailable(AI_CREDITS_NOT_RECORDED_REASON) : { known: true, value: request.aiCredits },
+    model: request.model,
+  };
 }

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { sumTokenCounts, unavailableTokenCount, type TokenCount } from "@agent-cost-analyzer/domain";
-import type { ToolCallRecord, TurnUsage } from "@agent-cost-analyzer/domain";
+import { addRoundUsages, sumTokenCounts, unavailableTokenCount, type TokenCount } from "@agent-cost-analyzer/domain";
+import type { RoundUsage, ToolCallRecord, TurnUsage, UsageOutsideRounds } from "@agent-cost-analyzer/domain";
 import {
   assistantMessageOf,
   findToolCallBlock,
@@ -146,6 +146,43 @@ export function extractTurnUsage(group: PiTurnGroup): TurnUsage {
     extendedCacheWrite: sumTokenCounts(usages.map(extendedCacheWriteOf), NO_EXTENDED_SPLIT_REASON),
     reportedCostUsd: sumTokenCounts(usages.map(reportedCostOf), NO_REPORTED_COST_REASON),
   };
+}
+
+// Ledger v2 task 6.3: one usage carrier's figures, the ones extractTurnUsage
+// adds up for the turn.
+function usageFiguresOf(usage: PiUsage | undefined, model: string): RoundUsage {
+  return {
+    uncachedInput: numericField(usage?.input),
+    cacheWrite: numericField(usage?.cacheWrite),
+    cacheRead: numericField(usage?.cacheRead),
+    tool: unavailableTokenCount(NO_TOOL_VISION_SEPARATION_REASON),
+    vision: unavailableTokenCount(NO_TOOL_VISION_SEPARATION_REASON),
+    reasoning: reasoningOf(usage),
+    output: numericField(usage?.output),
+    costAiCredits: unavailableTokenCount(NO_AI_CREDITS_REASON),
+    model,
+    extendedCacheWrite: extendedCacheWriteOf(usage),
+    reportedCostUsd: reportedCostOf(usage),
+  };
+}
+
+// One round's usage: its AssistantMessage's.
+export function extractRoundUsage(message: PiAssistantMessage): RoundUsage {
+  return usageFiguresOf(message.usage, String(message.model ?? "unknown"));
+}
+
+export const USAGE_OUTSIDE_ROUNDS_REASON =
+  "pi logged model usage on entries that are not an assistant message: nested model work in a tool result, a usage entry (such as cache warming), or the summary call of a compaction or branch summary. The turn counts it; no round shows it.";
+
+// The usage the turn counts on entries that are no round (see usageOfEntry),
+// leading entries included; undefined when only assistant messages carry it.
+export function extractUsageOutsideRounds(group: PiTurnGroup): UsageOutsideRounds | undefined {
+  const carriers = [...group.precedingEntries, ...group.entries].filter((entry) => !assistantMessageOf(entry));
+  const usages = carriers.flatMap((entry) => {
+    const source = usageOfEntry(entry);
+    return source ? [usageFiguresOf(source.usage, typeof entry.model === "string" ? entry.model : "unknown")] : [];
+  });
+  return usages.length === 0 ? undefined : { records: usages.length, reason: USAGE_OUTSIDE_ROUNDS_REASON, usage: addRoundUsages(usages) };
 }
 
 const NO_IS_ERROR_REASON =

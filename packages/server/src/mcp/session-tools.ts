@@ -44,6 +44,10 @@ const attributedSessionSummarySchema = sessionSummarySchema.extend({
   projectId: z.string().nullable(),
 });
 
+// Ledger v2 task 6.3: what get_turn's roundUsage holds.
+const ROUND_USAGE_TEXT =
+  "`roundUsage` gives the usage per round (one model request each, in request order; a figure is null when unknown, with unavailableReasons), `totals` with how many rounds know each figure, and `outsideRounds`: calls the turn counts that no round shows (helper agents' requests, subagent calls, usage the log records outside a model response). The rounds plus `outsideRounds` make the turn's own figures (`usage.ownUsage` when subagent runs are folded in); `roundUsageUnavailableReason` says why the rounds are unknown. "
+
 export function registerSessionTools(server: McpServer, deps: McpToolDeps, guarded: Guard): void {
   server.registerTool(
     "list_log_providers",
@@ -119,6 +123,7 @@ export function registerSessionTools(server: McpServer, deps: McpToolDeps, guard
       title: "Get one turn",
       description:
         "Reads one turn of a session: the user prompt and assistant response (secrets redacted, truncated to maxTextChars), its token usage and AI Credits, any triggered event (compaction, model switch, cache expiry, ...) and its tool calls with outcomes. The text and tool calls are unknown, with a reason, for a VS Code Agent Host turn whose Copilot CLI event log is missing, unreadable or has no match. Use it to explain why a turn found by get_session_cost or list_tool_calls was expensive or failed. `cost` gives the turn's billed, reported and priced figures (the priced one names its price version) and `preferredCost` the one totals use. " + subagentToolTexts(deps.identity.readsClaudeCode === true).turn + " Each tool call says whether the main agent or a subagent run made it (`origin`). " +
+          ROUND_USAGE_TEXT +
         COST_BASIS_TEXT,
       inputSchema: z.object({
         sessionId: sessionIdArg,

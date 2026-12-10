@@ -42,22 +42,10 @@ function numericField(value: unknown): TokenCount {
   return typeof value === "number" ? { known: true, value } : unavailableTokenCount(MISSING_FIELD_REASON);
 }
 
-function sumField(rounds: ClaudeCodeRound[], field: string): TokenCount {
-  return sumTokenCounts(
-    rounds.map((round) => numericField(usageOf(round)?.[field])),
-    MISSING_FIELD_REASON,
-  );
-}
-
-function sumReasoningField(rounds: ClaudeCodeRound[]): TokenCount {
-  return sumTokenCounts(
-    rounds.map((round) => {
-      const details = usageOf(round)?.output_tokens_details;
-      const value = typeof details === "object" && details !== null ? (details as Record<string, unknown>).thinking_tokens : undefined;
-      return numericField(value);
-    }),
-    MISSING_FIELD_REASON,
-  );
+function thinkingTokensOf(usage: Record<string, unknown> | undefined): TokenCount {
+  const details = usage?.output_tokens_details;
+  const value = typeof details === "object" && details !== null ? (details as Record<string, unknown>).thinking_tokens : undefined;
+  return numericField(value);
 }
 
 const NO_EXTENDED_SPLIT_REASON =
@@ -86,15 +74,36 @@ export interface RoundUsageSums {
   extendedCacheWrite: TokenCount;
 }
 
+// One round's own figures, read once from the usage its entries repeat.
+// Ledger v2 task 6.3: the turn inspector shows them per round.
+export function usageOfRound(round: ClaudeCodeRound): RoundUsageSums {
+  const usage = usageOf(round);
+  return {
+    uncachedInput: numericField(usage?.input_tokens),
+    cacheWrite: numericField(usage?.cache_creation_input_tokens),
+    cacheRead: numericField(usage?.cache_read_input_tokens),
+    reasoning: thinkingTokensOf(usage),
+    output: numericField(usage?.output_tokens),
+    extendedCacheWrite: extendedCacheWriteOf(round),
+  };
+}
+
 // One summation for a turn's rounds and a subagent run's rounds, so both
 // count a round once (grouped by message.id) and split cache writes alike.
+// It adds up usageOfRound, so a turn's rounds sum to the turn.
 export function sumRoundUsage(rounds: ClaudeCodeRound[]): RoundUsageSums {
+  const each = rounds.map(usageOfRound);
+  const sum = (figure: keyof RoundUsageSums, reason: string): TokenCount =>
+    sumTokenCounts(
+      each.map((usage) => usage[figure]),
+      reason,
+    );
   return {
-    uncachedInput: sumField(rounds, "input_tokens"),
-    cacheWrite: sumField(rounds, "cache_creation_input_tokens"),
-    cacheRead: sumField(rounds, "cache_read_input_tokens"),
-    reasoning: sumReasoningField(rounds),
-    output: sumField(rounds, "output_tokens"),
-    extendedCacheWrite: sumTokenCounts(rounds.map(extendedCacheWriteOf), NO_EXTENDED_SPLIT_REASON),
+    uncachedInput: sum("uncachedInput", MISSING_FIELD_REASON),
+    cacheWrite: sum("cacheWrite", MISSING_FIELD_REASON),
+    cacheRead: sum("cacheRead", MISSING_FIELD_REASON),
+    reasoning: sum("reasoning", MISSING_FIELD_REASON),
+    output: sum("output", MISSING_FIELD_REASON),
+    extendedCacheWrite: sum("extendedCacheWrite", NO_EXTENDED_SPLIT_REASON),
   };
 }

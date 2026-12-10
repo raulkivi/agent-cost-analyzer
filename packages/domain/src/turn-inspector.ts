@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { z } from "zod";
+import { roundUsageSchema, roundUsageTotalsSchema, usageOutsideRoundsSchema } from "./round-usage.js";
 
 // A per-turn analog of SystemPromptComponent (architecture.md §4.2), scoped
 // to one turn's actual LLM request/response round-trip(s) rather than the
@@ -58,6 +59,11 @@ const turnResponseRoundSchema = z.object({
 // rounds: [] is a valid, non-error value — it means this turn genuinely made
 // no model request, not that data is missing — unless unavailableReason is
 // set, which says the rounds are unknown and why (constraint 6).
+// Ledger v2 task 6.3: every provider sets each round's `usage` (its model
+// request's figures, unknown ones with a reason) and `usageOutsideRounds`
+// when the turn counts calls no round shows; the API adds
+// `roundUsageTotals`. All three are optional, so an older payload still
+// parses.
 export const turnInspectorDetailSchema = z.object({
   turnIndex: z.number(),
   userMessage: z.array(messageContentPartSchema),
@@ -65,9 +71,12 @@ export const turnInspectorDetailSchema = z.object({
     z.object({
       request: turnRequestRoundSchema,
       response: turnResponseRoundSchema,
+      usage: roundUsageSchema.optional(),
     }),
   ),
   unavailableReason: z.string().optional(),
+  usageOutsideRounds: usageOutsideRoundsSchema.optional(),
+  roundUsageTotals: roundUsageTotalsSchema.optional(),
 });
 
 export type TurnInspectorDetail = z.infer<typeof turnInspectorDetailSchema>;

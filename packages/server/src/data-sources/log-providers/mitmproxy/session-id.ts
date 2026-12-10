@@ -10,8 +10,26 @@ import crypto from "node:crypto";
 // session (see computeSegmentSessionId below); this hash identifies the
 // file, not a session by itself.
 export function computeHarSessionId(filePath: string): string {
-  const stats = statSync(filePath);
-  return crypto.createHash("sha256").update(`${filePath}:${stats.mtimeMs}`).digest("hex").slice(0, 16);
+  return harFileHashOf(filePath, statSync(filePath).mtimeMs);
+}
+
+export function harFileHashOf(filePath: string, mtimeMs: number): string {
+  return crypto.createHash("sha256").update(`${filePath}:${mtimeMs}`).digest("hex").slice(0, 16);
+}
+
+// Task 6.2b: one pass over the listing gives the session cache's id index
+// every file hash at once, so an id the index lacks costs one scan, not one
+// per read. The first path wins, as the old lookup's find did; a file gone
+// since the listing is left out.
+export function indexHarFileHashes(captureFiles: readonly string[]): Map<string, string> {
+  const index = new Map<string, string>();
+  for (const file of captureFiles) {
+    const stats = statSync(file, { throwIfNoEntry: false });
+    if (stats === undefined) continue;
+    const hash = harFileHashOf(file, stats.mtimeMs);
+    if (!index.has(hash)) index.set(hash, file);
+  }
+  return index;
 }
 
 // A composite id addressing one idle-gap-split segment of one capture file:

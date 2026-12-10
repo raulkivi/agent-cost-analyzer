@@ -30,6 +30,8 @@ import {
   AGENT_HOST_SESSION_DB_MISSING_REASON,
 } from "../../services/session-enricher/agent-host-session-builder.js";
 import { agentHostDbPath, agentSessionDbPath } from "./agent-host-paths.js";
+import { VscodeLogProvider } from "../log-providers/vscode/vscode-log-provider.js";
+import { expectProviderRoundUsageToSumToTurns } from "../../test-support/round-usage-invariant.js";
 import {
   AGENT_HOST_EVENT_LOG_MISSING_REASON,
   AGENT_HOST_EVENT_LOG_NO_HOME_REASON,
@@ -289,6 +291,22 @@ describe("AgentHostSessionSource", () => {
       expect(session.turns[0]!.usage.cacheWrite).toEqual({ known: true, value: 300 });
       expect(session.turns[0]!.usage.reasoning).toEqual({ known: true, value: 30 });
       expect(session.turns[2]!.usage.cacheWrite.known).toBe(false);
+    });
+
+    // Ledger v2 task 6.3: session.db's totals decide whether the rounds' records are trusted.
+    it("gives each inspector round its usage record when the records add up to session.db's totals", async () => {
+      const session = (await source().readSession(CLI.usageRecords))!;
+      const covered = (await source().readTurnDetail(CLI.usageRecords, 0))!;
+      const incomplete = (await source().readTurnDetail(CLI.usageRecords, 1))!;
+
+      const output = covered.rounds.map((round) => round.usage!.output);
+      expect(output.every((figure) => figure.known)).toBe(true);
+      expect(output.reduce((sum, figure) => sum + (figure.known ? figure.value : 0), 0)).toEqual(
+        session.turns[0]!.usage.output.known ? session.turns[0]!.usage.output.value : Number.NaN,
+      );
+      expect(covered.rounds[0]!.usage!.cacheWrite.known).toBe(true);
+      expect(incomplete.rounds.every((round) => !round.usage!.output.known)).toBe(true);
+      await expectProviderRoundUsageToSumToTurns(new VscodeLogProvider({ sessionStoreDbPath: null, debugLogsDirPaths: [], agentTracesDbPath: null, agentHostSessions: source() }));
     });
 
     it("keeps an unmatched turn unknown with the segmenter's reason", async () => {
