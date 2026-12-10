@@ -316,6 +316,9 @@ and the RPC dispatcher stay as they are.
   reads the active log provider through `ActiveLogProviderSource`: the session
   list, one session (priced for a Claude Code session), one turn's detail and
   the captured system prompt.
+- `services/api/log-providers/` is a split of task 6.1b.
+  `LogProvidersRouter` reads the provider status and switches the active
+  provider through `LogProviderSwitch`. An unknown provider id answers 400.
 - The other features are still methods of `ApiService` until task 6.1b moves
   them, one pull request each.
 - `services/api/api-structure.test.ts` enforces the pattern from file text.
