@@ -35,12 +35,12 @@ import { buildProjectsFileWarning } from "../cost-attribution/projects-file-warn
 import type { LearnScenarioCatalog } from "../learn-simulation/learn-scenario-catalog.js";
 import type { LogProvider } from "../../data-sources/log-providers/log-provider.js";
 import { UnknownLogProviderIdError } from "../../data-sources/log-providers/registry.js";
-import { ScenarioNotFoundError, UnknownModelError } from "../learn-simulation/learn-simulation-service.js";
 import type { SessionRangeFilter, ToolCallFilter } from "../tool-audit/audit-query-service.js";
 import { isoDateBoundSchema, parseSessionRangeQuery, parseToolCallFilterQuery } from "../tool-audit/audit-query-params.js";
 import { BadRequestError, ConflictError, NotFoundError } from "./api-errors.js";
-import { loadFailure, providerFailure } from "./api-failures.js";
+import { providerFailure } from "./api-failures.js";
 import type { ApiQuery } from "./api-query.js";
+import { LearnRouter, type ApiLearnSimulation } from "./learn/learn-router.js";
 import { SessionsRouter } from "./sessions/sessions-router.js";
 import { StatementAlreadyIssuedError } from "../../data-sources/statements/file-statement-store.js";
 import {
@@ -83,14 +83,6 @@ export interface ApiAuditQueries {
 
 export interface ApiInsights {
   getDataset(filter: SessionRangeFilter): Promise<InsightsDataset>;
-}
-
-// The simulator slice ApiService needs (ISP); it throws
-// ScenarioNotFoundError / UnknownModelError, mapped to 404 / 400 below.
-export interface ApiLearnSimulation {
-  getScenario(id: string, modelId?: string): Session;
-  compareScenario(id: string, modelIds?: string[]): VendorComparison;
-  listVendorProfiles(): VendorProfileSummary[];
 }
 
 // Checks the editor's settings against the given retention threshold
@@ -163,6 +155,7 @@ export interface ApiServiceDeps {
 // Kept here too, so the transports and tests that import it from this file
 // keep working.
 export type { ApiQuery } from "./api-query.js";
+export type { ApiLearnSimulation } from "./learn/learn-router.js";
 
 export interface HealthStatus {
   status: "ok";
@@ -171,31 +164,6 @@ export interface HealthStatus {
 
 function providerParam(query: ApiQuery): string | undefined {
   return typeof query.provider === "string" && query.provider.length > 0 ? query.provider : undefined;
-}
-
-function optionalModelId(raw: unknown): string | undefined {
-  if (raw === undefined) return undefined;
-  if (typeof raw !== "string") throw new BadRequestError('"modelId" must be a string.');
-  return raw;
-}
-
-function optionalModelIds(raw: unknown): string[] | undefined {
-  if (raw === undefined) return undefined;
-  if (!Array.isArray(raw) || raw.some((id) => typeof id !== "string")) {
-    throw new BadRequestError('"modelIds" must be an array of strings.');
-  }
-  return raw as string[];
-}
-
-// Maps the simulator's typed failures to the API's; anything else stays internal.
-function simulate<T>(run: () => T): T {
-  try {
-    return run();
-  } catch (error) {
-    if (error instanceof ScenarioNotFoundError) throw new NotFoundError(error.message);
-    if (error instanceof UnknownModelError) throw new BadRequestError(error.message);
-    throw loadFailure("the simulated scenario", error);
-  }
 }
 
 // Transport-neutral implementation of the REST surface (vscode-extension.md
@@ -210,9 +178,11 @@ function simulate<T>(run: () => T): T {
 // delegates; api-structure.test.ts guards that.
 export class ApiService {
   private readonly sessions: SessionsRouter;
+  private readonly learn: LearnRouter;
 
   constructor(private readonly deps: ApiServiceDeps) {
     this.sessions = new SessionsRouter({ registry: deps.registry, sessionPricing: deps.sessionPricing });
+    this.learn = new LearnRouter({ learnScenarios: deps.learnScenarios, learnSimulation: deps.learnSimulation });
   }
 
   async getHealth(): Promise<HealthStatus> {
@@ -277,30 +247,25 @@ export class ApiService {
     return this.getConfigStatus();
   }
 
+  // Learn (learn/learn-router.ts).
   async listLearnScenarios(): Promise<Session[]> {
-    return this.deps.learnScenarios.list();
+    return this.learn.listLearnScenarios();
   }
 
   async getLearnScenario(id: string): Promise<Session> {
-    const scenario = this.deps.learnScenarios.get(id);
-    if (!scenario) {
-      throw new NotFoundError(`Unknown learn scenario id "${id}"`);
-    }
-    return scenario;
+    return this.learn.getLearnScenario(id);
   }
 
   async getScenario(id: string, modelId?: unknown): Promise<Session> {
-    const model = optionalModelId(modelId);
-    return simulate(() => this.deps.learnSimulation.getScenario(id, model));
+    return this.learn.getScenario(id, modelId);
   }
 
   async compareScenario(id: string, modelIds?: unknown): Promise<VendorComparison> {
-    const models = optionalModelIds(modelIds);
-    return simulate(() => this.deps.learnSimulation.compareScenario(id, models));
+    return this.learn.compareScenario(id, modelIds);
   }
 
   async listVendorProfiles(): Promise<VendorProfileSummary[]> {
-    return simulate(() => this.deps.learnSimulation.listVendorProfiles());
+    return this.learn.listVendorProfiles();
   }
 
   async getLogProviderStatus(): Promise<LogProviderStatus> {
