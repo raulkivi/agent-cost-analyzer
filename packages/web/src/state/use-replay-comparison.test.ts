@@ -48,6 +48,15 @@ describe("useReplayComparison", () => {
     expect(result.current).toMatchObject({ status: "ready", data: COMPARISON, error: null });
   });
 
+  it("asks the loader it is given instead of the module-level fetch", async () => {
+    const load = vi.fn().mockResolvedValue(COMPARISON);
+    const { result } = renderHook(() => useReplayComparison("s1", "claude-code", ["gpt-6.1-sol"], "api", load));
+
+    await vi.waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(load).toHaveBeenCalledWith("s1", { models: ["gpt-6.1-sol"], pricing: "api", provider: "claude-code" }, expect.any(AbortSignal));
+    expect(compare).not.toHaveBeenCalled();
+  });
+
   it("leaves the provider out when none is given", () => {
     renderHook(() => useReplayComparison("s1", undefined, ["gpt-6.1-sol"], "api"));
     expect(compare).toHaveBeenCalledWith("s1", { models: ["gpt-6.1-sol"], pricing: "api" }, expect.any(AbortSignal));

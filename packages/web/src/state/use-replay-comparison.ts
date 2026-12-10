@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { useCallback } from "react";
 import type { SessionReplayComparison } from "@agent-cost-analyzer/domain";
-import { compareSessionReplay, type ReplayPricingRequest } from "../api-client/replay.js";
+import { compareSessionReplay, type ReplayPricingRequest, type SessionReplayComparisonQuery } from "../api-client/replay.js";
 import { useCancellableLoad } from "../lib/use-cancellable-load.js";
 
 export type ReplayComparisonStatus = "idle" | "loading" | "ready" | "error" | "cancelled";
@@ -16,6 +16,10 @@ export interface ReplayComparisonLoad {
   retry(): void;
 }
 
+// The comparison's loader: the module-level fetch by default, the API
+// client's in a feature (a feature has no other way to the backend).
+export type ReplayComparisonLoader = (sessionId: string, query: SessionReplayComparisonQuery, signal: AbortSignal) => Promise<SessionReplayComparison>;
+
 const SEPARATOR = "\u0000";
 
 // Phase 14 step 14.7 (D4): one session's total on several models. A new
@@ -27,16 +31,17 @@ export function useReplayComparison(
   providerId: string | undefined,
   models: readonly string[],
   pricing: ReplayPricingRequest,
+  loadComparison: ReplayComparisonLoader = compareSessionReplay,
 ): ReplayComparisonLoad {
   const modelKey = models.join(SEPARATOR);
   const load = useCallback(
     (signal: AbortSignal) =>
-      compareSessionReplay(
+      loadComparison(
         sessionId,
         { models: modelKey.split(SEPARATOR), pricing, ...(providerId === undefined ? {} : { provider: providerId }) },
         signal,
       ),
-    [sessionId, providerId, modelKey, pricing],
+    [sessionId, providerId, modelKey, pricing, loadComparison],
   );
   const enabled = modelKey !== "";
   const { state, cancel, retry } = useCancellableLoad(load, enabled);

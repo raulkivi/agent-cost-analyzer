@@ -36,6 +36,15 @@ describe("useScenarioComparison", () => {
     expect(compareScenario).toHaveBeenCalledWith("s", undefined);
   });
 
+  it("asks the loader it is given instead of the module-level fetch", async () => {
+    const load = vi.fn().mockResolvedValue(comparison("s"));
+    const { result } = renderHook(() => useScenarioComparison("s", true, ["a"], load));
+
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(load).toHaveBeenCalledWith("s", ["a"]);
+    expect(compareScenario).not.toHaveBeenCalled();
+  });
+
   it("passes model ids when given and refetches when they change", async () => {
     compareScenario.mockResolvedValue(comparison("s"));
     const { rerender } = renderHook((props) => useScenarioComparison("s", true, props.ids), {

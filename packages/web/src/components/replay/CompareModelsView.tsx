@@ -11,7 +11,7 @@ import { ReplayCompareBars, type ReplayCompareBar } from "../../charts/ReplayCom
 import { formatAmount, formatChange, UNKNOWN, unitLabel } from "../../lib/cost/cost-format.js";
 import { helperRequestsSentence, subagentRunsSentence } from "../../lib/replay-format.js";
 import { useContainerWidth } from "../../lib/use-container-width.js";
-import { useReplayComparison } from "../../state/use-replay-comparison.js";
+import { useReplayComparison, type ReplayComparisonLoader } from "../../state/use-replay-comparison.js";
 import { VendorPicker } from "../learn/VendorPicker.js";
 import { AsyncView, cancelledEmptyState } from "../ui/AsyncView.js";
 import { SegmentedControl } from "../ui/SegmentedControl.js";
@@ -26,6 +26,8 @@ export interface CompareModelsViewProps {
   initialModels: string[];
   pricing: Pricing;
   onPricingChange(pricing: Pricing): void;
+  // The comparison's loader; the module-level fetch when absent.
+  loadComparison?: ReplayComparisonLoader;
 }
 
 type Entry = SessionReplayComparison["entries"][number];
@@ -331,10 +333,10 @@ function ComparisonResult({ data, wide, vendorName, onRemove }: ResultProps) {
 // own model and on others, simulated, beside what it really cost. The
 // comparison is asked for again whenever the models or the price channel
 // change; the session's own model is always in it (the server adds it).
-export function CompareModelsView({ sessionId, providerId, profiles, initialModels, pricing, onPricingChange }: CompareModelsViewProps) {
+export function CompareModelsView({ sessionId, providerId, profiles, initialModels, pricing, onPricingChange, loadComparison }: CompareModelsViewProps) {
   const [models, setModels] = useState<string[]>(() => distinct(initialModels).slice(0, MAX_COMPARED_MODELS));
   const [ownModel, setOwnModel] = useState<string | undefined>(undefined);
-  const load = useReplayComparison(sessionId, providerId, models, pricing);
+  const load = useReplayComparison(sessionId, providerId, models, pricing, loadComparison);
   const [measure, width] = useContainerWidth<HTMLElement>();
   const titleId = useId();
   const capId = useId();

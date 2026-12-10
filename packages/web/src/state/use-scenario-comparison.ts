@@ -10,6 +10,10 @@ export type ComparisonLoad = {
   error: string | null;
 };
 
+// The comparison's loader: the module-level fetch by default, the API
+// client's in a feature (a feature has no other way to the backend).
+export type ScenarioComparer = (id: string, modelIds?: string[]) => Promise<VendorComparison>;
+
 const IDLE: ComparisonLoad = { status: "idle", comparison: null, error: null };
 
 // One scenario replayed on several models. `modelIds` undefined asks for
@@ -19,6 +23,7 @@ export function useScenarioComparison(
   sessionId: string | null,
   enabled: boolean,
   modelIds?: string[],
+  compare: ScenarioComparer = compareScenario,
 ): ComparisonLoad {
   const [load, setLoad] = useState<ComparisonLoad>(IDLE);
   const modelKey = modelIds === undefined ? "" : modelIds.join("\u0000");
@@ -32,7 +37,7 @@ export function useScenarioComparison(
     setLoad({ status: "loading", comparison: null, error: null });
     void (async () => {
       try {
-        const comparison = await compareScenario(sessionId, modelIds);
+        const comparison = await compare(sessionId, modelIds);
         if (!cancelled) setLoad({ status: "ready", comparison, error: null });
       } catch (error) {
         if (!cancelled) setLoad({ status: "error", comparison: null, error: (error as Error).message });

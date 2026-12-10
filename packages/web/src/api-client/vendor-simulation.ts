@@ -20,8 +20,8 @@ export async function fetchScenario(id: string, modelId?: string, transport: Api
   return sessionSchema.parse(await transport.call("getScenario", { id, modelId }));
 }
 
-export async function compareScenario(id: string, modelIds?: string[]): Promise<VendorComparison> {
-  return vendorComparisonSchema.parse(await getApiTransport().call("compareScenario", { id, modelIds }));
+export async function compareScenario(id: string, modelIds?: string[], transport: ApiTransport = getApiTransport()): Promise<VendorComparison> {
+  return vendorComparisonSchema.parse(await transport.call("compareScenario", { id, modelIds }));
 }
 
 export async function fetchVendorProfiles(): Promise<VendorProfileSummary[]> {

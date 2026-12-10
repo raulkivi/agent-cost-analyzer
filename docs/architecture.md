@@ -176,6 +176,7 @@ flowchart LR
     web["web<br/>React SPA, charts, theme"]
     server["server<br/>local API, providers, MCP server"]
     ui_kit["ui-kit<br/>shared formatters, primitives, view helpers"]
+    charts_core["charts-core<br/>chart models, missing-data model, table data"]
     domain["domain<br/>shared types, zod schemas, pure rules"]
     logger["pi-system-prompt-logger<br/>vendored pi extension, no workspace edges"]
 
@@ -185,6 +186,7 @@ flowchart LR
     web -->|"formatters,<br/>primitives, helpers"| ui_kit
     web -->|"types, schemas"| domain
     ui_kit -->|types| domain
+    charts_core -->|types| domain
     server -->|"types, schemas,<br/>pricing rules"| domain
     vscode -->|"MCP server,<br/>API service"| server
     vscode -->|"types, pricing rules"| domain
@@ -203,6 +205,10 @@ three entries that each name one import: the `charts/Waterfall` specifier
 `@agent-cost-analyzer/web` dependency in `mcp-apps`' `package.json` that
 those two need. Any other import of `web` from `mcp-apps` fails the test.
 
+`charts-core` (§4.6) depends on `domain` only. No package imports it yet:
+`web` and `mcp-apps` may, and do from Ledger v2 phase 4 task 4.3. The diagram
+draws its node and its arrow to `domain`, and no arrow into it.
+
 `cli` to `server` is a judged edge, not a failure: `cli` declares `server` as
 a dev dependency because the CLI bundles the server into `dist/cli.js` at
 build time. A runtime dependency would make `npm install agent-cost-analyzer`
@@ -213,6 +219,7 @@ fetch a private package. The imports stay relative because `server` has no
 |---|---|
 | `domain` | Shared types, zod schemas and pure rules (§4.3) |
 | `ui-kit` | Formatters, UI primitives and view helpers shared by `web` and `mcp-apps` (§4.5) |
+| `charts-core` | Chart models, the missing-data model, scales and table data shared by the chart renderers of `web` and `mcp-apps`; no React, no styles (§4.6) |
 | `web` | The React SPA (§4.2) |
 | `mcp-apps` | The MCP App views, built to one `dist/views.html` (§4.4) |
 | `server` | Local API, log providers, services and the MCP server (§4.1) |
@@ -316,11 +323,72 @@ and the RPC dispatcher stay as they are.
   reads the active log provider through `ActiveLogProviderSource`: the session
   list, one session (priced for a Claude Code session), one turn's detail and
   the captured system prompt.
-- `services/api/product/` is the second split (task 6.1b). `ProductRouter`
+- `services/api/learn/` is a split of task 6.1b. `LearnRouter` reads
+  the scenario catalog and the simulator through `LearnScenarioCatalog` and
+  `ApiLearnSimulation`: the scenario list, one scenario, a scenario simulated
+  on a model, the vendor comparison and the vendor profiles. It maps the
+  simulator's typed failures to 404 and 400.
+- `services/api/log-providers/` is a split of task 6.1b.
+  `LogProvidersRouter` reads the provider status and switches the active
+  provider through `LogProviderSwitch`. An unknown provider id answers 400.
+- `services/api/product/` is a split of task 6.1b. `ProductRouter`
   answers the health probe with the app version and returns the product
   profile.
-- The other features are still methods of `ApiService` until task 6.1b moves
-  them, one pull request each.
+- `services/api/audit/` is a split of task 6.1b. `AuditRouter` reads the
+  tool-call audit through `ApiAuditQueries`: one session's audit, its tool
+  calls with a filter and the audit rollup. An optional `?provider=` picks a
+  provider other than the active one; an unknown id answers 400.
+- `services/api/insights/` is a split of task 6.1b. `InsightsRouter` reads the
+  insights dataset through `ApiInsights`: one flat, redacted dataset across
+  every registered provider for a date range.
+- `services/api/allowance/` is a split of task 6.1b. `AllowanceRouter` reads
+  and saves the monthly allowance through `MonthlyAllowanceQueries`. It is
+  optional: a product without the service answers 404 through
+  `requireFeature`. A body that fails the settings schema answers 400 naming
+  the fields.
+- `services/api/price-book/` is a split of task 6.1b. `PriceBookRouter`
+  lists the price book through `PriceBookReader`, filtered by channel, model
+  and time. It is optional: a product without a price book answers 404
+  through `requireFeature`. A bad query answers 400 naming the field.
+- `services/api/projects/` is a split of task 6.1b. `ProjectsRouter` reads and
+  saves the projects file and lists the repositories through `ApiProjects`. It
+  is optional: a product without projects answers 404 through
+  `requireFeature`. A rejected file answers 400 with the problems beside the
+  error.
+- `services/api/settings/` is a split of task 6.1b. `SettingsRouter` checks
+  the config status against the stored retention threshold and saves a new
+  threshold (a positive integer, else 400). It reads the projects file through
+  a `Pick<ProjectCatalog, "load">` and `buildProjectsFileWarning`, not through
+  the projects router.
+- `services/api/estimates/` is a split of task 6.1b. `EstimatesRouter`
+  estimates the cost of planned work through `EstimateQueries`. It is optional:
+  a product without an estimator answers 404 through `requireFeature`. A bad
+  query answers 400, an unknown project 404.
+- `services/api/statements/` is a split of task 6.1b. `StatementsRouter` reads
+  a project's statement for a period and issues it through `StatementQueries`.
+  It is optional: a product without statements answers 404 through
+  `requireFeature`. It maps an unknown period and a bad query to 400, an
+  unknown project to 404, and a period not ended or an already issued
+  statement to 409.
+- `services/api/replay/` is a split of task 6.1b. `ReplayRouter` replays one
+  session on another model and compares it across several, through
+  `SessionReplayQueries`. It is optional: a product without a replay service
+  answers 404 through `requireFeature`. A bad query, a model no vendor lists
+  and too many compared models answer 400; an unknown session or one that
+  cannot be replayed answers 404.
+- `services/api/savings/` is a split of task 6.1b. `SavingsRouter` builds the
+  savings report through `SavingsQueries` for a date window, provider and
+  pricing mode, and passes the caller's abort signal on. It is optional: a
+  product without a savings service answers 404 through `requireFeature`. A
+  bad query or window answers 400; an abort is rethrown as it is.
+- `services/api/cost-analysis/` is a split of task 6.1b. `CostAnalysisRouter`
+  answers the cost time series, the comparison, one project's cost, the
+  variance between two periods and the price changes through `ApiCostAnalysis`.
+  It is optional: a product without the analysis service answers 404 through
+  `requireFeature`. A bad query answers 400, an unknown project 404.
+- Every feature is split (task 6.1b done). `ApiService` is the deps interface,
+  the re-exports, the constructor that builds the routers, and one-statement
+  delegations.
 - `services/api/api-structure.test.ts` enforces the pattern from file text.
   Each feature folder has its router and its test and imports none of the
   forbidden places above, and `ApiService` only delegates the router's public
@@ -436,8 +504,8 @@ The URL is the source of truth for what the web shell shows.
 
 - The shell reads and writes a hash route (`#/analyze/session/<id>/turn/3`) through the route module and the route-source seam, never through `window`.
 - `App` gets the source and the last-route storage as props from `routes/host-routing.ts`: the browser source in the standalone app, an in-memory source in the VS Code webview (its page has no address bar and is rebuilt whenever the panel is shown), and the host's view-state storage in both. Any other mount gets a fresh in-memory source.
-- In the URL today: mode, log provider, Learn scenario with its turn and pane, Analyze view (Turns, Tool audit, All sessions, Dashboard, Savings, Projects editor), open session, selected turn, inspector, right pane, and the dashboard's tab, range, cost basis, list box selections, tab filters and Billing project and month.
-- `wiredRoute` is the one place that lists what the shell wires. It drops the rollup range and the replay options, which phase 3 adds as it extracts each feature. Until then the URL is written without them. The savings filters (`days`, `only`, `pricing`, `sim`) of the Savings view and of the dashboard's Savings tab are wired (task 3.5), and so is the whole dashboard route (task 3.4); a dashboard route longer than the address limit is written without its selections.
+- In the URL today: mode, log provider, Learn scenario with its turn and pane, Analyze view (Turns, Tool audit, All sessions, Dashboard, Savings, Projects editor), open session, selected turn, inspector, right pane, the All sessions range, a session's replay model, price channel and Compare models toggle, and the dashboard's tab, range, cost basis, list box selections, tab filters and Billing project and month.
+- `wiredRoute` is the one place that lists what the shell wires, and every route field is wired now. The savings filters (`days`, `only`, `pricing`, `sim`) of the Savings view and of the dashboard's Savings tab are wired (task 3.5), and so is the All sessions `range` (task 3.3), the replay `replay`, `channel` and `compare` of a session route (task 3.6) and the whole dashboard route (task 3.4); a dashboard route longer than the address limit is written without its selections.
 - `useRoute` is the only writer. A route equal to the current hash is never written, so one user action makes at most one history entry, and a correction cannot bounce.
 - A correction or normalization computed for an older render is dropped when a click has already moved the route. The newer route's render runs the fallbacks again.
 - Corrections always replace: host normalization once the product profile has settled, and the semantic fallbacks (unknown log source, session not found, turn past the end, unknown scenario).
@@ -449,7 +517,7 @@ The URL is the source of truth for what the web shell shows.
 
 #### 4.2.2 Feature folders (Ledger v2 phase 3)
 
-Phase 3 moves each view out of `App.tsx` into `packages/web/src/features/<name>/`, one pull request per feature ([architecture-plan.md](plans/ledger-v2/architecture-plan.md), phase 3). Session turns is the first and the session tool audit the second. The other six views still live in `App.tsx`.
+Phase 3 moves each view out of `App.tsx` into `packages/web/src/features/<name>/`, one pull request per feature ([architecture-plan.md](plans/ledger-v2/architecture-plan.md), phase 3). Session turns was the first and the session tool audit the second, then the All sessions rollup, the Dashboard, Replay, Settings and Learn simulation, as the blocks below list. `App.tsx` still holds the session and provider lists, the host event handlers, the vendor profiles fetch, the layout and panes, the header and the wiring that passes each feature into its slots.
 
 - Each feature folder has three parts. A container reads its slice of the route and gets its data, hooks hold the feature's state, and presentation components take props only.
 - `index.ts` is the feature's public entry. The shell imports a feature only through it.
@@ -475,7 +543,7 @@ Session turns (`features/session-turns/`, task 3.1):
 
 - The open session is not the feature's own. The shell loads it once with `useRouteSession`, now over `SessionApi`, and shares it with the turns view, the session list, the inspectors, the replay and the advice export.
 - The shell calls `useSessionTurnsView`, not the container. The column choice and an open drawer survive a switch to another view and back, and a mode switch closes the drawer, as before.
-- The shell still composes the replay (picker, strip, summary, Compare models, the per-turn note) and Learn's vendor simulation (Vendors tab, vendor differences, sources) into the feature through props, until those parts have folders of their own.
+- The shell composes the replay (picker, strip, summary, Compare models, the per-turn note: `features/replay/`, task 3.6) and Learn's vendor simulation (Vendors tab, vendor differences, sources: `features/learn-simulation/`, task 3.8b) into the feature through props.
 - `wiredRoute` gained no field: the turn, inspector and pane were wired in task 2.2.
 
 Session tool audit (`features/session-tool-audit/`, task 3.2):
@@ -516,6 +584,19 @@ Savings (`features/savings/`, task 3.5):
 - `wiredRoute` gained `days`, `only`, `pricing` and `sim` for kind `savings` and for the dashboard's Savings tab. Opening the tab, or the view, writes the defaults (a push); a filter change replaces the entry, so Back leaves the tab and does not step through filters. A reload, a bookmark and the stored last route keep the filters.
 - The report's own window is computed from the clock when the tab mounts; the route holds only `days`.
 
+All sessions rollup (`features/all-sessions-rollup/`, task 3.3):
+
+| Part | Modules |
+| --- | --- |
+| Container | `AllSessionsRollup`: the cross-session tool-call audit over the provided API client (`AuditRollupApi`: `getAuditRollup`) and the route's range. `onOpenSession` stays a prop: a row opens that session's audit, which is another feature |
+| Hooks | `useAllSessionsRollupRoute` reads the range from the route and writes it with a replace (route-grammar.md §7: every filter). `useRollupLoader` gives the panel its load function over the client |
+| Pure rules | `all-sessions-rollup-model.ts`: the range a route carries and the same route with another range |
+| Presentation | The existing `components/AuditRollupPanel`, now controlled: it takes `range` and `onRangeChange`, and keeps its own state when it gets neither |
+
+- `wiredRoute` gained `range` for kind `rollup`. A value outside the four choices reads as 30 days (§4.1) and is written canonical. Opening the view pushes the default range, a range change replaces the entry, and a reload, Back and the stored last route keep it. The provider stays the route's: the shell remounts the feature when the active provider changes.
+- The preset used to live in the panel and reset on every visit to the view; it now follows the route.
+- The query's `since` date is computed from the clock when the panel mounts; the route holds only the preset.
+
 Dashboard (`features/dashboard/`, task 3.4):
 
 | Part | Modules |
@@ -528,6 +609,46 @@ Dashboard (`features/dashboard/`, task 3.4):
 - The API client gained `InsightsApi` (`getInsights`, which `SavingsApi` now extends, so neither feature names the other's interface), `CostAnalysisApi` (`getCostTimeSeries`, `getCostComparison`, `getProjectCost`, `getCostVariance`), `BillingApi` (`getStatement`, `issueStatement`, `getCostEstimate`) and `ProjectsApi` (`getProjects`, `saveProjects`, `getRepositoryList`).
 - `wiredRoute` keeps the whole dashboard route; `shell-view.dashboardRoute(tab, from)` makes a tab's route on the range, basis and selections of another. The shell no longer navigates the dashboard: `useShellNavigation` lost `setDashboardTab` and `setEditingProjects`.
 - A tab the profile lacks shows Overview; the shell's host normalization replaces the URL once the profile settles. Its baselines (Overview, the cost tabs, Billing) run twice with one set of expectations (`test-support/dashboard-*-expectations.ts`).
+
+Replay (`features/replay/`, task 3.6):
+
+| Part | Modules |
+| --- | --- |
+| Hook the shell calls | `useReplay` reads the model, price channel and Compare models toggle from the route and writes them with a replace (route-grammar.md §7), loads the replay through the provided API client (`ReplayApi`: `getSessionReplay`, `compareSessionReplay`) and returns a `ReplayController`. The shell calls it above the route provider, so it takes the route control as an argument. It corrects a model no vendor profile simulates, or a session whose provider cannot be replayed, with a guarded `correct` that drops the three options (§4.2) |
+| Slot components | `ReplayControls` (the head's picker and Compare models toggle), `ReplayStrip` (summary strip or load status, and the summary panel), `ReplayCompare` (Compare models in place of the table) and `ReplayTurnNote` (the pane's note). The shell passes them into the session turns feature's `headControls`, `beforeTable`, `comparing` and `turnNote` slots, and `tableReplay` into `replay` |
+| Pure rules | `replay-model.ts`: the options a session route carries, the same route with other options or none, the models the profiles offer, the replay vendor's name |
+| Presentation | The existing `components/replay/*`. `CompareModelsView` takes an optional `loadComparison`, so the feature gives it the client's call |
+| Shared hooks | `state/use-analyze-replay` is controlled: the caller owns the model, channel and toggle and gets each choice back; it keeps the summary panel's disclosure per session. `state/use-session-replay` and `state/use-replay-comparison` take their loaders |
+
+- The vendor profiles stay in the shell: Learn's picker and simulation share them. They are passed to the hook, which uses them for the picker, the §4.2 fallback and the vendor name.
+- `wiredRoute` gained `replay`, `channel` and `compare` for kind `session`. A change replaces the entry, so Back leaves the session and does not step through choices. The options stay in the route when the view switches between Turns and Tool audit. Opening another session starts at Off.
+- The summary panel's disclosure is not in the route. Until the profiles have loaded a model in the route waits: nothing is requested and nothing is dropped.
+
+Settings (`features/settings/`, task 3.8):
+
+| Part | Modules |
+| --- | --- |
+| Hook the shell calls | `useSettings` combines the config status, the retention threshold and the color theme, and returns `header`: the props the shell spreads into `AppHeader` (`hasConfigWarnings`, `onConfigClick`, `minRetainedSessionLogsThreshold`, `onRetentionThresholdChange`, `colorMode`). The shell holds it, so the banner's dismissal survives a switch of view |
+| Hook | `useConfigStatus` loads the status over the provided client (`ConfigStatusApi`: `getConfigStatus`, `setRetentionThreshold`, and `onConfigChanged`, the host's "settings changed" event, a no-op on a transport that pushes none) and again on each event; a failed call goes to the shell's error line |
+| Components | `ConfigBanner` (the warnings until dismissed) and `SettingsAllowance` (the header gauge and its dialogs over `AllowanceApi`: `getMonthlyAllowance`, `setMonthlyAllowance`) |
+| Presentation | The existing `AppHeader`, `ConfigWarningBanner` and `components/allowance/*`. `MonthlyAllowance` takes optional `api` calls, which `useMonthlyAllowance` uses instead of the module-level ones |
+
+- The route is not involved: `wiredRoute` gained no field.
+- What stays in the shell, and why. The fix-setting callback and `openSetting` come from the host's capabilities, which only the shell reads: it passes `handleFixSetting` to `ConfigBanner`. The header itself (mode switch, provider select, Back, brand, server status) is not a setting. The product flags decide which pieces the shell mounts: the allowance in Analyze mode, Connect an agent where the host has it. Connect an agent stays a shared component the shell mounts: its setup details come from a standalone-only route that the API client does not carry (`api-client/mcp-setup.ts` reads it directly), so it cannot run in a feature over the in-memory transport, and its two cases stay in the App baseline.
+- The settings baseline runs twice with one set of expectations (`test-support/settings-expectations.ts`): over the whole App and over the feature folder alone, in a stand-in header (`test-support/settings-shell.tsx`) that supplies the brand, the status line and the Connect an agent button.
+
+Learn simulation (`features/learn-simulation/`, task 3.8b):
+
+| Part | Modules |
+| --- | --- |
+| Hooks the shell calls | `useSimulationModel` keeps the model Learn replays its scenarios on: the person's pick, stored between visits, else the default (D3) from the Analyze sessions. It runs before the open scenario is loaded, because the model decides which copy is loaded. `useVendorComparison` asks for the open scenario on each vendor's default model plus the models added in the Vendors tab (stored, D11), over the provided client (`ScenarioComparisonApi`: `compareScenario`) |
+| Slot components | `SimulationBar` (the picker and the assumptions above the turns), `VendorsPanel` (the Vendors tab, or why it is empty), `VendorDifferences` (the turn's note) and `SimulationSources` (below the table). The shell passes them into the session turns feature's `vendors`, `turnNote` and `footer` slots |
+| Pure rules | `learn-simulation-model.ts`: the simulated models, the model a scenario is replayed on, the profile that has it, the models the comparison asks for |
+| Presentation | The existing `components/learn/*` |
+
+- The vendor profiles stay in the shell: the replay's picker lists the same ones, so one fetch serves both. `getScenario` stays with `SessionApi`, because the open scenario is loaded once by the shell (`useRouteSession`) for every feature.
+- The route is not involved: the picked model and the added models are stored preferences (route-grammar.md §8), and `wiredRoute` gained no field.
+- The simulation baseline was written after the code it covers: there was no phase 0 baseline for it. `baselines/learn-simulation.baseline.test.tsx` passed over the unchanged `App.tsx` first, and runs with the feature alone (`features/learn-simulation/learn-simulation.baseline.test.tsx`) over one set of expectations (`test-support/learn-simulation-expectations.ts`).
 
 Tests that hold the pattern:
 
@@ -583,7 +704,7 @@ turn never imports `mcp-apps`: it reads the built HTML through `ViewSource`
 (DIP). The extension's build copies the file. The only link between a view
 and the server is the MCP tool contract, and the view checks the shape of a
 result itself instead of importing the server's zod schemas, so zod stays
-out of the bundle. The build order is `domain`, `ui-kit`, `web`, `mcp-apps`, then
+out of the bundle. The build order is `domain`, `ui-kit`, `charts-core`, `web`, `mcp-apps`, then
 `server` and `vscode-extension` (`scripts/build-order.test.mjs`).
 
 The formatters, primitives and view helpers that `mcp-apps` takes from `ui-kit` are listed in §4.5. `web` re-exports them from their old paths, so its own imports and its `exports` entries keep working. `mcp-apps` still takes the `Waterfall` chart and `theme.css` from `web`, until Ledger v2 phases 4 and 5 move them.
@@ -608,6 +729,45 @@ directly.
 - **Planned:** design tokens and their styles move here in phase 5, and the
   charts go to a separate charts-core package in phase 4
   ([plan](plans/ledger-v2/architecture-plan.md)).
+
+### 4.6 Chart core package (`packages/charts-core`, Ledger v2 phase 4)
+
+Responsibilities: hold what every chart computes, so a renderer in `web` or
+`mcp-apps` only paints. The package (`@agent-cost-analyzer/charts-core`) is
+private and exports TypeScript source from one entry, `src/index.ts`. Its
+design is [plans/ledger-v2/charts-core.md](plans/ledger-v2/charts-core.md).
+
+- **Holds today:**
+  - the value model (`src/value/`): a datum is known, partly known (a lower
+    bound with its coverage) or unknown (with a reason, and no value field);
+    totals, maxima, the words for missing data, and `alignToPeriods`, which
+    makes a caller say whether a period with no entry is idle (a known 0) or
+    unknown;
+  - one chart model, columns over time (`src/columns-over-time/`): the model,
+    its layout in abstract plot units (bars, a remainder marker on a partly
+    known period, a labeled gap for an unknown one, ticks, axis labels,
+    reference lines and markers), its table twin and the inputs of its
+    accessible name;
+  - the table type and `toTable` (`src/table/`);
+  - the scale kit (`src/scale/`): the `ScaleKit` interface in `contract.ts`
+    and its implementation, the bounds-checked `ticks`, `linear`, `band` and
+    `labels` modules composed in `scale-kit.ts`, which is the default of every
+    layout; `periods.ts` guards the date range before `domain` buckets it.
+- **Consumers:** none yet. Phase 4 tasks 4.3 and 4.4 move the web and chat-view
+  charts onto it one at a time.
+- **Constraint:** it depends on `domain` only, with no peer dependency. Its
+  TypeScript `lib` has no `DOM`, so a use of `document` or `window` fails to
+  compile. It formats no number: callers pass `ui-kit`'s formatter as a
+  function. Missing data follows constraint 6: unknown is never 0, never left
+  out and never interpolated.
+- **Pinned by a test:** `src/package-exports.test.ts` fails when the `exports`
+  map or the runtime export list differs from its explicit list, when a source
+  file imports anything but `domain` (tests may also import `vitest`,
+  `fast-check` and `node:`), imports a stylesheet, is a `.tsx` file, or names
+  `document`, `window` or `globalThis`.
+- **Planned:** the renderer contract test
+  (4.2), the stacked, lines, bars, waterfall, partition, range and timeline
+  models as their charts move (4.3, 4.4).
 
 ## 5. Domain model
 
@@ -3255,6 +3415,7 @@ agent-cost-analyzer/
   packages/
     domain/           # shared TS types + zod schemas (§5)
     ui-kit/           # formatters, UI primitives and view helpers shared by web and mcp-apps (§4.5)
+    charts-core/      # chart models, missing-data model, scales and table data; no React, no styles (§4.6)
     server/
       src/
         data-sources/
@@ -3285,11 +3446,15 @@ agent-cost-analyzer/
       src/
         components/
         features/      # Ledger v2 phase 3: one folder per view: container, hooks, presentation (§4.2.2)
+          all-sessions-rollup/
           dashboard/
           inspectors/
+          learn-simulation/
+          replay/
           savings/
           session-tool-audit/
           session-turns/
+          settings/
         routes/        # Ledger v2 phase 2: the route model and the route-source seam (§4.2.1)
         state/
         api-client/
@@ -3312,8 +3477,9 @@ agent-cost-analyzer/
 `domain` has no dependency on `server` or `web`; both of those depend on
 `domain`. This is the enforced version of constraint 3. `mcp-apps` depends
 on `domain`, on `ui-kit` and, until Ledger v2 phases 4 and 5, on `web`'s
-`Waterfall` chart and `theme.css`, never on `server` (§4.4). `ui-kit` depends on `domain` only, and `web` and `mcp-apps` may
-depend on it.
+`Waterfall` chart and `theme.css`, never on `server` (§4.4). `ui-kit` and
+`charts-core` depend on `domain` only, and `web` and `mcp-apps` may depend on
+them.
 
 §4.0 draws every package edge and `scripts/package-boundaries.test.mjs`
 enforces them (§11.4).
@@ -3678,8 +3844,8 @@ module should be justified against these before being added:
   narrow fetch surface, not on server internals; each panel component
   receives only the slice of `Session`/`Turn` it needs, not the full object
   graph. The same rule holds between packages: `scripts/package-boundaries.test.mjs`
-  limits each package to the edges of §4.0, and the guard test of `ui-kit`
-  pins its exports and its imports (§4.5).
+  limits each package to the edges of §4.0, and the guard tests of `ui-kit`
+  and `charts-core` pin their exports and their imports (§4.5, §4.6).
 - **Dependency Inversion** — `server` and `web` both depend on the `domain`
   package's types/schemas as the shared abstraction; neither depends on the
   other's implementation. This is the concrete mechanism behind constraint

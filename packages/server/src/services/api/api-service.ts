@@ -26,42 +26,34 @@ import type {
   VendorComparison,
   VendorProfileSummary,
 } from "@agent-cost-analyzer/domain";
-import { allowanceSettingsWriteSchema, type MonthlyAllowanceAnswer } from "@agent-cost-analyzer/domain";
-import { z } from "zod";
+import type { MonthlyAllowanceAnswer } from "@agent-cost-analyzer/domain";
 import type { MonthlyAllowanceQueries } from "../monthly-allowance/monthly-allowance-service.js";
 import type { AppSettingsStore } from "../../data-sources/log-providers/app-settings.js";
-import { ProjectsFileRejectedError, type ProjectCatalog } from "../cost-attribution/project-catalog.js";
-import { buildProjectsFileWarning } from "../cost-attribution/projects-file-warning.js";
 import type { LearnScenarioCatalog } from "../learn-simulation/learn-scenario-catalog.js";
 import type { LogProvider } from "../../data-sources/log-providers/log-provider.js";
-import { UnknownLogProviderIdError } from "../../data-sources/log-providers/registry.js";
-import { ScenarioNotFoundError, UnknownModelError } from "../learn-simulation/learn-simulation-service.js";
-import type { SessionRangeFilter, ToolCallFilter } from "../tool-audit/audit-query-service.js";
-import { isoDateBoundSchema, parseSessionRangeQuery, parseToolCallFilterQuery } from "../tool-audit/audit-query-params.js";
-import { BadRequestError, ConflictError, NotFoundError } from "./api-errors.js";
-import { loadFailure, providerFailure } from "./api-failures.js";
+import { requireFeature } from "./api-failures.js";
 import type { ApiQuery } from "./api-query.js";
+import { AllowanceRouter, MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE } from "./allowance/allowance-router.js";
+import { AuditRouter, type ApiAuditQueries } from "./audit/audit-router.js";
+import { InsightsRouter, type ApiInsights } from "./insights/insights-router.js";
+import { LearnRouter, type ApiLearnSimulation } from "./learn/learn-router.js";
+import { PROJECTS_UNAVAILABLE_MESSAGE, ProjectsRouter, type ApiProjects } from "./projects/projects-router.js";
+import { LogProvidersRouter } from "./log-providers/log-providers-router.js";
+import { PRICE_BOOK_UNAVAILABLE_MESSAGE, PriceBookRouter } from "./price-book/price-book-router.js";
 import { ProductRouter, type HealthStatus } from "./product/product-router.js";
+import { ESTIMATES_UNAVAILABLE_MESSAGE, EstimatesRouter } from "./estimates/estimates-router.js";
+import { STATEMENTS_UNAVAILABLE_MESSAGE, StatementsRouter } from "./statements/statements-router.js";
+import { ReplayRouter, SESSION_REPLAY_UNAVAILABLE_MESSAGE } from "./replay/replay-router.js";
+import { SAVINGS_REPORT_UNAVAILABLE_MESSAGE, SavingsRouter } from "./savings/savings-router.js";
+import { COST_ANALYSIS_UNAVAILABLE_MESSAGE, CostAnalysisRouter, type ApiCostAnalysis } from "./cost-analysis/cost-analysis-router.js";
+import { SettingsRouter, type ConfigStatusCheck } from "./settings/settings-router.js";
 import { SessionsRouter } from "./sessions/sessions-router.js";
-import { StatementAlreadyIssuedError } from "../../data-sources/statements/file-statement-store.js";
-import {
-  AlreadyIssuedError,
-  PeriodNotEndedError,
-  UnknownStatementPeriodError,
-  UnknownStatementProjectError,
-  type StatementQueries,
-  type StatementRequest,
-} from "../billing/statement-service.js";
-import { parseEstimateQuery, type EstimateQueries } from "../billing/estimate-service.js";
+import type { StatementQueries } from "../billing/statement-service.js";
+import type { EstimateQueries } from "../billing/estimate-service.js";
 import type { PriceBookReader } from "../pricing/price-book.js";
-import type { CostAnalysisQueries } from "../cost-analysis/cost-analysis-service.js";
-import { parseSavingsQuery } from "../savings/savings-query-params.js";
 import type { SessionCostSources } from "../analysis/analysis-query-service.js";
 import type { SavingsQueries } from "../savings/savings-service.js";
-import { InvalidSavingsWindowError } from "../savings/savings-window.js";
-import { TooManyComparedModelsError, type ReplayResult, type SessionReplayQueries } from "../session-replay/session-replay-service.js";
-import { parseCompareQuery, parseReplayQuery } from "../session-replay/replay-query-params.js";
-import { parseCostCompareQuery, parseCostSeriesQuery, parseCostVarianceQuery, parsePriceChangesQuery, parseProjectCostQuery } from "../cost-analysis/cost-query-params.js";
+import type { SessionReplayQueries } from "../session-replay/session-replay-service.js";
 
 // The narrow slices of the registry and query services ApiService needs
 // (DIP) — each product's composition root passes its own registry, so
@@ -72,73 +64,11 @@ export interface ApiProviderRegistry {
   getStatus(): Promise<LogProviderStatus>;
 }
 
-export interface ApiAuditQueries {
-  getSessionAudit(sessionId: string, providerId?: string): Promise<SessionAudit | null>;
-  listToolCalls(
-    sessionId: string,
-    filter: ToolCallFilter,
-    providerId?: string,
-  ): Promise<{ total: number; calls: AuditedToolCall[] } | null>;
-  getRollup(filter: SessionRangeFilter): Promise<AuditRollup>;
-}
-
-export interface ApiInsights {
-  getDataset(filter: SessionRangeFilter): Promise<InsightsDataset>;
-}
-
-// The simulator slice ApiService needs (ISP); it throws
-// ScenarioNotFoundError / UnknownModelError, mapped to 404 / 400 below.
-export interface ApiLearnSimulation {
-  getScenario(id: string, modelId?: string): Session;
-  compareScenario(id: string, modelIds?: string[]): VendorComparison;
-  listVendorProfiles(): VendorProfileSummary[];
-}
-
-// Checks the editor's settings against the given retention threshold
-// (undefined: the check's own default).
-export type ConfigStatusCheck = (minRetainedSessionLogsThreshold: number | undefined) => ConfigStatus;
-
-// Phase 15 step 15.3: the projects file and the repository list. Optional:
-// a product without them (the extension, until step 15.14) answers 404.
-export interface ApiProjects {
-  catalog: Pick<ProjectCatalog, "load" | "save">;
-  repositories: { getRepositoryList(): Promise<RepositoryList> };
-}
-
-export const PROJECTS_UNAVAILABLE_MESSAGE = "Projects are not available in this product.";
-
-// Phase 15 step 15.5: the price book. Optional like projects: the extension
-// has none yet and answers 404.
-export const PRICE_BOOK_UNAVAILABLE_MESSAGE = "The price book is not available in this product.";
-
-const priceBookQuerySchema = z.object({
-  channel: z.string().min(1).optional(),
-  model: z.string().min(1).optional(),
-  at: isoDateBoundSchema.optional(),
-});
-
-// Phase 15 step 15.7: cost over time and compare. Optional like the price
-// book: the extension has none yet and answers 404.
-export const COST_ANALYSIS_UNAVAILABLE_MESSAGE = "Cost analyses are not available in this product.";
-export const ESTIMATES_UNAVAILABLE_MESSAGE = "Estimates are not available in this product.";
-// MS4 (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/monthly-allowance-standalone.md §4.3): the allowance lives in the
-// standalone app's settings.json; the extension keeps its own in VS Code
-// settings and answers 404.
-export const MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE = "The monthly allowance is not available in this product.";
-export const STATEMENTS_UNAVAILABLE_MESSAGE = "Billing statements are not available in this product.";
-// Phase 14 step 14.5: session replay. Optional like the price book: a
-// product without a price book can't price a replay and answers 404.
-export const SESSION_REPLAY_UNAVAILABLE_MESSAGE = "Session replay is not available in this product.";
-
-// Phase 16 SR12: the savings report. Optional like the replay: a product
-// without a price book can't price a counterfactual and answers 404.
-export const SAVINGS_REPORT_UNAVAILABLE_MESSAGE = "The savings report is not available in this product.";
-
 export interface ApiServiceDeps {
   registry: ApiProviderRegistry;
   projects?: ApiProjects;
   priceBook?: PriceBookReader;
-  costAnalysis?: Pick<CostAnalysisQueries, "getTimeSeries" | "compare" | "explainChange" | "getPriceChanges" | "getProjectCost">;
+  costAnalysis?: ApiCostAnalysis;
   // Phase 15 step 15.11: billing statements (the standalone app; the
   // extension gets them with step 15.14).
   statements?: StatementQueries;
@@ -164,37 +94,22 @@ export interface ApiServiceDeps {
 // Kept here too, so the transports and tests that import it from this file
 // keep working.
 export type { ApiQuery } from "./api-query.js";
+export { MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE } from "./allowance/allowance-router.js";
+export { PRICE_BOOK_UNAVAILABLE_MESSAGE } from "./price-book/price-book-router.js";
+export { PROJECTS_UNAVAILABLE_MESSAGE } from "./projects/projects-router.js";
+export { ESTIMATES_UNAVAILABLE_MESSAGE } from "./estimates/estimates-router.js";
+export { STATEMENTS_UNAVAILABLE_MESSAGE } from "./statements/statements-router.js";
+export { SESSION_REPLAY_UNAVAILABLE_MESSAGE } from "./replay/replay-router.js";
+export { SAVINGS_REPORT_UNAVAILABLE_MESSAGE } from "./savings/savings-router.js";
+export { COST_ANALYSIS_UNAVAILABLE_MESSAGE } from "./cost-analysis/cost-analysis-router.js";
+export type { ApiCostAnalysis } from "./cost-analysis/cost-analysis-router.js";
+export type { ConfigStatusCheck } from "./settings/settings-router.js";
+export type { ApiProjects } from "./projects/projects-router.js";
+export type { ApiAuditQueries } from "./audit/audit-router.js";
+export type { ApiInsights } from "./insights/insights-router.js";
+export type { ApiLearnSimulation } from "./learn/learn-router.js";
 
 export type { HealthStatus } from "./product/product-router.js";
-
-function providerParam(query: ApiQuery): string | undefined {
-  return typeof query.provider === "string" && query.provider.length > 0 ? query.provider : undefined;
-}
-
-function optionalModelId(raw: unknown): string | undefined {
-  if (raw === undefined) return undefined;
-  if (typeof raw !== "string") throw new BadRequestError('"modelId" must be a string.');
-  return raw;
-}
-
-function optionalModelIds(raw: unknown): string[] | undefined {
-  if (raw === undefined) return undefined;
-  if (!Array.isArray(raw) || raw.some((id) => typeof id !== "string")) {
-    throw new BadRequestError('"modelIds" must be an array of strings.');
-  }
-  return raw as string[];
-}
-
-// Maps the simulator's typed failures to the API's; anything else stays internal.
-function simulate<T>(run: () => T): T {
-  try {
-    return run();
-  } catch (error) {
-    if (error instanceof ScenarioNotFoundError) throw new NotFoundError(error.message);
-    if (error instanceof UnknownModelError) throw new BadRequestError(error.message);
-    throw loadFailure("the simulated scenario", error);
-  }
-}
 
 // Transport-neutral implementation of the REST surface (vscode-extension.md
 // D2, G1): the Express routes in app.ts and the extension's message
@@ -202,17 +117,43 @@ function simulate<T>(run: () => T): T {
 // handling and error wording live in exactly one place. Methods throw the
 // typed errors in api-errors.ts; any other error is internal.
 //
-// Ledger v2 phase 6 splits it into one router per feature, each in its own
-// folder under services/api/ (sessions/ so far). ApiService builds each
+// Ledger v2 phase 6 split it into one router per feature, each in its own
+// folder under services/api/. ApiService builds each
 // router from the slice of ApiServiceDeps it needs, and its method only
 // delegates; api-structure.test.ts guards that.
 export class ApiService {
   private readonly sessions: SessionsRouter;
+  private readonly learn: LearnRouter;
+  private readonly logProviders: LogProvidersRouter;
   private readonly product: ProductRouter;
+  private readonly audit: AuditRouter;
+  private readonly insights: InsightsRouter;
+  private readonly allowance?: AllowanceRouter;
+  private readonly priceBook?: PriceBookRouter;
+  private readonly projects?: ProjectsRouter;
+  private readonly settings: SettingsRouter;
+  private readonly estimates?: EstimatesRouter;
+  private readonly costAnalysis?: CostAnalysisRouter;
+  private readonly savings?: SavingsRouter;
+  private readonly replay?: ReplayRouter;
+  private readonly statements?: StatementsRouter;
 
-  constructor(private readonly deps: ApiServiceDeps) {
+  constructor(deps: ApiServiceDeps) {
     this.sessions = new SessionsRouter({ registry: deps.registry, sessionPricing: deps.sessionPricing });
+    this.learn = new LearnRouter({ learnScenarios: deps.learnScenarios, learnSimulation: deps.learnSimulation });
+    this.logProviders = new LogProvidersRouter(deps.registry);
     this.product = new ProductRouter({ appVersion: deps.appVersion, productProfile: deps.productProfile });
+    this.audit = new AuditRouter(deps.auditQueries);
+    this.insights = new InsightsRouter(deps.insights);
+    this.allowance = deps.monthlyAllowance ? new AllowanceRouter(deps.monthlyAllowance) : undefined;
+    this.priceBook = deps.priceBook ? new PriceBookRouter(deps.priceBook) : undefined;
+    this.projects = deps.projects ? new ProjectsRouter(deps.projects) : undefined;
+    this.estimates = deps.estimates ? new EstimatesRouter(deps.estimates) : undefined;
+    this.statements = deps.statements ? new StatementsRouter(deps.statements) : undefined;
+    this.replay = deps.sessionReplay ? new ReplayRouter(deps.sessionReplay) : undefined;
+    this.savings = deps.savingsReport ? new SavingsRouter(deps.savingsReport) : undefined;
+    this.costAnalysis = deps.costAnalysis ? new CostAnalysisRouter(deps.costAnalysis) : undefined;
+    this.settings = new SettingsRouter({ settings: deps.settings, checkConfig: deps.checkConfig, projects: deps.projects?.catalog });
   }
 
   async getHealth(): Promise<HealthStatus> {
@@ -223,103 +164,60 @@ export class ApiService {
     return this.product.getProductProfile();
   }
 
+  // Settings (settings/settings-router.ts).
   async getConfigStatus(): Promise<ConfigStatus> {
-    const status = this.deps.checkConfig(this.deps.settings.readMinRetainedSessionLogsThreshold());
-    const projectsWarning = this.deps.projects ? buildProjectsFileWarning(this.deps.projects.catalog.load()) : null;
-    return projectsWarning ? { ...status, warnings: [...status.warnings, projectsWarning] } : status;
+    return this.settings.getConfigStatus();
   }
 
-  private requireProjects(): ApiProjects {
-    if (!this.deps.projects) {
-      throw new NotFoundError(PROJECTS_UNAVAILABLE_MESSAGE);
-    }
-    return this.deps.projects;
-  }
-
+  // Projects (projects/projects-router.ts).
   async getProjects(): Promise<ProjectsState> {
-    return this.requireProjects().catalog.load();
+    return requireFeature(this.projects, PROJECTS_UNAVAILABLE_MESSAGE).getProjects();
   }
 
-  // Strict: a file with any problem is rejected whole and nothing is
-  // written; the problems go back beside the error for inline display.
   async saveProjects(candidate: unknown): Promise<ProjectsState> {
-    const { catalog } = this.requireProjects();
-    try {
-      return catalog.save(candidate);
-    } catch (error) {
-      if (error instanceof ProjectsFileRejectedError) {
-        throw new BadRequestError(error.message, { problems: error.problems });
-      }
-      throw error;
-    }
+    return requireFeature(this.projects, PROJECTS_UNAVAILABLE_MESSAGE).saveProjects(candidate);
   }
 
   async getRepositoryList(): Promise<RepositoryList> {
-    return this.requireProjects().repositories.getRepositoryList();
+    return requireFeature(this.projects, PROJECTS_UNAVAILABLE_MESSAGE).getRepositoryList();
   }
 
-  // GET /api/price-book?channel&model&at (plan §10): the same listing the
-  // get_price_book MCP tool returns.
+  // Price book (price-book/price-book-router.ts).
   async getPriceBook(query: ApiQuery): Promise<PriceBookListing> {
-    if (!this.deps.priceBook) throw new NotFoundError(PRICE_BOOK_UNAVAILABLE_MESSAGE);
-    const parsed = priceBookQuerySchema.safeParse(query);
-    if (!parsed.success) {
-      throw new BadRequestError(parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; "));
-    }
-    return this.deps.priceBook.list(parsed.data);
+    return requireFeature(this.priceBook, PRICE_BOOK_UNAVAILABLE_MESSAGE).getPriceBook(query);
   }
 
   async setRetentionThreshold(value: unknown): Promise<ConfigStatus> {
-    if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
-      throw new BadRequestError('Request body must include a positive integer "value".');
-    }
-    this.deps.settings.writeMinRetainedSessionLogsThreshold(value);
-    return this.getConfigStatus();
+    return this.settings.setRetentionThreshold(value);
   }
 
+  // Learn (learn/learn-router.ts).
   async listLearnScenarios(): Promise<Session[]> {
-    return this.deps.learnScenarios.list();
+    return this.learn.listLearnScenarios();
   }
 
   async getLearnScenario(id: string): Promise<Session> {
-    const scenario = this.deps.learnScenarios.get(id);
-    if (!scenario) {
-      throw new NotFoundError(`Unknown learn scenario id "${id}"`);
-    }
-    return scenario;
+    return this.learn.getLearnScenario(id);
   }
 
   async getScenario(id: string, modelId?: unknown): Promise<Session> {
-    const model = optionalModelId(modelId);
-    return simulate(() => this.deps.learnSimulation.getScenario(id, model));
+    return this.learn.getScenario(id, modelId);
   }
 
   async compareScenario(id: string, modelIds?: unknown): Promise<VendorComparison> {
-    const models = optionalModelIds(modelIds);
-    return simulate(() => this.deps.learnSimulation.compareScenario(id, models));
+    return this.learn.compareScenario(id, modelIds);
   }
 
   async listVendorProfiles(): Promise<VendorProfileSummary[]> {
-    return simulate(() => this.deps.learnSimulation.listVendorProfiles());
+    return this.learn.listVendorProfiles();
   }
 
-  async getLogProviderStatus(): Promise<LogProviderStatus> {
-    return this.deps.registry.getStatus();
+  getLogProviderStatus(): Promise<LogProviderStatus> {
+    return this.logProviders.getLogProviderStatus();
   }
 
-  async setActiveLogProvider(id: unknown): Promise<LogProviderStatus> {
-    if (typeof id !== "string" || id.length === 0) {
-      throw new BadRequestError('Request body must include a string "id".');
-    }
-    try {
-      this.deps.registry.setActive(id);
-    } catch (error) {
-      if (error instanceof UnknownLogProviderIdError) {
-        throw new BadRequestError(error.message);
-      }
-      throw error;
-    }
-    return this.deps.registry.getStatus();
+  setActiveLogProvider(id: unknown): Promise<LogProviderStatus> {
+    return this.logProviders.setActiveLogProvider(id);
   }
 
   // Sessions (sessions/sessions-router.ts).
@@ -339,287 +237,82 @@ export class ApiService {
     return this.sessions.getSystemPromptText(sessionId);
   }
 
-  // Tool-call audit (Phase 9.10, https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/tool-call-audit.md) through the
-  // same AuditQueryService the MCP server uses. An optional ?provider=
-  // audits a provider other than the UI's active one.
+  // Tool-call audit (audit/audit-router.ts).
   async getSessionAudit(sessionId: string, query: ApiQuery = {}): Promise<SessionAudit> {
-    let audit: SessionAudit | null;
-    try {
-      audit = await this.deps.auditQueries.getSessionAudit(sessionId, providerParam(query));
-    } catch (error) {
-      throw providerFailure(`audit for session "${sessionId}"`, error);
-    }
-    if (!audit) {
-      throw new NotFoundError(`Unknown session id "${sessionId}"`);
-    }
-    return audit;
+    return this.audit.getSessionAudit(sessionId, query);
   }
 
   async listToolCalls(
     sessionId: string,
     query: ApiQuery = {},
   ): Promise<{ total: number; calls: AuditedToolCall[] }> {
-    const filter = parseToolCallFilterQuery(query);
-    if (!filter.ok) {
-      throw new BadRequestError(filter.error);
-    }
-    let result: { total: number; calls: AuditedToolCall[] } | null;
-    try {
-      result = await this.deps.auditQueries.listToolCalls(sessionId, filter.value, providerParam(query));
-    } catch (error) {
-      throw providerFailure(`tool calls for session "${sessionId}"`, error);
-    }
-    if (!result) {
-      throw new NotFoundError(`Unknown session id "${sessionId}"`);
-    }
-    return result;
+    return this.audit.listToolCalls(sessionId, query);
   }
 
   async getAuditRollup(query: ApiQuery = {}): Promise<AuditRollup> {
-    const range = parseSessionRangeQuery(query);
-    if (!range.ok) {
-      throw new BadRequestError(range.error);
-    }
-    try {
-      return await this.deps.auditQueries.getRollup(range.value);
-    } catch (error) {
-      throw providerFailure("audit rollup", error);
-    }
+    return this.audit.getAuditRollup(query);
   }
 
-  // Insights dashboard (Phase 9.11, https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/insights-dashboard.md): one
-  // flat, redacted dataset across every registered provider (not just the
-  // active one) plus findings. `limit` is per provider.
+  // Insights dashboard (insights/insights-router.ts).
   async getInsights(query: ApiQuery = {}): Promise<InsightsDataset> {
-    const range = parseSessionRangeQuery(query);
-    if (!range.ok) {
-      throw new BadRequestError(range.error);
-    }
-    try {
-      return await this.deps.insights.getDataset(range.value);
-    } catch (error) {
-      throw providerFailure("insights", error);
-    }
+    return this.insights.getInsights(query);
   }
 
-  // Phase 15 step 15.7 (plan §10): GET /api/cost/timeseries and
-  // /api/cost/compare, over the same builders as the MCP cost tools.
+  // Cost analysis (cost-analysis/cost-analysis-router.ts).
   async getCostTimeSeries(query: ApiQuery = {}): Promise<CostSeries> {
-    const analysis = this.costAnalysis();
-    const parsed = parseCostSeriesQuery(query);
-    if (!parsed.ok) throw new BadRequestError(parsed.error);
-    try {
-      return await analysis.getTimeSeries(parsed.value);
-    } catch (error) {
-      throw providerFailure("cost time series", error);
-    }
+    return requireFeature(this.costAnalysis, COST_ANALYSIS_UNAVAILABLE_MESSAGE).getCostTimeSeries(query);
   }
 
   async getCostComparison(query: ApiQuery = {}): Promise<CostComparison> {
-    const analysis = this.costAnalysis();
-    const parsed = parseCostCompareQuery(query);
-    if (!parsed.ok) throw new BadRequestError(parsed.error);
-    try {
-      return await analysis.compare(parsed.value);
-    } catch (error) {
-      throw providerFailure("cost comparison", error);
-    }
+    return requireFeature(this.costAnalysis, COST_ANALYSIS_UNAVAILABLE_MESSAGE).getCostComparison(query);
   }
 
-  // Step 15.11 (plan §8.5): a project's statement for a period, the draft or
-  // the frozen copy with the re-run's diff.
+  // Monthly allowance (allowance/allowance-router.ts).
   async getMonthlyAllowance(): Promise<MonthlyAllowanceAnswer> {
-    return this.requireMonthlyAllowance().get();
+    return requireFeature(this.allowance, MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE).getMonthlyAllowance();
   }
 
-  // Strict: the whole object or a 400 naming the fields; nothing is written.
   async setMonthlyAllowance(body: unknown): Promise<MonthlyAllowanceAnswer> {
-    const allowance = this.requireMonthlyAllowance();
-    const parsed = allowanceSettingsWriteSchema.safeParse(body);
-    if (!parsed.success) {
-      throw new BadRequestError(parsed.error.issues.map((issue) => `${issue.path.join(".") || "body"}: ${issue.message}`).join("; "));
-    }
-    return allowance.save(parsed.data);
+    return requireFeature(this.allowance, MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE).setMonthlyAllowance(body);
   }
 
-  private requireMonthlyAllowance(): MonthlyAllowanceQueries {
-    if (!this.deps.monthlyAllowance) throw new NotFoundError(MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE);
-    return this.deps.monthlyAllowance;
-  }
-
+  // Statements (statements/statements-router.ts).
   async getStatement(query: ApiQuery = {}): Promise<StatementAnswer> {
-    const statements = this.statementQueries();
-    const request = statementRequestOf(query);
-    const answer = await this.statementCall(() => statements.get(request));
-    if (answer === null) throw new NotFoundError(`Unknown project id "${request.projectId}"`);
-    return answer;
+    return requireFeature(this.statements, STATEMENTS_UNAVAILABLE_MESSAGE).getStatement(query);
   }
 
-  // Step 15.11 (plan §8.5, D15): freezes the draft; writes a file.
   async issueStatement(projectId: unknown, period: unknown): Promise<StatementAnswer> {
-    const statements = this.statementQueries();
-    const request = statementRequestOf({ projectId, period });
-    return this.statementCall(() => statements.issue(request));
+    return requireFeature(this.statements, STATEMENTS_UNAVAILABLE_MESSAGE).issueStatement(projectId, period);
   }
 
-  // Step 15.12 (plan §8.6): GET /api/estimates, as MCP estimate_cost.
+  // Estimates (estimates/estimates-router.ts).
   async getCostEstimate(query: ApiQuery = {}): Promise<CostEstimate> {
-    if (!this.deps.estimates) throw new NotFoundError(ESTIMATES_UNAVAILABLE_MESSAGE);
-    const parsed = parseEstimateQuery(query);
-    if (!parsed.ok) throw new BadRequestError(parsed.error);
-    let estimate: CostEstimate | null;
-    try {
-      estimate = await this.deps.estimates.estimate(parsed.value);
-    } catch (error) {
-      throw providerFailure("estimate", error);
-    }
-    if (estimate === null) throw new NotFoundError(`Unknown project id "${"projectId" in parsed.value ? parsed.value.projectId : ""}"`);
-    return estimate;
+    return requireFeature(this.estimates, ESTIMATES_UNAVAILABLE_MESSAGE).getCostEstimate(query);
   }
 
-  // Phase 14 step 14.5 (plan §9): GET /api/sessions/:id/replay?model&pricing&provider,
-  // the session as it would have run on another model (always simulated).
+  // Session replay (replay/replay-router.ts).
   async getSessionReplay(sessionId: string, query: ApiQuery = {}): Promise<SessionReplay> {
-    const replays = this.sessionReplays();
-    const parsed = parseReplayQuery(query);
-    if (!parsed.ok) throw new BadRequestError(parsed.error);
-    return replayAnswer(sessionId, () => replays.replay({ sessionId, ...parsed.value }));
+    return requireFeature(this.replay, SESSION_REPLAY_UNAVAILABLE_MESSAGE).getSessionReplay(sessionId, query);
   }
 
-  // GET /api/sessions/:id/replay/compare?models&pricing&provider: the
-  // session's total on each model (its own included), with coverage.
   async compareSessionReplay(sessionId: string, query: ApiQuery = {}): Promise<SessionReplayComparison> {
-    const replays = this.sessionReplays();
-    const parsed = parseCompareQuery(query);
-    if (!parsed.ok) throw new BadRequestError(parsed.error);
-    return replayAnswer(sessionId, () => replays.compare({ sessionId, ...parsed.value }));
+    return requireFeature(this.replay, SESSION_REPLAY_UNAVAILABLE_MESSAGE).compareSessionReplay(sessionId, query);
   }
 
-  // Phase 16 SR12 (plan §5.3): GET /api/savings?since&until&provider&pricing&includeSimulated.
-  // `signal` is the caller's cancellation (a disconnected client, the
-  // webview's cancel): the report stops reading sessions and rejects with its
-  // reason, which is passed on as it is, not worded as a failure.
+  // Savings report (savings/savings-router.ts).
   async getSavingsReport(query: ApiQuery = {}, signal?: AbortSignal): Promise<SavingsReport> {
-    const savings = this.deps.savingsReport;
-    if (!savings) throw new NotFoundError(SAVINGS_REPORT_UNAVAILABLE_MESSAGE);
-    const parsed = parseSavingsQuery(query);
-    if (!parsed.ok) throw new BadRequestError(parsed.error);
-    const { since, until, providerId, pricing, includeSimulated } = parsed.value;
-    try {
-      return await savings.report(
-        { ...(providerId !== undefined ? { providerId } : {}), ...(since !== undefined ? { since } : {}), ...(until !== undefined ? { until } : {}) },
-        { ...(pricing !== undefined ? { pricing } : {}), includeSimulated },
-        signal,
-      );
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      if (error instanceof InvalidSavingsWindowError) throw new BadRequestError(error.message);
-      throw providerFailure("savings report", error);
-    }
+    return requireFeature(this.savings, SAVINGS_REPORT_UNAVAILABLE_MESSAGE).getSavingsReport(query, signal);
   }
 
-  private sessionReplays(): SessionReplayQueries {
-    if (!this.deps.sessionReplay) throw new NotFoundError(SESSION_REPLAY_UNAVAILABLE_MESSAGE);
-    return this.deps.sessionReplay;
-  }
-
-  private statementQueries(): StatementQueries {
-    if (!this.deps.statements) throw new NotFoundError(STATEMENTS_UNAVAILABLE_MESSAGE);
-    return this.deps.statements;
-  }
-
-  private async statementCall<T>(call: () => Promise<T>): Promise<T> {
-    try {
-      return await call();
-    } catch (error) {
-      if (error instanceof UnknownStatementPeriodError) throw new BadRequestError(error.message);
-      if (error instanceof UnknownStatementProjectError) throw new NotFoundError(error.message);
-      if (error instanceof PeriodNotEndedError || error instanceof AlreadyIssuedError || error instanceof StatementAlreadyIssuedError) throw new ConflictError(error.message);
-      throw providerFailure("statement", error);
-    }
-  }
-
-  // Step 15.10 (plan §11.4): the Project tab's breakdown, as get_project_cost.
   async getProjectCost(query: ApiQuery = {}): Promise<ProjectCost> {
-    const analysis = this.costAnalysis();
-    const parsed = parseProjectCostQuery(query);
-    if (!parsed.ok) throw new BadRequestError(parsed.error);
-    let cost: ProjectCost | null;
-    try {
-      cost = await analysis.getProjectCost(parsed.value);
-    } catch (error) {
-      throw providerFailure("project cost", error);
-    }
-    if (cost === null) throw new NotFoundError(`Unknown project id "${parsed.value.projectId}"`);
-    return cost;
+    return requireFeature(this.costAnalysis, COST_ANALYSIS_UNAVAILABLE_MESSAGE).getProjectCost(query);
   }
 
-  // Step 15.10 (plan §8.4, §10): usage, price and mix effects between two periods.
   async getCostVariance(query: ApiQuery = {}): Promise<CostVariance> {
-    const analysis = this.costAnalysis();
-    const parsed = parseCostVarianceQuery(query);
-    if (!parsed.ok) throw new BadRequestError(parsed.error);
-    try {
-      return await analysis.explainChange(parsed.value);
-    } catch (error) {
-      throw providerFailure("cost variance", error);
-    }
+    return requireFeature(this.costAnalysis, COST_ANALYSIS_UNAVAILABLE_MESSAGE).getCostVariance(query);
   }
 
-  // Step 15.10 (plan §6.4): documented and observed price changes.
   async getPriceChanges(query: ApiQuery = {}): Promise<PriceChangeList> {
-    const analysis = this.costAnalysis();
-    const parsed = parsePriceChangesQuery(query);
-    if (!parsed.ok) throw new BadRequestError(parsed.error);
-    try {
-      return await analysis.getPriceChanges(parsed.value);
-    } catch (error) {
-      throw providerFailure("price changes", error);
-    }
+    return requireFeature(this.costAnalysis, COST_ANALYSIS_UNAVAILABLE_MESSAGE).getPriceChanges(query);
   }
-
-  private costAnalysis(): NonNullable<ApiServiceDeps["costAnalysis"]> {
-    if (!this.deps.costAnalysis) throw new NotFoundError(COST_ANALYSIS_UNAVAILABLE_MESSAGE);
-    return this.deps.costAnalysis;
-  }
-}
-
-// Phase 14 step 14.5: the replay service's statuses as the API's errors.
-// A model no vendor profile lists, or too many models, is the caller's
-// mistake (400). A session that exists but can't be replayed (a provider
-// without request traces, an empty trace, one over the 20,000-request
-// limit) answers 404 with the reason, as a session without a captured
-// system prompt does: the replay asked for doesn't exist, and the error set
-// both transports share has no 422.
-async function replayAnswer<T>(sessionId: string, call: () => Promise<ReplayResult<T>>): Promise<T> {
-  let result: ReplayResult<T>;
-  try {
-    result = await call();
-  } catch (error) {
-    if (error instanceof TooManyComparedModelsError) throw new BadRequestError(error.message);
-    throw providerFailure(`replay of session "${sessionId}"`, error);
-  }
-  switch (result.status) {
-    case "ok":
-      return result.value;
-    case "unknown-session":
-      throw new NotFoundError(`Unknown session id "${sessionId}"`);
-    case "unknown-model":
-      throw new BadRequestError(result.reason);
-    case "not-replayable":
-      throw new NotFoundError(result.reason);
-  }
-}
-
-// Step 15.11: GET /api/statements?projectId&period&provider&limit.
-function statementRequestOf(query: Readonly<Record<string, unknown>>): StatementRequest {
-  const text = (value: unknown) => (typeof value === "string" && value.length > 0 ? value : undefined);
-  const projectId = text(query.projectId);
-  const period = text(query.period);
-  if (projectId === undefined) throw new BadRequestError("projectId is required.");
-  if (period === undefined) throw new BadRequestError("period is required: a month as YYYY-MM or a range as YYYY-MM-DD..YYYY-MM-DD.");
-  const provider = text(query.provider);
-  const limit = text(query.limit);
-  if (limit !== undefined && !/^\d+$/.test(limit)) throw new BadRequestError("limit must be a whole number.");
-  return { projectId, period, ...(provider !== undefined ? { providerId: provider } : {}), ...(limit !== undefined ? { limit: Number(limit) } : {}) };
 }

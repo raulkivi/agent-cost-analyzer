@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { useEffect, useRef, useState } from "react";
 import { allowanceView } from "../../lib/allowance/allowance-view.js";
-import { useMonthlyAllowance } from "../../state/use-monthly-allowance.js";
+import { useMonthlyAllowance, type AllowanceCalls } from "../../state/use-monthly-allowance.js";
 import { AllowanceDetailsDialog } from "./AllowanceDetailsDialog.js";
 import { AllowanceGauge } from "./AllowanceGauge.js";
 import { AllowanceSettingsDialog, type AllowanceSaveOutcome } from "./AllowanceSettingsDialog.js";
@@ -10,6 +10,8 @@ import { AllowanceSettingsDialog, type AllowanceSaveOutcome } from "./AllowanceS
 interface MonthlyAllowanceProps {
   // The narrow layout of the panel (layoutFor), not the window's.
   narrow: boolean;
+  // Where the answer comes from and goes to; the module-level calls when absent.
+  api?: AllowanceCalls;
 }
 
 type OpenDialog = "none" | "details" | "settings";
@@ -24,8 +26,8 @@ const ANNOUNCEMENTS: Record<AllowanceSaveOutcome, string> = {
 // loads when Analyze mode is entered (§4.8), after a save, and on Recount.
 // Before the first answer, and where the product has no allowance (404), it
 // draws nothing; a failed load is a muted "retry" button, not a hidden gauge.
-export function MonthlyAllowance({ narrow }: MonthlyAllowanceProps) {
-  const { load, reload, save } = useMonthlyAllowance();
+export function MonthlyAllowance({ narrow, api }: MonthlyAllowanceProps) {
+  const { load, reload, save } = useMonthlyAllowance(api);
   const [open, setOpen] = useState<OpenDialog>("none");
   const [announcement, setAnnouncement] = useState("");
   const gauge = useRef<HTMLButtonElement>(null);
