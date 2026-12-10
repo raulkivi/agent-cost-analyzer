@@ -37,7 +37,9 @@ export interface LogProviderCompositionOptions extends SessionCacheCompositionOp
 // the extension's Copilot-only root (compose-copilot-providers.ts) uses,
 // over the file-backed app settings. Each path is overridable for tests.
 export function composeLogProviders(options: LogProviderCompositionOptions = {}) {
-  const vscodeProvider = createVscodeProvider(options);
+  // Task 6.2b: one session cache per provider instance (session-cache.md §2.1).
+  const sessionCacheFactory = resolveSessionCacheFactory(options, standaloneSessionCacheFactory);
+  const vscodeProvider = createVscodeProvider(options, sessionCacheFactory);
   const resolvedVscodeSettingsPath = resolveVscodeSettingsPathOption(options.vscodeSettingsPath);
   if (!options.appSettingsDir) {
     migrateLegacyAppSettingsDir();
@@ -45,8 +47,6 @@ export function composeLogProviders(options: LogProviderCompositionOptions = {})
   const resolvedAppSettingsDir = options.appSettingsDir ?? resolveAppSettingsDir();
 
   const appSettings = new FileAppSettingsStore(resolvedAppSettingsDir);
-  // Task 6.2b: one session cache per provider instance (session-cache.md §2.1).
-  const sessionCacheFactory = resolveSessionCacheFactory(options, standaloneSessionCacheFactory);
   const registry = new LogProviderRegistry(
     [
       vscodeProvider,

@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Copilot Chat sessions load faster when you view them again: the extension keeps each parsed session in memory, up to 500 detailed sessions and 128 MiB of log files, until its debug log folder, its rows in the session store or `agent-traces.db` change. Set `AGENT_COST_ANALYZER_SESSION_CACHE=off` in the environment VS Code starts with to read every file on every view, as before.
 - The Savings view's filters (window, prices, include simulated) are kept when the panel is hidden and shown again.
 - The All sessions view's date range (7, 30 or 90 days, or all time) is kept when the panel is hidden and shown again.
 - A session's replay choices (the model, the price channel and Compare models) are kept when the panel is hidden and shown again, and Back returns to the choices before.

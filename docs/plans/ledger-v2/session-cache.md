@@ -739,7 +739,7 @@ The cold series after is a new service per attempt; before, every attempt was un
 
 - pi: its salt `pi1`, the system prompt sidecar as a dependency, one session per leaf branch, and its own "edit a log" tests. Done in §11.6.
 - mitmproxy: the salt with the idle gap and decoder ids, and the two-idle-gap test. Done in §11.7.
-- VS Code classic: the composite salt from the store rows, the subagent files and `agent-traces.db` as dependencies, the extension budget in `create-extension-api-service.ts`, and the §6.2.2 and §6.2.3 diagrams' `alt` blocks.
+- VS Code classic: the composite salt from the store rows, the subagent files and `agent-traces.db` as dependencies, the extension budget in `create-extension-api-service.ts`, and the §6.2.2 and §6.2.3 diagrams' `alt` blocks. Done in §11.8; the §6.2.3 diagram in §11.7.
 
 ### 11.6 Second part: pi
 
@@ -782,3 +782,35 @@ The cold series after is a new service per attempt; before, every attempt was un
 - The turn reader uses the index too, checked by hashing the one indexed capture, and keeps reading the capture (§2.4).
 - With the cache off, `readSession` hashes every listed capture where it used to stop at the first match. The answers are the same.
 - The §6.2.3 sequence diagram in `architecture.md` shows the cache in both the list and the read path.
+
+### 11.8 Fourth part: VS Code classic
+
+`VscodeLogProvider` takes the port for sessions of the classic store; Agent Host sessions are not cached.
+
+- Key: the session's resolved `main.jsonl`. A change of the debug-logs folders that resolves it elsewhere is a new key.
+- Value: the one session, list flavor in the summary tier and detail flavor in the detail tier, as each was built before the cache.
+- Salt `vsc1`, joined per file by a SHA-256 of the store rows the build reads: the session row and its turn keys for the summary; the session row, its turns, its file rows and the `agent-traces.db` path for the detail.
+- Declared dependencies (`classic-session-dependencies.ts`): the session folder and its subagent logs for the summary; the folder, every entry in it, `agent-traces.db`, its `-journal` and its `-wal` for the detail.
+- No id index: an id resolves through one store query, never a scan. A listing still sweeps entries whose `main.jsonl` it no longer resolves.
+- The standalone root caches it with the standalone budget; `createExtensionApiService` with the extension budget (500 detail entries, 128 MiB) and the same off switch, the variable or `sessionCache: false`.
+- Tests: `vscode-log-provider-cache.test.ts` (the six "edit a log" cases; case 5 as a subagent log touched, rewritten at the same size and added, a prompt artifact and `agent-traces.db` changed with the summary not rebuilt, and store rows changed with no file changed; reuse; unknown AI Credits; a differential test over the usage log, every subagent case, a session with no log and every subagent audit case, cold and warm, values frozen, with every turn's detail, the request and cache-break traces and the system prompt text; a tiny budget; the provider contract with the cache on), `vscode-log-provider-cache-failure.test.ts` (a failed summary degrades and is built again; a failed detail is not kept), `classic-session-dependencies.test.ts`, and `create-extension-api-service.session-cache.test.ts` (the extension budget, the off switch, and every API answer equal with the cache on and off, cold and warm, with no build when warm).
+
+What is not cached, and why:
+
+| Part | Why |
+| --- | --- |
+| The store queries | Their rows are the variant. A stat of `session-store.db` would change on every Copilot write to any session, and its WAL holds rows the main file does not show. |
+| A classic session with no `main.jsonl` | It has no file to key on, and its build reads only rows. |
+| Agent Host sessions | A different store, not measured (§2.4). |
+| Turn detail, traces, system prompt text | On-demand reads (§2.4); they keep reading the files. |
+
+| Design | Built | Why |
+| --- | --- | --- |
+| Dependencies: the subagent files; for the detail `agent-traces.db` and its `-wal` (§2.3) | The summary declares the session folder and its subagent logs; the detail declares the folder, every entry in it, `agent-traces.db`, its `-journal` and its `-wal` | The detail also reads the prompt artifacts `main.jsonl` names, which can have any name in the folder. The folder's own stamp makes an added, removed or renamed entry a change. The rollback journal covers a read that waited out a long write: `agent-traces.db` then degrades to no traces, and a commit's last step only deletes the journal. |
+| The salt is `vsc1:<SHA-256 of the session's store rows>` | The cache's salt is `vsc1`; the digest is the file reference's `variant`, one per tier | Each tier reads different rows. The detail digest also covers the `agent-traces.db` path, a provider option the build reads. |
+| No id index for VS Code (§2.3) | As designed | Ids are UUIDs found by one store query; there is nothing to scan. |
+| The extension's MCP server | Not cached | Not in the design's process table (§6); `create-copilot-mcp-services.ts` composes without a factory, so it reads every file as before. |
+
+- The list resolves the debug-logs folders once per call instead of once per session; the function form (`debugLogsDirPaths` as a function) is still asked on every call.
+- The detail and summary builds moved into their own methods unchanged; a failed summary build degrades after the cache, as §5 requires.
+- The §6.2.2 sequence diagram in `architecture.md` shows the cache in both paths, with the rows read on every call.

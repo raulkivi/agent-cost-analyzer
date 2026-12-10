@@ -1427,19 +1427,19 @@ preventing other sessions from loading.
 ```mermaid
 flowchart LR
   subgraph Sources["Local log sources (read only)"]
-    VscodeLogs["VS Code SQLite + main.jsonl"]
+    VscodeLogs["VS Code SQLite + debug log folder<br>+ agent-traces.db"]
     MitmCapture["mitmproxy capture"]
-    PiLogs["pi session JSONL"]
+    PiLogs["pi session JSONL<br>+ system prompt sidecar"]
     ClaudeLogs["Claude Code session JSONL<br>+ subagents/ folder"]
   end
+
+  SessionCache[("Session cache (in memory, one per provider)<br>summary + detail tiers, id index")]
 
   subgraph Providers["Log-provider boundary"]
     VscodeProvider["VS Code provider"]
     MitmProvider["mitmproxy provider"]
     PiProvider["pi provider"]
     ClaudeProvider["Claude Code provider"]
-    ClaudeBuild["Claude Code build<br>(parse, fold subagent runs)"]
-    SessionCache[("Session cache (in memory)<br>summary + detail tiers, id index")]
     DecoderRegistry{"Vendor decoder registry"}
     AnthropicDecoder["Anthropic decoder"]
     OpenAiDecoder["OpenAI decoder"]
@@ -1453,17 +1453,16 @@ flowchart LR
     Ui["Shared Analyze UI"]
   end
 
-  VscodeLogs --&gt;|rows and spans| VscodeProvider --&gt;|Session| Records
-  MitmCapture --&gt;|HAR exchanges| MitmProvider --&gt;|exchange| DecoderRegistry
+  Sources --&gt;|"stat: size, mtime, ctime"| SessionCache
+  SessionCache --&gt;|"hit: Session[], no parse"| Providers
+  Providers --&gt;|"miss: built Session[], kept if settled"| SessionCache
+  VscodeLogs --&gt;|"store rows every call; spans on a miss"| VscodeProvider --&gt;|Session| Records
+  MitmCapture --&gt;|"miss: HAR exchanges"| MitmProvider --&gt;|exchange| DecoderRegistry
   DecoderRegistry --&gt;|recognized| AnthropicDecoder --&gt;|records| Records
   DecoderRegistry --&gt;|recognized| OpenAiDecoder --&gt;|records| Records
   DecoderRegistry --&gt;|unrecognized| Unknown --&gt;|unavailable record| Records
-  PiLogs --&gt;|entries| PiProvider --&gt;|Session| Records
-  ClaudeLogs --&gt;|"stat: size, mtime, ctime"| SessionCache
-  ClaudeLogs --&gt;|"miss: stream and parse"| ClaudeBuild
-  ClaudeBuild --&gt;|"built Session[], kept if settled"| SessionCache
-  SessionCache --&gt;|"hit or built: Session[]"| ClaudeProvider
-  ClaudeProvider --&gt;|"Session (unpriced)"| Records
+  PiLogs --&gt;|"miss: entries"| PiProvider --&gt;|Session| Records
+  ClaudeLogs --&gt;|"miss: stream and parse"| ClaudeProvider --&gt;|"Session (unpriced)"| Records
   Records --&gt;|records| Enricher --&gt;|Session| Api --&gt;|JSON| Ui
 ```
 -->
@@ -1474,7 +1473,7 @@ API, and UI consume only those records, so adding a provider or decoder does
 not require API or UI changes.
 
 The session cache (Ledger v2 task 6.2b, §6.2.7) sits inside that boundary.
-Only the Claude Code provider reads through it so far.
+Claude Code, pi, mitmproxy and the VS Code provider's classic store read through it; VS Code Agent Host sessions do not.
 It stats the log files on every call and never writes them (constraint 7).
 It holds built sessions before pricing, so the price book, the projects file and the pricing mode apply after it.
 An unknown figure stays unknown through it (constraint 6).
@@ -1488,29 +1487,60 @@ An unknown figure stays unknown through it (constraint 6).
 sequenceDiagram
     participant UI as Frontend
     participant API as Local server API
-    participant SQL as sqlite adapter
+    participant VS as VS Code provider
+    participant SC as Session cache
     participant Enr as session-enricher
     participant JL as jsonl adapter
     participant DB as Local SQLite store
-    participant Log as main.jsonl
+    participant Log as debug-logs/<id>/ folder
+    participant AT as agent-traces.db
 
     UI->>API: GET /api/sessions
-    API->>SQL: listSessions(host_type = 'vscode' OR agent_name = 'GitHub Copilot Chat')
-    SQL->>DB: SELECT ...
-    DB--&gt;>SQL: rows
-    SQL--&gt;>API: session summaries
+    API->>VS: listSessions()
+    VS->>DB: SELECT sessions (host_type = 'vscode' OR agent_name = 'GitHub Copilot Chat') and turns
+    DB--&gt;>VS: rows, read on every call
+    loop each session with a main.jsonl
+        VS->>SC: read("summary", main.jsonl, digest of its rows, build)
+        SC->>Log: stat main.jsonl, the folder and its subagent logs
+        alt version matches a kept entry
+            SC--&gt;>VS: hit: cached summary
+        else changed, or never kept
+            SC->>VS: miss: build()
+            VS->>JL: readClassicUsage(main.jsonl, store turns)
+            JL->>Log: stream main.jsonl and the subagent logs
+            JL--&gt;>VS: parsed usage spans (or none found)
+            VS->>Enr: buildSessionSummary(row, usage)
+            Enr--&gt;>VS: summary
+            VS--&gt;>SC: summary
+            SC--&gt;>VS: summary, kept only if settled 3 s
+        end
+    end
+    Note over VS: no main.jsonl, or a failed build: summarized from the rows, never kept
+    VS->>SC: completeListing(main.jsonl paths)
+    VS--&gt;>API: session summaries
     API--&gt;>UI: session list
 
     UI->>API: GET /api/sessions/:id
-    API->>SQL: getTurns(id), getCheckpoints(id), getSessionFiles(id)
-    SQL->>DB: SELECT ...
-    DB--&gt;>SQL: rows
-    API->>Enr: enrich(sqliteTurns, id)
-    Enr->>JL: streamUsageSpans(id)
-    JL->>Log: read debug-logs/<id>/main.jsonl
-    Log--&gt;>JL: line-delimited events
-    JL--&gt;>Enr: parsed usage spans (or none found)
-    Enr--&gt;>API: Turn[] with usage marked known/unavailable
+    API->>VS: readSession(id)
+    VS->>DB: SELECT the session, its turns and files
+    DB--&gt;>VS: rows, read on every call
+    VS->>SC: read("detail", main.jsonl, digest of its rows, build)
+    SC->>Log: stat main.jsonl, the folder and every entry
+    SC->>AT: stat the db, its -journal and -wal
+    alt version matches a kept entry
+        SC--&gt;>VS: hit: cached Session
+    else changed, or never kept
+        SC->>VS: miss: build()
+        VS->>JL: usage, tool calls, subagent audit, prompt artifacts
+        JL->>Log: stream main.jsonl and subagent logs, read artifacts
+        JL->>AT: cache writes and reasoning by response id
+        JL--&gt;>VS: parsed usage spans (or none found)
+        VS->>Enr: buildSession(rows, usage, extras)
+        Enr--&gt;>VS: Turn[] with usage marked known/unavailable
+        VS--&gt;>SC: Session
+        SC--&gt;>VS: Session, kept only if settled 3 s
+    end
+    VS--&gt;>API: Session, priced later by the service
     API--&gt;>UI: Session (mode = "analyze")
 ```
 -->
@@ -2947,7 +2977,8 @@ Design and measurements: [plans/ledger-v2/session-cache.md](plans/ledger-v2/sess
 - `FileSessionCache` implements it over `file-stamp.ts` and `lru-session-store.ts`, with an injected `stat` and clock.
 - `NoSessionCache` builds on every call and holds no id index: the provider's default, and what the off switch uses.
 - The composition root builds one cache per provider instance (`composition/session-cache-factory.ts`); routers and services do not know it exists.
-- `ClaudeCodeLogProvider`, `PiAgentLogProvider` and `MitmproxyLogProvider` take one; VS Code classic follows (owner decision 6, option b).
+- `ClaudeCodeLogProvider`, `PiAgentLogProvider`, `MitmproxyLogProvider` and `VscodeLogProvider` (classic store only) take one.
+- The standalone root and its stdio MCP server cache all four; the extension's root (`create-extension-api-service.ts`) caches the VS Code provider with the extension budget.
 
 What is cached, per session file (the key is the file path):
 
@@ -2964,6 +2995,7 @@ Per provider:
 | Claude Code | 1 | `cc1` | The session's `subagents/` folder and every entry in it | The session id |
 | pi | 1 per leaf branch | `pi1` | The system prompt sidecar log, when configured | The file hash, the part of the id before `__branch__` |
 | mitmproxy | 1 per idle-gap segment | `mitm1`, plus the idle gap and the decoder ids per file | None | The file hash, the part of the id before the segment index |
+| VS Code classic | 1, keyed by its resolved `main.jsonl` | `vsc1`, plus a SHA-256 of the session's store rows per tier (the detail adds the `agent-traces.db` path) | Summary: the session folder and its subagent logs. Detail: the folder, every entry in it, `agent-traces.db`, its `-journal` and `-wal` | None: ids resolve through the store |
 
 - A pi entry holds every branch of the file; `readSession` picks its branch by exact id.
 - An id the pi list never hands out (a plain file hash for a forked file, a branch id for an unforked one) is resolved from the file as before the cache.
@@ -2972,10 +3004,13 @@ Per provider:
 - A mitmproxy entry holds every segment of the capture; `readSession` takes the segment at the id's index and checks that its file hash is the requested one.
 - The mitmproxy idle gap and decoder ids reach the version through the file reference's `variant`, so a provider with another gap or decoder set never gets these sessions, even from a shared cache.
 - Each file holds one version per tier: switching between two gaps builds again, never serves the other gap's sessions.
+- VS Code's store queries run on every call; their rows reach the version through the file reference's `variant`, so a renamed session or a new turn row builds again with no file changed.
+- A VS Code build that fails is not kept; the list then summarizes that session from its rows, after the cache, as before.
 
 - Both tiers are least recently used out; a value heavier than the whole budget is returned and not kept.
-- The extension's budget (500 entries and 128 MiB) is defined for the VS Code follow-up.
+- The extension's budget is 500 detail entries and 128 MiB.
 - Priced figures, insight rows, findings, turn detail and traces are not cached.
+- Not cached in VS Code: Agent Host sessions, a classic session with no `main.jsonl` (built from its rows alone), and the system prompt text. The extension's MCP server (`create-copilot-mcp-services.ts`) runs without a cache.
 
 Freshness:
 
@@ -2988,7 +3023,7 @@ Freshness:
 - `readSession` checks that the session it found has the requested id: Claude Code, pi and mitmproxy ids hash the file's path and mtime, so an id from before an edit returns null.
 - The one known staleness is a network drive whose client caches file attributes.
 
-Off switch: `AGENT_COST_ANALYZER_SESSION_CACHE=off` in the environment of the standalone app or its MCP server, or the composition option `sessionCache: false`, which wins over the variable.
+Off switch: `AGENT_COST_ANALYZER_SESSION_CACHE=off` in the environment of the standalone app, its MCP server or the VS Code extension host, or the composition option `sessionCache: false`, which wins over the variable.
 Any value other than `on`, `off`, `1`, `0`, `true`, `false` or empty stops startup with an error.
 
 ![6.2.7 Session cache read path](diagrams/6-2-7-session-cache-read-path.drawio.svg)
