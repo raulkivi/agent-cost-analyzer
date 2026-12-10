@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Dashboard's Tokens by model chart now ends a model's bar in a marker when a token type is known for only some of its turns, and its table says how many turns that type covers. A type no turn reports reads "unknown" instead of 0.
 - The session header's AI Credits sparkline now draws whenever a turn has known AI Credits: known turns are line runs and an unknown turn is a dashed gap where the line breaks, and one known turn is a dot. Before, one unknown turn replaced it with "AI Credits: unavailable". Its table gains a Note column with each unknown turn's reason.
 - The Compare models chart's axis now uses the shared round ticks: a top of 11.69 reaches 12 in steps of 2 where it reached 15 in steps of 5 (a narrow chart keeps fewer ticks), so bars are longer against it. A model with no total shows a dashed gap marker beside the word "unknown" and its reason, and the table gives the reason in a Note column.
+- The chat views' per-turn chart (session cost), daily AI Credits chart (cost rollup) and cost per period chart (cost over time) now write "unknown" above each run of unknown turns, days or periods, and each has a "View as table" button with a table of the same figures.
+- The cost per period chart in the chat view now keeps the top 12 units of its plot free for the hatched cap of a partly known period, so its bars are slightly shorter when a period is partly known, and its table says how many turns are known.
+- The failed calls per day chart in the chat view now draws a day with some tool-call outcomes unknown as partly known (a hatched cap on its bar, "n of m calls known" in its table) and reads a listed day with no tool calls as 0 instead of unknown. Its table is now the chart core's, with unknown days reading "unknown" and their reason.
 
 ## [1.0.0] - 2026-11-17
 

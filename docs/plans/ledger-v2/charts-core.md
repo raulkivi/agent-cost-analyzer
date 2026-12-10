@@ -235,6 +235,19 @@ Time axes: the caller builds the periods. `alignToPeriods` states how a period w
 
 The inputs of an accessible name: `columnsOverTimeSummary(model)` returns `count`, `peak` (the first highest drawn value, or `null`), `knownCount`, `partialCount`, `unknownCount`, `idleCount`, `estimatedCount` and `simulatedCount`. Renderers word them ("Daily AI Credits, 7 days; highest 4.10 on Oct 3; 2 days unknown").
 
+### 3.1a Chat columns charts (task 4.4: C01, C03, C04, C05)
+
+Implemented in task 4.4 as thin renderers over §3.1 in `packages/mcp-apps/src/views/charts/` (`ColumnsChart`, `useTableToggle`, `daily-spec.ts`), with no change to charts-core:
+
+- Each chart passes a view box, a plot (its left edge, top and baseline) and frame options (`yAxis: "data"`, bar fraction and width bounds, label rule, `capHeight` 12 for C04). The renderer paints the layout and owns no scale, tick or missing-data rule.
+- C01's compaction and model-switch events are `ColumnMarker`s of kind `event` named after the turn's key at `position` index + 0.5; the renderer draws a diamond above the column with that key. C04's price changes are markers of kind `documented` and `observed` and the renderer draws a line and a diamond at each one's `x`. Columns needed no marker change in the core.
+- A known 0 is still drawn as a 1-unit stub in C01, C03 and C05 (`zeroStub`), as today; C04 draws none. An idle period (`slot.idle`, C04's "0 turns") draws no bar.
+- The chat views carry figures already formatted, so the formatter handed to the core is a lookup of each figure's own text (`formatFromTexts`): the axis, the tooltips and the table cannot round differently.
+- The gap marker is a `data-unknown` group holding the run's box, each unknown period's hatched bar and the word "unknown" above the plot, so adjacent unknown periods share one word.
+- The toggle is the views' own `view-link` button ("View as table", then "Hide table") and the table is the core's `ChartTable` with a screen-reader caption. C05 keeps its toggle in the section head; the other three have it on a row above the chart.
+- C05 gains `outcomes` on a day point of the view model (known and total calls) so a day with some outcomes unknown is partial, and a listed day with no calls is a known 0. C04's money views gain `coverage` (known and total turns) for the partial cap's "n of m turns known".
+- The contract test is `src/views/charts/columns-chart.contract.test.tsx`: L1 to L5 and D1 to D8 with the table twin, for each chart's own view box.
+
 ### 3.2 Stacked parts (task 4.3a)
 
 `columnsOverTime` gains a second column form, `{ period, parts: StackPart[] }`, next to `{ period, datum }`. The series order is fixed by a `series: { key, label }[]` list on the model.

@@ -13,6 +13,7 @@
     "demo:record": "vite build --config e2e/host/vite.config.ts && env -u WAYLAND_DISPLAY xvfb-run -a -s \"-screen 0 1600x1000x24\" playwright test -c e2e/playwright.demo.config.ts"
   },
   "dependencies": {
+    "@agent-cost-analyzer/charts-core": "*",
     "@agent-cost-analyzer/domain": "*",
     "@agent-cost-analyzer/ui-kit": "*",
     "@agent-cost-analyzer/web": "*",

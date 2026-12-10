@@ -1,19 +1,23 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { useId } from "react";
+import { columnsOverTime, known, unknown, type ColumnMarker, type ColumnSlot, type ColumnsOverTimeModel } from "@agent-cost-analyzer/charts-core";
 import type { TurnChart as TurnChartModel } from "../../view-models/index.js";
+import { ColumnsChart, type ColumnsSpec, type MarkContext } from "../charts/columns-chart.js";
+import { formatFromTexts } from "../charts/format.js";
+import { TwinChart } from "../charts/chart-twin.js";
 
-// One column per turn. An unknown turn is a hatched
-// gap, not a zero column (constraint 6), and a turn with a compaction or
-// model switch carries a diamond marker. Drawn here because the shared
-// charts have neither (plan §5.5 board).
+// One column per turn, drawn from the chart core's columns model. An unknown
+// turn is a hatched gap, not a zero column (constraint 6), and a turn with a
+// compaction or model switch carries a diamond marker. The axis labels 0 and
+// the maximum only (`yAxis: "data"`, charts-core.md §8 decision 5).
 
 const WIDTH = 566;
 const HEIGHT = 120;
 const LEFT = 26;
-const TOP = 10;
 const BASE = 100;
 const MARKER = 4;
+// Room above the tallest bar for the diamond of an event on it.
+const PLOT_TOP = 10 + MARKER * 2;
 // In viewBox units. Narrow hosts enlarge the label font to 18 units (views.css)
 // so it stays readable after the chart scales down; "100" is then ~32 units
 // wide, and 48 leaves a gap at every width.
@@ -45,63 +49,64 @@ export function describeTurnChart(chart: TurnChartModel): string {
   return parts.join("; ");
 }
 
+export const TURN_SPEC: ColumnsSpec = {
+  width: WIDTH,
+  height: HEIGHT,
+  left: LEFT,
+  top: PLOT_TOP,
+  base: BASE,
+  tickGap: 5,
+  labelY: BASE + 13,
+  // Duplicates the accessible name's turn list, so assistive tech skips it.
+  labelProps: { "data-turn-label": "", "aria-hidden": "true" },
+  zeroStub: true,
+  frame: { yAxis: "data", bar: { fraction: 0.7, min: 0.5, max: 14 }, labels: { width: MIN_LABEL_SPACING, keepLast: true } },
+};
+
+// A turn's events are core markers named after the turn, so a diamond finds its column by key.
+function turnModel(chart: TurnChartModel): ColumnsOverTimeModel {
+  const markers = chart.points.flatMap((point, index): ColumnMarker[] =>
+    point.eventLabels.length === 0 ? [] : [{ key: String(point.turnIndex), position: index + 0.5, label: point.eventLabels.join(", "), description: `Turn ${point.turnIndex}: ${point.eventLabels.join(", ")}`, kind: "event" }],
+  );
+  return columnsOverTime({
+    title: chart.title,
+    unit: chart.unitLabel === "AI Credits" ? "AI_CREDITS" : "tokens",
+    periodLabel: "Turn",
+    valueLabel: chart.unitLabel,
+    columns: chart.points.map((point) => ({
+      period: { key: String(point.turnIndex), label: String(point.turnIndex), longLabel: `Turn ${point.turnIndex}` },
+      datum: point.value === null ? unknown("not recorded for this turn") : known(point.value, { estimated: point.estimate }),
+    })),
+    markers,
+  });
+}
+
+// A diamond above the column of a turn with a compaction or model switch.
+function eventMarks({ layout, spec }: MarkContext) {
+  return layout.markers.map((marker) => {
+    const slot = layout.slots.find((candidate) => candidate.key === marker.key);
+    if (slot === undefined || slot.kind === "unknown") return null;
+    const x = spec.left + marker.x;
+    const barTop = spec.top + slot.bar.y + slot.bar.height - Math.max(1, slot.bar.height);
+    const y = barTop - MARKER * 2;
+    return <path key={marker.key} data-event="" d={`M${x} ${y} l${MARKER} ${MARKER} l${-MARKER} ${MARKER} l${-MARKER} ${-MARKER} z`} fill="var(--brand-accent-strong)" />;
+  });
+}
+
 export function TurnChart({ chart }: { chart: TurnChartModel }) {
-  const hatchId = `hatch-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const { points } = chart;
   if (points.length === 0) return <p className="text-muted chart-empty">No turns.</p>;
-
-  const plotWidth = WIDTH - LEFT - 4;
-  const step = plotWidth / points.length;
-  const barWidth = Math.max(0.5, Math.min(14, step * 0.7));
-  const max = chart.maxValue !== null && chart.maxValue > 0 ? chart.maxValue : 1;
-  const plotHeight = BASE - TOP - MARKER * 2;
-  const x = (index: number) => LEFT + index * step + (step - barWidth) / 2;
-  const labelled = selectLabelIndices(points.length, step, MIN_LABEL_SPACING);
-
+  const model = turnModel(chart);
+  const format = formatFromTexts([[0, "0"], ...points.flatMap((point) => (point.value === null ? [] : [[point.value, point.text] as const])), ...(chart.maxValue === null ? [] : [[chart.maxValue, chart.maxText ?? ""] as const])]);
+  const slotTitle = (slot: ColumnSlot, index: number) => {
+    const point = points[index]!;
+    const label = `Turn ${point.turnIndex}`;
+    if (slot.kind === "unknown") return `${label}: Unknown`;
+    return [`${label}: ${point.text} ${chart.unitLabel}${point.estimate ? " (estimate)" : ""}`, ...point.eventLabels].join(", ");
+  };
   return (
-    <svg className="view-chart" role="img" aria-label={describeTurnChart(chart)} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width="100%">
-      <defs>
-        <pattern id={hatchId} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1="2.5" y1="0" x2="2.5" y2="5" stroke="var(--color-text-muted)" strokeWidth="1.4" />
-        </pattern>
-      </defs>
-      <line x1={LEFT} x2={WIDTH - 4} y1={BASE} y2={BASE} stroke="var(--color-border-tertiary, var(--color-divider))" />
-      <text x={LEFT - 5} y={BASE + 3} textAnchor="end" className="view-chart-axis">
-        0
-      </text>
-      {chart.maxText !== null && (
-        <text x={LEFT - 5} y={BASE - plotHeight + 3} textAnchor="end" className="view-chart-axis">
-          {chart.maxText}
-        </text>
-      )}
-      {labelled.map((index) => (
-        // Duplicates the accessible name's turn list, so assistive tech skips it.
-        <text key={points[index]!.turnIndex} data-turn-label="" aria-hidden="true" x={x(index) + barWidth / 2} y={BASE + 13} textAnchor="middle" className="view-chart-axis">
-          {points[index]!.turnIndex}
-        </text>
-      ))}
-      {points.map((point, index) => {
-        const label = `Turn ${point.turnIndex}`;
-        if (point.value === null) {
-          return (
-            <rect key={point.turnIndex} data-unknown="" x={x(index)} y={BASE - plotHeight} width={barWidth} height={plotHeight} fill={`url(#${hatchId})`}>
-              <title>{`${label}: Unknown`}</title>
-            </rect>
-          );
-        }
-        const height = point.value > 0 ? Math.max(1, (point.value / max) * plotHeight) : 1;
-        const detail = [`${label}: ${point.text} ${chart.unitLabel}${point.estimate ? " (estimate)" : ""}`, ...point.eventLabels].join(", ");
-        return (
-          <g key={point.turnIndex}>
-            <rect x={x(index)} y={BASE - height} width={barWidth} height={height} fill="var(--brand-accent)">
-              <title>{detail}</title>
-            </rect>
-            {point.eventLabels.length > 0 && (
-              <path data-event="" d={`M${x(index) + barWidth / 2} ${BASE - height - MARKER * 2} l${MARKER} ${MARKER} l${-MARKER} ${MARKER} l${-MARKER} ${-MARKER} z`} fill="var(--brand-accent-strong)" />
-            )}
-          </g>
-        );
-      })}
-    </svg>
+    <TwinChart model={model} format={format}>
+      <ColumnsChart model={model} format={format} spec={TURN_SPEC} name={describeTurnChart(chart)} slotTitle={slotTitle} marks={eventMarks} />
+    </TwinChart>
   );
 }

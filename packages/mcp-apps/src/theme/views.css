@@ -50,6 +50,7 @@ html[data-host="mcp-app"] .blueprint > .corner { color: var(--brand-accent); }
 
 .view-section { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .view-section-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.view-twin-tools { display: flex; justify-content: flex-end; }
 .view-section-head h2 { margin: 0; font-size: 13px; font-weight: 600; }
 .view-section-head .text-muted { font-size: 11px; }
 

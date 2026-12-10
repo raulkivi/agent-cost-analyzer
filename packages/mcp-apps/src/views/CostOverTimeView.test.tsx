@@ -84,7 +84,8 @@ describe("CostOverTimeView, repository", () => {
     expect(within(chart).getAllByText("Oct 26: 21.80 AI Credits, known for 11 of 18 turns", { selector: "title" }).length).toBeGreaterThan(0);
     expect(within(chart).getByText("Nov 2: Unknown")).toBeInTheDocument();
     expect(chart.querySelectorAll("[data-bar]")).toHaveLength(2);
-    expect(chart.querySelectorAll("[data-gap]")).toHaveLength(1);
+    // The renderer contract's marker hook (charts-core.md §5, D1) is data-unknown, one per run of unknown weeks.
+    expect(chart.querySelectorAll("[data-unknown]")).toHaveLength(1);
     expect(chart.querySelectorAll("[data-partial]")).toHaveLength(1);
     expect(chart.querySelectorAll("[data-empty]")).toHaveLength(1);
     expect(within(chart).getByText("0 turns", { selector: "text" })).toBeInTheDocument();
@@ -122,7 +123,8 @@ describe("CostOverTimeView, repository", () => {
     setup();
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    // The chart's table twin (charts-core.md §7, C04) is the only button left.
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["View as table"]);
   });
 
   it("switches the chart between the result's currencies, and names the unit", () => {
