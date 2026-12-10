@@ -15,7 +15,7 @@ The docs are the source of truth. Skim these before a non-trivial change:
 
 - [docs/README.md](docs/README.md): developer doc index, build and test, repo layout
 - [docs/vision.md](docs/vision.md): scope and non-goals
-- [docs/architecture.md](docs/architecture.md): design, guiding constraints,
+- [docs/architecture-reference.md](docs/architecture-reference.md): design, guiding constraints,
   and the engineering practices (TDD and SOLID, section 11)
 - [docs/implementation-plan.md](docs/implementation-plan.md): phase order and
   exit criteria
@@ -90,7 +90,7 @@ npm run package --workspace=packages/vscode-extension # writes a .vsix next to t
 2. Fork the repo and branch from `main`.
 3. Follow test-driven development: write the failing test first, then the code
    that makes it pass. Keep to the SOLID principles described in
-   `docs/architecture.md`.
+   `docs/architecture-reference.md`.
 4. Run `npm run lint`, `npm run typecheck`, `npm run build` and `npm test`. CI
    runs the same four.
 5. Update the README (users) or `docs/` (developers and users) when behavior changes, and add a line under

@@ -2,6 +2,8 @@
 
 **Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
+This is the detailed architecture reference; `architecture.md` is the short overview.
+
 ## 1. Purpose & scope
 
 This document translates [vision.md](vision.md) into a concrete system design:
@@ -3827,7 +3829,8 @@ see §13 for what's still open.
 agent-cost-analyzer/
   docs/
     vision.md
-    architecture.md
+    architecture.md              # short overview
+    architecture-reference.md    # detailed reference
     agentic-coding-explained.md
   packages/
     domain/           # shared TS types + zod schemas (§5)

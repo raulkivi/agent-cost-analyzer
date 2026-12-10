@@ -8,7 +8,7 @@ Code Copilot Chat, Claude Code or pi, and, optionally, mitmproxy captures) — w
 screenshots of every major feature, and how to
 [connect an AI chat](#connecting-an-ai-chat-mcp) to its MCP server. For install steps, see the
 [README](../README.md) and [standalone app setup](standalone-app.md); for the app's design/architecture, see
-[architecture.md](architecture.md).
+[architecture-reference.md](architecture-reference.md).
 
 **Using VS Code with GitHub Copilot Chat?** The AI Credits Analyzer
 extension shows the same views inside VS Code. See the

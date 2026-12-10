@@ -20,7 +20,7 @@ import type { MainJsonlAvailability } from "../../data-sources/jsonl/main-jsonl-
 import type { AnalyzeModeExtras } from "./analyze-mode-extras.js";
 import { describeTurnUsage } from "../turn-usage-sentence.js";
 
-// Two reasons, per architecture.md §6.2: one is actionable (constraint 8),
+// Two reasons, per architecture-reference.md §6.2: one is actionable (constraint 8),
 // the other isn't. Extraction of real numbers from "events-present" logs is
 // still Phase 4 work in progress — no extractor registry exists yet, so
 // that case degrades to the same generic reason as "missing"/older-shape.
@@ -62,7 +62,7 @@ export const STORE_TURN_MISSING_REASON =
   "running when the store was read), so its text is unknown. Its tokens and AI Credits come from the debug log (main.jsonl).";
 
 // Debug-log turns (one per user_message, placed on a store turn index by
-// log-turn-alignment.ts, architecture.md §6.2.2) that the session store has no `turns` row for: an
+// log-turn-alignment.ts, architecture-reference.md §6.2.2) that the session store has no `turns` row for: an
 // interrupted or still-running turn whose requests were billed all the same.
 function logOnlyTurnIndices(
   storeTurnIndices: readonly number[],

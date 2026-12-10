@@ -52,7 +52,7 @@ Completed plans were removed from `docs/plans/` on 2026-11-22. Links to them poi
   and configure the AI Credits Analyzer extension (Copilot only).
 - [Vision](vision.md) — the problem, goals, product concept (Learn vs.
   Analyze mode), data sources, and non-goals.
-- [Architecture](architecture.md) — system design: components, domain
+- [Architecture](architecture-reference.md) — system design: components, domain
   model, data flow, API design, tech stack, and project structure.
 - [Decision records](decisions/README.md) — one short record per
   architecture decision of the Ledger v2 plan, with its status.

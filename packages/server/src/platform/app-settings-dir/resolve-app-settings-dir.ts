@@ -45,7 +45,7 @@ function resolveDirForAppName(
 
 // This app's own per-user config directory (phase-9-log-providers-
 // implementation.md §6) — the only local path this app ever writes to
-// (architecture.md §11.2). OS-conventional per platform, mirroring
+// (architecture-reference.md §11.2). OS-conventional per platform, mirroring
 // platform/vscode-paths' options-injection pattern for testability.
 export function resolveAppSettingsDir(options: ResolveAppSettingsDirOptions = {}): string {
   return resolveDirForAppName(APP_DIR_NAME, options);

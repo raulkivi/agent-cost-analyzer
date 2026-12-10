@@ -6,7 +6,7 @@ import type { LogProvider } from "./log-provider.js";
 import { expectProviderRoundUsageToSumToTurns } from "../../test-support/round-usage-invariant.js";
 
 // Shared assertions every LogProvider must satisfy, regardless of source
-// (architecture.md §11.4: "write contract tests that run the same
+// (architecture-reference.md §11.4: "write contract tests that run the same
 // list/read assertions against VS Code and mitmproxy fixtures before wiring
 // either provider into the registry"). Each concrete provider's own test
 // file calls this against a fixture-backed instance rather than duplicating

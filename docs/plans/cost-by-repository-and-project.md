@@ -49,7 +49,7 @@ Today every cost view is organised by **session**, and by **provider**,
 The analysis is also used for **billing** and **estimates**. So every
 figure must be traceable to the turns and the prices behind it, an issued
 bill must not change afterwards, and unknown costs must stay visibly
-unknown (architecture.md constraint 6), never counted as zero.
+unknown (architecture-reference.md constraint 6), never counted as zero.
 
 ## 2. Goals and non-goals
 
@@ -319,7 +319,7 @@ read-only.
   app's settings folder, beside its `settings.json` (`resolveAppSettingsDir`,
   so the same override applies). VS Code extension: the extension's global
   storage. Validated with a zod schema on read; a bad file gives an optional
-  config warning (like the startup config check, architecture.md §6.3), not a
+  config warning (like the startup config check, architecture-reference.md §6.3), not a
   crash.
 - **Why a file**: it is easy to back up, diff, and share with a colleague
   (it holds no message text). It can be imported and exported from the UI.
@@ -987,7 +987,7 @@ Two design changes came out of drawing the boards: a fifth Dashboard tab,
 
 ## 12. Testing, privacy, risks
 
-### 12.1 Testing (TDD, architecture.md §11.4)
+### 12.1 Testing (TDD, architecture-reference.md §11.4)
 
 Each step starts with failing tests. The key ones:
 
@@ -1151,7 +1151,7 @@ No UI code (15.9 onwards) starts before the mock-ups in 15.8 are approved.
 | 15.12 | **Estimates** + Estimate panel; MCP: `estimate_cost`, `estimate_work` prompt | Forecast range tests on fixture histories; shown as a labelled range, never a single number; the step's MCP tools pass the §10.1.6 tests; scenario S7 passes Done 2026-11-06, see §14.1 |
 | 15.13 | **MCP, cross-cutting work** (§10.1.4): server instructions for both products, the `toolGroups` option and the extension's tool set, the security tests of §10.1.5 | The §10.1.6 exit criterion over stdio; scenario S10 passes Done 2026-11-07, see §14.1 |
 | 15.14 | **VS Code extension** (§11.9): group by repository, status bar per workspace repository, the two Dashboard tabs | Extension and manifest tests (category, codicons, l10n keys); UI check passes; manual check list updated; scenario S9 passes in `extension-ui` Done 2026-11-07 (S9 written for `extension-ui`, see §14.1) |
-| 15.15 | **Docs**: architecture.md (domain, data flow, API), UserGuide, vscode-extension-guide, vision non-goals, README index | Docs reviewed by the owner. Written 2026-11-07, the owner's review open, see §14.1 |
+| 15.15 | **Docs**: architecture-reference.md (domain, data flow, API), UserGuide, vscode-extension-guide, vision non-goals, README index | Docs reviewed by the owner. Written 2026-11-07, the owner's review open, see §14.1 |
 
 ### 14.1 Step status notes
 
@@ -2127,7 +2127,7 @@ the extension's own projects (D19 stands).
 **15.15 (written 2026-11-07; the owner's review open).** The docs pass over
 the whole phase, after the per-step updates:
 
-- **architecture.md.** §4.1 lists the Phase 15 modules
+- **architecture-reference.md.** §4.1 lists the Phase 15 modules
   (`services/cost-attribution`, `pricing`, `cost-analysis`, `billing`,
   `data-sources/projects` and `statements`); a new **§6.4** is the
   end-to-end cost data flow (workspace → repository → project, vendor and

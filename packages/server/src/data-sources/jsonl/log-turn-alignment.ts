@@ -60,7 +60,7 @@ function matchesAt(logDigests: readonly (string | null)[], store: readonly Store
 // - none or several, with as many log turns as store turns: trust the
 //   position (the count agrees, and only a text such as an attachment differs);
 // - otherwise unplaced: a wrong turn's number is worse than an unknown one
-//   (architecture.md constraint 6).
+//   (architecture-reference.md constraint 6).
 export function alignLogTurnsToStore(
   logDigests: readonly (string | null)[],
   store: readonly StoreTurnKey[],

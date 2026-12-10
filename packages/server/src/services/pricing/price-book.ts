@@ -13,7 +13,7 @@ import type { PriceBookSource } from "./price-book-source.js";
 // Ranges are [effectiveFrom, effectiveTo), dates in UTC. A contract version
 // in the turn's scope beats the list price: repository scope first, then
 // project scope, then an unscoped contract. Anything else is unknown with a
-// reason, never a zero price (architecture.md constraint 6).
+// reason, never a zero price (architecture-reference.md constraint 6).
 
 // The project and repository a turn is attributed to (step 15.4).
 export interface PriceScope {

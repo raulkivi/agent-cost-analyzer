@@ -35,7 +35,7 @@ export interface McpServerDefinitionInput {
 
 // What the extension offers VS Code (vscode-extension.md D7, step 10.8):
 // nothing unless the user turned the setting on, because the server returns
-// redacted session data to whichever model the chat uses (architecture.md
+// redacted session data to whichever model the chat uses (architecture-reference.md
 // §11.2). When on, one stdio server: dist/mcp-stdio.js run by VS Code's own
 // Electron as Node, so no separate Node install is needed, given the
 // user-data dir as its only argument. Without a user-data dir there's

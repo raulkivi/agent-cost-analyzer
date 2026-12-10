@@ -13,7 +13,7 @@ const LOGGING_ENABLED_SETTING_ID =
 const MAX_RETAINED_SESSION_LOGS_SETTING_ID =
   "github.copilot.chat.agentDebugLog.fileLogging.maxRetainedSessionLogs";
 const MIN_RETAINED_SESSION_LOGS = 200;
-// VS Code's own default when the setting is unset (architecture.md constraint 10).
+// VS Code's own default when the setting is unset (architecture-reference.md constraint 10).
 const DEFAULT_RETAINED_SESSION_LOGS = 50;
 // Phase 8.5: optional — gates agent-traces.db, unlike the other three
 // settings above, which are prerequisites for any usage data at all.

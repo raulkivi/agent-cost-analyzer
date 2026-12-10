@@ -3,7 +3,7 @@
 import type { CopilotEvent } from "../../data-sources/agent-host/copilot-event.js";
 
 // Splits a Copilot CLI event log into the turns session.db recorded
-// (vscode-extension.md step 10.14, architecture.md §6.2.2.2). Pure: the
+// (vscode-extension.md step 10.14, architecture-reference.md §6.2.2.2). Pure: the
 // builders for turn text, inspector rounds and the system prompt consume
 // its output, so none of them re-derive turn boundaries.
 

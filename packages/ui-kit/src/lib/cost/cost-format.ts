@@ -5,7 +5,7 @@ import { formatUsd } from "../ai-credits-usd.js";
 
 // Phase 15 step 15.9 (plan §11.6 Content, D2): how the cost tabs write
 // figures. Units always; AI Credits with 2 decimals; unknown written as
-// "unknown", never as 0 (architecture.md constraint 6). Every figure is
+// "unknown", never as 0 (architecture-reference.md constraint 6). Every figure is
 // shown in one unit the person picks; the other is converted at GitHub's
 // documented 1 AI Credit = $0.01, and the view says so.
 

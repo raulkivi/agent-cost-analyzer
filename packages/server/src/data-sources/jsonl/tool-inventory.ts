@@ -7,7 +7,7 @@ import type { ToolDefinitionTokenLookup } from "./tool-definition-tokens.js";
 
 // One entry per SQLite turn_index (array position), each the ordered list of
 // tool_call event names within that turn's group — reuses the same
-// positional user_message join as session-usage-spans.ts (architecture.md
+// positional user_message join as session-usage-spans.ts (architecture-reference.md
 // §6.2), since a tool_call's own attrs carry no turn/turnId reference.
 export function extractInvokedToolNamesByTurn(
   envelopes: JsonlEnvelope[],

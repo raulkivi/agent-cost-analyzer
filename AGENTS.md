@@ -10,7 +10,7 @@ content here.
 
 - [docs/README.md](docs/README.md) — developer doc index (the root [README.md](README.md) is for users)
 - [docs/vision.md](docs/vision.md) — product scope, non-goals
-- [docs/architecture.md](docs/architecture.md) — system design, guiding
+- [docs/architecture-reference.md](docs/architecture-reference.md) — system design, guiding
   constraints, engineering practices (TDD + SOLID)
 - [docs/implementation-plan.md](docs/implementation-plan.md) — phase order,
   exit criteria, current default tech choices
@@ -34,7 +34,7 @@ content here.
 - Treat the docs above as the source of truth. If an implementation
   decision conflicts with them, update the relevant doc in the same change
   rather than letting it drift.
-- Follow `architecture.md`'s numbered constraints and §11.4/§11.5 (TDD,
+- Follow `architecture-reference.md`'s numbered constraints and §11.4/§11.5 (TDD,
   SOLID) for any code change — write the failing test first.
 - Follow `implementation-plan.md`'s phase order and each phase's exit
   criterion; don't start a later phase's work before its dependencies are
@@ -69,7 +69,7 @@ content here.
 
 ## Architecture diagrams
 
-Maintain Mermaid diagrams in `docs/architecture.md` as a required aid for
+Maintain Mermaid diagrams in `docs/architecture-reference.md` as a required aid for
 system understanding and validation. They're a structural view of the
 ontology, not a substitute for precise prose — every important component and
 relationship needs a stable name, responsibility, and constraint in the

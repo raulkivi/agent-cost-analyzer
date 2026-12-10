@@ -41,7 +41,7 @@ export function useShellLists(activeProviderId: string): ShellLists {
 
   // Re-fetches whenever the active Analyze-mode provider changes, so the
   // list reflects whichever provider GET /api/sessions currently reads from
-  // (architecture.md §5's "reloads the same GET /api/sessions resource").
+  // (architecture-reference.md §5's "reloads the same GET /api/sessions resource").
   useEffect(() => {
     let canceled = false;
     setSessionList({ status: "loading" });

@@ -3,7 +3,7 @@
 import type { SettingsSource } from "../../services/config-check/settings-source.js";
 import { JsoncFileSettingsSource } from "./jsonc-file-settings-source.js";
 
-// Deprecated alias, still honored by VS Code (architecture.md §7).
+// Deprecated alias, still honored by VS Code (architecture-reference.md §7).
 const LOGGING_ENABLED_SETTING_ID =
   "github.copilot.chat.agentDebugLog.fileLogging.enabled";
 const LOGGING_ENABLED_SETTING_ID_DEPRECATED =

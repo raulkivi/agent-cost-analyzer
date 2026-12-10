@@ -14,7 +14,7 @@ import type { PathEnv } from "./mcp/client-setup/config-paths.js";
 
 export interface CreateAppOptions extends StandaloneApiServiceOptions {
   // Ports a request's Host header may name (DNS-rebinding guard,
-  // architecture.md §11.2): the server's own port plus the Vite dev server's,
+  // architecture-reference.md §11.2): the server's own port plus the Vite dev server's,
   // whose proxy forwards the browser's Host unchanged. Omitted (tests on an
   // ephemeral port) accepts any port, still on a loopback hostname only.
   allowedHostPorts?: readonly number[];

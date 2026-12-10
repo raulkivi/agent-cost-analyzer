@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { roundUsageSchema, roundUsageTotalsSchema, usageOutsideRoundsSchema } from "./round-usage.js";
 
-// A per-turn analog of SystemPromptComponent (architecture.md §4.2), scoped
+// A per-turn analog of SystemPromptComponent (architecture-reference.md §4.2), scoped
 // to one turn's actual LLM request/response round-trip(s) rather than the
 // session-level system prompt. Deliberately not a field on Turn itself —
 // GET /api/sessions/:id already sends every turn up front, and this content

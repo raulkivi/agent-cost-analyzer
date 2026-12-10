@@ -4,7 +4,7 @@
 
 Internal engineering summary of the `PiAgentLogProvider`, kept alongside the
 authoritative description in
-[architecture.md §6.2.5](../architecture.md#625-pi-agent-provider-flow).
+[architecture-reference.md §6.2.5](../architecture-reference.md#625-pi-agent-provider-flow).
 This doc exists to speed up the *next* round of work on this provider —
 what it does, where the code lives, what changed most recently, and what's
 still open.
@@ -45,7 +45,7 @@ idle-gap split.
 | `packages/server/fixtures/pi-agent/*.jsonl` | Test fixtures: `schema-v3-session` (follows the published schema in the vendored package: system messages, `arguments`, `thinking`, toolResult usage, a `cache_warm` usage entry, a compaction with usage and `systemMessage`), plus the older hand-authored `normal-session`, `forked-session`, `malformed-lines-session`, `no-usage-session`. Tests write sidecar logs into a tmpdir, since the join key `sessionFile` is checkout-path-dependent |
 | `packages/server/fixtures/pi-agent/generated/` | Sessions the real pi wrote with a local model, redacted, each with its `.system-prompts.jsonl` records, plus `manifest.json` (see "Generating pi fixtures"); read by `generated-fixtures.test.ts` and `scripts/pi-generated-fixtures.test.mts` |
 
-Each `.ts` above has a matching `.test.ts` (TDD-first, per `architecture.md`
+Each `.ts` above has a matching `.test.ts` (TDD-first, per `architecture-reference.md`
 §11.4); `pi-agent-log-provider.test.ts` also runs the shared
 `describeLogProviderContract` conformance suite.
 
@@ -75,7 +75,7 @@ tools/skills/context files to a JSONL sidecar log
 format. When a user has installed it (`npm run configure` offers to) and a
 session's file has a matching captured record,
 `pi-agent-log-provider.ts` reads it via `system-prompt-sidecar-reader.ts`
-(joined on resolved `sessionFile` path — see architecture.md §6.2.5 for the
+(joined on resolved `sessionFile` path — see architecture-reference.md §6.2.5 for the
 full join-key reasoning; since PR #279 a branch uses the latest record
 captured at or before its last entry, else the earliest)
 and builds `SystemPromptComponent[]` via `system-prompt-components.ts`.
@@ -118,7 +118,7 @@ Checked the provider against the published schema shipped in the vendored
 dropped: top-level `usage` entries, optional usage on toolResult/compaction/
 branch_summary, `Usage.reasoning`, `ToolCall.arguments`,
 `ThinkingContent.thinking`, and the in-file system prompt/tool loadout. See
-architecture.md §6.2.5 for the attribution rules.
+architecture-reference.md §6.2.5 for the attribution rules.
 
 ## Change of 2026-09-04 (Phase 9.8)
 
@@ -349,7 +349,7 @@ Accepted by the owner for 1.0 on 2026-11-17 (C2).
 - In-file `/tree` branching and `branch_summary` usage are still pinned
   only by hand-authored fixtures: pi's RPC mode has no tree navigation
   command. Which turn a `branch_summary`'s usage counts toward and fork vs.
-  rewind tagging stay as described in architecture.md §6.2.5.
+  rewind tagging stay as described in architecture-reference.md §6.2.5.
 - `tool`, `vision` token counts stay `{ known: false }`: pi's `Usage` has
   no field for them.
 - `costAiCredits` stays `{ known: false }`: AI Credits is Copilot's own

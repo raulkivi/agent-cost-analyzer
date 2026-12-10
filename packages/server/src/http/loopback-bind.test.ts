@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { assertLoopbackBindHost } from "./loopback-bind.js";
 
 // threat-model.md §5.1: the server is trusted because it is loopback-only
-// (architecture.md §11.2), so binding to anything else must fail at start,
+// (architecture-reference.md §11.2), so binding to anything else must fail at start,
 // not pass silently.
 describe("assertLoopbackBindHost", () => {
   it.each(["127.0.0.1", "::1", "localhost"])("accepts the loopback host %s", (host) => {

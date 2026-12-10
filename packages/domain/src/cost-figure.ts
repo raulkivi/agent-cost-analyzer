@@ -4,7 +4,7 @@ import { z } from "zod";
 
 // Phase 15 step 15.6 (docs/plans/cost-by-repository-and-project.md §5): a
 // cost figure says how it was obtained (its basis) and in which unit, and is
-// never 0 when unknown (architecture.md constraint 6).
+// never 0 when unknown (architecture-reference.md constraint 6).
 //
 // - billed:   what the vendor's billing recorded (Copilot copilotUsageNanoAiu → AI Credits)
 // - reported: what the agent computed and logged itself (pi Usage.cost, USD)

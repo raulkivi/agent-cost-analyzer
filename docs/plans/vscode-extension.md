@@ -8,7 +8,7 @@ Status: **code and docs complete (Phase 10, #57-#80); 0.1.0 released
 The owner's pre-release tasks are listed in
 [implementation-plan.md](../implementation-plan.md) Phase 10. This plan expands
 [implementation-plan.md](../implementation-plan.md) Phase 10 and
-[architecture.md](../architecture.md) §12 into concrete, test-first steps.
+[architecture-reference.md](../architecture-reference.md) §12 into concrete, test-first steps.
 Each step's status is recorded under its heading in §6.
 
 Progress (2026-10-28):
@@ -1333,7 +1333,7 @@ from the Copilot CLI event log in a follow-up step, 10.14.
 
 **Deliverables:**
 - Redacted fixtures built from real captures (DDL plus rows), and the
-  format documented in architecture.md §6.2.
+  format documented in architecture-reference.md §6.2.
 - A shared, read-only Agent Host source in `packages/server`
   (`data-sources/agent-host/`): lists `copilotcli` sessions from
   `agent-host.db`, skipping tombstoned ones, and reads turns and usage
@@ -1354,7 +1354,7 @@ from the Copilot CLI event log in a follow-up step, 10.14.
   report how many (`sessionsWithUnknownToolCalls`).
 - The UI check seeds one Agent Host session and renders its turn inspector
   and tool audit.
-- Docs: architecture.md, both user guides, the extension README and both
+- Docs: architecture-reference.md, both user guides, the extension README and both
   changelogs.
 
 **Exit criterion:** in VS Code 1.143+ with default settings, a new
@@ -1367,7 +1367,7 @@ check 1.4 passes with the default harness.
 
 | # | Task | Complexity | Model | Status |
 |---|---|---|---|---|
-| 1 | Fixtures from real captures; format in architecture.md; hidden acceptance tests for tasks 2 and 3 | medium | Sonnet | Done (`20c880b`) |
+| 1 | Fixtures from real captures; format in architecture-reference.md; hidden acceptance tests for tasks 2 and 3 | medium | Sonnet | Done (`20c880b`) |
 | 2 | Paths and `agent-host.db` session-list reader (exact spec) | low | setup6 | Done (`b143a7b`) |
 | 3 | `session.db` turn and usage reader, nano-AIU conversion (exact spec) | medium | setup6, Sonnet after two failures | Done (`0e80c90`) |
 | 4 | Agent Host sessions in the Copilot provider, D4 paths for both products | high | Opus | Done (`60eb9e9`) |
@@ -1469,7 +1469,7 @@ with a reason that says why (no tool definitions are recorded).
 
 **Deliverables:**
 - Redacted fixtures built from real captures, and the format documented in
-  architecture.md §6.2.2.2.
+  architecture-reference.md §6.2.2.2.
 - In `data-sources/agent-host/`: the Copilot home and event-log path, the
   `sdkSessionId` lookup from `chats_v2`, each turn's `event_id`, and a
   streaming, read-only event-log reader.
@@ -1493,7 +1493,7 @@ with a reason that says why (no tool definitions are recorded).
 - The web's "not available yet" states for Agent Host sessions only show
   when the log is missing. The UI check seeds an Agent Host session with a
   log.
-- Docs: architecture.md, both user guides, the extension README and both
+- Docs: architecture-reference.md, both user guides, the extension README and both
   changelogs.
 
 **Exit criterion:** in VS Code 1.143+ with default settings, a new
@@ -1581,7 +1581,7 @@ turn has unknown text and tool calls, with a reason. Events with a top-level
 
 | # | Task | Complexity | Model | Status |
 |---|---|---|---|---|
-| 1 | Redacted fixtures from real captures (`fixtures/agent-host/copilot-cli/`: event logs for a normal session, steering plus abort plus subagent, system-prompt re-emit, and malformed lines; `chats_v2` rows with `provider_data`; matching `turns.event_id` rows including the NULL/bare-id duplicate); format in architecture.md §6.2.2.2; hidden acceptance tests for tasks 2 and 3, kept outside the worktree until each setup6 run is reviewed, then committed with that task's code (as 10.13 did: none in `20c880b`, committed in `b143a7b` and `0e80c90`) | medium | Sonnet | Done |
+| 1 | Redacted fixtures from real captures (`fixtures/agent-host/copilot-cli/`: event logs for a normal session, steering plus abort plus subagent, system-prompt re-emit, and malformed lines; `chats_v2` rows with `provider_data`; matching `turns.event_id` rows including the NULL/bare-id duplicate); format in architecture-reference.md §6.2.2.2; hidden acceptance tests for tasks 2 and 3, kept outside the worktree until each setup6 run is reviewed, then committed with that task's code (as 10.13 did: none in `20c880b`, committed in `b143a7b` and `0e80c90`) | medium | Sonnet | Done |
 | 2 | Copilot home, event-log path, `sdkSessionId` lookup, turn event ids (exact spec above) | low | Haiku (owner, 2026-10-29: no local model in this repo) | Done |
 | 3 | Streaming event-log reader (exact spec above) | medium | Sonnet (owner, 2026-10-29: no local model in this repo) | Done |
 | 4 | Pure turn segmenter (`services/session-enricher/copilot-turn-segmenter.ts`): the rule above; steering, abort, duplicate turn, agent-sourced prompts, subagent events, events before the first turn | medium | Sonnet | Done |
@@ -1590,7 +1590,7 @@ turn has unknown text and tool calls, with a reason. Events with a top-level
 | 7 | System prompt (pure builder): the latest main-agent `system.message` as the prompt text (`lookupSystemPromptText` → `found`); components: `built-in` with `systemTokens` from the last `session.shutdown`/`session.compaction_start` after that message (real), otherwise estimated with `estimateTokenCount`; `tool-definitions` with `toolDefinitionsTokens` (real), otherwise unknown with a reason | low | Sonnet | Done |
 | 8 | Wire into `AgentHostSessionSource` and both products: event log read lazily in `readSession`/`readTurnDetail`/`lookupSystemPromptText` only (a test proves `listSessions` opens no log); a cache bounded to a few sessions, keyed by path, size and mtime, so audit and insights rollups don't re-parse; `copilotHome` threaded through `createVscodeProvider`, `compose-copilot-providers`, the standalone and extension composition roots and `create-copilot-mcp-services`; a domain marker for "event log read / missing / unreadable" that replaces the harness-only check in `tool-calls-availability.ts` and insights; an unreadable log degrades to unknown, never rejects `readSession` | high | Opus | Done: `Session.copilotEventLog` (`read` / `missing` / `unreadable` with a reason), `Turn.textUnavailableReason`/`toolCallsUnavailableReason` for unmatched turns, `TurnInspectorDetail.unavailableReason`; `CopilotEventLogCache` (4 logs, LRU, keyed by path, size and mtime) parses only the event types the builders read; `copilotHome` is required in the extension's options and the Copilot MCP services, and defaults to `resolveCopilotHome()` elsewhere. Inspector rounds are not passed through `redactSecrets`, like every other provider's inspector (only the MCP turn view redacts) |
 | 9 | Web and MCP: the "not available yet" states in `lib/agent-host-unavailable.ts`, `TurnInspector`, `SystemPromptBreakdown`, `SessionAuditPanel`, `AuditRollupPanel` and the MCP audit and turn tools show only when the log is missing or a turn is unmatched, with the new reasons; the Tools tab reason says that no tool definitions are recorded; UI check seeds an Agent Host session with a log and renders turn text, inspector, system prompt and audit | medium | Sonnet | Done |
-| 10 | Docs and changelogs (architecture.md §6.2.2.1/§6.2.2.2, both user guides, the extension README, both changelogs, this plan's status) | low | Haiku | Done (docs commit) |
+| 10 | Docs and changelogs (architecture-reference.md §6.2.2.1/§6.2.2.2, both user guides, the extension README, both changelogs, this plan's status) | low | Haiku | Done (docs commit) |
 | 11 | Manual check: a new default-harness session in VS Code and the same session in the standalone app show turn text, inspector rounds, system prompt and tool audit; a session whose log dir is moved away shows the new "unavailable" reasons | — | owner | Planned |
 
 **Settled questions:**
@@ -1658,7 +1658,7 @@ in the shared server code, so both products and both MCP servers get them.
   cacheWrite ≤ input` on all 146. `outputTokens` includes reasoning:
   `reasoningTokens ≤ outputTokens` on all 146, and the billed `output`
   `tokenDetails` count equals `outputTokens`. So reasoning is a subset of
-  output, as for Claude Code (architecture.md §6.2.6).
+  output, as for Claude Code (architecture-reference.md §6.2.6).
 - **Values.** `cacheWriteTokens > 0` on all 146 (OpenAI-family and Claude
   models alike). `reasoningTokens > 0` on 116; 0 on 30, all with the field
   present (one Claude model reported 0).
@@ -1763,12 +1763,12 @@ No new dependencies.
 
 | # | Task | Complexity | Model | Depends on | Status |
 |---|---|---|---|---|---|
-| 1 | Redacted fixtures: new `fixtures/agent-host/copilot-cli/session-state/5d1a0008-aaaa-4bbb-8ccc-000000000008/events.jsonl` (`usageRecords`) with `session.usage_record` events in the real shape (made-up ids, `apiCallId`, `providerCallId`, `serviceRequestId`; `accounting.sourceSessionId` = the fixture id; numbers real or lightly adapted). Turns: (a) two calls whose records sum to the turn's totals, one with `reasoningTokens: 0`; (b) three calls, two records (sums differ); (c) no records (older CLI); (d) one record with `cacheDetailsReported: false`. `rows.json`: `sdkSessionIds.usageRecords`, its `chats_v2` row, `turns.usageRecords`, new `turnUsage.usageRecords` (`turn_usage.usage` JSON with `_meta.turnTokenTotals` and `copilotUsage.totalNanoAiu`), and `expected.usageRecords` (per-turn cache write, reasoning, or which reason). README section; `session.usage_record` row in architecture.md §6.2.2.2's events table. Test first: `src/data-sources/agent-host/usage-record-fixture.test.ts` checks each turn's record sums against `turnUsage` as `expected` says (fails until the fixture exists). Exit: test passes; existing 10.14 tests unchanged | medium | Sonnet | — | Done |
+| 1 | Redacted fixtures: new `fixtures/agent-host/copilot-cli/session-state/5d1a0008-aaaa-4bbb-8ccc-000000000008/events.jsonl` (`usageRecords`) with `session.usage_record` events in the real shape (made-up ids, `apiCallId`, `providerCallId`, `serviceRequestId`; `accounting.sourceSessionId` = the fixture id; numbers real or lightly adapted). Turns: (a) two calls whose records sum to the turn's totals, one with `reasoningTokens: 0`; (b) three calls, two records (sums differ); (c) no records (older CLI); (d) one record with `cacheDetailsReported: false`. `rows.json`: `sdkSessionIds.usageRecords`, its `chats_v2` row, `turns.usageRecords`, new `turnUsage.usageRecords` (`turn_usage.usage` JSON with `_meta.turnTokenTotals` and `copilotUsage.totalNanoAiu`), and `expected.usageRecords` (per-turn cache write, reasoning, or which reason). README section; `session.usage_record` row in architecture-reference.md §6.2.2.2's events table. Test first: `src/data-sources/agent-host/usage-record-fixture.test.ts` checks each turn's record sums against `turnUsage` as `expected` says (fails until the fixture exists). Exit: test passes; existing 10.14 tests unchanged | medium | Sonnet | — | Done |
 | 2 | `readCopilotCallUsage` (exact spec above). Test first: `agent-host-call-usage.test.ts` (wrong type, non-object `usage`, missing or negative or non-finite counts, `cacheDetailsReported: false`, reasoning 0, `agentId` event, a real-shaped record). Exit: tests pass, 100 % branch coverage of the file | low | Haiku | — | Done |
 | 3 | `buildAgentHostTurnTokenDetail` (exact spec above). Test first: `agent-host-turn-token-detail-builder.test.ts` covering rules 1-4 in order, including cache write over `input − cached`, with hand-built events. Exit: tests pass | medium | Sonnet | 2 (interface only: can start from the spec in parallel, merged after 2) | Done |
 | 4 | Wire into `agent-host-session-builder.ts`: add `session.usage_record` to `EVENT_TYPES_USED`; `buildAgentHostTurnUsage(usage, detail?: AgentHostTurnTokenDetail)` takes cache write and reasoning from `detail`, and `uncachedInput` = `input − cached − cacheWrite` when cache write is known; `turnContentSources` also returns each row's `SegmentedTurn` so the token detail reuses the one segmentation; unknown reasons as in Design (log reason, unmatched-turn reason, list note); `AGENT_HOST_FIELD_NOT_RECORDED_REASON` reworded for tool and vision only. Test first: in `agent-host-session-builder.test.ts`, the `usageRecords` fixture gives the `expected` per-turn figures and turn (a)'s `uncachedInput + cacheWrite + cacheRead` equals its `session.db` input; a missing log gives the log's reason; in `agent-host-session-source.test.ts`, `readSession` on the fixture returns them and `listSessions` still opens no log. Exit: the server suite passes | medium | Sonnet | 1, 2, 3 | Done |
 | 5 | Web, MCP and UI check: no wording constants change (Design). Test first: a `get_session_cost` test in `src/mcp/` for the fixture's Agent Host session (cache write and reasoning known with partial turn coverage, input total = `session.db` input), and a `TurnsTable` test that renders an Agent Host turn's known Cache write and Reasoning. Give the UI check's Agent Host session (`webview-harness.mts` with `COPILOT_CLI_FIXTURE_HOME`, `seedAgentHostSession` in `showcase-fixture.mts`) usage records that reconcile with its `session.db` rows, and re-run the UI check. Exit: tests pass; UI check screenshots show both columns filled for that session | low | Sonnet | 4 | Done |
-| 6 | Docs and changelogs: architecture.md §6.2.2.1 ("What is unknown": cache write and reasoning now from the log) and §6.2.2.2 (`session.usage_record` moves from "Not used" to "Events used", the reconciliation rule, the uncached-input rule, the reasons); `docs/vscode-extension-guide.md` (troubleshooting "cache-write and reasoning tokens need the optional ... setting" applies to Local harness chats only; the files table's `events.jsonl` row adds cache-write and reasoning tokens); `docs/UserGuide.md` Agent Host paragraph; `packages/vscode-extension/README.md` Agent Host section; `[Unreleased]` in `CHANGELOG.md` and `packages/vscode-extension/CHANGELOG.md`; this plan's status. Exit: no doc says Agent Host cache-write or reasoning tokens are unavailable without the reason | low | Haiku | 4 (5 for the UI check note) | Done |
+| 6 | Docs and changelogs: architecture-reference.md §6.2.2.1 ("What is unknown": cache write and reasoning now from the log) and §6.2.2.2 (`session.usage_record` moves from "Not used" to "Events used", the reconciliation rule, the uncached-input rule, the reasons); `docs/vscode-extension-guide.md` (troubleshooting "cache-write and reasoning tokens need the optional ... setting" applies to Local harness chats only; the files table's `events.jsonl` row adds cache-write and reasoning tokens); `docs/UserGuide.md` Agent Host paragraph; `packages/vscode-extension/README.md` Agent Host section; `[Unreleased]` in `CHANGELOG.md` and `packages/vscode-extension/CHANGELOG.md`; this plan's status. Exit: no doc says Agent Host cache-write or reasoning tokens are unavailable without the reason | low | Haiku | 4 (5 for the UI check note) | Done |
 | 7 | Manual check: a new default-harness session (Copilot CLI 1.0.95+) in VS Code and the same session in the standalone app show Cache write and Reasoning per turn, and Cost/Insights input totals unchanged from before 10.15; `get_session_cost` agrees; an older Agent Host session shows both unknown with the "no per-call usage records" reason; a session whose log dir is moved away shows the missing-log reason | — | owner | 4, 5, 6 | Done |
 
 Tasks 1 and 2 start at once; 3 starts from its spec in parallel with 2.

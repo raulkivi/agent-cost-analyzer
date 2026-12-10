@@ -5,7 +5,7 @@ import { assertLoopbackBindHost } from "./http/loopback-bind.js";
 
 // The dev entry point (npm run dev): this package's own data, no layout.
 const port = 3001;
-// Loopback-only per architecture.md §11.2 — never expose to other hosts.
+// Loopback-only per architecture-reference.md §11.2 — never expose to other hosts.
 const host = "127.0.0.1";
 // threat-model.md §5.1: fails at start if this ever stops being loopback.
 assertLoopbackBindHost(host);

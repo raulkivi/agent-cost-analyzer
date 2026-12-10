@@ -11,7 +11,7 @@ Test fixtures for the VS Code Agent Host readers (`src/data-sources/agent-host/`
 
 ## copilot-cli/ (step 10.14)
 
-A fake Copilot home for the event-log reader and builders: `session-state/<sdkSessionId>/events.jsonl`, plus `rows.json` with matching `chats_v2` rows (`provider_data` with `sdkSessionId`) and `turns` rows (`id`, `event_id`, `checkpoint_ref`). Format: docs/architecture.md section 6.2.2.2.
+A fake Copilot home for the event-log reader and builders: `session-state/<sdkSessionId>/events.jsonl`, plus `rows.json` with matching `chats_v2` rows (`provider_data` with `sdkSessionId`) and `turns` rows (`id`, `event_id`, `checkpoint_ref`). Format: docs/architecture-reference.md section 6.2.2.2.
 
 - Captured 2026-10-29 from Copilot CLI 1.0.103 logs on this machine; rebuilt as synthetic content (all message, tool and prompt text is made up, paths use `/home/user`), keeping event types, field names, ids and join keys.
 - `5d1a0001-...`: normal session, two turns. Attachments (`file`, `blob`, `selection`, image blob plus `session.binary_asset`), a tool failure, a shell call, a file edit, an `external_tool` call, `session.shutdown` token counts.

@@ -193,7 +193,7 @@ manual.
 | 3.3 | Either | Turn on the MCP setting and repeat 2.3 | The server starts on the remote and answers. | |
 
 Record the outcome (and any storage-layout differences, R3) in
-[architecture.md](../architecture.md) §12.
+[architecture-reference.md](../architecture-reference.md) §12.
 
 ## 4. Screenshots for step 10.10
 

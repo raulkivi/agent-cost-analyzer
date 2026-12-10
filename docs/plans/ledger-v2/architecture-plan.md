@@ -247,7 +247,7 @@ One pull request per feature, each guarded by its baseline in `packages/web/src/
 | 3.8b | Learn simulation (vendor picker, Vendors tab, scenario comparison). Not one of the eight views, but the shell cannot pass the size check with it in `App.tsx` (found in 3.1) | medium | Sonnet | [x] |
 | 3.9 | Size check: the shell stays under 200 lines and imports no feature internals | low | setup8 | [x] |
 
-The pattern from 3.1 is in `docs/architecture.md` §4.2.2: a feature folder holds containers, hooks, pure rules and presentation components; it reads the route through `useRouteControl` and the server through `useApiClient`; its baseline runs against the folder alone on an in-memory route and transport. `features/import-rule.test.ts` covers every feature folder, and `App.size.test.ts` ratchets `App.tsx` down with each extraction (941 lines before 3.1, 781 after).
+The pattern from 3.1 is in `docs/architecture-reference.md` §4.2.2: a feature folder holds containers, hooks, pure rules and presentation components; it reads the route through `useRouteControl` and the server through `useApiClient`; its baseline runs against the folder alone on an in-memory route and transport. `features/import-rule.test.ts` covers every feature folder, and `App.size.test.ts` ratchets `App.tsx` down with each extraction (941 lines before 3.1, 781 after).
 
 ### Phase 4 tasks
 

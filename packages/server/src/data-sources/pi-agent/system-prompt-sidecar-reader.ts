@@ -7,7 +7,7 @@ import { readRecordLines } from "../../platform/files/read-record-lines.js";
 // Structural mirror of packages/pi-system-prompt-logger's own
 // SystemPromptRecord — deliberately duplicated, not imported.
 // packages/server has no runtime dependency on
-// packages/pi-system-prompt-logger (architecture.md §6.2.5): this is a
+// packages/pi-system-prompt-logger (architecture-reference.md §6.2.5): this is a
 // JSONL wire format on disk, not a shared TS API, the same posture
 // pi-jsonl-reader.ts already takes toward pi's own session format.
 export interface PiSystemPromptSidecarRecord {

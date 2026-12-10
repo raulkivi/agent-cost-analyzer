@@ -7,7 +7,7 @@
 
 ## Context
 
-`docs/architecture.md` is one document, and the plan records it as 3,656 lines; it now has 4,295.
+`docs/architecture-reference.md` is one document, and the plan records it as 3,656 lines; it now has 4,295.
 A reader cannot find the current design without reading its history.
 
 ## Decision
@@ -18,7 +18,7 @@ Step-by-step history moves into the changelog.
 ## Consequences
 
 - Each record has the same shape and sits in `docs/decisions/`, with an index in `docs/decisions/README.md`.
-- The overview has not been written yet, so `docs/architecture.md` is still the full document.
+- The overview has not been written yet, so `docs/architecture-reference.md` is still the full document.
 - No test enforces the shape; the header and spelling rules in `AGENTS.md` apply to each record.
 
 ## Alternatives considered

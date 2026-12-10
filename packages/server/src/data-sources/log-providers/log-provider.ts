@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 import type { PromptChangeMarker, RequestTrace, Session, TurnInspectorDetail } from "@agent-cost-analyzer/domain";
 
-// The provider-neutral boundary (architecture.md §6.2.1/§12): every log
+// The provider-neutral boundary (architecture-reference.md §6.2.1/§12): every log
 // source — VS Code local logs, mitmproxy captures, or a future source —
 // implements this and nothing else crosses into services/session-enricher,
 // the API, or the frontend. A provider returns full, already-normalized

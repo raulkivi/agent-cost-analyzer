@@ -165,7 +165,7 @@ describe("GET /api/health", () => {
   });
 });
 
-describe("Host header guard (DNS rebinding, architecture.md §11.2)", () => {
+describe("Host header guard (DNS rebinding, architecture-reference.md §11.2)", () => {
   it("rejects a request whose Host is not a loopback name with 403", async () => {
     const app = createApp({ allowedHostPorts: [3001, 5173] });
 

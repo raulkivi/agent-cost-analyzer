@@ -11,7 +11,7 @@ export class UnknownLogProviderIdError extends Error {
   }
 }
 
-// Server-owned registry (architecture.md §4.1/§6.2.1): explicit provider
+// Server-owned registry (architecture-reference.md §4.1/§6.2.1): explicit provider
 // registration at server composition time (not dynamic loading), a
 // persisted active-provider setting, and the generic descriptors the
 // GET /api/log-providers endpoint returns. Registering a new provider is

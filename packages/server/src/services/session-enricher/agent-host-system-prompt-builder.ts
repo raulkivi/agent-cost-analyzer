@@ -7,7 +7,7 @@ import { estimateTokenCount } from "../../data-sources/jsonl/token-estimator.js"
 import type { SystemPromptTextLookup } from "../../data-sources/log-providers/system-prompt-text-reader.js";
 
 // System prompt of a VS Code Agent Host session, from the Copilot CLI event
-// log (vscode-extension.md step 10.14, architecture.md §6.2.2.2). Pure: the
+// log (vscode-extension.md step 10.14, architecture-reference.md §6.2.2.2). Pure: the
 // event-log reader does the I/O.
 
 export const AGENT_HOST_TOOL_DEFINITIONS_UNAVAILABLE_REASON =

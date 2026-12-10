@@ -298,7 +298,7 @@ With Stable and Insiders both holding Copilot sessions, the standalone app and i
 
 Task VB14 unless noted; each with its header date:
 
-- [architecture.md](../architecture.md): §4 `platform/vscode-paths` row; §6.2.2's `<user-data-dir>` paragraph (both roots, `User` rule, composite provider); §6.2.2.1 (Agent Host per root, shared Copilot home, dedupe); §6.3 (settings check per variant); §13's multi-variant open question (variants resolved; profiles, forks and remote still open).
+- [architecture-reference.md](../architecture-reference.md): §4 `platform/vscode-paths` row; §6.2.2's `<user-data-dir>` paragraph (both roots, `User` rule, composite provider); §6.2.2.1 (Agent Host per root, shared Copilot home, dedupe); §6.3 (settings check per variant); §13's multi-variant open question (variants resolved; profiles, forks and remote still open).
 - [standalone-app.md](../standalone-app.md): the store and `settings.json` locations (both variants read, no fallback).
 - [UserGuide.md](../UserGuide.md): the variant badge and select; totals include both; frozen statements and the re-run diff; the allowance counts both.
 - [threat-model.md](../threat-model.md) §4: §6's rows (VB13).
