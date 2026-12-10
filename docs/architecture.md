@@ -316,6 +316,11 @@ and the RPC dispatcher stay as they are.
   reads the active log provider through `ActiveLogProviderSource`: the session
   list, one session (priced for a Claude Code session), one turn's detail and
   the captured system prompt.
+- `services/api/learn/` is a split of task 6.1b. `LearnRouter` reads
+  the scenario catalog and the simulator through `LearnScenarioCatalog` and
+  `ApiLearnSimulation`: the scenario list, one scenario, a scenario simulated
+  on a model, the vendor comparison and the vendor profiles. It maps the
+  simulator's typed failures to 404 and 400.
 - `services/api/log-providers/` is a split of task 6.1b.
   `LogProvidersRouter` reads the provider status and switches the active
   provider through `LogProviderSwitch`. An unknown provider id answers 400.
