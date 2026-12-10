@@ -455,13 +455,13 @@ describe("no HTML or network sinks (static)", () => {
     expect(hits).toEqual([]);
   });
 
-  // U9-U11 (A23) brought web's Waterfall and SegmentedControl into the
-  // bundle; every web and ui-kit module the views import, and its relative imports,
-  // is held to the same rule.
+  // U9-U11 (A23) brought the waterfall and SegmentedControl into the
+  // bundle; every web, ui-kit and charts-core module the views import, and its
+  // relative imports, is held to the same rule.
   it("no web module the views import renders HTML from a string, evaluates code or opens a connection", () => {
     const modules = webModules();
     expect(modules.map((file) => path.relative(PACKAGES, file).split(path.sep).join("/"))).toEqual(
-      expect.arrayContaining(["web/src/charts/Waterfall.tsx", "web/src/charts/ViewAsTable.tsx", "ui-kit/src/components/ui/SegmentedControl.tsx", "charts-core/src/index.ts", "charts-core/src/columns-over-time/layout.ts"]),
+      expect.arrayContaining(["charts-core/src/waterfall/layout.ts", "ui-kit/src/components/ui/SegmentedControl.tsx", "charts-core/src/index.ts", "charts-core/src/columns-over-time/layout.ts"]),
     );
     const hits: string[] = [];
     for (const file of modules) {

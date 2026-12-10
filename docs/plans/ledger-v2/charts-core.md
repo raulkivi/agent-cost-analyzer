@@ -124,7 +124,7 @@ The table lists every chart in the register with how today's code draws it. File
 | W21 | horizontal bars | cost per vendor | as W03 | unknown cost drawn as 0 (`ProjectTab.tsx:180`) | yes | |
 | W22 | horizontal bars | cost per model | as W03 | unknown cost drawn as 0 | yes | |
 | W23 | horizontal bars | tokens per type | as W03 | unknown counts summed as 0 (`ProjectTab.tsx:183`) | yes | |
-| W24 | waterfall | `WaterfallStep[]` | `Waterfall.tsx:32-39` own linear map, no ticks | no chart without priced turns; note lists unexplained turns | yes | wrapped by the chat view's cost-change waterfall |
+| W24 | waterfall | `WaterfallStep[]` | `Waterfall.tsx:32-39` own linear map, no ticks | no chart without priced turns; note lists unexplained turns | yes | the chat view's cost-change waterfall paints the same model (task 4.4) |
 | W25 | range bar | p50, p90 | `EstimatePanel.tsx:85-95` percent of a max | reason text instead of a range | no | chat estimate `RangeBar` (`estimate/range-bar.ts`, not in the register) |
 | W26 | horizontal bars, reference | `{value \| null}` per model | `ReplayCompareBars.tsx:31-39` own `niceScale` (1, 2, 5 steps) | the word unknown and its reason | yes | chat `replay/CompareRows.tsx` (not in the register) Implemented in 4.3a with one addition: the number of ticks asked of the shared spec is five, or fewer (2 to 4) when the plot is too narrow for their labels, so a narrow chart keeps the old 0 to 15 look (seven labels of a top of 11.69 ran into each other at about 130 px). The measured line is `data-reference`; an unknown measured total is no line and a table note. |
 | W27 | icicle | prompt tree | d3-hierarchy sums, flex rows | malformed prompts flagged | yes | |
@@ -338,7 +338,7 @@ Implemented in task 4.3b (`src/waterfall/`, W24), as specified, with these addit
 - `layoutWaterfall(model, frame)` keeps today's geometry: a step per `width / count`, a bar `min(barMax 56, 0.6 × step)` wide and centered, at least `minBarHeight` (1) tall, a domain of 0 to the highest level (at least 1e-9) with levels below 0 clipped to the baseline. A partly known total breaks the running level like an unknown step, and its remainder is a `capHeight` (8) marker on top, with that much of the plot kept free. Effects after a break are drawn back from the next known total; an effect between two breaks is a known slot with `bar: null` (its figure is written at the baseline, never drawn on a guessed level). Connectors run at the level a step ends on, into a total or into an effect that starts there; none leaves a partly known total or an unknown step.
 - The table has a row per step with the signed figures, and Coverage and Note columns when a step needs them; it has no annotations.
 - The contract: `checkWaterfallLayout` runs L1 to L5 and a waterfall rule L8 (every drawn effect spans its value; every connector is at the level its step ends on), and `checkWaterfallRenderer` runs D1 to D8 with D7 reading an effect's figure as its signed text. The fixtures are `contractWaterfallModel` (partly known first total, an effect that cannot be placed, a run of two unknown effects, an effect drawn back from the last total, a zero effect) and `contractKnownWaterfallModel`.
-- The web export `charts/Waterfall` keeps its props (`ariaLabel`, `steps`, `unit`) for the chat view (mcp-apps), which builds the core's model from them; the web dashboard builds the model at the caller (`projectWaterfallModel`). No visible change: the chart's data is priced turns only, so every step is known, and the DOM is today's apart from the contract's `data-*` hooks.
+- The web dashboard builds the model at the caller (`projectWaterfallModel`); the chat view does too (task 4.4: `costChangeModel`, painted by its own thin renderer, `views/charts/waterfall-chart.tsx`; web's `charts/Waterfall` export and its older-props wrapper are gone). No visible change: the chart's data is priced turns only, so every step is known, and the DOM is today's apart from the contract's `data-*` hooks.
 
 ### 3.6 Partition (task 4.4 for C02)
 
@@ -681,7 +681,7 @@ Charts outside the register that the same tasks should move, so no chart keeps i
 
 - `mcp-apps` `views/replay/CompareRows.tsx` (U12 compare mode): bars, a duplicate of W26.
 - `mcp-apps` `views/estimate/RangeBar.tsx` and `range-bar.ts` (U15): range, a duplicate of W25's geometry; its `niceMax(164)` axis of 200 becomes 180 (**visible change**).
-- `mcp-apps` `views/cost-change/CostChangeWaterfall.tsx`: wraps W24 today; it renders the waterfall model in 4.4, which removes the last `mcp-apps` import of `web`.
+- `mcp-apps` `views/cost-change/CostChangeWaterfall.tsx`: wraps W24 today; it builds the waterfall model (`cost-change-model.ts`) and `views/charts/waterfall-chart.tsx` paints it (task 4.4); no chart of `web` is imported any more, only `theme.css`.
 
 ## 8. Open decisions for the owner
 

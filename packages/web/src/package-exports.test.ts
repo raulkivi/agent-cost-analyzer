@@ -26,7 +26,6 @@ const REQUIRED = [
   "./insights/FindingsTable",
   "./lib/format-ai-credits",
   "./charts/CostTimeChart",
-  "./charts/Waterfall",
   "./charts/ReplayCompareBars",
   "./charts/ChartDataTable",
   "./charts/ViewAsTable",

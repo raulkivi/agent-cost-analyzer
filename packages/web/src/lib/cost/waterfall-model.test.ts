@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 import type { VarianceCurrency } from "@agent-cost-analyzer/domain";
 import { describe, expect, it } from "vitest";
-import { projectWaterfallModel, waterfallModelFromSteps } from "./waterfall-model.js";
+import { projectWaterfallModel } from "./waterfall-model.js";
 
 // W24 as a chart-core model: the totals and effects from the variance
 // figures, in the shown unit; the core places the levels.
@@ -29,27 +29,5 @@ describe("projectWaterfallModel", () => {
   it("passes an effect that the unit's rounding shows as 0 as 0, so it reads as no change", () => {
     const step = projectWaterfallModel({ ...usd, mix: 1e-15 }, "AI_CREDITS", labels, "W").steps[3]!;
     expect(step.datum).toMatchObject({ kind: "known", value: 0 });
-  });
-});
-
-describe("waterfallModelFromSteps", () => {
-  it("takes the steps' figures and kinds; a no-change step is 0", () => {
-    const model = waterfallModelFromSteps(
-      "Why",
-      [
-        { key: "a", label: "A", kind: "total", value: 10, from: 0, to: 10 },
-        { key: "usage", label: "Usage", kind: "none", value: 0.001, from: 10, to: 10.001 },
-        { key: "price", label: "Price", kind: "decrease", value: -2, from: 10.001, to: 8.001 },
-        { key: "b", label: "B", kind: "total", value: 8, from: 0, to: 8 },
-      ],
-      "USD",
-    );
-    expect(model.steps.map((step) => [step.kind, step.datum.kind === "unknown" ? null : step.datum.value])).toEqual([
-      ["total", 10],
-      ["effect", 0],
-      ["effect", -2],
-      ["total", 8],
-    ]);
-    expect(model.caption).toBe("Why. Effects add up to the change exactly");
   });
 });
