@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { useState } from "react";
-import { AppHeader } from "./components/AppHeader.js";
-import { ConnectAgent } from "./components/mcp-setup/ConnectAgent.js";
 import { getHostCapabilities } from "./host/current-host-capabilities.js";
 import { performanceMarks as pagePerformanceMarks, type PerformanceMarks } from "./lib/performance-marks.js";
 import { useContainerWidth } from "./lib/use-container-width.js";
@@ -16,13 +14,15 @@ import { Inspectors } from "./features/inspectors/index.js";
 import { useSimulationModel, useVendorComparison } from "./features/learn-simulation/index.js";
 import { isSimulatedScenario, useSessionTurnsView } from "./features/session-turns/index.js";
 import { useReplay } from "./features/replay/index.js";
-import { ConfigBanner, SettingsAllowance, useSettings } from "./features/settings/index.js";
-import { useAdviceSelection } from "./shell/use-advice-selection.js";
-import { useHostEvents } from "./shell/use-host-events.js";
+import { useSettings } from "./features/settings/index.js";
 import { CenterColumn } from "./shell/CenterColumn.js";
+import { hostActionsFor } from "./shell/host-actions.js";
 import { shellLayoutFor } from "./shell/shell-layout.js";
 import { ShellBody } from "./shell/ShellBody.js";
+import { ShellHeader } from "./shell/ShellHeader.js";
 import { ShellPane } from "./shell/ShellPane.js";
+import { useAdviceSelection } from "./shell/use-advice-selection.js";
+import { useHostEvents } from "./shell/use-host-events.js";
 import { usePerformanceMark } from "./shell/use-performance-mark.js";
 import { useShellBootstrap } from "./shell/use-shell-bootstrap.js";
 import { useShellLists } from "./shell/use-shell-lists.js";
@@ -48,30 +48,22 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   // The turns view's columns and details drawer, kept while other views show.
   const turnsView = useSessionTurnsView();
   const shell = useShellBootstrap({ performanceMarks, routeSource, lastRouteStorage, onError: setFetchError });
-  const { route, currentRoute, nav, notice, notify, logProviders, productProfile, profileSettled, features, health, vendorProfiles } = shell;
+  const { route, nav, notify, logProviders, features, vendorProfiles } = shell;
   const { mode, centerView, inspector } = nav.view;
-  const { providers, activeProviderId } = logProviders;
-
-  const lists = useShellLists(activeProviderId);
-
-  useHostEvents({ currentRoute, mode, leaveMode, changeMode: handleModeChange, exportAdvice: advice.exportOne, selectSession: nav.selectSession });
+  const lists = useShellLists(logProviders.activeProviderId);
+  useHostEvents({
+    currentRoute: shell.currentRoute,
+    mode,
+    leaveMode,
+    changeMode: handleModeChange,
+    exportAdvice: advice.exportOne,
+    selectSession: nav.selectSession,
+  });
 
   const host = getHostCapabilities();
   // The config banner, the retention threshold and the color theme.
   const settings = useSettings({ colorModeEnabled: host.colorMode === true, onError: setFetchError });
-  const { openSetting, openTextDocument } = host;
-  const handleFixSetting =
-    features.settingFixes && openSetting
-      ? (settingId: string) => {
-          openSetting(settingId).catch((error: Error) => setFetchError(error.message));
-        }
-      : undefined;
-  const handleOpenPromptInEditor =
-    features.openInEditor && openTextDocument
-      ? (text: string) => {
-          openTextDocument(text, "plaintext").catch((error: Error) => setFetchError(error.message));
-        }
-      : undefined;
+  const hostActions = hostActionsFor(features, host, setFetchError);
 
   // Step 13.7: the model Learn replays its scenarios on, which decides which
   // copy of the open scenario is loaded.
@@ -116,13 +108,6 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   // After the commit that put the first session or scenario list on screen.
   usePerformanceMark(performanceMarks, "data-ready", list.load.status === "ready");
 
-  // The header's choice: the route names the provider (a push), and the
-  // server switches to it, as it always did, even to the one already active.
-  function handleProviderChange(id: string): void {
-    nav.changeProvider(id);
-    logProviders.choose(id);
-  }
-
   // Transient state that belongs to the old mode.
   function leaveMode(): void {
     advice.clear();
@@ -134,36 +119,32 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
     nav.setMode(next);
   }
 
+  // One pane for the turns view's drawer and the wide layout's right column.
   const rightColumn = (
-    <ShellPane mode={mode} session={session} vendorsTab={features.vendorSimulation} simulated={sessionIsSimulated} vendors={vendors} replay={replay} />
+    <ShellPane
+      mode={mode}
+      session={session}
+      vendorsTab={features.vendorSimulation}
+      simulated={sessionIsSimulated}
+      vendors={vendors}
+      replay={replay}
+    />
   );
 
   const page = (
     <main ref={containerRef} data-layout={layout}>
-      <AppHeader
-        mode={mode}
+      <ShellHeader
+        shell={shell}
+        layout={layout}
+        settings={settings}
+        fetchError={fetchError}
+        backControl={backControl}
+        connectAgent={host.connectAgent === true}
         onModeChange={handleModeChange}
-        {...settings.header}
-        providers={providers}
-        activeProviderId={activeProviderId}
-        onProviderChange={handleProviderChange}
-        displayName={productProfile?.displayName}
-        providerSelect={features.providerSelect}
-        profilePending={!profileSettled}
-        allowance={features.monthlyAllowance && mode === "analyze" ? <SettingsAllowance narrow={layout === "narrow"} /> : undefined}
-        back={backControl ? { enabled: route.canGoBack, onBack: route.back } : undefined}
-        connectAgent={host.connectAgent ? <ConnectAgent /> : undefined}
-        statusText={health ? `status: ${health.status} · v${health.version}` : "Checking server…"}
+        onFixSetting={hostActions.fixSetting}
       />
-      {fetchError && (
-        <p role="alert" className="fetch-error">
-          {fetchError}
-        </p>
-      )}
-      {notice && <p role="status" className="fetch-error">{notice}</p>}
-      <ConfigBanner settings={settings} onFixSetting={handleFixSetting} />
 
-      <Inspectors session={session} onOpenPromptInEditor={handleOpenPromptInEditor} />
+      <Inspectors session={session} onOpenPromptInEditor={hostActions.openPromptInEditor} />
 
       <ShellBody
         shell={shell}
