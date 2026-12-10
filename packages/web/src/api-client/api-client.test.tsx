@@ -172,6 +172,22 @@ describe("createApiClient: settings", () => {
   });
 });
 
+describe("createApiClient: scenario comparison", () => {
+  it("compares a scenario through the transport's compareScenario, parsed, with the model ids", async () => {
+    const answer = { scenarioId: "cache-basics", entries: [] };
+    const transport = new InMemoryTransport({ compareScenario: answer });
+
+    await expect(createApiClient(transport).compareScenario("cache-basics", ["gpt-6.1-sol"])).resolves.toEqual(answer);
+    expect(transport.calls).toEqual([{ method: "compareScenario", params: { id: "cache-basics", modelIds: ["gpt-6.1-sol"] } }]);
+  });
+
+  it("rejects an answer that is not a comparison", async () => {
+    const transport = new InMemoryTransport({ compareScenario: { entries: "nope" } });
+
+    await expect(createApiClient(transport).compareScenario("cache-basics")).rejects.toThrow();
+  });
+});
+
 describe("currentApiClient", () => {
   afterEach(resetApiTransport);
 

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { AllowanceSettingsWrite, AuditRollup, ConfigStatus, InsightsDataset, MonthlyAllowanceAnswer, SavingsReport, Session, SessionAudit, SessionReplay, SessionReplayComparison, TurnInspectorDetail } from "@agent-cost-analyzer/domain";
+import type { AllowanceSettingsWrite, AuditRollup, ConfigStatus, InsightsDataset, MonthlyAllowanceAnswer, VendorComparison, SavingsReport, Session, SessionAudit, SessionReplay, SessionReplayComparison, TurnInspectorDetail } from "@agent-cost-analyzer/domain";
 import { fetchAuditRollup, fetchSessionAudit, type RollupQuery } from "./audit.js";
 import { fetchConfigStatus, updateRetentionThreshold } from "./config-status.js";
 import { getApiTransport } from "./current-transport.js";
@@ -10,7 +10,7 @@ import { compareSessionReplay, fetchSessionReplay, type SessionReplayComparisonQ
 import { fetchSavingsReport, type SavingsQuery } from "./savings.js";
 import { fetchSession, fetchSystemPromptText, fetchTurnInspectorDetail } from "./sessions.js";
 import type { ApiTransport } from "./transport.js";
-import { fetchScenario } from "./vendor-simulation.js";
+import { compareScenario, fetchScenario } from "./vendor-simulation.js";
 
 // The typed calls that features and shared hooks depend on, instead of the
 // api-client functions' module-level transport (architecture-plan.md,
@@ -63,6 +63,12 @@ export interface ConfigStatusApi {
   onConfigChanged(handler: () => void): () => void;
 }
 
+// A Learn scenario replayed on several vendors' models (features/learn-simulation);
+// without model ids, each vendor's default.
+export interface ScenarioComparisonApi {
+  compareScenario(id: string, modelIds?: string[]): Promise<VendorComparison>;
+}
+
 // The turn and system prompt inspectors' two lookups (features/inspectors).
 export interface InspectorApi {
   getTurnDetail(sessionId: string, turnIndex: number, signal?: AbortSignal): Promise<TurnInspectorDetail>;
@@ -76,7 +82,8 @@ export type ApiClient = SessionApi &
   ConfigStatusApi &
   InspectorApi &
   ReplayApi &
-  SavingsApi;
+  SavingsApi &
+  ScenarioComparisonApi;
 
 // The client over one transport: the in-memory one in feature tests.
 export function createApiClient(transport: ApiTransport): ApiClient {
@@ -99,6 +106,7 @@ function clientOver(transport: () => ApiTransport): ApiClient {
     getConfigStatus: () => fetchConfigStatus(transport()),
     setRetentionThreshold: (value) => updateRetentionThreshold(value, transport()),
     onConfigChanged: (handler) => transport().onEvent?.("configChanged", handler) ?? (() => undefined),
+    compareScenario: (id, modelIds) => compareScenario(id, modelIds, transport()),
     getAuditRollup: (query, signal) => fetchAuditRollup(query, signal, transport()),
     getSessionReplay: (sessionId, query, signal) => fetchSessionReplay(sessionId, query, signal, transport()),
     compareSessionReplay: (sessionId, query, signal) => compareSessionReplay(sessionId, query, signal, transport()),

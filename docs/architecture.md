@@ -475,7 +475,7 @@ Session turns (`features/session-turns/`, task 3.1):
 
 - The open session is not the feature's own. The shell loads it once with `useRouteSession`, now over `SessionApi`, and shares it with the turns view, the session list, the inspectors, the replay and the advice export.
 - The shell calls `useSessionTurnsView`, not the container. The column choice and an open drawer survive a switch to another view and back, and a mode switch closes the drawer, as before.
-- The shell composes the replay (picker, strip, summary, Compare models, the per-turn note: `features/replay/`, task 3.6) and, still, Learn's vendor simulation (Vendors tab, vendor differences, sources) into the feature through props, until the latter has a folder of its own.
+- The shell composes the replay (picker, strip, summary, Compare models, the per-turn note: `features/replay/`, task 3.6) and Learn's vendor simulation (Vendors tab, vendor differences, sources: `features/learn-simulation/`, task 3.8b) into the feature through props.
 - `wiredRoute` gained no field: the turn, inspector and pane were wired in task 2.2.
 
 Session tool audit (`features/session-tool-audit/`, task 3.2):
@@ -555,6 +555,19 @@ Settings (`features/settings/`, task 3.8):
 - The route is not involved: `wiredRoute` gained no field.
 - What stays in the shell, and why. The fix-setting callback and `openSetting` come from the host's capabilities, which only the shell reads: it passes `handleFixSetting` to `ConfigBanner`. The header itself (mode switch, provider select, Back, brand, server status) is not a setting. The product flags decide which pieces the shell mounts: the allowance in Analyze mode, Connect an agent where the host has it. Connect an agent stays a shared component the shell mounts: its setup details come from a standalone-only route that the API client does not carry (`api-client/mcp-setup.ts` reads it directly), so it cannot run in a feature over the in-memory transport, and its two cases stay in the App baseline.
 - The settings baseline runs twice with one set of expectations (`test-support/settings-expectations.ts`): over the whole App and over the feature folder alone, in a stand-in header (`test-support/settings-shell.tsx`) that supplies the brand, the status line and the Connect an agent button.
+
+Learn simulation (`features/learn-simulation/`, task 3.8b):
+
+| Part | Modules |
+| --- | --- |
+| Hooks the shell calls | `useSimulationModel` keeps the model Learn replays its scenarios on: the person's pick, stored between visits, else the default (D3) from the Analyze sessions. It runs before the open scenario is loaded, because the model decides which copy is loaded. `useVendorComparison` asks for the open scenario on each vendor's default model plus the models added in the Vendors tab (stored, D11), over the provided client (`ScenarioComparisonApi`: `compareScenario`) |
+| Slot components | `SimulationBar` (the picker and the assumptions above the turns), `VendorsPanel` (the Vendors tab, or why it is empty), `VendorDifferences` (the turn's note) and `SimulationSources` (below the table). The shell passes them into the session turns feature's `vendors`, `turnNote` and `footer` slots |
+| Pure rules | `learn-simulation-model.ts`: the simulated models, the model a scenario is replayed on, the profile that has it, the models the comparison asks for |
+| Presentation | The existing `components/learn/*` |
+
+- The vendor profiles stay in the shell: the replay's picker lists the same ones, so one fetch serves both. `getScenario` stays with `SessionApi`, because the open scenario is loaded once by the shell (`useRouteSession`) for every feature.
+- The route is not involved: the picked model and the added models are stored preferences (route-grammar.md §8), and `wiredRoute` gained no field.
+- The simulation baseline was written after the code it covers: there was no phase 0 baseline for it. `baselines/learn-simulation.baseline.test.tsx` passed over the unchanged `App.tsx` first, and runs with the feature alone (`features/learn-simulation/learn-simulation.baseline.test.tsx`) over one set of expectations (`test-support/learn-simulation-expectations.ts`).
 
 Tests that hold the pattern:
 
@@ -3314,6 +3327,7 @@ agent-cost-analyzer/
         features/      # Ledger v2 phase 3: one folder per view: container, hooks, presentation (§4.2.2)
           all-sessions-rollup/
           inspectors/
+          learn-simulation/
           replay/
           savings/
           session-tool-audit/

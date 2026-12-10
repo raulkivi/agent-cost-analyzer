@@ -19,18 +19,12 @@ import { AdviceExportDialog } from "./components/AdviceExportDialog.js";
 import { AdviceExportTriggerBar } from "./components/AdviceExportTriggerBar.js";
 import { AppHeader } from "./components/AppHeader.js";
 import { ConnectAgent } from "./components/mcp-setup/ConnectAgent.js";
-import { VendorDifferencesCard, hasCacheEvent } from "./components/learn/VendorDifferencesCard.js";
-import { VendorsTab } from "./components/learn/VendorsTab.js";
-import { AssumptionsPopover } from "./components/learn/AssumptionsPopover.js";
-import { SourcesFooter } from "./components/learn/SourcesFooter.js";
-import { VendorPicker } from "./components/learn/VendorPicker.js";
 import { InsightsDashboard } from "./components/insights/InsightsDashboard.js";
 import { SessionList } from "./components/SessionList.js";
 import { AsyncView } from "./components/ui/AsyncView.js";
 import { Blueprint } from "./components/ui/Blueprint.js";
 import { SegmentedControl } from "./components/ui/SegmentedControl.js";
 import { getHostCapabilities } from "./host/current-host-capabilities.js";
-import { defaultSimulatedModel } from "./lib/default-simulated-model.js";
 import { performanceMarks as pagePerformanceMarks, type PerformanceMarks } from "./lib/performance-marks.js";
 import { LIST_COLUMN_WIDTH, layoutFor, type Layout } from "./lib/layout.js";
 import { useContainerWidth } from "./lib/use-container-width.js";
@@ -43,14 +37,12 @@ import { providerReady, useProviderRoute } from "./routes/use-provider-route.js"
 import { useRoute } from "./routes/use-route.js";
 import { useRouteNotice } from "./routes/use-route-notice.js";
 import { useShellNavigation } from "./routes/use-shell-navigation.js";
-import { getViewStateStorage } from "./state/current-view-state-storage.js";
 import { useLogProviders } from "./state/use-log-providers.js";
 import { useRouteSession } from "./state/use-route-session.js";
 import type { ViewStateStorage } from "./state/view-state-storage.js";
-import { useExtraVendorModels } from "./state/use-extra-vendor-models.js";
-import { useScenarioComparison } from "./state/use-scenario-comparison.js";
 import { AllSessionsRollup } from "./features/all-sessions-rollup/index.js";
 import { Inspectors } from "./features/inspectors/index.js";
+import { SimulationBar, SimulationSources, VendorDifferences, VendorsPanel, useSimulationModel, useVendorComparison } from "./features/learn-simulation/index.js";
 import { isSimulatedScenario, SessionPane, SessionTurns, useSessionTurnsView } from "./features/session-turns/index.js";
 import { SessionToolAudit } from "./features/session-tool-audit/index.js";
 import { ReplayCompare, ReplayControls, ReplayStrip, ReplayTurnNote, useReplay } from "./features/replay/index.js";
@@ -73,8 +65,6 @@ const SAVINGS_CENTER_VIEW = { value: "savings", label: "Savings" } as const;
 
 // A session or scenario list's fetch (§3.5 States).
 type ListLoad = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; items: Session[] };
-
-const SIMULATION_MODEL_KEY = "learnSimulationModel";
 
 // §3.5 Layout: list (when shown), centre and right column at wide widths;
 // list and centre at medium, with the right column in a drawer; one column
@@ -152,15 +142,9 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [adviceSelection, setAdviceSelection] = useState<Set<string>>(new Set());
   const [adviceDialogOpen, setAdviceDialogOpen] = useState(false);
-  // Step 13.7: the vendor profiles behind the Learn model picker, and the
-  // person's explicit pick (kept between visits); no pick means the D3 default.
+  // The vendor profiles behind Learn's model picker and the replay's: fetched
+  // here because both features share them.
   const [vendorProfiles, setVendorProfiles] = useState<VendorProfileSummary[]>([]);
-  const [pickedModelId, setPickedModelId] = useState<string | null>(
-    () => {
-      const stored = getViewStateStorage().get(SIMULATION_MODEL_KEY);
-      return typeof stored === "string" ? stored : null;
-    },
-  );
   const [productProfile, setProductProfile] = useState<ProductProfile | null>(null);
   // Whether the profile has resolved or failed: until then the header holds
   // its brand area (no product's wordmark or provider select can flash).
@@ -265,23 +249,18 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
         }
       : undefined;
 
-  const simulatedModelIds = new Set(
-    vendorProfiles.flatMap((profile) => profile.models.filter((model) => model.simulated).map((model) => model.modelId)),
-  );
-  const simulationModelId =
-    simulationEnabled && vendorProfiles.length > 0
-      ? pickedModelId !== null && simulatedModelIds.has(pickedModelId)
-        ? pickedModelId
-        : defaultSimulatedModel(sessionList.status === "ready" ? sessionList.items : [], vendorProfiles)
-      : undefined;
-  const simulationProfile = vendorProfiles.find((profile) =>
-    profile.models.some((model) => model.modelId === simulationModelId),
-  );
+  // Step 13.7: the model Learn replays its scenarios on, which decides which
+  // copy of the open scenario is loaded.
+  const simulation = useSimulationModel({
+    enabled: simulationEnabled,
+    profiles: vendorProfiles,
+    sessions: sessionList.status === "ready" ? sessionList.items : [],
+  });
   const routeSession = useRouteSession({
     route: route.route,
     providerReady: providerReady(route.route, logProviders),
     scenarios: scenarioList.status === "ready" ? scenarioList.items : null,
-    simulationModelId,
+    simulationModelId: simulation.modelId,
     correct: route.correct,
     notice: notify,
     onError: setFetchError,
@@ -289,17 +268,12 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   const { session } = routeSession;
   const sessionIsSimulated = isSimulatedScenario(mode, session);
 
-  // Step 13.8: the same scenario on each vendor's default model, plus the
-  // models added in the Vendors tab. No extras means the server's own default.
-  const extraModels = useExtraVendorModels();
-  const defaultComparisonModelIds = vendorProfiles
-    .filter((profile) => simulatedModelIds.has(profile.defaultModelId))
-    .map((profile) => profile.defaultModelId);
-  const comparisonLoad = useScenarioComparison(
-    sessionIsSimulated && session !== null ? session.id : null,
-    simulationEnabled,
-    extraModels.modelIds.length === 0 ? undefined : [...defaultComparisonModelIds, ...extraModels.modelIds],
-  );
+  // Step 13.8: the same scenario on each vendor's models.
+  const vendors = useVendorComparison({
+    enabled: simulationEnabled,
+    scenarioId: sessionIsSimulated && session !== null ? session.id : null,
+    profiles: vendorProfiles,
+  });
 
   // Phase 14 step 14.7: the open Analyze session replayed on another model;
   // its options are the route's (task 3.6).
@@ -390,11 +364,6 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
     });
   }
 
-  function handleModelChange(modelId: string): void {
-    setPickedModelId(modelId);
-    getViewStateStorage().set(SIMULATION_MODEL_KEY, modelId);
-  }
-
   // A page that restores its last route no longer starts in Learn, so the
   // command goes there through the route from any Analyze view. In Learn
   // (the list or a scenario) it leaves everything as it is: no entry, and
@@ -426,31 +395,9 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
     <SessionPane
       session={session}
       vendorsTab={features.vendorSimulation}
-      vendors={
-        sessionIsSimulated &&
-        (comparisonLoad.status === "ready" && comparisonLoad.comparison ? (
-          <VendorsTab
-            comparison={comparisonLoad.comparison}
-            profiles={vendorProfiles}
-            extraModelIds={extraModels.modelIds}
-            onAddModel={extraModels.add}
-            onRemoveModel={extraModels.remove}
-          />
-        ) : (
-          <p className="text-muted text-sm" role={comparisonLoad.status === "error" ? "alert" : "status"}>
-            {comparisonLoad.status === "error"
-              ? `Couldn't compare vendors: ${comparisonLoad.error}`
-              : "Comparing vendors…"}
-          </p>
-        ))
-      }
+      vendors={sessionIsSimulated && <VendorsPanel vendors={vendors} />}
       turnNote={(turn) =>
-        mode === "analyze"
-          ? <ReplayTurnNote turn={turn} replay={replay} />
-          : sessionIsSimulated &&
-            hasCacheEvent(turn) && (
-              <VendorDifferencesCard comparison={comparisonLoad.comparison} turnIndex={turn.index} profiles={vendorProfiles} />
-            )
+        mode === "analyze" ? <ReplayTurnNote turn={turn} replay={replay} /> : sessionIsSimulated && <VendorDifferences turn={turn} vendors={vendors} />
       }
     />
   );
@@ -577,14 +524,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
                     className="center-view-seg"
                   />
                 ))}
-              {mode === "learn" && simulationModelId !== undefined && simulationProfile !== undefined && (
-                <div
-                  className="learn-simulation-bar"
-                >
-                  <VendorPicker profiles={vendorProfiles} value={simulationModelId} onChange={handleModelChange} />
-                  <AssumptionsPopover assumptions={simulationProfile.assumptions} />
-                </div>
-              )}
+              {mode === "learn" && <SimulationBar simulation={simulation} />}
               <div className={mode === "analyze" ? "analyze-center-body" : undefined}>
               {showSavings ? (
                 savingsTab
@@ -605,10 +545,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
                   comparing={replay.compareShown ? <ReplayCompare replay={replay} /> : undefined}
                   headControls={<ReplayControls replay={replay} />}
                   beforeTable={<ReplayStrip replay={replay} />}
-                  footer={
-                    sessionIsSimulated &&
-                    simulationProfile && <SourcesFooter sources={simulationProfile.sources} oldestCheckedAt={simulationProfile.oldestCheckedAt} />
-                  }
+                  footer={sessionIsSimulated && <SimulationSources simulation={simulation} />}
                 />
               )}
               </div>

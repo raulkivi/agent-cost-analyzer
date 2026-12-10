@@ -9,7 +9,7 @@ import { resetApiTransport, setApiTransport } from "../api-client/current-transp
 import { resetHostCapabilities, setHostCapabilities } from "../host/current-host-capabilities.js";
 import type { HostCapabilities } from "../host/host-capabilities.js";
 import { resetViewStateStorage, setViewStateStorage } from "../state/current-view-state-storage.js";
-import { memoryViewStateStorage } from "../state/view-state-storage.js";
+import { memoryViewStateStorage, type ViewStateStorage } from "../state/view-state-storage.js";
 
 // Shared harness for the Ledger v2 phase 0 behavior baselines. It drives the
 // public <App /> through the real HttpTransport over a fake fetch, so the
@@ -40,9 +40,11 @@ export interface BaselineAppOptions {
   capabilities?: HostCapabilities;
   // The panel width the app lays out for; omitted keeps jsdom's default (the wide layout).
   panelWidth?: number;
+  // The view-state storage the app starts with; a fresh in-memory one when omitted.
+  storage?: ViewStateStorage;
 }
 
-export function renderBaselineApp({ routes, profile, capabilities, panelWidth }: BaselineAppOptions) {
+export function renderBaselineApp({ routes, profile, capabilities, panelWidth, storage = memoryViewStateStorage() }: BaselineAppOptions) {
   const transportCalls: string[] = [];
   const answer = (path: string, init?: { method?: string; body?: string }) => {
     transportCalls.push(path);
@@ -74,7 +76,7 @@ export function renderBaselineApp({ routes, profile, capabilities, panelWidth }:
     );
   }
   setApiTransport(new HttpTransport(fakeFetch as unknown as typeof fetch));
-  setViewStateStorage(memoryViewStateStorage());
+  setViewStateStorage(storage);
   if (capabilities) setHostCapabilities(capabilities);
   const user = userEvent.setup();
   const view = render(<App />);
