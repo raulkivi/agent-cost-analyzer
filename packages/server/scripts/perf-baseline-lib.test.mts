@@ -8,11 +8,13 @@ import { COLD_TARGET_MS, REGRESSION_GUARD_MS, TARGET_MS } from "./perf-budgets.m
 import {
   CALL_NAMES,
   DEFAULT_SIZES,
-  budgetExitCode,
   evaluateBudgetSets,
   evaluateBudgets,
-  formatBudgetReport,
+  failureMessages,
+  formatJudgement,
   formatReport,
+  judgeCalls,
+  judgementExitCode,
   measure,
   parseBaselineArgs,
   unmeasuredKeys,
@@ -322,62 +324,145 @@ describe("budget sets", () => {
     expect(unmeasuredKeys(sets.targets)).toEqual([]);
   });
 
-  it("exits 0 without --enforce whatever the guard says", () => {
-    expect(budgetExitCode(evaluateBudgetSets(sample, { guard, targets, coldTargets }).guard, false)).toBe(0);
+  it.each([0, -1, NaN, 1e20, 3_600_001])("rejects a limit of %s in any set", (limit) => {
+    expect(() => evaluateBudgetSets(sample, { guard: { "2x3:session-list": limit }, targets: {}, coldTargets: {} })).toThrow(RangeError);
+    expect(() => evaluateBudgetSets(sample, { guard: {}, targets: { "2x3:session-list": limit }, coldTargets: {} })).toThrow(RangeError);
+    expect(() => evaluateBudgetSets(sample, { guard: {}, targets: {}, coldTargets: { "2x3:session-list": limit } })).toThrow(RangeError);
+  });
+});
+
+// Owner decision 2026-12-10: targets are enforced on repeat (warm) calls and
+// only reported on first (cold) calls; the guard stays on both.
+describe("judgeCalls", () => {
+  const timing = (name: string, bestMs: number) => ({ name, attemptsMs: [bestMs], bestMs, medianMs: bestMs });
+  const measured = (cold: number, warm: number): SizeResult[] => [
+    {
+      sessions: 2,
+      turnsPerSession: 3,
+      counts: { sessionsListed: 0, turnsInDetail: 0, insightsSessions: 0, costSeriesTurns: 0 },
+      calls: [timing("session-list", cold), timing("session-list-warm", warm)],
+    },
+  ];
+  const sets = {
+    guard: { "2x3:session-list": 500, "2x3:session-list-warm": 100 },
+    targets: { "2x3:session-list-warm": 50 },
+    coldTargets: { "2x3:session-list": 200 },
+  };
+
+  it("joins the cold and warm series of a call into one row with the guards and the target", () => {
+    expect(judgeCalls(measured(150, 20), sets)).toEqual([
+      { size: "2x3", call: "session-list", coldMs: 150, warmMs: 20, coldGuardMs: 500, warmGuardMs: 100, targetMs: 50, verdict: "ok" },
+    ]);
   });
 
-  it("exits 1 with --enforce when a guard is missed or not measured", () => {
-    expect(budgetExitCode(evaluateBudgets(sample, { "2x3:session-detail": 1.5 }), true)).toBe(1);
-    expect(budgetExitCode(evaluateBudgets(sample, { "9x9:session-list": 5 }), true)).toBe(1);
+  it("says regressed when a guard is missed, cold or warm", () => {
+    expect(judgeCalls(measured(500, 20), sets)[0]?.verdict).toBe("regressed");
+    expect(judgeCalls(measured(150, 100), sets)[0]?.verdict).toBe("regressed");
   });
 
-  it("exits 0 with --enforce when every guard is met", () => {
-    expect(budgetExitCode(evaluateBudgets(sample, { "2x3:session-list": 20 }), true)).toBe(0);
+  it("says regressed when a guarded series was not measured", () => {
+    expect(judgeCalls([], sets)[0]).toMatchObject({ coldMs: null, warmMs: null, verdict: "regressed" });
   });
 
-  it("never lets a missed target change the exit code", () => {
-    const sets = evaluateBudgetSets(sample, {
-      guard: { "2x3:session-list": 20 },
-      targets: { "2x3:session-list": 1 },
-      coldTargets: { "2x3:session-list": 1 },
+  it("says target missed when a warm time is not under its target, even with the guard met", () => {
+    expect(judgeCalls(measured(150, 49.9), sets)[0]?.verdict).toBe("ok");
+    expect(judgeCalls(measured(150, 50), sets)[0]?.verdict).toBe("target missed");
+    expect(judgeCalls(measured(150, 75), sets)[0]?.verdict).toBe("target missed");
+  });
+
+  it("says target missed when a warm target has no measurement", () => {
+    const rows = judgeCalls(measured(150, 20), { ...sets, guard: { "2x3:session-list": 500 }, targets: { "2x3:session-list-warm": 50, "9x9:session-list-warm": 50 } });
+    expect(rows.find((row) => row.size === "9x9")?.verdict).toBe("target missed");
+  });
+
+  it("reports a cold time over its target as missed (first call, not enforced)", () => {
+    expect(judgeCalls(measured(300, 20), sets)[0]?.verdict).toBe("missed (first call, not enforced)");
+  });
+
+  it("puts regressed before target missed before a cold miss", () => {
+    expect(judgeCalls(measured(300, 75), sets)[0]?.verdict).toBe("target missed");
+    expect(judgeCalls(measured(600, 75), sets)[0]?.verdict).toBe("regressed");
+  });
+
+  it("shows a call with no target as n/a and judges it by its guards alone", () => {
+    const rows = judgeCalls(measured(150, 20), { guard: sets.guard, targets: {}, coldTargets: {} });
+    expect(rows[0]).toMatchObject({ targetMs: null, verdict: "ok" });
+  });
+
+  it.each([0, -1, NaN, 1e20, 3_600_001])("rejects a limit of %s in any set", (limit) => {
+    expect(() => judgeCalls(measured(1, 1), { ...sets, targets: { "2x3:session-list-warm": limit } })).toThrow(RangeError);
+  });
+});
+
+describe("judgementExitCode and failureMessages", () => {
+  const row = (verdict: ReturnType<typeof judgeCalls>[number]["verdict"]) => ({
+    size: "2000x20",
+    call: "session-list",
+    coldMs: 900,
+    warmMs: 1200,
+    coldGuardMs: 2900,
+    warmGuardMs: 2000,
+    targetMs: 1000,
+    verdict,
+  });
+
+  it("exits 1 with --enforce on a warm target missed", () => {
+    expect(judgementExitCode([row("target missed")], true)).toBe(1);
+  });
+
+  it("exits 1 with --enforce on a regression", () => {
+    expect(judgementExitCode([row("ok"), row("regressed")], true)).toBe(1);
+  });
+
+  it("exits 0 on a cold miss, which is reported only", () => {
+    expect(judgementExitCode([row("missed (first call, not enforced)")], true)).toBe(0);
+    expect(judgementExitCode([row("ok")], true)).toBe(0);
+  });
+
+  it("exits 0 without --enforce whatever the verdicts say", () => {
+    expect(judgementExitCode([row("target missed"), row("regressed")], false)).toBe(0);
+  });
+
+  it("names the call, the measured time and the target of a warm miss", () => {
+    expect(failureMessages([row("target missed")])).toEqual(["target missed: 2000x20 session-list warm 1200.0 ms, target 1000.0 ms"]);
+  });
+
+  it("names the series, time and guard of a regression, and an unmeasured one", () => {
+    const rows = [{ ...row("regressed"), coldMs: 3000 }, { ...row("regressed"), call: "session-detail", warmMs: null, coldMs: 5 }];
+    expect(failureMessages(rows)).toEqual([
+      "regressed: 2000x20 session-list cold 3000.0 ms, guard 2900.0 ms",
+      "regressed: 2000x20 session-detail warm not measured, guard 2000.0 ms",
+    ]);
+  });
+
+  it("says nothing for rows that pass", () => {
+    expect(failureMessages([row("ok"), row("missed (first call, not enforced)")])).toEqual([]);
+  });
+});
+
+describe("formatJudgement", () => {
+  it("renders one table with cold, warm, guards, target and the verdict in words", () => {
+    const rows = judgeCalls(sample.length === 0 ? [] : [{ ...(sample[0] as SizeResult), calls: [
+      { name: "session-list", attemptsMs: [10], bestMs: 10, medianMs: 10 },
+      { name: "session-list-warm", attemptsMs: [2], bestMs: 2, medianMs: 2 },
+    ] }], {
+      guard: { "2x3:session-list": 20, "2x3:session-list-warm": 5 },
+      targets: { "2x3:session-list-warm": 1 },
+      coldTargets: { "2x3:session-list": 5 },
     });
-    expect(sets.targets.ok).toBe(false);
-    expect(sets.coldTargets.ok).toBe(false);
-    expect(budgetExitCode(sets.guard, true)).toBe(0);
-  });
-
-  it("renders the three tables as Markdown with words for each status", () => {
-    const markdown = formatBudgetReport(evaluateBudgetSets(sample, { guard, targets, coldTargets }));
-    expect(markdown).toBe(
+    expect(formatJudgement(rows)).toBe(
       [
-        "#### Regression guard (fails the build)",
-        "",
-        "| Size (sessions x turns) | Call | Limit ms | Best ms | Status |",
-        "| --- | --- | ---: | ---: | --- |",
-        "| 2x3 | session-list | 20.0 | 10.0 | met |",
-        "| 2x3 | session-detail | 1.5 | 1.5 | missed |",
-        "| 9x9 | session-list | 5.0 | n/a | not measured |",
-        "",
-        "#### Targets on repeat calls (reported only)",
-        "",
-        "| Size (sessions x turns) | Call | Limit ms | Best ms | Status |",
-        "| --- | --- | ---: | ---: | --- |",
-        "| 2x3 | session-list | 5.0 | 10.0 | missed |",
-        "",
-        "#### Targets on first calls (reported only)",
-        "",
-        "| Size (sessions x turns) | Call | Limit ms | Best ms | Status |",
-        "| --- | --- | ---: | ---: | --- |",
-        "| 2x3 | session-detail | 2.0 | 1.5 | met |",
+        "| Size (sessions x turns) | Call | Cold ms | Cold guard ms | Warm ms | Warm guard ms | Target ms | Verdict |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| 2x3 | session-list | 10.0 | 20.0 | 2.0 | 5.0 | 1.0 | target missed |",
         "",
       ].join("\n"),
     );
   });
 
-  it.each([0, -1, NaN, 1e20, 3_600_001])("rejects a limit of %s in any set", (limit) => {
-    expect(() => evaluateBudgetSets(sample, { guard: { "2x3:session-list": limit }, targets: {}, coldTargets: {} })).toThrow(RangeError);
-    expect(() => evaluateBudgetSets(sample, { guard: {}, targets: { "2x3:session-list": limit }, coldTargets: {} })).toThrow(RangeError);
-    expect(() => evaluateBudgetSets(sample, { guard: {}, targets: {}, coldTargets: { "2x3:session-list": limit } })).toThrow(RangeError);
+  it("prints n/a for a missing time, guard or target", () => {
+    const text = formatJudgement(judgeCalls([], { guard: { "2x3:session-list": 20 }, targets: {}, coldTargets: {} }));
+    expect(text).toContain("| 2x3 | session-list | n/a | 20.0 | n/a | n/a | n/a | regressed |");
   });
 });
 
@@ -414,6 +499,42 @@ describe("perf-budgets.mts", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  // Re-based 2026-12-10 on nine CI runs (session-cache.md §11.4): twice the
+  // slowest best, rounded up to 10 ms, with a 100 ms floor.
+  it("holds the re-based cold guards", () => {
+    const cold = Object.fromEntries(Object.entries(REGRESSION_GUARD_MS).filter(([key]) => !key.endsWith("-warm")));
+    expect(cold).toEqual({
+      "200x20:session-list": 340,
+      "200x20:session-detail": 100,
+      "200x20:dashboard-insights": 990,
+      "200x20:dashboard-cost-series": 1070,
+      "2000x20:session-list": 3200,
+      "2000x20:session-detail": 100,
+      "2000x20:dashboard-insights": 4910,
+      "2000x20:dashboard-cost-series": 5070,
+    });
+  });
+
+  it("holds the re-based warm guards", () => {
+    const warm = Object.fromEntries(Object.entries(REGRESSION_GUARD_MS).filter(([key]) => key.endsWith("-warm")));
+    expect(warm).toEqual({
+      "200x20:session-list-warm": 100,
+      "200x20:session-detail-warm": 100,
+      "200x20:dashboard-insights-warm": 270,
+      "200x20:dashboard-cost-series-warm": 330,
+      "2000x20:session-list-warm": 100,
+      "2000x20:session-detail-warm": 100,
+      "2000x20:dashboard-insights-warm": 890,
+      "2000x20:dashboard-cost-series-warm": 1080,
+    });
+  });
+
+  it("keeps each warm guard at or under its target, so the guard never hides a target miss", () => {
+    // A guard looser than the target would never be the first to fire; the
+    // target is the binding limit on those calls.
+    for (const [key, target] of Object.entries(TARGET_MS)) expect(REGRESSION_GUARD_MS[key] as number).toBeLessThanOrEqual(target);
   });
 
   it("has a guard for every call at every default size", () => {

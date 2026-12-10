@@ -3400,13 +3400,13 @@ enforces them (§11.4).
 - `npm run perf:baseline` times the Sessions list, session detail and the two
   dashboard calls on a generated folder of 200 and 2000 sessions. CI enforces
   the regression guard in `packages/server/scripts/perf-budgets.mts`, which
-  fails the build at twice the slowest CI figure of 2026-12-09. The targets in
-  the same file are reported as met or missed and never fail the build.
+  fails the build at twice the slowest CI figure of 2026-12-10. The targets in
+  the same file fail the build on warm calls and are only reported on cold ones.
 - Since the session cache (§6.2.7) each call is timed twice.
   The cold series builds a new service before each attempt, so every attempt is a first call.
   The warm series repeats the call on one service after one untimed call (names ending in `-warm`).
-- The cold guards keep their 2026-12-09 values. The warm guards follow the same rule from an estimate (this PC's best times 3.2), until two CI runs give real figures.
-- The phase 6 targets apply to the warm calls; the same limits on the cold calls are reported only (owner decision 1, option c).
+- Both series' guards were re-based on nine CI runs with the cache on 2026-12-10 (`docs/plans/ledger-v2/session-cache.md` §11.4).
+- The phase 6 targets are enforced on the warm calls: a warm call at 2000 sessions that is not under its target fails `npm run perf:baseline -- --enforce`. The same limits on the cold calls are reported only (owner decision 1, option c, 2026-12-10).
 - The cache keeps a file only once it is 3 s old, so the baseline waits that long after writing its fixture.
 
 ### 11.2 Security
