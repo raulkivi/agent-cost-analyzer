@@ -20,6 +20,7 @@
   "workspaces": [
     "packages/domain",
     "packages/ui-kit",
+    "packages/charts-core",
     "packages/web",
     "packages/mcp-apps",
     "packages/server",

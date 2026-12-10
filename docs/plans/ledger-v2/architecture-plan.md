@@ -253,15 +253,17 @@ The pattern from 3.1 is in `docs/architecture.md` §4.2.2: a feature folder hold
 
 | Step | Content | Complexity | Model | Done |
 | --- | --- | --- | --- | --- |
-| 4.1a | `packages/charts-core`: the chart model, the missing-data model and the table data | high | Opus | [ ] |
-| 4.1b-1 | Ticks and the linear scale as pure functions (spec: `charts-core.md` §6.1, §6.2) | low | setup8 | [ ] |
-| 4.1b-2 | Band scale, label thinning and period buckets as pure functions (§6.3, §6.4, §6.6) | low | setup8 | [ ] |
-| 4.1c | Make the new modules the default scale kit and delete the provisional one | low | Haiku | [ ] |
+| 4.1a | `packages/charts-core`: the chart model, the missing-data model and the table data | high | Opus | [x] |
+| 4.1b-1 | Ticks and the linear scale as pure functions (spec: `charts-core.md` §6.1, §6.2) | low | setup8 | [x] |
+| 4.1b-2 | Band scale, label thinning and period buckets as pure functions (§6.3, §6.4, §6.6) | low | setup8 | [x] |
+| 4.1c | Make the new modules the default scale kit and delete the provisional one; redraw the package diagram | low | Sonnet | [x] |
 | 4.2 | Renderer contract test: hatched gap for unknown, table twin exposed | medium | Sonnet | [ ] |
 | 4.3a | Port the simple web charts one at a time: columns over time first, then stacked columns, horizontal bars, sparkline, replay bars | medium | Sonnet | [ ] |
 | 4.3b | Port the cost time chart (columns, lines, compact, reference line) and the waterfall | high | Opus | [ ] |
 | 4.4 | Replace the eight chat-view charts with thin renderers and delete the duplicates | medium | Sonnet | [ ] |
 | 4.5 | Bundle-size test for the chat-view file. Needs the owner's size budget | low | Haiku | [ ] |
+
+The design from 4.1a is in [charts-core.md](charts-core.md): seven chart models cover the 37 charts of the register, §6 is the spec for 4.1b, §7 lists the visible changes the single missing-data rule causes, and §8 the open owner decisions. Local model record: task 4.1b-1 took two setup8 runs. The first wrote code that passed every acceptance test but was stopped by the time limit on a spelling tool its sandbox lacks, which counts as a failure; the second passed. Task 4.1b-2 passed on its first run.
 
 ### Phase 6 tasks
 
