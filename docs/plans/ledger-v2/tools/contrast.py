@@ -25,7 +25,7 @@ GROUPS = {"status":["color-status-success","color-status-error","color-status-in
 LIGHTNESS = [("color-cost-up","color-cost-down",1.6),("color-status-success","color-status-error",1.25)]
 TEXT += [("color-on-accent","color-accent-fill-hover"),("color-on-accent","color-accent-fill-active")]
 MARKS += [("color-danger-text","color-surface-sunken")]
-PROMPT = [f"color-prompt-{x}" for x in ["identity","work","tools","style","yours","workspace","other"]]
+PROMPT = [f"color-prompt-{x}" for x in ["identity","work","tools","style","yours","skills","memory","agents","workspace","other"]]
 MARKS += [(p, g) for p in PROMPT for g in ["color-surface","color-bg"]]
 fails = 0
 for th in themes:
