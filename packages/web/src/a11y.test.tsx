@@ -274,6 +274,23 @@ describe.each(Object.keys(THEMES) as ThemeName[])("axe: no WCAG 2.2 AA violation
     await expectNoViolations();
   });
 
+  it("the webview host's header, with its Back button disabled and then enabled", async () => {
+    render(<App backControl />);
+    await screen.findByRole("button", { name: "Cache Basics" });
+    expect(screen.getByRole("button", { name: "Back" })).toBeDisabled();
+    await expectNoViolations();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cache Basics" }));
+    await screen.findByText("first turn explanation");
+    expect(screen.getByRole("button", { name: "Back" })).toBeEnabled();
+    await expectNoViolations();
+
+    fireEvent.click(screen.getByLabelText("Analyze"));
+    await screen.findByRole("button", { name: "Fix the bug" });
+    expect(screen.getByRole("button", { name: "Back" })).toBeEnabled();
+    await expectNoViolations();
+  });
+
   it("Analyze mode, a session's turns, with each right-column tab and the column chooser open", async () => {
     await openAnalyzeSession();
     await expectNoViolations();

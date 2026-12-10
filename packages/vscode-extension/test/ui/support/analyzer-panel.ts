@@ -29,6 +29,21 @@ export class PanelView {
     return browser.execute(() => Array.from(document.querySelectorAll("table tbody tr")).findIndex((row) => row.getAttribute("aria-selected") === "true"));
   }
 
+  // The header's own Back button (Ledger v2 task 2.4): "missing" when the page
+  // has none, else whether a click would do anything.
+  backButtonState(): Promise<"missing" | "disabled" | "enabled"> {
+    return browser.execute(() => {
+      const button = document.querySelector<HTMLButtonElement>("header.nav button[aria-label='Back']");
+      return button === null ? "missing" : button.disabled ? "disabled" : "enabled";
+    });
+  }
+
+  async clickBack(): Promise<void> {
+    const button = await browser.$("header.nav button[aria-label='Back']");
+    await button.waitForClickable({ timeout: WAIT_MS });
+    await button.click();
+  }
+
   // The mode switch's value: "learn" or "analyze".
   mode(): Promise<string | null> {
     return browser.execute(() => (document.querySelector("input[name='mode']:checked") as HTMLInputElement | null)?.value ?? null);

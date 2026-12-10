@@ -293,7 +293,45 @@ CLIs with `execFile`, never a shell.
 | `services/cost/turn-series-builder.ts` | Phase 12 A1: `buildTurnSeries` turns a session into the bounded per-turn figures (default 500 turns, at most 2000) that `get_turn_series` returns for the chart. `SessionCost` carries only `topTurns` |
 | `services/config-check` | Runs at server startup and on demand (§6.3): checks `agentDebugLog.fileLogging.enabled` and `maxRetainedSessionLogs` against constraints 8/10, producing actionable `ConfigWarning`s |
 | `domain` | The shared normalized TypeScript types (§5), plus schema validation, used by every other module and re-exported to the frontend build |
-| `api` | Thin REST layer (§8) that calls into `domain`/services and returns JSON; no business logic lives here |
+| `app.ts`, `services/api/` | The API (§8). `app.ts` holds the Express routes and the extension's `MessageDispatcher` holds the webview RPC (§12). Both are thin adapters over the transport-neutral `ApiService` in `services/api/api-service.ts`, which delegates to one router per feature (below). No business logic lives here |
+
+**Feature routers (Ledger v2 phase 6).** `ApiService` is being split into one
+router per feature
+([plans/ledger-v2/architecture-plan.md](plans/ledger-v2/architecture-plan.md),
+phase 6). A router here is not an HTTP router: the Express routes in `app.ts`
+and the RPC dispatcher stay as they are.
+
+- A feature router is a transport-neutral class in its own folder,
+  `services/api/<feature>/<feature>-router.ts`, with its unit test beside it.
+- It validates its input, calls its collaborators and throws the typed errors
+  in `api-errors.ts`.
+- It depends on domain types and on narrow collaborator interfaces that it
+  declares itself (ISP). It never imports another feature folder,
+  `api-service.ts`, `app.ts`, `http/`, `mcp/` or `composition/`.
+- `ApiService` stays the one surface that both transports and the tests call.
+  It builds each router from the slice of `ApiServiceDeps` that the router
+  needs, so the composition roots do not change.
+- Each `ApiService` method of a split feature is one statement that delegates.
+  The HTTP paths, RPC method names, response shapes and errors stay the same.
+- The shared concerns are the files directly under `services/api/`:
+  `api-errors.ts` (the typed errors), `api-failures.ts` and `api-query.ts`.
+- `api-failures.ts` words a failed read (`loadFailure`), maps an unknown
+  `?provider=` to 400 (`providerFailure`) and answers 404 for a feature the
+  product lacks (`requireFeature`).
+- `api-query.ts` is the query-shaped input type, `ApiQuery`. `api-service.ts`
+  re-exports it for the extension's dispatcher.
+- `services/api/sessions/` is the first split (task 6.1a). `SessionsRouter`
+  reads the active log provider through `ActiveLogProviderSource`: the session
+  list, one session (priced for a Claude Code session), one turn's detail and
+  the captured system prompt.
+- The other features are still methods of `ApiService` until task 6.1b moves
+  them, one pull request each.
+- `services/api/api-structure.test.ts` enforces the pattern from file text.
+  Each feature folder has its router and its test and imports none of the
+  forbidden places above, and `ApiService` only delegates the router's public
+  methods.
+- The same test holds a line ceiling for `api-service.ts`. Each split lowers
+  it.
 
 #### 4.1.1 MCP App views: runtime flow (Phase 12)
 
@@ -386,8 +424,11 @@ come from `ui-kit` (§4.5); `lib/ai-credits-usd`, `lib/format-ai-credits` and
 | `routes/route` | The pure route model ([route-grammar.md](plans/ledger-v2/route-grammar.md)): `parseRoute`, `formatRoute`, `normalizeForHost` and `routeCapabilitiesFor`. No browser access |
 | `routes/route-source`, `browser-route-source`, `memory-route-source` | The route-source seam: `current`, `push`, `replace`, `back` and `subscribe`. The browser source sits over `location.hash`, `hashchange`, `popstate` and `history.pushState`/`replaceState`; the in-memory one serves tests and hosts without an address bar |
 | `routes/use-route`, `wired-route`, `shell-view`, `use-shell-navigation`, `use-provider-route`, `last-route` | The shell's view state is the route: these hooks read it, write it with the history rule of route-grammar.md §7, correct it (§4.2, §6), map it to the view (`shellViewOf`) and keep the last route |
-| `state/use-log-providers`, `state/use-route-session` | The provider list and the server's active provider; the session or scenario the route names, loaded for it, with the not-found and turn-out-of-range fallbacks |
+| `routes/route-context` | The route seam for features (§4.2.2): `RouteProvider` gives them the shell's `RouteControl`, and `useRouteControl` reads it |
+| `state/use-log-providers`, `state/use-route-session` | The provider list and the server's active provider; the session or scenario the route names, loaded for it over the provided API client's `SessionApi`, with the not-found and turn-out-of-range fallbacks |
 | `api-client` | Fetches provider descriptors, selects the active provider, and fetches sessions through the stable REST API; it is the only frontend module that knows an HTTP boundary exists |
+| `api-client/api-client`, `api-context`, `in-memory-transport` | The API seam for features (§4.2.2): the typed `ApiClient` with one small interface per concern, its provider, and an in-memory `ApiTransport` for feature tests |
+| `features/<name>/` | Ledger v2 phase 3 feature folders (§4.2.2). `features/session-turns/` holds the turns view and the right column's pane |
 | `charts/*` | D3-based AI Credits sparkline rendered in the center column's header row |
 | `components/allowance/*`, `lib/allowance/*`, `state/use-monthly-allowance.ts`, `api-client/monthly-allowance.ts` | MA13 MS6–MS7 (behind `ProductFeatures.monthlyAllowance`, standalone only): `MonthlyAllowance` is the header gauge in Analyze mode (`AllowanceGauge`, `AllowanceMeter`) with its details and settings dialogs (focus trapped, Escape closes, focus returns to the gauge). `lib/allowance/allowance-view.ts` and `allowance-detail-rows.ts` are pure view models over the answer and the domain's `describeMonthlyAllowance`; the hook loads on entering Analyze mode, after a save and on Recount; the client calls `GET /api/monthly-allowance` and `PUT /api/config/monthly-allowance`. Boards: [plans/mockups/monthly-allowance-standalone/](plans/mockups/monthly-allowance-standalone/README.md) |
 | `components/replay/*` | Phase 14 step 14.7 (behind `ProductFeatures.sessionReplay`, both products): `ReplayOnPicker` (Learn's `VendorPicker` with an "Off (measured only)" first choice; disabled with the server's reason for pi and mitmproxy), `ReplaySummaryStrip`, `ReplaySummaryPanel` (a dialog; the assumptions open the first time), `ReplayTurnNote` in the Explanation tab, `ReplayStatus` (loading with Cancel, not replayable, errors), `ReplayPricingNote`, `SimulatedBadge` and `CompareModelsView`. `TurnsTable` gains a dashed "Simulated · <model>" column group. State in `state/use-session-replay.ts`, `use-analyze-replay.ts` and `use-replay-comparison.ts`; the client in `api-client/replay.ts` |
@@ -409,7 +450,44 @@ The URL is the source of truth for what the web shell shows.
 - Loaded data (lists, the open session) and stored preferences stay out of the URL. The open session is loaded for the route and cached by provider and id.
 - The last route is kept under `lastRoute` in the view-state storage (`localStorage` in the standalone app, the webview's own state in VS Code), written after every committed route and read once on start, only when the hash is empty and the stored string is its own canonical form. In the webview, the rebuilt page therefore opens on the last view with the extension's capabilities applied (the profile settles first, then the route is normalized and stored).
 - Host events that imply a view navigate through the route, and the command's target wins over a restored route: `selectSession` (sidebar, status bar, commands) pushes the session or scenario route, and `openLearn` ("Open Learn mode") pushes `#/learn` from an Analyze route and leaves a Learn route (list or scenario) as it is. The host holds the event until the page listens, the route is restored in the page's first render, so the event always lands after the restore.
-- Back in the webview: the in-memory history serves the app's own Back (closing an inspector or the Projects editor). The extension has no Back or Forward control and binds no mouse or Alt+Arrow key to it (route-grammar.md §11).
+- Back in the webview: the host has no browser Back, so `hostRouting` asks for the header's own Back button (`backControl`, webview only). `RouteSource.canGoBack` is optional: the in-memory source reports whether an earlier entry exists, the browser source has none. `useRoute` exposes `canGoBack` and `back`, and one click is one `back()` on the source. The button is disabled at the first entry, which is every start and every rebuilt page. No Forward button, no mouse or Alt+Arrow binding (route-grammar.md §11).
+
+#### 4.2.2 Feature folders (Ledger v2 phase 3)
+
+Phase 3 moves each view out of `App.tsx` into `packages/web/src/features/<name>/`, one pull request per feature ([architecture-plan.md](plans/ledger-v2/architecture-plan.md), phase 3). Session turns is the first. The other seven views still live in `App.tsx`.
+
+- Each feature folder has three parts. A container reads its slice of the route and gets its data, hooks hold the feature's state, and presentation components take props only.
+- `index.ts` is the feature's public entry. The shell imports a feature only through it.
+- The shell composes the features. A feature never imports another feature. Where a view shows another feature's parts, such as the replay's picker and strip in the turns view, the shell passes them in as props.
+- Shared code stays where it is: `components/`, `charts/`, `lib/`, `ui-kit`, `domain`, the route model in `routes/` and the shared hooks in `state/`. A feature may import all of it.
+
+Two seams let a feature run without the App (architecture-plan.md, dependency inversion):
+
+- **Route.** `routes/route-context.tsx` provides the shell's `RouteControl`, made by `useRoute`. A feature reads it with `useRouteControl()`, derives its slice with the pure `shell-view` helpers, and writes through `navigate` with the history rule of route-grammar.md §7. It never sees the route source, so it cannot reach `window` or the address bar. Outside a provider, `useRouteControl()` throws.
+- **API client.** `api-client/api-client.ts` defines the typed calls that features and shared hooks depend on, one small interface per concern. `SessionApi` (`getSession`, `getScenario`) is the first. `ApiClient` combines them, and each extraction adds its feature's interface. `api-client/api-context.tsx` provides the client. Without a provider, the context's default is `currentApiClient`, which calls whichever transport `main.tsx` installed with `setApiTransport`. The App therefore needs no wrapper, and the tests that fake `fetch` keep working.
+- **In-memory transport.** `api-client/in-memory-transport.ts` is an `ApiTransport` over fixtures keyed by API method. It passes the same contract test as the HTTP and webview transports, logs every call and returns copies. Feature tests use it through `createApiClient`. No production module imports it.
+
+`test-support/feature-harness.tsx` (`renderFeature`) mounts a feature alone, the way the shell does: a `MemoryRouteSource` under `useRoute`, the open session from `useRouteSession`, and an `InMemoryTransport` behind the API client.
+
+Session turns (`features/session-turns/`, task 3.1):
+
+| Part | Modules |
+| --- | --- |
+| Containers | `SessionTurns`, the turns view: load states, head, the table or what replaces it, the details drawer and the timeline. `SessionPane`, the right column: Explanation, System prompt and Tools in Analyze; Explanation and Vendors in Learn |
+| Hooks | `useSessionTurnsRoute` reads the mode, turn and pane from the route; it writes the turn and pane with a replace and an inspector with a push. `useSessionTurnsView` holds the stored column choice and the details drawer |
+| Pure rules | `session-turns-model.ts`: simulated scenario, all AI Credits known, tool calls available, the pane on screen |
+| Presentation | `SessionHead`, `SessionTurnsView`, `SessionTurnsStates` (loading, error, nothing open) and `SessionPaneView`. They wrap the existing `components/` (`TurnsTable`, `ColumnChooser`, `SessionKpiTiles`, `TurnMetrics`, `TimelineScrubber`, `ExplanationPanel`, `SystemPromptBreakdown`, `ToolInventoryPanel`) with the same DOM and class names |
+
+- The open session is not the feature's own. The shell loads it once with `useRouteSession`, now over `SessionApi`, and shares it with the turns view, the session list, the inspectors, the replay and the advice export.
+- The shell calls `useSessionTurnsView`, not the container. The column choice and an open drawer survive a switch to another view and back, and a mode switch closes the drawer, as before.
+- The shell still composes the replay (picker, strip, summary, Compare models, the per-turn note) and Learn's vendor simulation (Vendors tab, vendor differences, sources) into the feature through props, until those parts have folders of their own.
+- `wiredRoute` gained no field: the turn, inspector and pane were wired in task 2.2.
+
+Tests that hold the pattern:
+
+- The session turns baseline runs twice with one set of expectations (`test-support/session-turns-expectations.ts`): over the whole App (`baselines/session-turns.baseline.test.tsx`) and over the feature folder alone (`features/session-turns/session-turns.baseline.test.tsx`). In the second, `fetch` is stubbed to fail, and the only API call is `getSession`.
+- `features/import-rule.test.ts` checks every folder under `features/`. A feature's own source files import no other feature and no shell-only module (`routes/browser-route-source`, `routes/host-routing`, the concrete transports, `api-client/current-transport`, `host/current-host-capabilities`). From `api-client` they import values only from the context, the error and the abort modules; types from any. They touch no `fetch`, `window`, `globalThis`, storage, `location` or `history`. The shell imports a feature only through its `index.ts`. The rule reads each file's own imports, not the shared components those reach.
+- `App.size.test.ts` is a ratchet on `App.tsx`: at most 781 lines after task 3.1, down from 941. Each extraction lowers it, and task 3.9 sets the final limit under 200.
 
 ### 4.3 Shared domain/schema package
 
@@ -3186,16 +3264,20 @@ agent-cost-analyzer/
           config-check/
           tool-audit/    # Phase 9.10 outcome classification + audit builders
           insights/      # Phase 9.11 dataset builder + finding detectors
+          api/           # ApiService, the shared API concerns and one folder per feature router (§4.1)
+            sessions/    # Ledger v2 task 6.1a: the first feature router
         platform/
           vscode-paths/
           pi-agent-paths/
         mcp/apps/      # Phase 12: registerAppViews, ViewSource, injectBrand (§4.1.1)
         http/          # cross-cutting Express middleware (loopback Host guard, §11.2)
-        api/
+        app.ts         # the Express routes over ApiService (§8)
       fixtures/        # bundled Learn-mode scenario files + jsonl/mitmproxy/pi-agent test fixtures
     web/
       src/
         components/
+        features/      # Ledger v2 phase 3: one folder per view: container, hooks, presentation (§4.2.2)
+          session-turns/
         routes/        # Ledger v2 phase 2: the route model and the route-source seam (§4.2.1)
         state/
         api-client/
@@ -3553,7 +3635,9 @@ refactored — red-green-refactor, not tests bolted on afterward.
     `fetch` keyed by request path and assert visible content only (text,
     roles, user actions). They deliberately do not assert component
     structure, file paths, CSS classes or internal state, so they stay green
-    through the route and feature split of phases 2 and 3.
+    through the route and feature split of phases 2 and 3. Each phase 3
+    extraction also runs its view's expectations against the feature folder
+    alone, over an in-memory transport and route (§4.2.2).
   - **Performance baseline and regression guard.** `npm run perf:baseline`
     (`packages/server/scripts/perf-baseline.mts`, with `perf-fixture-lib.mts`,
     `perf-baseline-lib.mts` and the limits in `perf-budgets.mts`) times the
@@ -3642,8 +3726,9 @@ registry. See the plan's §3 for the decisions (D1-D10).
   `copyAdviceBundle` post `selectSession`, and `openLearnMode` posts
   `openLearn`; the panel holds the latest such event until the page has
   spoken, and the route is restored before that, so the command's target
-  wins. The status bar's command only reveals the panel. There is no Back
-  or Forward control in the panel.
+  wins. The status bar's command only reveals the panel. The panel's header has a
+  Back button (disabled when there is no earlier entry in the page's history,
+  which includes right after the panel is shown again) and no Forward button.
 - **No HTTP server in the extension.** The extension host
   (`packages/vscode-extension`) calls the same transport-neutral
   `ApiService` that `app.ts` wraps for HTTP. A `MessageDispatcher`

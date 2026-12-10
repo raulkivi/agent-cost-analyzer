@@ -71,4 +71,8 @@ describe("browserRouteSource", () => {
     await waitFor(() => expect(listener).toHaveBeenCalledTimes(1));
     unsubscribe();
   });
+
+  it("has no canGoBack: the browser's own Back button does that, so its host asks for no control", () => {
+    expect(browserRouteSource(window).canGoBack).toBeUndefined();
+  });
 });

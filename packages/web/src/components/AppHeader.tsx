@@ -51,6 +51,9 @@ interface AppHeaderProps {
   // The "Connect an agent" button (standalone app, both modes): after
   // Retention, before the status text and the color switch.
   connectAgent?: ReactNode;
+  // The app's own Back button, for a host with no browser Back (the VS Code
+  // webview). Absent, no button: the standalone app's header is unchanged.
+  back?: { enabled: boolean; onBack: () => void };
 }
 
 const DEFAULT_DISPLAY_NAME = "Session Analyzer";
@@ -72,9 +75,22 @@ export function AppHeader({
   colorMode,
   allowance,
   connectAgent,
+  back,
 }: AppHeaderProps) {
   return (
     <header className={["nav", allowance && "nav--allowance", connectAgent && "nav--connect"].filter(Boolean).join(" ")}>
+      {back && (
+        <button
+          type="button"
+          className="btn btn-secondary nav-back"
+          aria-label="Back"
+          title="Back"
+          disabled={!back.enabled}
+          onClick={back.onBack}
+        >
+          <span aria-hidden="true">←</span> Back
+        </button>
+      )}
       {/* The brand; the VS Code theme hides it, since the editor tab
           already names the panel (step 10.11). */}
       <div className="nav-brand-block">

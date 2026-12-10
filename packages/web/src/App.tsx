@@ -24,7 +24,6 @@ import { AppHeader } from "./components/AppHeader.js";
 import { MonthlyAllowance } from "./components/allowance/MonthlyAllowance.js";
 import { ConnectAgent } from "./components/mcp-setup/ConnectAgent.js";
 import { AuditRollupPanel } from "./components/AuditRollupPanel.js";
-import { ColumnChooser } from "./components/ColumnChooser.js";
 import { VendorDifferencesCard, hasCacheEvent } from "./components/learn/VendorDifferencesCard.js";
 import { VendorsTab } from "./components/learn/VendorsTab.js";
 import { AssumptionsPopover } from "./components/learn/AssumptionsPopover.js";
@@ -36,38 +35,27 @@ import { ReplayStatus } from "./components/replay/ReplayStatus.js";
 import { ReplaySummaryPanel } from "./components/replay/ReplaySummaryPanel.js";
 import { ReplaySummaryStrip } from "./components/replay/ReplaySummaryStrip.js";
 import { ReplayTurnNote } from "./components/replay/ReplayTurnNote.js";
-import { SessionKpiTiles } from "./components/SessionKpiTiles.js";
-import { TurnMetrics } from "./components/TurnMetrics.js";
-import { Drawer } from "./components/ui/Drawer.js";
 import { InsightsDashboard } from "./components/insights/InsightsDashboard.js";
 import { SavingsTab } from "./components/savings/SavingsTab.js";
 import { SessionAuditPanel } from "./components/SessionAuditPanel.js";
 import { ConfigWarningBanner } from "./components/ConfigWarningBanner.js";
-import { ExplanationPanel } from "./components/ExplanationPanel.js";
 import { SessionList } from "./components/SessionList.js";
-import { SystemPromptBreakdown } from "./components/SystemPromptBreakdown.js";
 import { SystemPromptInspector } from "./components/SystemPromptInspector.js";
-import { TimelineScrubber } from "./components/TimelineScrubber.js";
-import { ToolInventoryPanel } from "./components/ToolInventoryPanel.js";
 import { TurnInspector } from "./components/TurnInspector.js";
-import { TurnsTable } from "./components/TurnsTable.js";
 import { AsyncView } from "./components/ui/AsyncView.js";
 import { Blueprint } from "./components/ui/Blueprint.js";
 import { SegmentedControl } from "./components/ui/SegmentedControl.js";
-import { Tag } from "./components/ui/Tag.js";
-import { AiCreditsSparkline } from "./charts/AiCreditsSparkline.js";
 import { getHostCapabilities } from "./host/current-host-capabilities.js";
 import { defaultSimulatedModel } from "./lib/default-simulated-model.js";
-import { eventLogUnavailableReason } from "./lib/agent-host-unavailable.js";
 import { initialCompareModels } from "./lib/replay-models.js";
 import { performanceMarks as pagePerformanceMarks, type PerformanceMarks } from "./lib/performance-marks.js";
 import { LIST_COLUMN_WIDTH, layoutFor, type Layout } from "./lib/layout.js";
-import { ALL_TURN_COLUMNS, hiddenTurnColumns, parseTurnColumns, turnColumnsFor, type TurnColumnId } from "./lib/turn-columns.js";
 import { useContainerWidth } from "./lib/use-container-width.js";
 import { MemoryRouteSource } from "./routes/memory-route-source.js";
 import { parseRoute, routeCapabilitiesFor } from "./routes/route.js";
 import type { RouteSource } from "./routes/route-source.js";
-import type { CenterView, Mode, RightTab } from "./routes/shell-view.js";
+import { RouteProvider } from "./routes/route-context.js";
+import type { CenterView, Mode } from "./routes/shell-view.js";
 import { providerReady, useProviderRoute } from "./routes/use-provider-route.js";
 import { useRoute } from "./routes/use-route.js";
 import { useRouteNotice } from "./routes/use-route-notice.js";
@@ -79,18 +67,7 @@ import type { ViewStateStorage } from "./state/view-state-storage.js";
 import { useAnalyzeReplay } from "./state/use-analyze-replay.js";
 import { useExtraVendorModels } from "./state/use-extra-vendor-models.js";
 import { useScenarioComparison } from "./state/use-scenario-comparison.js";
-
-const RIGHT_TAB_OPTIONS = [
-  { value: "explanation", label: "Explanation" },
-  { value: "system-prompt", label: "System prompt" },
-  { value: "tools", label: "Tools" },
-] as const;
-
-// Learn mode's right column when the product simulates vendors (13.8).
-const LEARN_RIGHT_TAB_OPTIONS = [
-  { value: "explanation", label: "Explanation" },
-  { value: "vendors", label: "Vendors" },
-] as const;
+import { isSimulatedScenario, SessionPane, SessionTurns, useSessionTurnsView } from "./features/session-turns/index.js";
 
 // Analyze-mode center views: the existing turns table, one session's
 // tool-call audit, the cross-session audit (Phase 9.10), or the
@@ -109,8 +86,6 @@ const SAVINGS_CENTER_VIEW = { value: "savings", label: "Savings" } as const;
 // A session or scenario list's fetch (§3.5 States).
 type ListLoad = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; items: Session[] };
 
-// The view-state storage key for the turns table's chosen columns.
-const TURN_COLUMNS_KEY = "turnColumns";
 const SIMULATION_MODEL_KEY = "learnSimulationModel";
 
 // §3.5 Layout: list (when shown), centre and right column at wide widths;
@@ -176,9 +151,11 @@ interface AppProps {
   routeSource?: RouteSource;
   // Where the last route is kept, for a host that restores it on start.
   lastRouteStorage?: ViewStateStorage;
+  // Show the header's own Back button (the host has no browser Back).
+  backControl?: boolean;
 }
 
-export function App({ performanceMarks = pagePerformanceMarks, routeSource, lastRouteStorage }: AppProps = {}) {
+export function App({ performanceMarks = pagePerformanceMarks, routeSource, lastRouteStorage, backControl = false }: AppProps = {}) {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [scenarioList, setScenarioList] = useState<ListLoad>({ status: "loading" });
   const [scenarioAttempt, setScenarioAttempt] = useState(0);
@@ -203,14 +180,10 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   // Whether the profile has resolved or failed: until then the header holds
   // its brand area (no product's wordmark or provider select can flash).
   const [profileSettled, setProfileSettled] = useState(false);
-  // The turns table's chosen columns, kept between visits (§3.5 Layout).
-  const [chosenColumns, setChosenColumns] = useState<TurnColumnId[]>(
-    () => parseTurnColumns(getViewStateStorage().get(TURN_COLUMNS_KEY)) ?? ALL_TURN_COLUMNS,
-  );
   // §3.5 Layout: by the panel's own width, not the window's.
   const [containerRef, containerWidth] = useContainerWidth<HTMLElement>();
-  // The right column's drawer (medium) or the turn details drawer (narrow).
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  // The turns view's columns and details drawer, kept while other views show.
+  const turnsView = useSessionTurnsView();
 
   // The profile's flags and the host's capabilities become plain props:
   // each component only gets the callback or flag it needs (ISP), and an
@@ -343,10 +316,8 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
     notice: notify,
     onError: setFetchError,
   });
-  const { session, load: sessionLoad } = routeSession;
-  const sessionIsSimulated = mode === "learn" && session !== null && session.turns.some((turn) => turn.simulation);
-  // Vendors shows once the scenario is known to be simulated.
-  const rightTab: RightTab = mode === "learn" && nav.view.pane === "vendors" && !sessionIsSimulated ? "explanation" : nav.view.pane;
+  const { session } = routeSession;
+  const sessionIsSimulated = isSimulatedScenario(mode, session);
 
   // Step 13.8: the same scenario on each vendor's default model, plus the
   // models added in the Vendors tab. No extras means the server's own default.
@@ -404,8 +375,6 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   // These views read every provider themselves, so they hide the session list.
   const fullWidthView = showDashboard || showSavings;
   const hideRightColumn = mode === "analyze" && (centerView === "rollup" || fullWidthView);
-  const visibleColumns = turnColumnsFor(layout, chosenColumns);
-  const showDetailsDrawer = layout !== "wide" && detailsOpen && !hideRightColumn && selectedTurn !== null;
   const listLoad = mode === "learn" ? scenarioList : sessionList;
   const listForMode = listLoad.status === "ready" ? listLoad.items : [];
   const listLoaded = listLoad.status === "ready";
@@ -419,13 +388,6 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   // The dashboard reads every provider, so an empty active provider must
   // not hide it.
   const showEmptyState = listLoaded && listForMode.length === 0 && !fullWidthView;
-  const allAiCreditsKnown =
-    session !== null && session.turns.length > 0 && session.turns.every((turn) => turn.usage.costAiCredits.known);
-  // toolInventory only comes from a parsed main.jsonl; a turn's toolCalls
-  // come independently from SQLite session_files, so either source having
-  // data means tool-call detail is available for the selected turn.
-  const toolCallsAvailable =
-    (selectedTurn?.toolCalls.length ?? 0) > 0 || (session?.toolInventory?.length ?? 0) > 0;
   // Use the fully-fetched session (with turns/systemPrompt/toolInventory) in
   // place of its lightweight list summary when it's the currently open one —
   // fetchSessions() only returns per-session summaries, so the advice bundle
@@ -454,7 +416,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   function leaveMode(): void {
     setAdviceSelection(new Set());
     setAdviceDialogOpen(false);
-    setDetailsOpen(false);
+    turnsView.closeDetails();
   }
 
   function handleModeChange(next: Mode): void {
@@ -503,91 +465,43 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
     nav.selectSession(parsed.data);
   }
 
-  function handleColumnsChange(columns: TurnColumnId[]): void {
-    setChosenColumns(columns);
-    getViewStateStorage().set(TURN_COLUMNS_KEY, columns);
-  }
-
-  // The right column: the tabs and their panels. Beside the table at wide
-  // widths; in a drawer otherwise (§3.5 Layout).
+  // The right column (session turns' pane): beside the table at wide widths;
+  // in the turns view's drawer otherwise (§3.5 Layout). Learn's vendor
+  // simulation and the replay add their parts to it here.
   const rightColumn = (
-    <>
-      {mode === "analyze" ? (
-        <SegmentedControl
-          name="right-tab"
-          options={RIGHT_TAB_OPTIONS}
-          value={rightTab}
-          onChange={nav.setPane}
-          className="right-tab-seg"
-        />
-      ) : features.vendorSimulation ? (
-        <SegmentedControl
-          name="learn-right-tab"
-          options={LEARN_RIGHT_TAB_OPTIONS}
-          value={rightTab === "vendors" ? "vendors" : "explanation"}
-          onChange={nav.setPane}
-          className="right-tab-seg"
-        />
-      ) : (
-        <h6 className="panel-heading">Explanation</h6>
-      )}
-      <div className="mt-2">
-        {mode === "learn" && rightTab === "vendors" && sessionIsSimulated && (
-          comparisonLoad.status === "ready" && comparisonLoad.comparison ? (
-            <VendorsTab
-              comparison={comparisonLoad.comparison}
-              profiles={vendorProfiles}
-              extraModelIds={extraModels.modelIds}
-              onAddModel={extraModels.add}
-              onRemoveModel={extraModels.remove}
-            />
-          ) : (
-            <p className="text-muted text-sm" role={comparisonLoad.status === "error" ? "alert" : "status"}>
-              {comparisonLoad.status === "error"
-                ? `Couldn't compare vendors: ${comparisonLoad.error}`
-                : "Comparing vendors…"}
-            </p>
-          )
-        )}
-        {(mode === "analyze" ? rightTab === "explanation" : rightTab !== "vendors") && (
-          <ExplanationPanel
-            turn={selectedTurn}
-            mode={mode}
-            toolCallsAvailable={toolCallsAvailable}
-            eventLogUnavailableReason={eventLogUnavailableReason(session)}
-            onOpenTurnInspector={
-              mode === "analyze" && session ? () => nav.openInspector("turn") : undefined
-            }
-          />
-        )}
-        {mode === "analyze" && rightTab === "explanation" && readyReplay && selectedTurn && (
-          <ReplayTurnNote turn={selectedTurn} replay={readyReplay} />
-        )}
-        {mode === "learn" && rightTab !== "vendors" && sessionIsSimulated && selectedTurn && hasCacheEvent(selectedTurn) && (
-          <VendorDifferencesCard
+    <SessionPane
+      session={session}
+      vendorsTab={features.vendorSimulation}
+      vendors={
+        sessionIsSimulated &&
+        (comparisonLoad.status === "ready" && comparisonLoad.comparison ? (
+          <VendorsTab
             comparison={comparisonLoad.comparison}
-            turnIndex={selectedTurn.index}
             profiles={vendorProfiles}
+            extraModelIds={extraModels.modelIds}
+            onAddModel={extraModels.add}
+            onRemoveModel={extraModels.remove}
           />
-        )}
-        {mode === "analyze" && rightTab === "system-prompt" && (
-          <SystemPromptBreakdown
-            components={session?.systemPrompt ?? []}
-            providerId={session?.providerId}
-            unavailableReason={eventLogUnavailableReason(session)}
-            eventLogRead={session?.copilotEventLog?.status === "read"}
-            note={session?.systemPromptNote}
-            onOpenInspector={session ? () => nav.openInspector("prompt") : undefined}
-          />
-        )}
-        {mode === "analyze" && rightTab === "tools" && (
-          <ToolInventoryPanel entries={session?.toolInventory ?? []} copilotHarness={session?.copilotHarness} />
-        )}
-      </div>
-    </>
+        ) : (
+          <p className="text-muted text-sm" role={comparisonLoad.status === "error" ? "alert" : "status"}>
+            {comparisonLoad.status === "error"
+              ? `Couldn't compare vendors: ${comparisonLoad.error}`
+              : "Comparing vendors…"}
+          </p>
+        ))
+      }
+      turnNote={(turn) =>
+        mode === "analyze"
+          ? readyReplay && <ReplayTurnNote turn={turn} replay={readyReplay} />
+          : sessionIsSimulated &&
+            hasCacheEvent(turn) && (
+              <VendorDifferencesCard comparison={comparisonLoad.comparison} turnIndex={turn.index} profiles={vendorProfiles} />
+            )
+      }
+    />
   );
 
-  return (
+  const page = (
     <main ref={containerRef} data-layout={layout}>
       <AppHeader
         mode={mode}
@@ -603,6 +517,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
         providerSelect={features.providerSelect}
         profilePending={!profileSettled}
         allowance={features.monthlyAllowance && mode === "analyze" ? <MonthlyAllowance narrow={layout === "narrow"} /> : undefined}
+        back={backControl ? { enabled: route.canGoBack, onBack: route.back } : undefined}
         connectAgent={host.connectAgent ? <ConnectAgent /> : undefined}
         colorMode={host.colorMode ? { preference: colorMode.preference, onChange: colorMode.setPreference } : undefined}
         statusText={health ? `status: ${health.status} · v${health.version}` : "Checking server…"}
@@ -766,36 +681,28 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
                     Select a session to audit its tool calls.
                   </p>
                 )
-              ) : sessionLoad.status !== "idle" ? (
-                <AsyncView
-                  status={sessionLoad.status}
-                  loadingText="Loading session…"
-                  skeleton="table"
-                  error={
-                    sessionLoad.status === "error"
-                      ? {
-                          title: "Couldn't open this session",
-                          details: sessionLoad.message,
-                          onRetry: routeSession.retry,
-                        }
-                      : undefined
+              ) : (
+                <SessionTurns
+                  open={routeSession}
+                  view={turnsView}
+                  layout={layout}
+                  listColumn={listColumn}
+                  pane={rightColumn}
+                  {...(tableReplay ? { replay: tableReplay } : {})}
+                  comparing={
+                    compareShown && session ? (
+                      <CompareModelsView
+                        sessionId={session.id}
+                        {...(session.providerId ? { providerId: session.providerId } : {})}
+                        profiles={vendorProfiles}
+                        initialModels={initialCompareModels({ replayModel: analyzeReplay.model, sessionModel: session.model, profiles: vendorProfiles })}
+                        pricing={analyzeReplay.pricing}
+                        onPricingChange={analyzeReplay.setPricing}
+                      />
+                    ) : undefined
                   }
-                />
-              ) : session ? (
-                <>
-                  <div className="session-head">
-                    <h3 className="truncate session-title">{session.title}</h3>
-                    <Tag variant="accent">{session.model}</Tag>
-                    {sessionIsSimulated && <Tag variant="outline">Simulated</Tag>}
-                    <Tag variant={session.usageDataAvailable ? "accent" : "outline"}>
-                      {session.usageDataAvailable ? "usage: known" : "usage: unavailable"}
-                    </Tag>
-                    {allAiCreditsKnown ? (
-                      <AiCreditsSparkline turns={session.turns} />
-                    ) : (
-                      <span className="text-muted text-xs">AI Credits: unavailable</span>
-                    )}
-                    {replayShown && (
+                  headControls={
+                    replayShown && session && (
                       <div className="replay-controls">
                         <ReplayOnPicker
                           profiles={vendorProfiles}
@@ -815,114 +722,48 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
                           </button>
                         )}
                       </div>
-                    )}
-                    <div className="session-actions">
-                      {layout !== "narrow" && !compareShown && (
-                        <ColumnChooser visible={chosenColumns} onChange={handleColumnsChange} simulated={sessionIsSimulated} replayed={tableReplay !== undefined} />
-                      )}
-                      {layout !== "wide" && (
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-compact"
-                          aria-expanded={showDetailsDrawer}
-                          onClick={() => setDetailsOpen((current) => !current)}
-                        >
-                          Details
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  {layout === "narrow" && <SessionKpiTiles turns={session.turns} subagentSpend={session.subagentSpend} />}
-                  {replayShown && !analyzeReplay.unavailableReason && (
-                    readyReplay ? (
-                      <ReplaySummaryStrip
-                        replay={readyReplay}
-                        vendorName={replayVendorName}
-                        onOpenSummary={() => analyzeReplay.setSummaryOpen(true)}
-                        onPricingChange={analyzeReplay.setPricing}
-                      />
-                    ) : (
-                      <ReplayStatus
-                        status={analyzeReplay.load.status}
-                        {...(analyzeReplay.load.error !== undefined ? { error: analyzeReplay.load.error } : {})}
-                        {...(analyzeReplay.load.errorStatus !== undefined ? { errorStatus: analyzeReplay.load.errorStatus } : {})}
-                        model={analyzeReplay.model}
-                        onCancel={() => {
-                          analyzeReplay.load.cancel();
-                          analyzeReplay.setModel(null);
-                        }}
-                        onRetry={analyzeReplay.load.retry}
-                      />
                     )
-                  )}
-                  {readyReplay && analyzeReplay.summaryOpen && (
-                    <ReplaySummaryPanel
-                      replay={readyReplay}
-                      sessionTitle={session.title}
-                      vendorName={replayVendorName}
-                      onPricingChange={analyzeReplay.setPricing}
-                      onClose={() => analyzeReplay.setSummaryOpen(false)}
-                    />
-                  )}
-                  {compareShown ? (
-                    <CompareModelsView
-                      sessionId={session.id}
-                      {...(session.providerId ? { providerId: session.providerId } : {})}
-                      profiles={vendorProfiles}
-                      initialModels={initialCompareModels({ replayModel: analyzeReplay.model, sessionModel: session.model, profiles: vendorProfiles })}
-                      pricing={analyzeReplay.pricing}
-                      onPricingChange={analyzeReplay.setPricing}
-                    />
-                  ) : (
-                    /* The table scrolls inside its column at every width, so
-                       it never pushes the page past the panel (step 10.11). */
-                    <div className="table-scroll">
-                      <TurnsTable
-                        turns={session.turns}
-                        selectedTurnIndex={selectedTurnIndex}
-                        onSelectTurn={nav.selectTurn}
-                        onOpenTurn={layout === "wide" ? undefined : () => setDetailsOpen(true)}
-                        columns={visibleColumns}
-                        {...(tableReplay ? { replay: tableReplay } : {})}
-                      />
-                    </div>
-                  )}
-                  {showDetailsDrawer && selectedTurn && (
-                    <Drawer
-                      title={`Turn ${selectedTurn.index} details`}
-                      placement={layout === "narrow" ? "inline" : "side"}
-                      onClose={() => setDetailsOpen(false)}
-                    >
-                      {layout === "narrow" && (
-                        <TurnMetrics
-                          turns={session.turns}
-                          turnIndex={selectedTurnIndex}
-                          columns={hiddenTurnColumns(visibleColumns)}
-                          {...(tableReplay ? { replay: tableReplay } : {})}
+                  }
+                  beforeTable={
+                    <>
+                      {replayShown && !analyzeReplay.unavailableReason && (
+                        readyReplay ? (
+                          <ReplaySummaryStrip
+                            replay={readyReplay}
+                            vendorName={replayVendorName}
+                            onOpenSummary={() => analyzeReplay.setSummaryOpen(true)}
+                            onPricingChange={analyzeReplay.setPricing}
+                          />
+                        ) : (
+                          <ReplayStatus
+                            status={analyzeReplay.load.status}
+                            {...(analyzeReplay.load.error !== undefined ? { error: analyzeReplay.load.error } : {})}
+                            {...(analyzeReplay.load.errorStatus !== undefined ? { errorStatus: analyzeReplay.load.errorStatus } : {})}
+                            model={analyzeReplay.model}
+                            onCancel={() => {
+                              analyzeReplay.load.cancel();
+                              analyzeReplay.setModel(null);
+                            }}
+                            onRetry={analyzeReplay.load.retry}
+                          />
+                        )
+                      )}
+                      {readyReplay && analyzeReplay.summaryOpen && session && (
+                        <ReplaySummaryPanel
+                          replay={readyReplay}
+                          sessionTitle={session.title}
+                          vendorName={replayVendorName}
+                          onPricingChange={analyzeReplay.setPricing}
+                          onClose={() => analyzeReplay.setSummaryOpen(false)}
                         />
                       )}
-                      {rightColumn}
-                    </Drawer>
-                  )}
-                  {sessionIsSimulated && simulationProfile && (
-                    <SourcesFooter sources={simulationProfile.sources} oldestCheckedAt={simulationProfile.oldestCheckedAt} />
-                  )}
-                  <div className="mt-4">
-                    <TimelineScrubber
-                      turnCount={session.turns.length}
-                      selectedTurnIndex={selectedTurnIndex}
-                      onSelectTurn={nav.selectTurn}
-                    />
-                  </div>
-                </>
-              ) : (
-                <p className="text-muted text-sm">
-                  {listColumn
-                    ? `Select a ${mode === "learn" ? "scenario" : "session"} to view its turns.`
-                    : mode === "learn"
-                      ? "Pick a scenario in the Learn view in the side bar to see its turns."
-                      : "Pick a session in the Sessions view in the side bar to see its turns."}
-                </p>
+                    </>
+                  }
+                  footer={
+                    sessionIsSimulated &&
+                    simulationProfile && <SourcesFooter sources={simulationProfile.sources} oldestCheckedAt={simulationProfile.oldestCheckedAt} />
+                  }
+                />
               )}
               </div>
             </div>
@@ -935,4 +776,6 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
       </div>
     </main>
   );
+  // Features reach the route through this provider, never the source itself.
+  return <RouteProvider control={route}>{page}</RouteProvider>;
 }

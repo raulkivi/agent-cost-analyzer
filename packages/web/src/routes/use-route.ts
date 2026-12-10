@@ -18,6 +18,10 @@ export interface RouteControl {
   // Closing an inspector or the Projects editor (route-grammar.md §7): Back
   // when the shell pushed this entry from `parent`, else a replace with it.
   leaveTo(parent: Route): void;
+  // The host's own Back control (the VS Code webview has no browser Back):
+  // whether the source has an entry behind this one, and one step back to it.
+  canGoBack: boolean;
+  back(): void;
   // A semantic fallback (§4.2): always a replace, normalized for the host.
   // Dropped when the source has moved past the latest render's route.
   correct(next: Route): void;
@@ -43,6 +47,8 @@ export function useRoute(source: RouteSource, { capabilities, lastRoute }: UseRo
   useState(() => lastRoute && restoreLastRoute(source, lastRoute));
   const subscribe = useCallback((listener: () => void) => source.subscribe(listener), [source]);
   const hash = useSyncExternalStore(subscribe, () => source.current());
+  const canGoBack = useSyncExternalStore(subscribe, () => source.canGoBack?.() ?? false);
+  const back = useCallback(() => source.back(), [source]);
   const route = useMemo(() => wiredRoute(parseRoute(hash)), [hash]);
   const lastPush = useRef<{ from: string; to: string } | null>(null);
   // The hash the latest render showed. React runs a render's effects before
@@ -97,5 +103,5 @@ export function useRoute(source: RouteSource, { capabilities, lastRoute }: UseRo
     else if (lastRoute) rememberRoute(lastRoute, target);
   }, [hash, route, capabilitiesKey, canonical, source, lastRoute]);
 
-  return { hash, route, navigate, leaveTo, correct, isCurrent };
+  return { hash, route, navigate, leaveTo, correct, isCurrent, canGoBack, back };
 }

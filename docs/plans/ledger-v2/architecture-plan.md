@@ -219,13 +219,14 @@ Phase 0 is rated in its pull request table above. Phase 1 is broken down to pull
 | 2.1 | Pure route module (`parse`, `format`) from that grammar, with property tests | low | setup8 | [x] |
 | 2.2 | The shell reads and writes the route; Back works; the last route is stored and restored | high | Opus | [x] |
 | 2.3 | The same tests in the VS Code webview harness; the extension restores the route from saved state | medium | Sonnet | [x] |
+| 2.4 | A Back button in the extension panel's header, shown only where the host has no browser Back (owner decision, 2026-12-10) | medium | Sonnet | [x] |
 
 What task 2.0 found in the code, which changes the later tasks:
 
 - **Session URLs need the provider.** Session ids are unique only within a provider, so the grammar adds a `provider` query parameter (default `vscode`). The form `#/analyze/session/<id>/turn/3` from the Decisions table still parses.
 - **Task 2.2 overlaps phase 3 step 3.4.** Dashboard filters live inside `InsightsDashboard` and five tab components today, so putting them in the route means lifting that state. Task 2.2 covers mode, provider, session, view, turn, inspector and the dashboard tab; the dashboard filters and selections join the route when the dashboard is extracted in phase 3. Replay options also wait for phase 3: wiring them needs the replay hook made controlled. `routes/wired-route.ts` states in one place what the shell wires today.
 - **The VS Code webview loses the hash.** The panel has `retainContextWhenHidden: false`, so the page reloads each time the panel is shown again. The stored last route does the restoring there (task 2.3).
-- **Back in the VS Code webview.** Task 2.3 checked it in a real VS Code: the panel keeps an in-memory history, so closing an inspector or the Projects editor goes back, but VS Code gives a webview no Back button and Alt+Left is its own Go Back. Moving back between views in the panel needs a visible control, which is an open owner decision ([route-grammar.md](route-grammar.md) §11).
+- **Back in the VS Code webview.** VS Code gives a webview no Back button and Alt+Left is its own Go Back, so the panel has its own Back button over the in-memory history (task 2.4). The history restarts when the panel is hidden and shown, so the button is disabled until the user navigates again.
 - **"Open Learn mode" relies on the app starting in Learn.** With a stored route it must navigate explicitly (task 2.3).
 - **"No view is stored today"** holds for navigation only: six UI preferences are stored, and the active provider is stored by the server.
 
@@ -233,47 +234,67 @@ What task 2.0 found in the code, which changes the later tasks:
 
 One pull request per feature, each guarded by its baseline in `packages/web/src/baselines/`.
 
-| Step | Feature | Complexity | Model |
-| --- | --- | --- | --- |
-| 3.1 | Session turns. The first extraction sets the container, hooks and presentation pattern, and the in-memory transport and route | high | Opus |
-| 3.2 | Session tool audit | medium | Sonnet |
-| 3.3 | All-sessions rollup | medium | Sonnet |
-| 3.4 | Dashboard, six tabs | high | Opus |
-| 3.5 | Savings | medium | Sonnet |
-| 3.6 | Replay | medium | Sonnet |
-| 3.7 | Inspectors | medium | Sonnet |
-| 3.8 | Settings | medium | Sonnet |
-| 3.9 | Size check: the shell stays under 200 lines and imports no feature internals | low | setup8 |
+| Step | Feature | Complexity | Model | Done |
+| --- | --- | --- | --- | --- |
+| 3.1 | Session turns. The first extraction sets the container, hooks and presentation pattern, and the in-memory transport and route | high | Opus | [x] |
+| 3.2 | Session tool audit | medium | Sonnet | [ ] |
+| 3.3 | All-sessions rollup | medium | Sonnet | [ ] |
+| 3.4 | Dashboard, six tabs | high | Opus | [ ] |
+| 3.5 | Savings | medium | Sonnet | [ ] |
+| 3.6 | Replay | medium | Sonnet | [ ] |
+| 3.7 | Inspectors | medium | Sonnet | [ ] |
+| 3.8 | Settings | medium | Sonnet | [ ] |
+| 3.8b | Learn simulation (vendor picker, Vendors tab, scenario comparison). Not one of the eight views, but the shell cannot pass the size check with it in `App.tsx` (found in 3.1) | medium | Sonnet | [ ] |
+| 3.9 | Size check: the shell stays under 200 lines and imports no feature internals | low | setup8 | [ ] |
+
+The pattern from 3.1 is in `docs/architecture.md` §4.2.2: a feature folder holds containers, hooks, pure rules and presentation components; it reads the route through `useRouteControl` and the server through `useApiClient`; its baseline runs against the folder alone on an in-memory route and transport. `features/import-rule.test.ts` covers every feature folder, and `App.size.test.ts` ratchets `App.tsx` down with each extraction (941 lines before 3.1, 781 after).
 
 ### Phase 4 tasks
 
-| Step | Content | Complexity | Model |
-| --- | --- | --- | --- |
-| 4.1a | `packages/charts-core`: the chart model, the missing-data model and the table data | high | Opus |
-| 4.1b | Scales and tick layout as pure functions | low | setup8 |
-| 4.2 | Renderer contract test: hatched gap for unknown, table twin exposed | medium | Sonnet |
-| 4.3a | Port the simple web charts one at a time: columns over time first, then stacked columns, horizontal bars, sparkline, replay bars | medium | Sonnet |
-| 4.3b | Port the cost time chart (columns, lines, compact, reference line) and the waterfall | high | Opus |
-| 4.4 | Replace the eight chat-view charts with thin renderers and delete the duplicates | medium | Sonnet |
-| 4.5 | Bundle-size test for the chat-view file. Needs the owner's size budget | low | Haiku |
+| Step | Content | Complexity | Model | Done |
+| --- | --- | --- | --- | --- |
+| 4.1a | `packages/charts-core`: the chart model, the missing-data model and the table data | high | Opus | [ ] |
+| 4.1b-1 | Ticks and the linear scale as pure functions (spec: `charts-core.md` §6.1, §6.2) | low | setup8 | [ ] |
+| 4.1b-2 | Band scale, label thinning and period buckets as pure functions (§6.3, §6.4, §6.6) | low | setup8 | [ ] |
+| 4.1c | Make the new modules the default scale kit and delete the provisional one | low | Haiku | [ ] |
+| 4.2 | Renderer contract test: hatched gap for unknown, table twin exposed | medium | Sonnet | [ ] |
+| 4.3a | Port the simple web charts one at a time: columns over time first, then stacked columns, horizontal bars, sparkline, replay bars | medium | Sonnet | [ ] |
+| 4.3b | Port the cost time chart (columns, lines, compact, reference line) and the waterfall | high | Opus | [ ] |
+| 4.4 | Replace the eight chat-view charts with thin renderers and delete the duplicates | medium | Sonnet | [ ] |
+| 4.5 | Bundle-size test for the chat-view file. Needs the owner's size budget | low | Haiku | [ ] |
 
 ### Phase 6 tasks
 
-| Step | Content | Complexity | Model |
-| --- | --- | --- | --- |
-| 6.1a | Split the first router out of `api-service.ts` and set the pattern | high | Opus |
-| 6.1b | Split the remaining routers, one per pull request | medium | Sonnet |
-| 6.2a | Cache key and eviction for parsed sessions (path, size, modified time) as a pure module | low | setup8 |
-| 6.2b | Wire the cache into the providers, with a test that edits a log and expects fresh data; tighten the regression guard | high | Opus |
-| 6.3 | Per-round usage in the turn inspector payload, for every log source | high | Opus |
+The router pattern from 6.1a: each feature is a transport-neutral class in `packages/server/src/services/api/<feature>/`, and `ApiService` stays the one facade that delegates to it. "Each feature's server code is in one folder" means this router folder; the domain services stay under `services/`, because the MCP tools use them too. `api-structure.test.ts` enforces the import rule and ratchets the size of `api-service.ts` down with each split.
+
+| Step | Content | Complexity | Model | Done |
+| --- | --- | --- | --- | --- |
+| 6.1a | Split the first router out of `api-service.ts` and set the pattern | high | Opus | [x] |
+| 6.1b-01 | Split the `log-providers` router | low | Sonnet | [ ] |
+| 6.1b-02 | Split the `product` router | low | Sonnet | [ ] |
+| 6.1b-03 | Split the `learn` router | low | Sonnet | [ ] |
+| 6.1b-04 | Split the `audit` router | low | Sonnet | [ ] |
+| 6.1b-05 | Split the `insights` router | low | Sonnet | [ ] |
+| 6.1b-06 | Split the `allowance` router | low | Sonnet | [ ] |
+| 6.1b-07 | Split the `price-book` router | low | Sonnet | [ ] |
+| 6.1b-08 | Split the `projects` router | medium | Sonnet | [ ] |
+| 6.1b-09 | Split the `settings` router | medium | Sonnet | [ ] |
+| 6.1b-10 | Split the `estimates` router | low | Sonnet | [ ] |
+| 6.1b-11 | Split the `statements` router | medium | Sonnet | [ ] |
+| 6.1b-12 | Split the `replay` router | medium | Sonnet | [ ] |
+| 6.1b-13 | Split the `savings` router | medium | Sonnet | [ ] |
+| 6.1b-14 | Split the `cost-analysis` router | medium | Sonnet | [ ] |
+| 6.2a | Cache key and eviction for parsed sessions (path, size, modified time) as a pure module | low | setup8 | [ ] |
+| 6.2b | Wire the cache into the providers, with a test that edits a log and expects fresh data; tighten the regression guard | high | Opus | [ ] |
+| 6.3 | Per-round usage in the turn inspector payload, for every log source | high | Opus | [ ] |
 
 ### Phase 7 tasks
 
-| Step | Content | Complexity | Model |
-| --- | --- | --- | --- |
-| 7.1 | Short architecture overview with current diagrams | medium | Sonnet |
-| 7.2 | One decision record per row of the Decisions table | low | Haiku |
-| 7.3 | Move step-by-step history into the changelog | low | Haiku |
+| Step | Content | Complexity | Model | Done |
+| --- | --- | --- | --- | --- |
+| 7.1 | Short architecture overview with current diagrams | medium | Sonnet | [ ] |
+| 7.2 | One decision record per row of the Decisions table | low | Haiku | [ ] |
+| 7.3 | Move step-by-step history into the changelog | low | Haiku | [ ] |
 
 ## Risks and rollback
 
@@ -298,7 +319,7 @@ Open questions:
 
 - [x] Which dashboard tabs does the VS Code extension turn on? Overview, Cost over time and Compare, with Savings as its own Analyze view; Project, Billing and the Projects editor are off there. The owner keeps that split (decided 2026-12-09, [route-grammar.md](route-grammar.md) §10).
 
-- [ ] Should the extension panel get a visible Back control? Without one, "Back works" holds in the standalone app only (phase 2 exit).
+- [x] Should the extension panel get a visible Back control? Yes: a Back button in the panel's header, disabled when there is nothing to go back to (decided 2026-12-10, task 2.4). "Open Learn mode" leaves a panel that is already in Learn alone (decided the same day).
 
 - [ ] What size budget do the chat hosts impose on a view file? Phase 4 needs a number.
 
