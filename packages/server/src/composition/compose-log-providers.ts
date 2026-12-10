@@ -45,14 +45,14 @@ export function composeLogProviders(options: LogProviderCompositionOptions = {})
   const resolvedAppSettingsDir = options.appSettingsDir ?? resolveAppSettingsDir();
 
   const appSettings = new FileAppSettingsStore(resolvedAppSettingsDir);
+  // Task 6.2b: one session cache per provider instance (session-cache.md §2.1).
+  const sessionCacheFactory = resolveSessionCacheFactory(options, standaloneSessionCacheFactory);
   const registry = new LogProviderRegistry(
     [
       vscodeProvider,
       createMitmproxyProvider({ ...options, appSettingsDir: resolvedAppSettingsDir }),
-      createPiAgentProvider(options),
-      // Task 6.2b: only Claude Code reads through the session cache so far
-      // (owner decision 6, option b); pi, mitmproxy and VS Code follow.
-      createClaudeCodeProvider(options, resolveSessionCacheFactory(options, standaloneSessionCacheFactory)),
+      createPiAgentProvider(options, sessionCacheFactory),
+      createClaudeCodeProvider(options, sessionCacheFactory),
       ...(options.additionalLogProviders ?? []),
     ],
     appSettings,

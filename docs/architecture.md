@@ -2922,15 +2922,27 @@ Design and measurements: [plans/ledger-v2/session-cache.md](plans/ledger-v2/sess
 - `FileSessionCache` implements it over `file-stamp.ts` and `lru-session-store.ts`, with an injected `stat` and clock.
 - `NoSessionCache` builds on every call and holds no id index: the provider's default, and what the off switch uses.
 - The composition root builds one cache per provider instance (`composition/session-cache-factory.ts`); routers and services do not know it exists.
-- Only `ClaudeCodeLogProvider` takes one so far; pi, mitmproxy and VS Code classic follow (owner decision 6, option b).
+- `ClaudeCodeLogProvider` and `PiAgentLogProvider` take one; mitmproxy and VS Code classic follow (owner decision 6, option b).
 
 What is cached, per session file (the key is the file path):
 
 | Tier | Value | Filled by | Bound (standalone) |
 | --- | --- | --- | --- |
-| Summary | The list flavor of the file's sessions (`turns: []`, no tool inventory) | `listSessions` | 50,000 entries |
+| Summary | The list flavor of the file's sessions, as `listSessions` returns them (`turns: []`) | `listSessions` | 50,000 entries |
 | Detail | The detail flavor, as `readSession` returns it before pricing | `readSession` | 2,000 entries and 512 MiB of source bytes |
-| Id index | Session id to file path | Each full listing, or one scan for an id it lacks | One map per provider |
+| Id index | The provider's lookup key to file path | Each full listing, or one scan for a key it lacks | One map per provider |
+
+Per provider:
+
+| Provider | Sessions per file | Salt | Declared dependencies | Id index key |
+| --- | --- | --- | --- | --- |
+| Claude Code | 1 | `cc1` | The session's `subagents/` folder and every entry in it | The session id |
+| pi | 1 per leaf branch | `pi1` | The system prompt sidecar log, when configured | The file hash, the part of the id before `__branch__` |
+
+- A pi entry holds every branch of the file; `readSession` picks its branch by exact id.
+- An id the pi list never hands out (a plain file hash for a forked file, a branch id for an unforked one) is resolved from the file as before the cache.
+- The pi sidecar is one log for every session, so an append to it makes every pi entry build again.
+- A pi build reads the sidecar once per call and again when its stamp changed since, so no build uses a sidecar older than its version.
 
 - Both tiers are least recently used out; a value heavier than the whole budget is returned and not kept.
 - The extension's budget (500 entries and 128 MiB) is defined for the VS Code follow-up.
@@ -2938,13 +2950,13 @@ What is cached, per session file (the key is the file path):
 
 Freshness:
 
-- The version of a value is a salt (`cc1`) plus the size, mtime and ctime of the file and of each declared dependency, taken before the read.
-- Claude Code declares the session's `subagents/` folder and every entry in it; an absent folder counts too, so its creation is a change.
+- The version of a value is the provider's salt plus the size, mtime and ctime of the file and of each declared dependency, taken before the read.
+- An absent dependency counts too, so its creation is a change (a Claude Code `subagents/` folder, a pi sidecar).
 - A value is kept only when every stamp is at least 3 s older than the clock (settled), so a file written during or just before the read is parsed again next time.
 - A build that read other sessions' folders (plan D7) is returned and not kept, as those files are not in its version.
 - After each full listing, entries of files no longer listed are dropped and the id index is replaced.
 - Concurrent reads of the same file and version share one build; a failed build reaches every waiter and is not kept.
-- `readSession` checks that the session it found has the requested id: the id hashes the file's path and mtime, so an id from before an edit returns null.
+- `readSession` checks that the session it found has the requested id: Claude Code and pi ids hash the file's path and mtime, so an id from before an edit returns null.
 - The one known staleness is a network drive whose client caches file attributes.
 
 Off switch: `AGENT_COST_ANALYZER_SESSION_CACHE=off` in the environment of the standalone app or its MCP server, or the composition option `sessionCache: false`, which wins over the variable.

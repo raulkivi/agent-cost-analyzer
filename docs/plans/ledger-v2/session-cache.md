@@ -737,6 +737,26 @@ The cold series after is a new service per attempt; before, every attempt was un
 
 ### 11.5 Left for the next pull requests
 
-- pi: its salt `pi1`, the system prompt sidecar as a dependency, one session per leaf branch, and its own "edit a log" tests.
+- pi: its salt `pi1`, the system prompt sidecar as a dependency, one session per leaf branch, and its own "edit a log" tests. Done in §11.6.
 - mitmproxy: the salt with the idle gap and decoder ids, and the two-idle-gap test.
 - VS Code classic: the composite salt from the store rows, the subagent files and `agent-traces.db` as dependencies, the extension budget in `create-extension-api-service.ts`, and the §6.2.2 and §6.2.3 diagrams' `alt` blocks.
+
+### 11.6 Second part: pi
+
+`PiAgentLogProvider` takes the port, on the same branch as the Claude Code part.
+
+- Key: the session file. Value: one session per leaf branch, in leaf order; the summary tier strips `turns` as the uncached list does and keeps the tool inventory.
+- Salt `pi1`. Declared dependency: the system prompt sidecar log when one is configured, stamped `absent` while it does not exist.
+- Id index: the file hash (the part of the id before `__branch__`) to the file path, from each listing or one scan.
+- Tests: `pi-agent-log-provider-cache.test.ts` (the six "edit a log" cases, with the sidecar as case 5; branches kept apart and a new branch shown; reuse; unknown usage; a differential test over every pi fixture and over the generated fixtures with their sidecar records, cold and warm, values frozen; a tiny budget; the provider contract with the cache on) and `pi-agent-log-provider-id-index.test.ts` (no scan and no hash on a warm read, one scan for an unknown id, a failed build retried, the scan on every read with the cache off).
+
+| Design | Built | Why |
+| --- | --- | --- |
+| The id index maps session ids (§2.2) | It maps the file hash | A scan can hash files without parsing them, and a branch id needs a parse. The read then picks its branch by exact id. |
+| `readSession` checks the found id and returns null otherwise (§2.2) | An id with no exact match in the file's sessions is resolved from the file as before the cache | The uncached provider answers a plain file hash for a forked file (its first branch) and a branch id for an unforked file whose leaf matches. Returning null would change those answers. |
+| The sidecar is read once per list, before the builds | It is read on the first build of a call, and again by any later build of the call that sees a new sidecar stamp | A warm list reads no sidecar. A build never uses a sidecar older than the stamp in its version: without the check, a sidecar changed during a long cold list could be kept under its new stamp with the old records. |
+| D also filled from `listSessions` (§2.2) | Not done | As for Claude Code: §7 candidate 2. |
+
+- The turn and system prompt readers use the index too, checked by hashing the one indexed file, and keep reading the file (§2.4).
+- With the cache off, `readSession` hashes every listed file and builds every branch of the found file, where it used to stop at the first match and build one branch. The answers are the same.
+- An append to the sidecar makes every pi entry build again, because it is one log for every session. A finer key, such as a digest of each file's sidecar records, would read the sidecar on every call.
