@@ -123,7 +123,7 @@ Each migration step has a complexity rating and the model that suits it, by the 
 | 10 | New component specifications, view by view | medium | Sonnet | [ ] |
 | 11 | Rename Industry to Ledger in the documents; icon fill | low | Haiku | [ ] |
 | 12 | Remove the alias block | low | Haiku | [ ] |
-| 13 | Tag-to-category mapping as a pure function, from a given table | low | setup8 | [ ] |
+| 13 | Tag-to-category mapping as a pure function, from a given table (the mapping module `lib/prompt-categories.ts` is done; switching the inspector's colors to it is open and visible) | low | setup8 | [ ] |
 | 14 | Part sizes: estimates, totals and shares over the prompt tree | low | setup8 | [x] |
 | 15 | `PromptPart` and `CompositionBar` | medium | Sonnet | [ ] |
 | 16 | Per-round usage in the turn inspector. The same work as phase 6 step 3 (server payload done in phase 6 step 3; the `.round-usage` display beside the round switch is open) | high | Opus | [ ] |
@@ -164,6 +164,7 @@ The maintainer accepted the turn inspector and system prompt inspector mockups. 
 13. **Tag-to-category mapping.**
    *Test:* `system-prompt-menu.test.ts` asserts every known tag maps to one of the seven categories, an unknown tag maps to `other`, and a subpart returns its top-level ancestor's category.
    *Change:* replace `CATEGORICAL_PALETTE` cycling and `tintForDepth` in `lib/system-prompt-menu.ts` with the mapping and the `color-prompt-*` tokens. Remove `assignTextColors`: text is no longer tinted.
+   *Done (mapping only):* `packages/web/src/lib/prompt-categories.ts` holds the seven categories and the tag table copied from the accepted mockup. Matching is exact and case-sensitive, and a subpart takes its top-level ancestor's category. Tags the mockup does not place fall into Other; the owner decides where the remaining real tags (skills, memory, notebook and others) belong.
 14. **Part sizes.**
    *Test:* for a fixture prompt, each part's estimate plus its children's equals the parent's total, top-level totals equal the prompt's, and shares sum to 100.0%.
    *Change:* derive estimated tokens from text length per node (labeled as an estimate), with total and own for parents.
