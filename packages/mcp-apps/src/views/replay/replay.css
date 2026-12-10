@@ -64,7 +64,7 @@
 .rp-series--measured circle { fill: var(--brand-accent); }
 .rp-series--simulated polyline { stroke: var(--color-text); }
 .rp-series--simulated path { fill: var(--color-background-primary, var(--brand-fb-ground)); stroke: var(--color-text); }
-.rp-label { font-weight: 600; }
+.rp-label { font-weight: 600; paint-order: stroke; stroke: var(--color-background-primary, var(--brand-fb-ground)); stroke-width: 3px; stroke-linejoin: round; }
 .rp-label--measured { fill: var(--color-accent-text); }
 .rp-label--simulated { fill: var(--color-text); }
 .rp-table-toggle { margin-left: auto; }
