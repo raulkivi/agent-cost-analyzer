@@ -14,13 +14,14 @@ import {
 } from "@agent-cost-analyzer/domain";
 import { fetchCostComparison, fetchCostTimeSeries, type CostCompareQuery, type CostSeriesQuery } from "../../api-client/cost-analysis.js";
 import { bars, fromNullable } from "@agent-cost-analyzer/charts-core";
-import { CostTimeChart } from "../../charts/CostTimeChart.js";
+import { CostLinesChart } from "../../charts/CostTimeChart.js";
 import { HorizontalBars } from "../../charts/HorizontalBars.js";
 import { coverageNote, coverageRatio, formatAmount, formatChange, formatPercent, unitLabel, usdIn, type DisplayUnit } from "../../lib/cost/cost-format.js";
 import { compareScope, type ScopePlaceholders } from "../../lib/cost/cost-scope.js";
 import { compareBucketFor, rangeFor } from "../../lib/cost/date-ranges.js";
 import { SeriesPalette } from "../../lib/cost/series-colors.js";
-import { chartLines, indexedLines } from "../../lib/cost/series-model.js";
+import { chartLines } from "../../lib/cost/series-model.js";
+import { costIndexedModel, costLooks } from "../../lib/cost/cost-time-model.js";
 import { useCancellableLoad } from "../../lib/use-cancellable-load.js";
 import { AsyncView, cancelledEmptyState } from "../ui/AsyncView.js";
 import { Blueprint } from "../ui/Blueprint.js";
@@ -219,7 +220,7 @@ function CompareBody({ data, groupBy, unit, narrow, palette, kicker }: CompareBo
   const nameHeader = groupBy === "project" ? "Project" : "Repository";
   const partial = rows.filter((row) => row.coverage.preferred.knownTurns < row.coverage.preferred.turns);
   const detailsRow = rows.find((row) => row.key === detailsFor);
-  const lines = indexedLines(chartLines(series, { palette, unit }));
+  const lines = chartLines(series, { palette, unit });
   const shareModel = bars({
     title: "Share of total",
     unit: "percent",
@@ -311,14 +312,11 @@ function CompareBody({ data, groupBy, unit, narrow, palette, kicker }: CompareBo
         <Blueprint className="audit-section">
           <div className="card-kicker">{costKicker(["Indexed", "first period = 100"])}</div>
           <h4 className="cost-chart-title">Growth, one scale for all</h4>
-          <CostTimeChart
-            ariaLabel="Indexed cost, first period = 100"
-            lines={lines}
-            bucket={series.bucket}
+          <CostLinesChart
+            model={costIndexedModel({ title: "Indexed cost, first period = 100", lines, bucket: series.bucket })}
             format={(value) => value.toFixed(0)}
             formatTick={(value) => String(Math.round(value))}
-            unitLabel="index"
-            reference={100}
+            looks={costLooks(lines)}
             emptyText="No known cost to index."
           />
         </Blueprint>

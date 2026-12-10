@@ -38,6 +38,7 @@ const RUNTIME_EXPORTS = [
   "layoutLines",
   "layoutPartition",
   "layoutTimeline",
+  "layoutWaterfall",
   "lines",
   "linesSummary",
   "linesTable",
@@ -48,8 +49,14 @@ const RUNTIME_EXPORTS = [
   "partitionSummary",
   "partitionTable",
   "periodsBetween",
+  "runningTotal",
   "PARTLY_KNOWN_TEXT",
   "scaleKit",
+  "sharedTop",
+  "smallMultiplePanels",
+  "smallMultiples",
+  "startedData",
+  "startOf",
   "sumOf",
   "timeline",
   "timelineSummary",
@@ -57,6 +64,10 @@ const RUNTIME_EXPORTS = [
   "toTable",
   "unknown",
   "UNKNOWN_TEXT",
+  "waterfall",
+  "waterfallSummary",
+  "waterfallTable",
+  "waterfallValueText",
 ];
 
 // The core may reach domain and nothing else at run time: no React, no

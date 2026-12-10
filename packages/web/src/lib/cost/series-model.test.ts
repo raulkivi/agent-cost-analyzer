@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { COST_FIXTURE_RANGE, costTotal, sampleCostSeries, THREE_PROJECTS } from "../../test-support/cost-fixture.js";
 import { userPricedSeries } from "../../test-support/cost-fixture.js";
-import { chartLines, costKpis, groupPriceMarkers, indexedLines, nativeCurrencies, runningTotalLine } from "./series-model.js";
+import { chartLines, costKpis, groupPriceMarkers, nativeCurrencies } from "./series-model.js";
 import { SeriesPalette, seriesStyle } from "./series-colors.js";
 
 const palette = new SeriesPalette(["portal", "billing", "tools"]);
@@ -93,34 +93,6 @@ describe("costKpis (plan §11.2 KPI tiles)", () => {
     const kpis = costKpis(lines, summary, { since: "2026-11-02", until: "2026-11-02" }, { palette, unit: "AI_CREDITS" });
     expect(kpis.previous).toBeNull();
     expect(kpis.change).toBeNull();
-  });
-});
-
-describe("runningTotalLine", () => {
-  it("adds up the known amounts bucket by bucket, holding level over a gap", () => {
-    const tools = chartLines(sampleCostSeries(), { palette, unit: "AI_CREDITS" })[2]!;
-    const running = runningTotalLine(tools);
-    expect(running.points[1]!.value).toBeCloseTo(22);
-    expect(running.points[7]!.value).toBeCloseTo(running.points[6]!.value!);
-  });
-});
-
-describe("indexedLines (plan §8.2: first period = 100)", () => {
-  it("indexes each line to its first known, non-zero bucket and keeps gaps", () => {
-    const [portal, , tools] = indexedLines(chartLines(sampleCostSeries(), { palette, unit: "AI_CREDITS" }));
-    expect(portal!.points[0]!.value).toBeCloseTo(100);
-    expect(portal!.points[12]!.value).toBeCloseTo((61 / 38) * 100);
-    expect(tools!.points[7]!.value).toBeNull();
-  });
-
-  it("starts a line at its base bucket, with nothing drawn before it", () => {
-    const lines = chartLines(sampleCostSeries([{ key: "x", label: "X", values: [0, 0, 5, 10] }]), { palette, unit: "AI_CREDITS" });
-    expect(indexedLines(lines)[0]!.points.slice(0, 4).map((point) => point.value)).toEqual([null, null, 100, 200]);
-  });
-
-  it("gives a line with no known base no points to draw", () => {
-    const lines = chartLines(sampleCostSeries([{ key: "x", label: "X", values: [null, null] }]), { palette, unit: "AI_CREDITS" });
-    expect(indexedLines(lines)[0]!.points.every((point) => point.value === null)).toBe(true);
   });
 });
 

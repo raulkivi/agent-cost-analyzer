@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { checkLinesLayout } from "../testing/lines-layout-contract.js";
 import { known, partial, unknown, type Datum } from "../value/datum.js";
 import { layoutLines, type LinesFrame } from "./layout.js";
-import { lines } from "./model.js";
+import { lines, runningTotal } from "./model.js";
 import { linesTable } from "./table.js";
 
 // Small on purpose: every property runs 100 samples and CI is three times
@@ -22,6 +22,8 @@ const frame: fc.Arbitrary<LinesFrame> = fc.record({
   height: fc.double({ min: 1, max: 500, noNaN: true }),
   yAxis: fc.constantFrom("none" as const, "nice" as const, "data" as const),
   minTop: fc.double({ min: 0, max: 5, noNaN: true }),
+  x: fc.constantFrom("edge" as const, "band" as const),
+  gapLanes: fc.boolean(),
 });
 
 // Two series over the same periods: the second is the first's tail repeated.
@@ -38,6 +40,19 @@ const modelOf = (data: Datum[]) =>
   });
 
 describe("lines: invariants", () => {
+  // W19: a series that starts late has no point, gap or unknown before its start.
+  it("meets the layout contract for any start of the second series", () => {
+    fc.assert(
+      fc.property(series, frame, fc.nat({ max: 40 }), (data, chartFrame, wanted) => {
+        const base = modelOf(data);
+        const model = lines({ ...base, series: [base.series[0]!, { ...base.series[1]!, start: Math.min(wanted, data.length) }] });
+        const layout = layoutLines(model, chartFrame);
+        expect(checkLinesLayout(model, layout)).toEqual([]);
+        expect(layout.gaps.every((gap) => gap.series !== "b" || gap.from >= Math.min(wanted, data.length))).toBe(true);
+      }),
+    );
+  });
+
   it("meets the layout contract L1 to L6 for any data and any frame", () => {
     fc.assert(
       fc.property(series, frame, (data, chartFrame) => {
@@ -86,6 +101,22 @@ describe("lines: invariants", () => {
         const table = linesTable(model, String);
         expect(table.rows.map((row) => row.key)).toEqual(model.periods.map((period) => period.key));
         for (const row of table.rows) expect(row.cells).toHaveLength(table.columns.length);
+      }),
+    );
+  });
+
+  it("keeps a running total that never guesses: unknown where the period is, a lower bound after any gap", () => {
+    fc.assert(
+      fc.property(series, (data) => {
+        const totals = runningTotal(data);
+        let broken = false;
+        data.forEach((datum, index) => {
+          const total = totals[index]!;
+          if (datum.kind === "unknown") expect(total.kind).toBe("unknown");
+          else if (broken || datum.kind === "partial") expect(total.kind).not.toBe("known");
+          else expect(total.kind).toBe("known");
+          if (datum.kind !== "known") broken = true;
+        });
       }),
     );
   });

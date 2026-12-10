@@ -240,9 +240,18 @@ export function layoutColumnsOverTime(model: ColumnsOverTimeModel, frame: Column
   };
 }
 
-function gapsOf(slots: readonly ColumnSlot[]): GapMarker[] {
+// Any slot with an index and, when unknown, a gap rect: the waterfall
+// merges its runs of unknown steps the same way.
+interface GapSlot {
+  readonly kind: string;
+  readonly key: string;
+  readonly index: number;
+  readonly gap?: Rect;
+}
+
+export function gapsOf(slots: readonly GapSlot[]): GapMarker[] {
   const gaps: GapMarker[] = [];
-  let run: UnknownSlot[] = [];
+  let run: (GapSlot & { readonly gap: Rect })[] = [];
   const close = () => {
     const first = run[0];
     const last = run[run.length - 1];
@@ -258,7 +267,7 @@ function gapsOf(slots: readonly ColumnSlot[]): GapMarker[] {
     run = [];
   };
   for (const slot of slots) {
-    if (slot.kind === "unknown") run.push(slot);
+    if (slot.kind === "unknown" && slot.gap !== undefined) run.push({ ...slot, gap: slot.gap });
     else close();
   }
   close();

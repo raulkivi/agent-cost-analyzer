@@ -7,6 +7,7 @@ import { partition, type PartitionModel } from "../partition/model.js";
 import { timeline, type TimelineModel } from "../timeline/model.js";
 import { known, partial, unknown, type Datum } from "../value/datum.js";
 import type { StackPart } from "../value/stack.js";
+import { waterfall, type WaterfallModel } from "../waterfall/model.js";
 
 // The standard fixture of the renderer contract: every kind of period once
 // or more, an unknown first period and last period, a run of two adjacent
@@ -30,6 +31,24 @@ export function contractColumnsModel(): ColumnsOverTimeModel {
     periodLabel: "Day",
     valueLabel: "AI Credits",
     columns: PERIODS.map(([key, datum]) => ({ period: { key, label: key.slice(5) }, datum })),
+  });
+}
+
+// The columns fixture with price markers (W15): one on the axis' left edge,
+// one inside a period, one on the right edge.
+export function contractMarkedColumnsModel(): ColumnsOverTimeModel {
+  const base = contractColumnsModel();
+  return columnsOverTime({
+    title: base.title,
+    unit: base.unit,
+    periodLabel: base.periodLabel,
+    valueLabel: base.valueLabel,
+    columns: base.columns.map(({ period, datum }) => ({ period, datum })),
+    markers: [
+      { key: "start", position: 0, label: "Price change Oct 1", description: "model-a: input 2.00 to 1.00 per million tokens", kind: "documented" },
+      { key: "price", position: 2.5, label: "Price change Oct 3", description: "model-b: output 8.00 to 4.00 per million tokens", kind: "documented" },
+      { key: "end", position: base.columns.length, label: "Observed change Oct 9", description: "model-c: billed 12% above the price book", kind: "observed" },
+    ],
   });
 }
 
@@ -160,6 +179,28 @@ export function contractPartitionModel(): PartitionModel {
   });
 }
 
+// The waterfall's fixture: a partly known first total, an effect that cannot
+// be placed (between two breaks), a run of two unknown effects, an effect
+// drawn back from the known last total, and a zero effect.
+export function contractWaterfallModel(): WaterfallModel {
+  const reason = "No price for 2 turns";
+  return waterfall({
+    title: "Why cost changed",
+    unit: "AI_CREDITS",
+    stepLabel: "Step",
+    valueLabel: "AI Credits",
+    steps: [
+      { key: "a", label: "Aug 2026", kind: "total", datum: partial(80, { coverage: { known: 8, total: 10 } }) },
+      { key: "usage", label: "Usage", kind: "effect", datum: known(30) },
+      { key: "price", label: "Price", kind: "effect", datum: unknown(reason) },
+      { key: "mix", label: "Mix", kind: "effect", datum: unknown(reason) },
+      { key: "other", label: "Other", kind: "effect", datum: known(-10) },
+      { key: "none", label: "None", kind: "effect", datum: known(0) },
+      { key: "b", label: "Oct 2026", kind: "total", datum: known(100, { coverage: { known: 10, total: 10 } }) },
+    ],
+  });
+}
+
 // The timeline's fixture: two kinds, events a day apart (so one label is
 // dropped) and two on one day (one x), inside a period wider than the events.
 export function contractTimelineModel(): TimelineModel {
@@ -171,5 +212,21 @@ export function contractTimelineModel(): TimelineModel {
     until: "2026-12-31",
     untilLabel: "Dec 31",
     events: [event("d1", "2026-10-15", "documented"), event("o1", "2026-10-16", "observed"), event("d2", "2026-11-20", "documented"), event("o2", "2026-11-20", "observed"), event("d3", "2026-12-24", "documented")],
+  });
+}
+
+// Every step known, as W24 draws today.
+export function contractKnownWaterfallModel(): WaterfallModel {
+  return waterfall({
+    title: "Why cost changed",
+    unit: "AI_CREDITS",
+    stepLabel: "Step",
+    valueLabel: "AI Credits",
+    steps: [
+      { key: "a", label: "Aug 2026", kind: "total", datum: known(18.24) },
+      { key: "usage", label: "Usage", kind: "effect", datum: known(4.13) },
+      { key: "price", label: "Price", kind: "effect", datum: known(-1.86) },
+      { key: "b", label: "Oct 2026", kind: "total", datum: known(20.51) },
+    ],
   });
 }

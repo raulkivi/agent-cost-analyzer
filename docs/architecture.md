@@ -763,8 +763,7 @@ directly.
   into `src/tokens/tokens.css`, which is committed and exported as
   `./tokens.css` and `./tokens.json`. `npm run tokens:build` rewrites the file
   and `npm run tokens:check` exits 1 naming it when it is out of date; a unit
-  test makes the same comparison in `npm test`. `src/tokens/tokens-contrast.test.ts` checks the contrast and color-meaning rules for all four themes from `tokens.json`. Nothing imports the file yet:
-  `web`'s `theme.css` still defines the tokens the app uses.
+  test makes the same comparison in `npm test`. `src/tokens/tokens-contrast.test.ts` checks the contrast and color-meaning rules for all four themes from `tokens.json`. Step 3 loads the file in the standalone app only: `web`'s `main.tsx` imports it before `theme.css`, so `theme.css` wins every name the two share and no computed style changes. Four old color names are aliases of roles in one rule of `theme.css`; the pairs that differ stay literals until step 4. `web/e2e/specs/computed-styles.spec.ts` pins the computed styles of five screens in light and dark against `web/e2e/snapshots/computed-styles.json`. The MCP Apps views and the extension do not load the file.
 - **Planned:** the styles that use the tokens move here later in phase 5, and the
   charts go to a separate charts-core package in phase 4
   ([plan](plans/ledger-v2/architecture-plan.md)).
@@ -798,8 +797,18 @@ design is [plans/ledger-v2/charts-core.md](plans/ledger-v2/charts-core.md).
       as runs (a maximal sequence of points that are not unknown; a run of
       one is a dot), a gap marker per run of unknown points of a series, a
       hollow marker on a partial point, the last drawn point for a direct
-      label, and reference lines. The sparkline is this model in a frame with
-      no axes (`yAxis: "none"`);
+      label, reference lines and markers. The sparkline is this model in a
+      frame with no axes (`yAxis: "none"`). `runningTotal` gives a running
+      total whose unknown periods stay gaps and whose later totals are
+      partial; the frame can put points at band centers (`x: "band"`) and
+      each series' gaps in a lane of its own (`gapLanes`);
+    - small multiples (`src/lines/small-multiples.ts`): up to 100 series over
+      the same periods, one single-series lines model per panel, the shared
+      scale's top (`sharedTop`) and one table for all;
+    - waterfall (`src/waterfall/`): a first and a last total with effects
+      between them, each drawn from the level the walk has reached; after a
+      partly known or unknown step an effect is anchored backward from the
+      next known total or not drawn, and connectors stop at the break;
     - partition (`src/partition/`): a whole split into parts as one segmented
       bar, an "Other" row for the known total minus the known parts, one
       fixed-width marker after the segments for all unknown parts, shares
@@ -821,7 +830,15 @@ design is [plans/ledger-v2/charts-core.md](plans/ledger-v2/charts-core.md).
   - bars: `HorizontalBars` (the audit, dashboard, compare and project bars,
     W03 to W05, W07 to W09, W11 to W14 and W20 to W23) and the replay
     comparison bars `ReplayCompareBars` (W26, with its reference line);
-  - lines: the session header's `AiCreditsSparkline` (W01).
+  - lines: the session header's `AiCreditsSparkline` (W01), and in
+    `CostTimeChart` the cost-over-time lines `CostLinesChart` (running total
+    W16, two to four series W17, the indexed growth chart W19) and the small
+    multiples `CostSmallMultiples` (W18);
+  - columns over time with price markers: `CostColumnsChart` (one series'
+    cost over time, W15);
+  - waterfall: `WaterfallChart` (the project tab's cost change, W24); the
+    `Waterfall` export keeps its older props for `mcp-apps`'s cost-change
+    view and builds the model itself.
 
   `mcp-apps` declares it too, and from task 4.4 its chat views paint the core's
   layouts in `views/charts/` (`ColumnsChart`, `LinesChart`, `PartitionBar`) and
@@ -833,20 +850,22 @@ design is [plans/ledger-v2/charts-core.md](plans/ledger-v2/charts-core.md).
   - timeline: the price changes timeline (C07).
 
   Not yet on the core in `mcp-apps`: the cost-change waterfall, which still
-  imports `web`'s `Waterfall` until task 4.3b lands, and the savings row's
-  range bar (C08), which waits for the range model (charts-core.md §3.7).
+  imports `web`'s `Waterfall` (the older-props export above), and the savings
+  row's range bar (C08), which waits for the range model (charts-core.md §3.7).
 
-  The charts still on their own code (the time chart, the waterfall, the
-  prompt icicle, the range charts, the partition and the chat views) move
-  with tasks 4.3b and 4.4. After task 4.3a `web` imports `d3-scale` only in
-  `CostTimeChart` and `d3-hierarchy` only in `PromptCompositionIcicle`; the
-  `d3-shape` dependency is gone.
+  The charts still on their own code in `web` are the prompt icicle and the
+  range charts. After task 4.3b `web` imports `d3-hierarchy` only in
+  `PromptCompositionIcicle`; the `d3-scale` and `d3-shape` dependencies are
+  gone.
 - **Task 4.4 additions to the contract:** `checkPartitionLayout` (L1 to L5 plus
   L8, the unknown marker lies after the segments, and L9, the segments run from
   the left edge and their shares add up to 100.0), `checkPartitionRenderer`
   (D1 to D8) and `checkTimelineLayout` (L4, L5, L8 a mark per event in date
   order where its day puts it, L9 label spacing). The timeline has no renderer
-  check: it has no missing data and no table toggle.
+  check: it has no missing data and no table toggle. The rule ids L8 and L9
+  are per model family (the waterfall's and the markers' on one hand, the
+  partition's and the timeline's on the other), as each message names its
+  family. Fixtures: `contractPartitionModel` and `contractTimelineModel`.
 - **Renderer contract (task 4.2 and 4.3a):** the sub-path export
   `@agent-cost-analyzer/charts-core/testing` (`src/testing/`) holds the rules
   of [charts-core.md](plans/ledger-v2/charts-core.md) §5, one pair of checks per
@@ -859,28 +878,32 @@ design is [plans/ledger-v2/charts-core.md](plans/ledger-v2/charts-core.md).
     order with each cell stating its slot's kind, that stacked parts have a
     segment each (L6; for lines L6 is the runs: maximal, in order, a dot for
     a run of one) and that reference lines are in the layout inside the plot
-    (L7).
-  - Over a rendered DOM (D1 to D8): `checkColumnsRenderer`,
-    `checkBarsRenderer` and `checkLinesRenderer` take a render function, the
+    (L7), that a waterfall's bars and connectors follow the walk (L8) and
+    that every marker is in the layout inside the plot (L9).
+  - Over a rendered DOM (D1 to D9): `checkColumnsRenderer`,
+    `checkBarsRenderer`, `checkLinesRenderer` and `checkWaterfallRenderer` take a render function, the
     model, its layout and a formatter, and return the violations as strings.
     They check the gap marker per unknown, the word `unknown`, a
     `data-partial` per partial slot, no bar for an unknown slot, an accessible
     name that says how many are unknown, a "View as table" control whose
     table (rows, footer and one row per annotation) equals `toTable`, every
     number written as the formatter's output and every tick written, and a
-    `data-reference` per reference line (D8).
+    `data-reference` per reference line (D8) and a `data-marker` per marker
+    (D9).
   - The DOM is typed structurally (a browser `Element` fits), the checks
     assert nothing and import no test framework, so `web` and `mcp-apps` tests
     call the same functions without one importing the other and without a DOM
     or a React dependency in the core. The main entry never re-exports them,
     and the guard test pins that.
   - The fixtures are `contractColumnsModel`, `contractStackedModel`,
-    `contractBarsModel`, `contractReferenceBarsModel` and `contractLinesModel`:
+    `contractBarsModel`, `contractReferenceBarsModel`, `contractLinesModel`,
+    `contractMarkedColumnsModel`, `contractWaterfallModel` and
+    `contractKnownWaterfallModel`:
     known, partly known, unknown and idle figures, a run of two adjacent
     unknowns, an unknown first and last item, and for lines a dot.
   - A renderer exposes the hooks the contract reads (`data-chart`,
     `data-compact`, `data-unknown`, `data-partial`, `data-bar`, `data-number`,
-    `data-reference`); an HTML renderer carries a gap marker's box in
+    `data-reference`, `data-marker`); an HTML renderer carries a gap marker's box in
     `data-box`. `web`'s `renderer-contract.toys.test.tsx` keeps one
     deliberately wrong toy renderer per rule and family to prove each rule
     fails.
@@ -896,9 +919,8 @@ design is [plans/ledger-v2/charts-core.md](plans/ledger-v2/charts-core.md).
   `document`, `window` or `globalThis`. The `exports` list is now `.` and
   `./testing`; the main entry must not import the testing folder, and the
   testing files import only relative modules.
-- **Planned:** the waterfall, partition, range and timeline models, and the
-  lines' markers, running totals and shared-scale small multiples, as their
-  charts move (4.3b, 4.4).
+- **Planned:** the partition, range and timeline models, as their charts
+  move (4.4).
 
 ## 5. Domain model
 
@@ -1314,12 +1336,13 @@ asks nothing again (Compare asks with `currency=usd`). `SeriesPalette`
 `--dash-series-n` by a fixed order: a project's position in the projects
 file (the Insights dataset's `projects` now lists every project in file
 order), a repository's place among the dataset's sorted keys, null buckets
-neutral. `charts/CostTimeChart.tsx` draws columns (one series, hatched cap
-when partial), lines (direct labels, legend) or a compact small multiple,
-with the unknown bands, the price-change hairlines and focusable tags
+neutral. `charts/CostTimeChart.tsx` paints the chart core's layouts (§4.6):
+columns (one series, hatched cap when partial), lines (direct labels,
+legend, hollow marker when partial) or compact small multiples, with the
+gap markers labeled "unknown", the price-change hairlines and focusable tags
 (described by the whole change; tooltip with the unit prices, sources and
-price version), a keyboard crosshair, and `costChartTable` for "View as
-table". `CostOverTimeTab` and `CompareTab` (with `CostFilters`) compose
+price version), a keyboard crosshair, and the core's table for "View as
+table"; `lib/cost/cost-time-model.ts` builds the models. `CostOverTimeTab` and `CompareTab` (with `CostFilters`) compose
 them; `CompareTab` keeps the priority columns and a row's `Drawer` below
 700 px.
 
@@ -4250,7 +4273,7 @@ module should be justified against these before being added:
   limits each package to the edges of §4.0, and the guard tests of `ui-kit`
   and `charts-core` pin their exports and their imports (§4.5, §4.6). Chart
   renderers meet one contract: `charts-core/testing`'s `checkColumnsRenderer`,
-  `checkBarsRenderer` and `checkLinesRenderer` fail a renderer that skips the
+  `checkBarsRenderer`, `checkLinesRenderer` and `checkWaterfallRenderer` fail a renderer that skips the
   gap for an unknown period, draws a bar for it, omits the table twin, lacks
   an accessible name, formats a number itself or omits a reference line
   (§4.6).

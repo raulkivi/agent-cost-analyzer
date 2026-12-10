@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import type { LinesLayout, LineRun } from "../lines/layout.js";
-import type { LinesModel } from "../lines/model.js";
+import { startOf, type LinesModel } from "../lines/model.js";
 import { toTable } from "../table/to-table.js";
 import { UNKNOWN_TEXT } from "../value/words.js";
-import { checkReferenceLines, numbersIn } from "./columns-layout-contract.js";
+import { checkMarkers, checkReferenceLines, numbersIn } from "./columns-layout-contract.js";
 
 // Rules L1 to L7 of the renderer contract (docs/plans/ledger-v2/charts-core.md
 // §5) for the lines, over a model and its layout. Pure: it returns the
@@ -24,8 +24,12 @@ export function checkLinesLayout(model: LinesModel, layout: LinesLayout): string
       return;
     }
     // L1: every unknown datum is an unknown point with no position, and no other datum is.
+    // Before its start a series has no point at all: it has not started, which is not unknown.
+    const start = startOf(series);
+    if (drawn.points.length !== series.data.length - start) violations.push(`L1: ${series.key} has ${drawn.points.length} points for ${series.data.length - start} periods from its start ${start}`);
     series.data.forEach((datum, index) => {
-      const point = drawn.points[index];
+      if (index < start) return;
+      const point = drawn.points[index - start];
       const period = model.periods[index]!.key;
       if (point === undefined || point.key !== period) {
         violations.push(`L1: point ${index} of ${series.key} is not period ${period}`);
@@ -47,7 +51,7 @@ export function checkLinesLayout(model: LinesModel, layout: LinesLayout): string
     // L6: the runs are the maximal sequences of points that are not unknown, in order; a run of one is a dot.
     const want: [number, number][] = [];
     series.data.forEach((datum, index) => {
-      if (datum.kind === "unknown") return;
+      if (index < start || datum.kind === "unknown") return;
       const previous = want[want.length - 1];
       if (previous !== undefined && previous[1] === index - 1) previous[1] = index;
       else want.push([index, index]);
@@ -70,6 +74,7 @@ export function checkLinesLayout(model: LinesModel, layout: LinesLayout): string
     }
     for (const gap of own) {
       if (!(gap.rect.width > 0 && gap.rect.height > 0)) violations.push(`L2: the gap marker of ${series.key} at ${gap.from} has no area`);
+      if (gap.from < startOf(series)) violations.push(`L2: a gap marker of ${series.key} starts at ${gap.from}, before the series' start ${startOf(series)}`);
     }
   });
   for (const gap of layout.gaps) {
@@ -81,22 +86,32 @@ export function checkLinesLayout(model: LinesModel, layout: LinesLayout): string
   numbersIn(layout, "layout", numbers);
   violations.push(...numbers.map((line) => `L4: ${line}`));
 
-  // L5: the table has the periods' keys in the layout's order, and each series' cell states its point's kind.
+  // L5: the table has the periods' keys in order, and each series' cell states its point's kind; before the series' start, an empty note.
   const rows = toTable(model, String).rows;
-  const keys = layout.series[0]?.points.map((point) => point.key) ?? [];
-  if (rows.length !== keys.length || rows.some((row, index) => row.key !== keys[index])) {
-    violations.push(`L5: table rows [${rows.map((row) => row.key).join(", ")}] differ from points [${keys.join(", ")}]`);
+  // Each series' points are the rows from its start on.
+  const misordered = layout.series.find((series, at) => {
+    const rowKeys = rows.slice(startOf(model.series[at] ?? { key: "", label: "", data: [] })).map((row) => row.key);
+    return rowKeys.join("\n") !== series.points.map((point) => point.key).join("\n");
+  });
+  if (rows.length !== model.periods.length || misordered !== undefined) {
+    violations.push(`L5: table rows [${rows.map((row) => row.key).join(", ")}] differ from points [${(misordered ?? layout.series[0])?.points.map((point) => point.key).join(", ") ?? ""}]`);
   } else {
     rows.forEach((row, index) => {
       layout.series.forEach((series, at) => {
-        const state = row.cells[at]?.state;
-        const kind = series.points[index]!.kind;
-        if (state !== kind) violations.push(`L5: the cell of ${row.key} for ${series.key} is ${String(state)}, its point ${kind}`);
+        const cell = row.cells[at];
+        const start = startOf(model.series[at]!);
+        if (index < start) {
+          if (cell?.state !== "note" || cell.text !== "") violations.push(`L5: the cell of ${row.key} for ${series.key}, before its start, is not empty`);
+          return;
+        }
+        const kind = series.points[index - start]?.kind;
+        if (cell?.state !== kind) violations.push(`L5: the cell of ${row.key} for ${series.key} is ${String(cell?.state)}, its point ${String(kind)}`);
       });
     });
   }
 
   violations.push(...checkReferenceLines(model, layout, layout.height));
+  violations.push(...checkMarkers(model, layout));
   return violations;
 }
 

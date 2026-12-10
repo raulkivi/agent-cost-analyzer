@@ -233,6 +233,8 @@ Layout rules:
 
 Time axes: the caller builds the periods. `alignToPeriods` states how a period with no entry reads: `idle` when the source covers it and nothing ran, `unknown` when the source cannot say. Task 4.1b adds `periodsBetween` (§6.6) to list day, week or month buckets.
 
+Markers implemented in task 4.3b (W15): the model, layout and table had them; 4.3b adds their contract. L9 says the layout has the model's markers, once each, in order and inside the plot; D9 says the DOM has one `[data-marker]` per layout marker (today's cost chart writes the change's date in it). `contractMarkedColumnsModel()` is the fixture: a marker on each edge of the axis and one inside a period. W15 places a price change at its day inside its bucket (`index + (day + 0.5) / days`); a change outside every bucket is a note in the table, off the axis. W15's frame keeps today's columns (`bar: { fraction: 1, inset: 4, max: 24 }`) and today's label stride through `labels.maxLabels` (one label per 64 units of plot).
+
 The inputs of an accessible name: `columnsOverTimeSummary(model)` returns `count`, `peak` (the first highest drawn value, or `null`), `knownCount`, `partialCount`, `unknownCount`, `idleCount`, `estimatedCount` and `simulatedCount`. Renderers word them ("Daily AI Credits, 7 days; highest 4.10 on Oct 3; 2 days unknown").
 
 ### 3.1a Chat columns charts (task 4.4: C01, C03, C04, C05)
@@ -299,7 +301,16 @@ Implemented in task 4.3a (`src/lines/`) for the sparkline (W01), as specified, w
 - The table has a row per period and a cell per series, with the Coverage and Note columns of §4 (in a chart of several series each note and coverage text says its series).
 - The contract: `checkLinesLayout` runs L1 to L7 (L6 is the runs: maximal, in order, a dot for a run of one; L7 is the reference lines) and `checkLinesRenderer` runs D1 to D8. A point's `[data-partial]` and `[data-bar]` key is its `id`. A compact line (the sparkline, `data-compact`) writes no numbers and puts `unknown` in the marker's title and the chart's name ("AI Credits sparkline, 2 turns unknown").
 
-### 3.4 Bars (task 4.3a)
+#Implemented in task 4.3b for the cost-over-time lines (W16 to W19), with these additions:
+
+- `runningTotal(data)` gives the running total W16 draws: `sumOf` over each prefix, so an unknown period stays unknown (a gap; it is never added as 0) and every later total, and every total after a partly known period, is partial. Its coverage is the turns known so far.
+- The input has `markers` (as §3.1's, with rule L9 and D9) and `coverageBy`: `"series"` (default, each series' coverage in the Coverage cell) or `"period"` (one coverage per period, summed over the series, for series that split the same turns, as the cost chart's table and tooltip say today). Markers follow the reference lines in the table's annotations.
+- The frame has `x: "band"` (each period at its band's center, as the columns sit; the default `"edge"` keeps the sparkline), `gapLanes` (each series' gaps in a lane of its own, an equal share of the plot's height in series order: W17's per-series gap, so runs of two series never draw over each other) and `labels` (the columns' label thinning). The layout adds `xs` (every period's x, for the crosshair), `markers` and `axisLabels`.
+- In edge mode a marker's position `index + 0.5` is that period's point.
+- Small multiples (W18): `smallMultiples(input)` takes up to 100 series (`MAX_PANELS`), each with a panel `title`, and the checks of `lines` otherwise; `smallMultiplePanels` gives one single-series lines model per series, with the shared periods and markers; `sharedTop` is the shared scale's top (the largest drawn figure, null when nothing is known), which each panel's frame takes as `minTop`; `toTable` gives one table for all, as the lines table. A kind of its own rather than a compact frame of `columnsOverTime`, because today's small multiples draw lines.
+- A series can start late: `start` (default 0) is its first period. Before it the series has not started, which is "not applicable", not unknown: the layout gives it no point and no gap marker, the summary counts no unknown, the axis ignores that data, the table cell is empty (state `note`) with no note or coverage, and the cost tooltip leaves the series out. §2 defines no such state for a datum, so it is a property of the series, not a fourth datum kind. Rules L1, L2, L5 and L6 read it: no point and no gap marker before the start, an empty cell there. W19 uses it: `costIndexedModel` in web starts each line at its first period with a known, non-zero cost (= 100), so a late line is drawn from there and its unknown periods after that are gaps in its lane, as today's chart drew. An unknown period before a line's base is not drawn either: the index is not defined there (with no known base to divide by), and the Cost over time tab still shows that period as unknown.
+
+### 3.4 Bars (task 4.3a) (task 4.3a)
 
 Input: `title`, `unit`, `categoryLabel`, `series` (one, or stacked parts), `rows: { key, label, parts }[]` in the caller's rank order, `referenceLines`.
 
@@ -319,6 +330,15 @@ Implemented in task 4.3a (`src/bars/`), as specified, with these additions:
 Input: `title`, `unit`, `steps: { key, label, kind: "total" | "effect", datum }[]` with the first and the last a total.
 
 Output per step: a bar from the running level before to the level after, its direction (`up`, `down`, `level`), a connector to the next step, and the value's sign. A partial total gets a remainder marker. An unknown effect breaks the running level: the steps after it are drawn from the next known total, and the unknown step is a gap.
+
+Implemented in task 4.3b (`src/waterfall/`, W24), as specified, with these additions:
+
+- The model is `waterfall(input)`: `title`, an optional table `caption` (W24's says the effects add up), `stepLabel`, `valueLabel` and `steps` (2 to 100, unique keys, the first and the last a total). A total is 0 or more; an effect may be negative and is known or unknown, never partial: a lower bound of a change that may be negative has no level to end at.
+- `waterfallValueText(step, format)` writes a total as the formatter does and an effect with a written sign (`+`, or `−` U+2212), none for 0; the table, the renderer and rule D7 use it. The caller passes 0 for an effect its rounding shows as 0 (W24: below 0.005 AI Credits), so the sign and the color agree with the figure.
+- `layoutWaterfall(model, frame)` keeps today's geometry: a step per `width / count`, a bar `min(barMax 56, 0.6 × step)` wide and centered, at least `minBarHeight` (1) tall, a domain of 0 to the highest level (at least 1e-9) with levels below 0 clipped to the baseline. A partly known total breaks the running level like an unknown step, and its remainder is a `capHeight` (8) marker on top, with that much of the plot kept free. Effects after a break are drawn back from the next known total; an effect between two breaks is a known slot with `bar: null` (its figure is written at the baseline, never drawn on a guessed level). Connectors run at the level a step ends on, into a total or into an effect that starts there; none leaves a partly known total or an unknown step.
+- The table has a row per step with the signed figures, and Coverage and Note columns when a step needs them; it has no annotations.
+- The contract: `checkWaterfallLayout` runs L1 to L5 and a waterfall rule L8 (every drawn effect spans its value; every connector is at the level its step ends on), and `checkWaterfallRenderer` runs D1 to D8 with D7 reading an effect's figure as its signed text. The fixtures are `contractWaterfallModel` (partly known first total, an effect that cannot be placed, a run of two unknown effects, an effect drawn back from the last total, a zero effect) and `contractKnownWaterfallModel`.
+- The web export `charts/Waterfall` keeps its props (`ariaLabel`, `steps`, `unit`) for the chat view (mcp-apps), which builds the core's model from them; the web dashboard builds the model at the caller (`projectWaterfallModel`). No visible change: the chart's data is priced turns only, so every step is known, and the DOM is today's apart from the contract's `data-*` hooks.
 
 ### 3.6 Partition (task 4.4 for C02)
 

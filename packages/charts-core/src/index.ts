@@ -64,7 +64,7 @@ export {
 } from "./bars/model.js";
 export { layoutBars, type BarSlot, type BarsFrame, type BarsLayout, type KnownBarSlot, type PartialBarSlot, type UnknownBarSlot } from "./bars/layout.js";
 export { barsTable } from "./bars/table.js";
-export { lines, linesSummary, type LineSeriesInput, type LinesInput, type LinesModel, type LinesSummary } from "./lines/model.js";
+export { lines, linesSummary, runningTotal, startedData, startOf, type LineSeriesInput, type LinesInput, type LinesModel, type LinesSummary } from "./lines/model.js";
 export { layoutLines, type DrawnPoint, type LineGapMarker, type LinePoint, type LineRun, type LinesFrame, type LinesLayout, type SeriesLayout, type UnknownPoint } from "./lines/layout.js";
 export { linesTable } from "./lines/table.js";
 export { partition, partitionSummary, OTHER_KEY, type PartitionInput, type PartitionModel, type PartitionPartInput, type PartitionRow, type PartitionSummary } from "./partition/model.js";
@@ -73,6 +73,20 @@ export { partitionTable } from "./partition/table.js";
 export { timeline, timelineSummary, type TimelineEventInput, type TimelineInput, type TimelineModel, type TimelineSummary } from "./timeline/model.js";
 export { layoutTimeline, type TimelineFrame, type TimelineLayout, type TimelineMark } from "./timeline/layout.js";
 export { timelineTable } from "./timeline/table.js";
+export { sharedTop, smallMultiplePanels, smallMultiples, type SmallMultipleSeries, type SmallMultiplesInput, type SmallMultiplesModel } from "./lines/small-multiples.js";
+export { waterfall, waterfallSummary, waterfallValueText, type WaterfallInput, type WaterfallModel, type WaterfallStepInput, type WaterfallSummary } from "./waterfall/model.js";
+export {
+  layoutWaterfall,
+  type KnownWaterfallSlot,
+  type PartialWaterfallSlot,
+  type UnknownWaterfallSlot,
+  type WaterfallConnector,
+  type WaterfallDirection,
+  type WaterfallFrame,
+  type WaterfallLayout,
+  type WaterfallSlot,
+} from "./waterfall/layout.js";
+export { waterfallTable } from "./waterfall/table.js";
 export { toTable, type ChartModel } from "./table/to-table.js";
 export type { CellState, ChartTable, TableAnnotation, TableCell, TableRow, ValueFormatter } from "./table/chart-table.js";
 export type { BandLayout, BandOptions, LabelOptions, LinearScale, ScaleKit, Span } from "./scale/contract.js";

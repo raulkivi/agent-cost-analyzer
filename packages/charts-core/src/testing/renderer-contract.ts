@@ -11,6 +11,8 @@ import { partitionSummary, type PartitionModel } from "../partition/model.js";
 import type { ValueFormatter } from "../table/chart-table.js";
 import { toTable } from "../table/to-table.js";
 import { UNKNOWN_TEXT } from "../value/words.js";
+import type { WaterfallLayout } from "../waterfall/layout.js";
+import { waterfallSummary, waterfallValueText, type WaterfallModel } from "../waterfall/model.js";
 
 // Rules D1 to D8 of the renderer contract (docs/plans/ledger-v2/charts-core.md
 // §5), checked over a rendered DOM. The core has no DOM, so the DOM is typed
@@ -27,6 +29,7 @@ import { UNKNOWN_TEXT } from "../value/words.js";
 //   [data-bar=key]       a drawn bar; never for an unknown slot
 //   [data-reference=key] one per reference line
 //   [data-number]        every number the chart writes (a tick, a value)
+//   [data-marker]        one per marker (a price change, an event) of the layout
 //   a button named "View as table", which swaps the chart for a table
 
 export interface ContractElement {
@@ -58,8 +61,15 @@ export type BarsRendererContract = RendererContract<BarsModel, BarsLayout>;
 export type LinesRendererContract = RendererContract<LinesModel, LinesLayout>;
 export type PartitionRendererContract = RendererContract<PartitionModel, PartitionLayout>;
 
-type AnyContract = RendererContract<ColumnsOverTimeModel, ColumnsLayout> | RendererContract<BarsModel, BarsLayout> | RendererContract<LinesModel, LinesLayout> | RendererContract<PartitionModel, PartitionLayout>;
-type AnyModel = ColumnsOverTimeModel | BarsModel | LinesModel | PartitionModel;
+export type WaterfallRendererContract = RendererContract<WaterfallModel, WaterfallLayout>;
+
+type AnyContract =
+  | RendererContract<ColumnsOverTimeModel, ColumnsLayout>
+  | RendererContract<BarsModel, BarsLayout>
+  | RendererContract<LinesModel, LinesLayout>
+  | RendererContract<PartitionModel, PartitionLayout>
+  | WaterfallRendererContract;
+type AnyModel = AnyContract["model"];
 
 function unknownCountOf(model: AnyModel): number {
   switch (model.kind) {
@@ -69,12 +79,18 @@ function unknownCountOf(model: AnyModel): number {
       return linesSummary(model).unknownCount;
     case "partition":
       return partitionSummary(model).unknownCount;
+    case "waterfall":
+      return waterfallSummary(model).unknownCount;
     case "columns-over-time":
       return columnsOverTimeSummary(model).unknownCount;
   }
 }
-const NOUNS: Record<AnyModel["kind"], string> = { bars: "rows", lines: "points", partition: "components", "columns-over-time": "periods" };
+const NOUNS: Record<AnyModel["kind"], string> = { bars: "rows", lines: "points", partition: "components", waterfall: "steps", "columns-over-time": "periods" };
 const nounsOf = (model: AnyModel): string => NOUNS[model.kind];
+
+// What a chart may write besides format(value): a waterfall's effects carry
+// their sign ("+4.13", "−1.86").
+const writtenTextsOf = (model: AnyModel, format: ValueFormatter): string[] => (model.kind === "waterfall" ? model.steps.flatMap((step) => (step.datum.kind === "unknown" ? [] : [waterfallValueText(step, format)])) : []);
 
 // What rules D1 to D7 read of a layout, whatever its kind: the gap markers,
 // the figures drawn and the keys a [data-partial] or [data-bar] carries. A
@@ -86,10 +102,12 @@ interface Facts {
   readonly referenceLines: readonly { readonly key: string; readonly value: number }[];
 }
 
-function factsOf(layout: ColumnsLayout | BarsLayout | LinesLayout | PartitionLayout): Facts {
+function factsOf(layout: ColumnsLayout | BarsLayout | LinesLayout | PartitionLayout | WaterfallLayout): Facts {
   if (layout.kind === "partition") {
     return { gaps: layout.gaps, ticks: [], referenceLines: [], slots: layout.slots.map((slot) => ({ key: slot.key, kind: slot.kind, ...(slot.kind === "known" ? { value: slot.value } : {}) })) };
   }
+  // An effect is written with its sign (writtenTextsOf), never as format(value).
+  if (layout.kind === "waterfall") return { ...layout, slots: layout.slots.map((slot) => (slot.step === "effect" || slot.kind === "unknown" ? { key: slot.key, kind: slot.kind } : slot)), ticks: [], referenceLines: [] };
   if (layout.kind !== "lines") return layout;
   return { ...layout, slots: layout.series.flatMap((series) => series.points.map((point) => ({ key: point.id, kind: point.kind, ...(point.kind === "unknown" ? {} : { value: point.value }) }))) };
 }
@@ -169,13 +187,18 @@ function checkDrawing(chart: RenderedChart, { model, layout: drawn, format }: An
     violations.push(`D8: [data-reference] on [${referenced.join(", ")}], reference lines are [${wantReferences.join(", ")}]`);
   }
 
+  // D9: one [data-marker] per marker of the layout (a price change, an event).
+  const marked = all(root, "[data-marker]").length;
+  const wantMarkers = "markers" in drawn ? drawn.markers.length : 0;
+  if (marked !== wantMarkers) violations.push(`D9: ${marked} [data-marker] elements for ${wantMarkers} markers`);
+
   // D7: every number written is the formatter's output for a figure of the layout, and every tick is written.
   const figures = [
     ...layout.ticks.map((tick) => tick.value),
     ...layout.referenceLines.map((line) => line.value),
     ...layout.slots.flatMap((slot) => (slot.value === undefined ? [] : [slot.value])),
   ];
-  const allowed = new Set(figures.map((value) => format(value)));
+  const allowed = new Set([...figures.map((value) => format(value)), ...writtenTextsOf(model, format)]);
   const written = all(root, "[data-number]").map(text);
   for (const item of written) {
     if (!allowed.has(item)) violations.push(`D7: "${item}" is not the formatter's output for a value of the layout`);
@@ -240,6 +263,13 @@ export async function checkLinesRenderer(contract: LinesRendererContract): Promi
 // bar is compact: the marker needs no visible word when the name says how many
 // components are unknown.
 export async function checkPartitionRenderer(contract: PartitionRendererContract): Promise<string[]> {
+  return checkRenderer(contract, () => contract.render({ model: contract.model, layout: contract.layout, format: contract.format }));
+}
+
+// The same rules for the waterfall: a gap marker per run of unknown steps, a
+// remainder on a partly known total, and the figures written as the table
+// writes them (an effect with its sign).
+export async function checkWaterfallRenderer(contract: WaterfallRendererContract): Promise<string[]> {
   return checkRenderer(contract, () => contract.render({ model: contract.model, layout: contract.layout, format: contract.format }));
 }
 

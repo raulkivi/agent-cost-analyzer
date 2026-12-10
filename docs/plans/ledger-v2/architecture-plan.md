@@ -259,7 +259,7 @@ The pattern from 3.1 is in `docs/architecture.md` §4.2.2: a feature folder hold
 | 4.1c | Make the new modules the default scale kit and delete the provisional one; redraw the package diagram | low | Sonnet | [x] |
 | 4.2 | Renderer contract test: hatched gap for unknown, table twin exposed | medium | Sonnet | [x] |
 | 4.3a | Port the simple web charts one at a time: columns over time first, then stacked columns, horizontal bars, sparkline, replay bars | medium | Sonnet | [x] |
-| 4.3b | Port the cost time chart (columns, lines, compact, reference line) and the waterfall | high | Opus | [ ] |
+| 4.3b | Port the cost time chart (columns, lines, compact, reference line) and the waterfall | high | Opus | [x] |
 | 4.4 | Replace the eight chat-view charts with thin renderers and delete the duplicates | medium | Sonnet | [ ] |
 | 4.5 | Bundle-size test for the chat-view file. Needs the owner's size budget | low | Haiku | [ ] |
 

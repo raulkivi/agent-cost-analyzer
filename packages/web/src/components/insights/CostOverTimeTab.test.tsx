@@ -97,6 +97,21 @@ describe("CostOverTimeTab (plan §11.2, board 1)", () => {
     expect(screen.getByRole("radio", { name: "Own scale" })).toBeChecked();
   });
 
+  // Ledger v2 4.3b (W18): each small multiple is a compact lines chart of the
+  // chart core; the shared scale gives every panel the same top, the own
+  // scale each its own; one table serves them all.
+  it("draws each small multiple as a compact lines chart on the chosen scale, with one table", async () => {
+    renderTab({ selections: {}, loadSeries: loader(sampleCostSeries(MORE_PROJECTS)) });
+    await screen.findByRole("heading", { name: "5 projects" });
+    const panels = screen.getAllByRole("region", { name: /^Small multiple:/ });
+    const tops = () => panels.map((panel) => Array.from(panel.querySelectorAll("[data-chart] [data-number]")).map((tick) => tick.textContent).at(-1));
+    for (const panel of panels) expect(panel.querySelector('[data-chart="lines"][data-compact]')).not.toBeNull();
+    expect(new Set(tops()).size).toBe(1);
+    fireEvent.click(screen.getByRole("radio", { name: "Own scale" }));
+    expect(new Set(tops()).size).toBeGreaterThan(1);
+    expect(screen.getAllByRole("button", { name: "View as table" })).toHaveLength(1);
+  });
+
   it("re-asks with the new bucket and range, and switches currency without asking again", async () => {
     const { loadSeries } = renderTab();
     await screen.findByRole("group", { name: "Total cost" });
