@@ -183,6 +183,7 @@ flowchart LR
     mcp_apps -.->|"Waterfall, theme.css<br/>(known failure)"| web
     mcp_apps -->|"formatters,<br/>primitives, helpers"| ui_kit
     mcp_apps -->|types| domain
+    mcp_apps -->|"chart models, layout,<br/>table data"| charts_core
     web -->|"formatters,<br/>primitives, helpers"| ui_kit
     web -->|"types, schemas"| domain
     web -->|"chart models, layout,<br/>table data"| charts_core
@@ -210,8 +211,9 @@ those two need. Any other import of `web` from `mcp-apps` fails the test.
 port of Ledger v2 phase 4 task 4.3a (the dashboard's daily columns chart); after
 4.3a the simple web charts (columns, stacked columns, bars, the sparkline and
 the replay comparison bars) render through it.
-`mcp-apps` may import it and does from task 4.4, so the diagram has no arrow
-from `mcp-apps` yet.
+`mcp-apps` imports it from task 4.4 (the chat views' columns, lines,
+partition and timeline charts, §4.6), so the diagram has the arrow
+`mcp-apps -> charts-core`.
 
 `cli` to `server` is a judged edge, not a failure: `cli` declares `server` as
 a dev dependency because the CLI bundles the server into `dist/cli.js` at
@@ -223,7 +225,7 @@ fetch a private package. The imports stay relative because `server` has no
 |---|---|
 | `domain` | Shared types, zod schemas and pure rules (§4.3) |
 | `ui-kit` | Formatters, UI primitives and view helpers shared by `web` and `mcp-apps` (§4.5) |
-| `charts-core` | Chart models, the missing-data model, scales, table data and the renderer contract (`/testing`) shared by the chart renderers of `web` and `mcp-apps`; no React, no styles (§4.6) |
+| `charts-core` | Chart models, the missing-data model, scales, table data and the renderer contract (`/testing`) shared by the chart renderers of `web` and `mcp-apps` (the chat views render through it from task 4.4); no React, no styles (§4.6) |
 | `web` | The React SPA (§4.2) |
 | `mcp-apps` | The MCP App views, built to one `dist/views.html` (§4.4) |
 | `server` | Local API, log providers, services and the MCP server (§4.1) |
@@ -780,7 +782,7 @@ design is [plans/ledger-v2/charts-core.md](plans/ledger-v2/charts-core.md).
     totals, maxima, the words for missing data, and `alignToPeriods`, which
     makes a caller say whether a period with no entry is idle (a known 0) or
     unknown;
-  - three chart models, each with a model, a pure layout in abstract plot
+  - five chart models, each with a model, a pure layout in abstract plot
     units and a table twin:
     - columns over time (`src/columns-over-time/`): bars, a remainder marker
       on a partly known period, a labeled gap for an unknown one, ticks, axis
@@ -798,6 +800,13 @@ design is [plans/ledger-v2/charts-core.md](plans/ledger-v2/charts-core.md).
       hollow marker on a partial point, the last drawn point for a direct
       label, and reference lines. The sparkline is this model in a frame with
       no axes (`yAxis: "none"`);
+    - partition (`src/partition/`): a whole split into parts as one segmented
+      bar, an "Other" row for the known total minus the known parts, one
+      fixed-width marker after the segments for all unknown parts, shares
+      that round to one decimal and add up to 100.0, and a total that reads as
+      partly known when a part is unknown;
+    - timeline (`src/timeline/`): dated events on a day scale, the axis ends,
+      and which marks get a label; events carry no figure, so no missing data;
   - the table type and `toTable` (`src/table/`);
   - the scale kit (`src/scale/`): the `ScaleKit` interface in `contract.ts`
     and its implementation, the bounds-checked `ticks`, `linear`, `band` and
@@ -814,11 +823,30 @@ design is [plans/ledger-v2/charts-core.md](plans/ledger-v2/charts-core.md).
     comparison bars `ReplayCompareBars` (W26, with its reference line);
   - lines: the session header's `AiCreditsSparkline` (W01).
 
+  `mcp-apps` declares it too, and from task 4.4 its chat views paint the core's
+  layouts in `views/charts/` (`ColumnsChart`, `LinesChart`, `PartitionBar`) and
+  their own components:
+  - columns over time: the per-turn chart (C01), daily chart (C03), cost per
+    period chart (C04) and failed calls per day chart (C05);
+  - lines: the replay chart (C06);
+  - partition: the context overhead bar (C02);
+  - timeline: the price changes timeline (C07).
+
+  Not yet on the core in `mcp-apps`: the cost-change waterfall, which still
+  imports `web`'s `Waterfall` until task 4.3b lands, and the savings row's
+  range bar (C08), which waits for the range model (charts-core.md §3.7).
+
   The charts still on their own code (the time chart, the waterfall, the
   prompt icicle, the range charts, the partition and the chat views) move
   with tasks 4.3b and 4.4. After task 4.3a `web` imports `d3-scale` only in
   `CostTimeChart` and `d3-hierarchy` only in `PromptCompositionIcicle`; the
   `d3-shape` dependency is gone.
+- **Task 4.4 additions to the contract:** `checkPartitionLayout` (L1 to L5 plus
+  L8, the unknown marker lies after the segments, and L9, the segments run from
+  the left edge and their shares add up to 100.0), `checkPartitionRenderer`
+  (D1 to D8) and `checkTimelineLayout` (L4, L5, L8 a mark per event in date
+  order where its day puts it, L9 label spacing). The timeline has no renderer
+  check: it has no missing data and no table toggle.
 - **Renderer contract (task 4.2 and 4.3a):** the sub-path export
   `@agent-cost-analyzer/charts-core/testing` (`src/testing/`) holds the rules
   of [charts-core.md](plans/ledger-v2/charts-core.md) §5, one pair of checks per
