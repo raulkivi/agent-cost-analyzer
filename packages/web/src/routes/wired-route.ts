@@ -1,20 +1,23 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { defaultTab, type Route } from "./route.js";
+import { formatRoute, MAX_HASH_LENGTH, type Route } from "./route.js";
 
 // The one place that says which route fields the shell reads and writes
 // today: mode, provider, scenario or session, view, turn, inspector, pane,
-// the dashboard tab, the savings filters (the Savings view's, and the
-// dashboard's Savings tab), the rollup range and the replay model, channel
-// and Compare models toggle. The fields it does not wire
-// yet are set to their defaults, so the shell ignores them on read and writes
-// the canonical form without them. Phase 3 widens this as it extracts each
-// feature:
-// - the dashboard's range, basis, list box selections and tab filters (3.4).
+// the savings filters (the Savings view's, and the dashboard's Savings tab),
+// the rollup range, the replay model, channel and Compare models toggle, and
+// the whole dashboard: tab, range, basis, list box selections, each tab's
+// filters and Billing's project and month. Every route field is wired now;
+// the one thing it still drops is a dashboard selection set too long for the
+// address.
 export function wiredRoute(route: Route): Route {
   switch (route.kind) {
     case "dashboard":
-      return { kind: "dashboard", range: "30", basis: "preferred", selections: {}, tab: route.tab.id === "savings" ? route.tab : defaultTab(route.tab.id) };
+      // Route-grammar.md §4.2, last row: selections that would take the
+      // address past its limit are left out of it (the dashboard holds them),
+      // so the rest of the route still parses. Unchanged routes keep their
+      // identity, which tells the dashboard nothing was left out.
+      return formatRoute(route).length <= MAX_HASH_LENGTH ? route : { ...route, selections: {} };
     default:
       return route;
   }

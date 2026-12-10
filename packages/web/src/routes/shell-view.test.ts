@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { formatRoute, parseRoute, type Route } from "./route.js";
 import {
   centerViewRoute,
+  dashboardRoute,
   modeRoute,
   providerRoute,
   scenarioRoute,
@@ -88,6 +89,18 @@ describe("route builders for the shell's navigation", () => {
     expect(hashOf(centerViewRoute("rollup", { current, provider: "pi-agent" }))).toBe("#/analyze/rollup?provider=pi-agent");
     expect(hashOf(centerViewRoute("dashboard", { current, provider: "pi-agent" }))).toBe("#/analyze/dashboard");
     expect(hashOf(centerViewRoute("savings", { current, provider: "pi-agent" }))).toBe("#/analyze/savings");
+  });
+
+  // Task 3.4: the dashboard's state is in the route, so a tab can keep it.
+  it("dashboardRoute: a tab with its default filters, on the default dashboard or on the range, basis and selections given", () => {
+    expect(hashOf(dashboardRoute())).toBe("#/analyze/dashboard");
+    expect(hashOf(dashboardRoute("billing"))).toBe("#/analyze/dashboard/billing");
+    const from = at("#/analyze/dashboard/cost-over-time?range=7&basis=billed&period=this-year&scale=own&f.project=portal");
+    expect(from.kind).toBe("dashboard");
+    if (from.kind !== "dashboard") return;
+    expect(hashOf(dashboardRoute("compare", from))).toBe("#/analyze/dashboard/compare?range=7&basis=billed&f.project=portal");
+    expect(dashboardRoute("compare", from)).toMatchObject({ tab: { id: "compare", group: "auto", versus: "previous" } });
+    expect(hashOf(dashboardRoute("savings", from))).toBe("#/analyze/dashboard/savings?range=7&basis=billed&f.project=portal");
   });
 
   it("providerRoute: a route that names a provider names the new one; a session closes; others stay", () => {

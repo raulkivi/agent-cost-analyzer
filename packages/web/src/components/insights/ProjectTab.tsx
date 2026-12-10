@@ -59,6 +59,10 @@ interface ProjectTabProps {
   turns: readonly InsightTurnRow[];
   loadProjectCost?: (query: ProjectCostQuery, signal: AbortSignal) => Promise<ProjectCost>;
   loadVariance?: (query: CostVarianceQuery, signal: AbortSignal) => Promise<CostVariance>;
+  // Ledger v2 task 3.4: the page's route can hold the filters. Without these
+  // the tab keeps them itself.
+  filters?: CostFilterState;
+  onFiltersChange?: (filters: CostFilterState) => void;
 }
 
 export function ProjectTab({
@@ -71,8 +75,12 @@ export function ProjectTab({
   turns,
   loadProjectCost = fetchProjectCost,
   loadVariance = fetchCostVariance,
+  filters: filtersProp,
+  onFiltersChange,
 }: ProjectTabProps) {
-  const [filters, setFilters] = useState<CostFilterState>({ preset: "last-90-days", bucket: "month", unit: "AI_CREDITS", pricing: "as-of-use" });
+  const [ownFilters, setOwnFilters] = useState<CostFilterState>({ preset: "last-90-days", bucket: "month", unit: "AI_CREDITS", pricing: "as-of-use" });
+  const filters = filtersProp ?? ownFilters;
+  const setFilters = onFiltersChange ?? setOwnFilters;
   const scope = useMemo(() => projectScope(selections, placeholders), [selections, placeholders]);
   const range = useMemo(() => rangeFor(filters.preset, now), [filters.preset, now]);
   const months = useMemo(() => monthsOf(range), [range]);

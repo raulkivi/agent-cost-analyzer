@@ -39,6 +39,12 @@ interface BillingTabProps {
   copyToClipboard?: (text: string) => Promise<void>;
   // Step 15.12: the estimate panel's request.
   loadEstimate?: (query: EstimateQuery, signal: AbortSignal) => Promise<CostEstimate>;
+  // Ledger v2 task 3.4: the page's route can hold the project and the
+  // period. Without these the tab keeps them itself.
+  projectId?: string;
+  onProjectChange?: (projectId: string) => void;
+  period?: string;
+  onPeriodChange?: (period: string) => void;
 }
 
 const unit = (currency: string) => (currency === "AI_CREDITS" ? "AI Credits" : currency);
@@ -46,7 +52,7 @@ const fixed2 = (value: number) => value.toLocaleString("en-US", { minimumFractio
 const signed = (value: number) => (value > 0 ? `+${fixed2(value)}` : value < 0 ? `−${fixed2(-value)}` : fixed2(0));
 
 // The last 12 calendar months up to this one; the last ended month first chosen.
-function monthOptions(now: Date): { value: string; label: string }[] {
+export function monthOptions(now: Date): { value: string; label: string }[] {
   const months: { value: string; label: string }[] = [];
   for (let back = 0; back < 12; back += 1) {
     const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1));
@@ -56,11 +62,28 @@ function monthOptions(now: Date): { value: string; label: string }[] {
   return months;
 }
 
-export function BillingTab({ projects, selections, now, onEditProjects, loadStatement = fetchStatement, issue = issueStatement, copyToClipboard = standaloneHostCapabilities().copyToClipboard, loadEstimate }: BillingTabProps) {
+export function BillingTab({
+  projects,
+  selections,
+  now,
+  onEditProjects,
+  loadStatement = fetchStatement,
+  issue = issueStatement,
+  copyToClipboard = standaloneHostCapabilities().copyToClipboard,
+  loadEstimate,
+  projectId: projectIdProp,
+  onProjectChange,
+  period: periodProp,
+  onPeriodChange,
+}: BillingTabProps) {
   const months = useMemo(() => monthOptions(now), [now]);
   const selected = selections.project?.length === 1 ? selections.project[0] : undefined;
-  const [projectId, setProjectId] = useState(() => projects.find((project) => project.id === selected)?.id ?? projects[0]?.id ?? "");
-  const [period, setPeriod] = useState(months[1]?.value ?? months[0]!.value);
+  const [ownProjectId, setOwnProjectId] = useState(() => projects.find((project) => project.id === selected)?.id ?? projects[0]?.id ?? "");
+  const [ownPeriod, setOwnPeriod] = useState(months[1]?.value ?? months[0]!.value);
+  const projectId = projectIdProp ?? ownProjectId;
+  const setProjectId = onProjectChange ?? setOwnProjectId;
+  const period = periodProp ?? ownPeriod;
+  const setPeriod = onPeriodChange ?? setOwnPeriod;
   const [reload, setReload] = useState(0);
   const ready = projects.length > 0 && projectId !== "";
 

@@ -87,6 +87,14 @@ interface CompareTabProps {
   narrow?: boolean;
   loadComparison?: (query: CostCompareQuery, signal: AbortSignal) => Promise<CostComparison>;
   loadSeries?: (query: CostSeriesQuery, signal: AbortSignal) => Promise<CostSeries>;
+  // Ledger v2 task 3.4: the page's route can hold the filters, the grouping
+  // and the period compared with. Without these the tab keeps them itself.
+  filters?: CostFilterState;
+  onFiltersChange?: (filters: CostFilterState) => void;
+  groupBy?: CostCompareGroupBy;
+  onGroupByChange?: (groupBy: CostCompareGroupBy) => void;
+  comparePeriod?: ComparePeriod;
+  onComparePeriodChange?: (period: ComparePeriod) => void;
 }
 
 interface Loaded {
@@ -105,10 +113,22 @@ export function CompareTab({
   narrow = false,
   loadComparison = fetchCostComparison,
   loadSeries = fetchCostTimeSeries,
+  filters: filtersProp,
+  onFiltersChange,
+  groupBy: groupByProp,
+  onGroupByChange,
+  comparePeriod: comparePeriodProp,
+  onComparePeriodChange,
 }: CompareTabProps) {
-  const [filters, setFilters] = useState<CostFilterState>({ preset: "last-90-days", bucket: "week", unit: "AI_CREDITS", pricing: "as-of-use" });
-  const [groupBy, setGroupBy] = useState<CostCompareGroupBy>(() => ((selections.project?.length ?? 0) === 0 && (selections.repository?.length ?? 0) > 0 ? "repository" : "project"));
-  const [comparePeriod, setComparePeriod] = useState<ComparePeriod>("previous");
+  const [ownFilters, setOwnFilters] = useState<CostFilterState>({ preset: "last-90-days", bucket: "week", unit: "AI_CREDITS", pricing: "as-of-use" });
+  const [ownGroupBy, setOwnGroupBy] = useState<CostCompareGroupBy>(() => ((selections.project?.length ?? 0) === 0 && (selections.repository?.length ?? 0) > 0 ? "repository" : "project"));
+  const [ownComparePeriod, setOwnComparePeriod] = useState<ComparePeriod>("previous");
+  const filters = filtersProp ?? ownFilters;
+  const setFilters = onFiltersChange ?? setOwnFilters;
+  const groupBy = groupByProp ?? ownGroupBy;
+  const setGroupBy = onGroupByChange ?? setOwnGroupBy;
+  const comparePeriod = comparePeriodProp ?? ownComparePeriod;
+  const setComparePeriod = onComparePeriodChange ?? setOwnComparePeriod;
   const scope = useMemo(() => compareScope(groupBy, selections, possible[groupBy], placeholders), [groupBy, selections, possible, placeholders]);
   const range = useMemo(() => rangeFor(filters.preset, now), [filters.preset, now]);
   const { pricing, unit } = filters;

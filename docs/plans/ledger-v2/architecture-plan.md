@@ -239,7 +239,7 @@ One pull request per feature, each guarded by its baseline in `packages/web/src/
 | 3.1 | Session turns. The first extraction sets the container, hooks and presentation pattern, and the in-memory transport and route | high | Opus | [x] |
 | 3.2 | Session tool audit | medium | Sonnet | [x] |
 | 3.3 | All-sessions rollup | medium | Sonnet | [x] |
-| 3.4 | Dashboard, six tabs | high | Opus | [ ] |
+| 3.4 | Dashboard, six tabs | high | Opus | [x] |
 | 3.5 | Savings | medium | Sonnet | [x] |
 | 3.6 | Replay | medium | Sonnet | [x] |
 | 3.7 | Inspectors | medium | Sonnet | [x] |

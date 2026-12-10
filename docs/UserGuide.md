@@ -244,6 +244,13 @@ returns to the last view. A link to a session that no longer exists opens
 that log source's session list with a notice: Claude Code, pi and mitmproxy
 session ids change when their log file changes.
 
+The Dashboard's range, cost basis, list box selections, each tab's filters
+and the Billing tab's project and month are part of the address too, so a
+reload, a bookmark or a shared link opens the same figures. Back returns to
+the previous Dashboard tab; a filter or selection change does not add a step.
+Changing the range starts over on Overview with nothing selected. A selected
+value that is no longer in the data is dropped.
+
 ### Color theme
 
 The header has an **Auto / Light / Dark** switch.

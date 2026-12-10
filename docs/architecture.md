@@ -506,8 +506,8 @@ The URL is the source of truth for what the web shell shows.
 
 - The shell reads and writes a hash route (`#/analyze/session/<id>/turn/3`) through the route module and the route-source seam, never through `window`.
 - `App` gets the source and the last-route storage as props from `routes/host-routing.ts`: the browser source in the standalone app, an in-memory source in the VS Code webview (its page has no address bar and is rebuilt whenever the panel is shown), and the host's view-state storage in both. Any other mount gets a fresh in-memory source.
-- In the URL today: mode, log provider, Learn scenario with its turn and pane, Analyze view (Turns, Tool audit, All sessions, Dashboard, Savings, Projects editor), open session, selected turn, inspector, right pane, and the dashboard tab.
-- `wiredRoute` is the one place that lists what the shell wires. It drops the dashboard range, basis, selections and tab filters, which phase 3 adds as it extracts the dashboard. Until then the URL is written without them. The savings filters (`days`, `only`, `pricing`, `sim`) of the Savings view and of the dashboard's Savings tab are wired (task 3.5), and so is the All sessions `range` (task 3.3) and the replay `replay`, `channel` and `compare` of a session route (task 3.6).
+- In the URL today: mode, log provider, Learn scenario with its turn and pane, Analyze view (Turns, Tool audit, All sessions, Dashboard, Savings, Projects editor), open session, selected turn, inspector, right pane, the All sessions range, a session's replay model, price channel and Compare models toggle, and the dashboard's tab, range, cost basis, list box selections, tab filters and Billing project and month.
+- `wiredRoute` is the one place that lists what the shell wires, and every route field is wired now. The savings filters (`days`, `only`, `pricing`, `sim`) of the Savings view and of the dashboard's Savings tab are wired (task 3.5), and so is the All sessions `range` (task 3.3), the replay `replay`, `channel` and `compare` of a session route (task 3.6) and the whole dashboard route (task 3.4); a dashboard route longer than the address limit is written without its selections.
 - `useRoute` is the only writer. A route equal to the current hash is never written, so one user action makes at most one history entry, and a correction cannot bounce.
 - A correction or normalization computed for an older render is dropped when a click has already moved the route. The newer route's render runs the fallbacks again.
 - Corrections always replace: host normalization once the product profile has settled, and the semantic fallbacks (unknown log source, session not found, turn past the end, unknown scenario).
@@ -519,7 +519,7 @@ The URL is the source of truth for what the web shell shows.
 
 #### 4.2.2 Feature folders (Ledger v2 phase 3)
 
-Phase 3 moves each view out of `App.tsx` into `packages/web/src/features/<name>/`, one pull request per feature ([architecture-plan.md](plans/ledger-v2/architecture-plan.md), phase 3). Session turns is the first and the session tool audit the second. The other six views still live in `App.tsx`.
+Phase 3 moves each view out of `App.tsx` into `packages/web/src/features/<name>/`, one pull request per feature ([architecture-plan.md](plans/ledger-v2/architecture-plan.md), phase 3). Session turns was the first and the session tool audit the second, then the All sessions rollup, the Dashboard, Replay, Settings and Learn simulation, as the blocks below list. `App.tsx` still holds the session and provider lists, the host event handlers, the vendor profiles fetch, the layout and panes, the header and the wiring that passes each feature into its slots.
 
 - Each feature folder has three parts. A container reads its slice of the route and gets its data, hooks hold the feature's state, and presentation components take props only.
 - `index.ts` is the feature's public entry. The shell imports a feature only through it.
@@ -598,6 +598,19 @@ All sessions rollup (`features/all-sessions-rollup/`, task 3.3):
 - `wiredRoute` gained `range` for kind `rollup`. A value outside the four choices reads as 30 days (§4.1) and is written canonical. Opening the view pushes the default range, a range change replaces the entry, and a reload, Back and the stored last route keep it. The provider stays the route's: the shell remounts the feature when the active provider changes.
 - The preset used to live in the panel and reset on every visit to the view; it now follows the route.
 - The query's `since` date is computed from the clock when the panel mounts; the route holds only the preset.
+
+Dashboard (`features/dashboard/`, task 3.4):
+
+| Part | Modules |
+| --- | --- |
+| Container | `Dashboard`: the six-tab dashboard over the provided API client and the route. It takes the product's `features` (which tabs this host has) and the `savings` slot, which the shell composes from the savings feature in the standalone app |
+| Hooks | `useDashboardInsights` loads the dataset for the route's range over `InsightsApi`, and shows an answer for another range as loading. `useDashboardRoute` reads the dashboard route and writes it with route-grammar.md §7's rule: a tab and the Projects editor push; the range, basis, selections and every tab filter replace; a new range starts over on Overview, Preferred and no selections. It corrects values the data rules out with a guarded `correct` (§4.2) and keeps only what the route cannot hold: the dashboard's own selection Back, selections too long for the address, an issued period the route cannot name and the route that opened the Projects editor |
+| Pure rules | `dashboard-model.ts`: each write (`withRange`, `withBasis`, `withSelections`), the tabs' filter values, the derived defaults (Compare's `group=auto`, Billing's project and month) and the fallbacks (`correctedDashboard`) |
+| Presentation | The existing `components/insights/InsightsDashboard` and its tabs (`CostOverTimeTab`, `CompareTab`, `ProjectTab`, `components/billing/BillingTab`), now optionally controlled: each takes its values and change handlers, and keeps its own state when it gets neither |
+
+- The API client gained `InsightsApi` (`getInsights`, which `SavingsApi` now extends, so neither feature names the other's interface), `CostAnalysisApi` (`getCostTimeSeries`, `getCostComparison`, `getProjectCost`, `getCostVariance`), `BillingApi` (`getStatement`, `issueStatement`, `getCostEstimate`) and `ProjectsApi` (`getProjects`, `saveProjects`, `getRepositoryList`).
+- `wiredRoute` keeps the whole dashboard route; `shell-view.dashboardRoute(tab, from)` makes a tab's route on the range, basis and selections of another. The shell no longer navigates the dashboard: `useShellNavigation` lost `setDashboardTab` and `setEditingProjects`.
+- A tab the profile lacks shows Overview; the shell's host normalization replaces the URL once the profile settles. Its baselines (Overview, the cost tabs, Billing) run twice with one set of expectations (`test-support/dashboard-*-expectations.ts`).
 
 Replay (`features/replay/`, task 3.6):
 
@@ -3455,6 +3468,7 @@ agent-cost-analyzer/
         components/
         features/      # Ledger v2 phase 3: one folder per view: container, hooks, presentation (§4.2.2)
           all-sessions-rollup/
+          dashboard/
           inspectors/
           learn-simulation/
           replay/

@@ -44,7 +44,15 @@ interface CostOverTimeTabProps {
   basis: CostBasisChoice;
   now: Date;
   loadSeries?: (query: CostSeriesQuery, signal: AbortSignal) => Promise<CostSeries>;
+  // Ledger v2 task 3.4: the page's route can hold the filters and the scale.
+  // Without these the tab keeps them itself.
+  filters?: CostFilterState;
+  onFiltersChange?: (filters: CostFilterState) => void;
+  scale?: ChartScale;
+  onScaleChange?: (scale: ChartScale) => void;
 }
+
+type ChartScale = "shared" | "own";
 
 interface Loaded {
   series: CostSeries;
@@ -63,9 +71,25 @@ export function ignoredNote(ignored: readonly string[], fieldLabel: (fieldId: st
   return `Not applied here: ${ignored.map(fieldLabel).join(", ")}. This tab follows the Project, Repository and one Provider selection.`;
 }
 
-export function CostOverTimeTab({ selections, fieldLabel, orders, placeholders, basis, now, loadSeries = fetchCostTimeSeries }: CostOverTimeTabProps) {
-  const [filters, setFilters] = useState<CostFilterState>({ preset: "last-90-days", bucket: "week", unit: "AI_CREDITS", pricing: "as-of-use" });
-  const [scale, setScale] = useState<"shared" | "own">("shared");
+export function CostOverTimeTab({
+  selections,
+  fieldLabel,
+  orders,
+  placeholders,
+  basis,
+  now,
+  loadSeries = fetchCostTimeSeries,
+  filters: filtersProp,
+  onFiltersChange,
+  scale: scaleProp,
+  onScaleChange,
+}: CostOverTimeTabProps) {
+  const [ownFilters, setOwnFilters] = useState<CostFilterState>({ preset: "last-90-days", bucket: "week", unit: "AI_CREDITS", pricing: "as-of-use" });
+  const [ownScale, setOwnScale] = useState<ChartScale>("shared");
+  const filters = filtersProp ?? ownFilters;
+  const setFilters = onFiltersChange ?? setOwnFilters;
+  const scale = scaleProp ?? ownScale;
+  const setScale = onScaleChange ?? setOwnScale;
   const scope = useMemo(() => seriesScope(selections, placeholders), [selections, placeholders]);
   const range = useMemo(() => rangeFor(filters.preset, now), [filters.preset, now]);
   const { bucket, pricing, unit } = filters;
