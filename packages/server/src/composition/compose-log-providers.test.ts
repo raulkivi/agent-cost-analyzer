@@ -89,7 +89,7 @@ describe("composeLogProviders (standalone composition root)", () => {
 
       composeLogProviders({ ...isolatedOptions(dir), sessionCacheFactory: recordingFactory(salts) });
 
-      expect(salts).toEqual(["pi1", "cc1"]);
+      expect(salts).toEqual(["mitm1", "pi1", "cc1"]);
     });
 
     it("builds none when the composition option turns it off", () => {
@@ -115,7 +115,7 @@ describe("composeLogProviders (standalone composition root)", () => {
 
       composeLogProviders({ ...isolatedOptions(dir), sessionCache: true, sessionCacheFactory: recordingFactory(salts) });
 
-      expect(salts).toEqual(["pi1", "cc1"]);
+      expect(salts).toEqual(["mitm1", "pi1", "cc1"]);
     });
   });
 });

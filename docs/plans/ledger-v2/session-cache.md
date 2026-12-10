@@ -738,7 +738,7 @@ The cold series after is a new service per attempt; before, every attempt was un
 ### 11.5 Left for the next pull requests
 
 - pi: its salt `pi1`, the system prompt sidecar as a dependency, one session per leaf branch, and its own "edit a log" tests. Done in §11.6.
-- mitmproxy: the salt with the idle gap and decoder ids, and the two-idle-gap test.
+- mitmproxy: the salt with the idle gap and decoder ids, and the two-idle-gap test. Done in §11.7.
 - VS Code classic: the composite salt from the store rows, the subagent files and `agent-traces.db` as dependencies, the extension budget in `create-extension-api-service.ts`, and the §6.2.2 and §6.2.3 diagrams' `alt` blocks.
 
 ### 11.6 Second part: pi
@@ -760,3 +760,25 @@ The cold series after is a new service per attempt; before, every attempt was un
 - The turn and system prompt readers use the index too, checked by hashing the one indexed file, and keep reading the file (§2.4).
 - With the cache off, `readSession` hashes every listed file and builds every branch of the found file, where it used to stop at the first match and build one branch. The answers are the same.
 - An append to the sidecar makes every pi entry build again, because it is one log for every session. A finer key, such as a digest of each file's sidecar records, would read the sidecar on every call.
+
+### 11.7 Third part: mitmproxy
+
+`MitmproxyLogProvider` takes the port.
+
+- Key: the `.har` file. Value: one session per idle-gap segment, in segment order; the summary tier strips `turns` as the uncached list does.
+- Salt `mitm1`, joined per file by `<idleGapThresholdMs>:<decoder vendor ids>`, for example `mitm1:1800000:anthropic,openai`. No declared dependency.
+- Id index: the file hash (the part of the id before the segment index) to the file path, from each listing or one scan.
+- The port's `SessionFileRef` gained `variant`: a string the cache joins to its salt, with the same limits (256 characters in all, no `|`); a variant beyond them is built and not kept.
+- Tests: `mitmproxy-log-provider-cache.test.ts` (the six "edit a log" cases, with four idle-gap and decoder settings over one shared cache as case 5; segments kept apart and odd segment ids answered as without the cache; reuse; unknown usage; a differential test over every capture fixture with the default decoders, no decoders and a 1 minute gap, cold and warm, values frozen, every turn's detail included; a tiny budget; the provider contract with the cache on) and `mitmproxy-log-provider-id-index.test.ts` (no scan, hash or read on a warm read, one scan for an unknown id, a failed build retried, the scan on every read with the cache off). `file-session-cache.test.ts` covers the variant.
+
+| Design | Built | Why |
+| --- | --- | --- |
+| The salt is `mitm1:<idleGapThresholdMs>:<decoder ids>` (§2.3), one per cache | The cache's salt is `mitm1`; the provider adds the gap and decoder ids to each file reference as its `variant` | The provider, not the composition root, knows its gap and decoders. A cache shared by two providers with different gaps, or a provider given a cache built for another gap, still never serves the wrong cut. |
+| The id index maps session ids (§2.2) | It maps the file hash | A scan can hash files without parsing them. The read takes the segment at the id's index, as the uncached provider does, so an id such as `<hash>-01` still finds segment 1. |
+| `readSession` checks the found id (§2.2) | It checks the found segment's file hash | Segment ids are not unique strings for one segment (`-1` and `-01`); the file hash is what an edit changes. |
+| Two idle-gap settings each stay cached (§8 case 5) | One version per file and tier: going back to an earlier gap builds again | The store keeps one entry per key (§9.6). The gap is a constructor option, so a running provider never switches. |
+
+- Decoders are told apart by `vendorId` only, the one identifier the decoder interface has. Two decoder sets with the same vendor ids in the same order would share entries; the composition root has one set, `defaultMitmExchangeDecoders`.
+- The turn reader uses the index too, checked by hashing the one indexed capture, and keeps reading the capture (§2.4).
+- With the cache off, `readSession` hashes every listed capture where it used to stop at the first match. The answers are the same.
+- The §6.2.3 sequence diagram in `architecture.md` shows the cache in both the list and the read path.

@@ -2268,6 +2268,7 @@ sequenceDiagram
     participant UI as Frontend
     participant API as Local server API
     participant Mitm as mitmproxy adapter
+    participant SC as Session cache
     participant Reg as MitmExchangeDecoder registry
     participant Anth as Anthropic decoder
     participant OAI as OpenAI decoder
@@ -2276,27 +2277,51 @@ sequenceDiagram
 
     UI->>API: GET /api/sessions (active provider = mitmproxy)
     API->>Mitm: listSessions()
-    Mitm->>Cap: read configured capture path
-    Cap--&gt;>Mitm: HAR entries
-    Mitm->>Mitm: redact credential headers; group entries into sessions
+    Mitm->>Cap: list the captures folder's .har files
+    loop each capture file
+        Mitm->>SC: read("summary", file, idle gap and decoder ids, build)
+        SC->>Cap: stat: size, mtime, ctime
+        alt version matches a kept entry
+            SC--&gt;>Mitm: hit: cached Session[]
+        else changed, or never kept
+            SC->>Mitm: miss: build()
+            Mitm->>Cap: read the capture
+            Cap--&gt;>Mitm: HAR entries
+            Mitm->>Mitm: redact credential headers; split by idle gap; decode each exchange
+            Mitm--&gt;>SC: one Session per segment
+            SC--&gt;>Mitm: Session[], kept only if settled 3 s
+        end
+    end
+    Mitm->>SC: completeListing(paths, file hash to path)
     Mitm--&gt;>API: session summaries
     API--&gt;>UI: session list
 
     UI->>API: GET /api/sessions/:id
     API->>Mitm: readSession(id)
-    loop each HAR entry in session
-        Mitm->>Reg: recognizes(exchange)?
-        alt Anthropic shape
-            Reg->>Anth: decode(exchange)
-            Anth--&gt;>Reg: normalized record (SSE reassembled)
-        else OpenAI shape
-            Reg->>OAI: decode(exchange)
-            OAI--&gt;>Reg: normalized record (SSE reassembled)
-        else no decoder recognizes it
-            Reg--&gt;>Mitm: unavailable ("unrecognized vendor")
+    Mitm->>SC: pathOfId(file hash), else one scan: stat and hash each capture
+    Mitm->>SC: read("detail", file, idle gap and decoder ids, build)
+    alt version matches a kept entry
+        SC--&gt;>Mitm: hit: cached Session[]
+    else changed, or never kept
+        SC->>Mitm: miss: build()
+        Mitm->>Cap: read the capture
+        Cap--&gt;>Mitm: HAR entries
+        loop each HAR entry in each segment
+            Mitm->>Reg: recognizes(exchange)?
+            alt Anthropic shape
+                Reg->>Anth: decode(exchange)
+                Anth--&gt;>Reg: normalized record (SSE reassembled)
+            else OpenAI shape
+                Reg->>OAI: decode(exchange)
+                OAI--&gt;>Reg: normalized record (SSE reassembled)
+            else no decoder recognizes it
+                Reg--&gt;>Mitm: unavailable ("unrecognized vendor")
+            end
         end
+        Mitm--&gt;>SC: one Session per segment
+        SC--&gt;>Mitm: Session[], kept only if settled 3 s
     end
-    Mitm--&gt;>API: normalized records (usage known/unavailable per exchange)
+    Mitm--&gt;>API: the segment's Session, or null if the capture changed since the id
     API->>Enr: enrich(normalized records, id)
     Enr--&gt;>API: Turn[] with usage marked known/unavailable
     API--&gt;>UI: Session (mode = "analyze", providerId = "mitmproxy")
@@ -2922,7 +2947,7 @@ Design and measurements: [plans/ledger-v2/session-cache.md](plans/ledger-v2/sess
 - `FileSessionCache` implements it over `file-stamp.ts` and `lru-session-store.ts`, with an injected `stat` and clock.
 - `NoSessionCache` builds on every call and holds no id index: the provider's default, and what the off switch uses.
 - The composition root builds one cache per provider instance (`composition/session-cache-factory.ts`); routers and services do not know it exists.
-- `ClaudeCodeLogProvider` and `PiAgentLogProvider` take one; mitmproxy and VS Code classic follow (owner decision 6, option b).
+- `ClaudeCodeLogProvider`, `PiAgentLogProvider` and `MitmproxyLogProvider` take one; VS Code classic follows (owner decision 6, option b).
 
 What is cached, per session file (the key is the file path):
 
@@ -2938,11 +2963,15 @@ Per provider:
 | --- | --- | --- | --- | --- |
 | Claude Code | 1 | `cc1` | The session's `subagents/` folder and every entry in it | The session id |
 | pi | 1 per leaf branch | `pi1` | The system prompt sidecar log, when configured | The file hash, the part of the id before `__branch__` |
+| mitmproxy | 1 per idle-gap segment | `mitm1`, plus the idle gap and the decoder ids per file | None | The file hash, the part of the id before the segment index |
 
 - A pi entry holds every branch of the file; `readSession` picks its branch by exact id.
 - An id the pi list never hands out (a plain file hash for a forked file, a branch id for an unforked one) is resolved from the file as before the cache.
 - The pi sidecar is one log for every session, so an append to it makes every pi entry build again.
 - A pi build reads the sidecar once per call and again when its stamp changed since, so no build uses a sidecar older than its version.
+- A mitmproxy entry holds every segment of the capture; `readSession` takes the segment at the id's index and checks that its file hash is the requested one.
+- The mitmproxy idle gap and decoder ids reach the version through the file reference's `variant`, so a provider with another gap or decoder set never gets these sessions, even from a shared cache.
+- Each file holds one version per tier: switching between two gaps builds again, never serves the other gap's sessions.
 
 - Both tiers are least recently used out; a value heavier than the whole budget is returned and not kept.
 - The extension's budget (500 entries and 128 MiB) is defined for the VS Code follow-up.
@@ -2956,7 +2985,7 @@ Freshness:
 - A build that read other sessions' folders (plan D7) is returned and not kept, as those files are not in its version.
 - After each full listing, entries of files no longer listed are dropped and the id index is replaced.
 - Concurrent reads of the same file and version share one build; a failed build reaches every waiter and is not kept.
-- `readSession` checks that the session it found has the requested id: Claude Code and pi ids hash the file's path and mtime, so an id from before an edit returns null.
+- `readSession` checks that the session it found has the requested id: Claude Code, pi and mitmproxy ids hash the file's path and mtime, so an id from before an edit returns null.
 - The one known staleness is a network drive whose client caches file attributes.
 
 Off switch: `AGENT_COST_ANALYZER_SESSION_CACHE=off` in the environment of the standalone app or its MCP server, or the composition option `sessionCache: false`, which wins over the variable.

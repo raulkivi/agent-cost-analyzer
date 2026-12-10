@@ -50,7 +50,7 @@ export function composeLogProviders(options: LogProviderCompositionOptions = {})
   const registry = new LogProviderRegistry(
     [
       vscodeProvider,
-      createMitmproxyProvider({ ...options, appSettingsDir: resolvedAppSettingsDir }),
+      createMitmproxyProvider({ ...options, appSettingsDir: resolvedAppSettingsDir }, sessionCacheFactory),
       createPiAgentProvider(options, sessionCacheFactory),
       createClaudeCodeProvider(options, sessionCacheFactory),
       ...(options.additionalLogProviders ?? []),
