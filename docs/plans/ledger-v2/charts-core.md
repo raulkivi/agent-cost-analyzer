@@ -340,6 +340,8 @@ Implemented in task 4.4 for C02 (`src/partition/`: `partition`, `layoutPartition
 
 Input: `title`, `unit`, `low: Datum`, `high: Datum`, `limit?: number`, `ticks?: number[]`. Output: the solid span to `low`, the span from `low` to `high`, an open end when `high` is partial, and the limit and warn ticks. W28's "at least" total is a partial `high`.
 
+Task 4.4 does not port C08: not ported: range model deferred (charts-core.md §3.7). The model is one for W25, W28, the chat estimate's `RangeBar` and C08, and §7 gives C08 no visible change, so porting only the savings row would build the model for one decoration. `SavingsRow` keeps its own percent arithmetic until the range model is built for all four.
+
 ### 3.8 Timeline (task 4.4)
 
 Input: `title`, `since`, `until`, `events: { key, date, kind, label, description }[]`. Output: one x per event on a day scale, the start and end labels, and which events get a label. No values, so no missing data.
