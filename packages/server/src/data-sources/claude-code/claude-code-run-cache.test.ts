@@ -25,7 +25,7 @@ function setup(options: { maxFiles?: number; maxEntries?: number } = {}) {
 describe("ClaudeCodeRunTranscriptCache", () => {
   it("reads an unchanged transcript once", async () => {
     const { cache, stamps, reads } = setup();
-    stamps.set("/a", { size: 10, mtimeMs: 1 });
+    stamps.set("/a", { size: 10, mtimeMs: 1, ctimeMs: 1 });
 
     await cache.load("/a");
     const second = await cache.load("/a");
@@ -36,19 +36,31 @@ describe("ClaudeCodeRunTranscriptCache", () => {
 
   it("reads again when the size or the mtime changes", async () => {
     const { cache, stamps, reads } = setup();
-    stamps.set("/a", { size: 10, mtimeMs: 1 });
+    stamps.set("/a", { size: 10, mtimeMs: 1, ctimeMs: 1 });
     await cache.load("/a");
-    stamps.set("/a", { size: 11, mtimeMs: 1 });
+    stamps.set("/a", { size: 11, mtimeMs: 1, ctimeMs: 1 });
     await cache.load("/a");
-    stamps.set("/a", { size: 11, mtimeMs: 2 });
+    stamps.set("/a", { size: 11, mtimeMs: 2, ctimeMs: 1 });
     await cache.load("/a");
 
     expect(reads).toHaveLength(3);
   });
 
+  // Task 6.2b: the session cache keys a session on its subagent files' ctime
+  // too, so the run summaries under it must not be staler than that.
+  it("reads again when only the ctime changes (a same-size rewrite with the mtime restored)", async () => {
+    const { cache, stamps, reads } = setup();
+    stamps.set("/a", { size: 10, mtimeMs: 1, ctimeMs: 1 });
+    await cache.load("/a");
+    stamps.set("/a", { size: 10, mtimeMs: 1, ctimeMs: 2 });
+    await cache.load("/a");
+
+    expect(reads).toHaveLength(2);
+  });
+
   it("shares one read between concurrent loads", async () => {
     const { cache, stamps, reads } = setup();
-    stamps.set("/a", { size: 10, mtimeMs: 1 });
+    stamps.set("/a", { size: 10, mtimeMs: 1, ctimeMs: 1 });
 
     await Promise.all([cache.load("/a"), cache.load("/a")]);
 
@@ -60,7 +72,7 @@ describe("ClaudeCodeRunTranscriptCache", () => {
 
     expect(await cache.load("/gone")).toEqual({ status: "missing" });
 
-    stamps.set("/bad", { size: 1, mtimeMs: 1 });
+    stamps.set("/bad", { size: 1, mtimeMs: 1, ctimeMs: 1 });
     sizes.set("/bad", -1);
     expect(await cache.load("/bad")).toEqual({ status: "unreadable" });
     await cache.load("/bad");
@@ -69,7 +81,7 @@ describe("ClaudeCodeRunTranscriptCache", () => {
 
   it("evicts the least recently used file past the file bound", async () => {
     const { cache, stamps, reads } = setup({ maxFiles: 2 });
-    for (const file of ["/a", "/b", "/c"]) stamps.set(file, { size: 1, mtimeMs: 1 });
+    for (const file of ["/a", "/b", "/c"]) stamps.set(file, { size: 1, mtimeMs: 1, ctimeMs: 1 });
 
     await cache.load("/a");
     await cache.load("/b");
@@ -83,7 +95,7 @@ describe("ClaudeCodeRunTranscriptCache", () => {
 
   it("bounds the kept lines and does not keep one transcript above the bound", async () => {
     const { cache, stamps, reads, sizes } = setup({ maxEntries: 10 });
-    for (const file of ["/a", "/b", "/big"]) stamps.set(file, { size: 1, mtimeMs: 1 });
+    for (const file of ["/a", "/b", "/big"]) stamps.set(file, { size: 1, mtimeMs: 1, ctimeMs: 1 });
     sizes.set("/a", 6);
     sizes.set("/b", 6);
     sizes.set("/big", 11);

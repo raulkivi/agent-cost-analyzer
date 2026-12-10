@@ -1,0 +1,60 @@
+// SPDX-FileCopyrightText: 2026 Raul Kivi
+// SPDX-License-Identifier: MIT
+import type { Session } from "@agent-cost-analyzer/domain";
+
+// Ledger v2 task 6.2b (docs/plans/ledger-v2/session-cache.md §2): the port a
+// file-backed log provider reads its parsed sessions through. Providers depend
+// on this interface only; the composition roots pick the implementation, so
+// routers and services never know a cache exists.
+
+/** The summary tier serves the Sessions list; the detail tier serves `readSession`. */
+export type SessionTier = "summary" | "detail";
+
+export interface SessionFileRef {
+  /** The session file. It is the cache key. */
+  readonly path: string;
+  /**
+   * Other files and folders the build reads. Their stamps are part of the
+   * version, so a change to any of them makes the next read build again.
+   * Called only by a cache that needs a version.
+   */
+  readonly dependencies?: () => readonly string[];
+}
+
+export interface SessionBuild {
+  readonly sessions: readonly Session[];
+  /** False when the build read files outside its declared dependencies: it is returned, never kept. */
+  readonly keepable: boolean;
+}
+
+export interface SessionCache {
+  /**
+   * The sessions built from one file, from the tier while the file and its
+   * dependencies are unchanged, else from `build`. Null when the file no
+   * longer exists. A rejected build is never kept.
+   */
+  read(tier: SessionTier, file: SessionFileRef, build: () => Promise<SessionBuild>): Promise<readonly Session[] | null>;
+  /**
+   * After a full listing of the provider's files: drops every entry whose
+   * path was not listed and replaces the id index with `idToPath`.
+   */
+  completeListing(listedPaths: readonly string[], idToPath: ReadonlyMap<string, string>): void;
+  /** The file the last full listing found this session id in, or undefined. */
+  pathOfId(sessionId: string): string | undefined;
+}
+
+/**
+ * Cache off: every read builds, nothing is kept and the id index is always
+ * empty, which is how providers read before task 6.2b.
+ */
+export class NoSessionCache implements SessionCache {
+  async read(_tier: SessionTier, _file: SessionFileRef, build: () => Promise<SessionBuild>): Promise<readonly Session[]> {
+    return (await build()).sessions;
+  }
+
+  completeListing(): void {}
+
+  pathOfId(): undefined {
+    return undefined;
+  }
+}

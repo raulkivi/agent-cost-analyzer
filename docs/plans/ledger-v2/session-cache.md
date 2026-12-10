@@ -680,3 +680,63 @@ The test files may add cases, but every row above must be present.
    - Options: (a) all four providers in one pull request; (b) Claude Code with the id index, the cold and warm series and the guard first, then pi and mitmproxy, then VS Code classic in follow-up pull requests.
    - Recommendation: (b). Claude Code is the provider the fixture measures; VS Code's composite key needs its own review.
    - Meanwhile the design is written for every provider, in that order.
+
+## 11. Task 6.2b, first part: Claude Code
+
+The first pull request of 6.2b (owner decision 6, option b) wires the cache into the Claude Code provider, with the id index, the cold and warm series and the guard.
+pi, mitmproxy and VS Code classic follow in later pull requests.
+It follows the "meanwhile" assumptions of §10: targets on warm calls (decision 1), the recommended budgets (decision 2), an environment variable and a composition option (decision 3), streaming kept (decision 4), no prefill (decision 5).
+
+### 11.1 What was built
+
+- `session-cache/session-cache.ts`: the `SessionCache` port (`read(tier, file, build)`, `completeListing(paths, idToPath)`, `pathOfId(id)`) and `NoSessionCache`.
+- `session-cache/file-session-cache.ts`: `FileSessionCache` over the two pure modules, with an injected `stat` and clock and a test-only option that deep-freezes values.
+- `session-cache/session-cache-budgets.ts`: the standalone and extension budgets of §4.
+- `platform/session-cache/session-cache-from-env.ts` and `composition/session-cache-factory.ts`: the off switch, `AGENT_COST_ANALYZER_SESSION_CACHE=off`, or `sessionCache: false` in `composeLogProviders`, which wins over the variable.
+- `claude-code/session-dependencies.ts`: the declared dependencies, the `subagents/` folder and every entry in it.
+- `claude-code/session-id.ts`: `indexClaudeCodeSessionIds`, one pass that hashes every listed file.
+
+### 11.2 Deviations from the design
+
+| Design | Built | Why |
+| --- | --- | --- |
+| An id missing from the index triggers one full listing (§2.2) | It triggers one scan that stats and hashes each listed file, as the old lookup did, and replaces the index from it | A Claude Code id is the hash of the path and mtime, so no parse is needed. A full listing parses every file on a cold cache, which would make a cold `session-detail` cost a cold list (about 600 ms at 2000 sessions on this PC instead of about 5 ms). |
+| `readSession` reads the index, then D (§2.2) | The same; an indexed file whose id has changed also falls back to the scan | The scan is the old resolution, so an id the index holds wrongly still resolves as before. |
+| D also filled from `listSessions` for sessions with no subagent runs (§2.2) | Not done | The detail build adds the subagent tool-call audit (CS14), which can mark a turn even without a run (a call whose transcript is missing). Proving list and detail equal per session needs its own change; §7 lists it as candidate 2. |
+| Tests back-date files with `utimes` so they are settled (§8) | The tests give the cache a clock one hour ahead, except case 6, which uses the real clock | `utimes` cannot set ctime back, and the settle rule reads the newer of mtime and ctime, so a freshly written file is never settled within 3 s. |
+| The perf baseline as before, plus a warm series | The baseline waits 3.1 s after writing each fixture | Otherwise the cache keeps nothing and warm equals cold. |
+| The trace and turn readers keep their old lookup (§2.4) | They use the index too, checked by hashing the one indexed file, and fall back to the scan | The same lookup cost as `readSession`; contents are still read from the file. |
+| The run transcript cache keys on size and mtime | It keys on ctime too | A same-size rewrite of a subagent transcript with its mtime restored changes only ctime. The session cache rebuilt, but the run cache served the old run summary. |
+| The D7 sibling list is passed to the usage fold | It is passed as a function, and calling it marks the build not keepable | The build must know whether it read files outside its declared dependencies (§2.3). The detail build no longer lists every session file unless D7 needs them. |
+| §8 asks for the existing provider, contract and API tests with the cache on and off | The composition default is now on, so every test through `composeLogProviders` runs with it; a differential test compares the provider over every Claude Code fixture folder and the standalone API, cold and warm, with the cache on (values frozen) and off | Copied fixtures are not settled within 3 s, so most existing tests pass through without keeping anything; the differential tests settle them with the clock. |
+
+With the cache off, `readSession` hashes every listed file instead of stopping at the first match. §1.3 measured that full pass at 2.5 ms for 2000 sessions, the cost the old lookup already paid for the newest session.
+
+### 11.3 Measured
+
+`npm run perf:baseline` on the development PC, best of 3 in ms, before (branch base) and after (two runs, the slower best shown).
+The cold series after is a new service per attempt; before, every attempt was uncached anyway.
+
+| Call | 200 before | 200 after, cold | 200 after, warm | 2000 before | 2000 after, cold | 2000 after, warm |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| session-list | 70.1 | 66.9 | 1.3 | 570.4 | 599.6 | 9.9 |
+| session-detail | 1.6 | 1.7 | 0.3 | 4.3 | 5.4 | 0.3 |
+| dashboard-insights | 280.7 | 210.7 | 49.7 | 2400.7 | 956.7 | 173.4 |
+| dashboard-cost-series | 284.8 | 249.4 | 69.6 | 2485.1 | 962.9 | 213.9 |
+
+- The cold dashboard falls by 60% from the id index alone, below §7's estimate of 1.3 s.
+- The warm targets at 2000 sessions are met on this PC with a wide margin; CI is about 3 times slower.
+- The cold list is unchanged within noise; the stats and versions add a few percent.
+
+### 11.4 Guards: to be re-based on CI
+
+- The cold guards keep their 2026-12-09 values (twice the slowest CI best).
+- The warm guards use the same rule on an estimate: the slower local best of two runs, times 3.2 (the largest CI ratio in §1.1), times 2, rounded up, with the 100 ms floor.
+- Warm guards: 200x20 list 100, detail 100, insights 320, cost series 450; 2000x20 list 100, detail 100, insights 1110, cost series 1370.
+- **Re-base both series on the first two CI runs with the cache**, by the 2026-12-09 rule. By the same estimate the cold dashboard guards would fall to about 6,100 ms.
+
+### 11.5 Left for the next pull requests
+
+- pi: its salt `pi1`, the system prompt sidecar as a dependency, one session per leaf branch, and its own "edit a log" tests.
+- mitmproxy: the salt with the idle gap and decoder ids, and the two-idle-gap test.
+- VS Code classic: the composite salt from the store rows, the subagent files and `agent-traces.db` as dependencies, the extension budget in `create-extension-api-service.ts`, and the §6.2.2 and §6.2.3 diagrams' `alt` blocks.

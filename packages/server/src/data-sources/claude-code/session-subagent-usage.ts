@@ -17,8 +17,12 @@ import type { ClaudeCodeTurnGroup } from "./turn-grouper.js";
 
 export interface SubagentFoldInput {
   sessionFilePath: string;
-  /** The provider's own list of session files; the project's other sessions are among them. */
-  siblingSessionFilePaths: readonly string[];
+  /**
+   * The provider's own list of session files; the project's other sessions
+   * are among them. Called only for plan D7, so the caller knows when files
+   * outside this session's own folder were read.
+   */
+  siblingSessionFilePaths: () => readonly string[];
   sessionEntries: readonly ClaudeCodeRawEntry[];
   branch: readonly ClaudeCodeRawEntry[];
   turnGroups: readonly ClaudeCodeTurnGroup[];
@@ -67,7 +71,7 @@ export async function foldClaudeCodeSubagentUsage(
   // D7 needs other sessions' folders. It is asked only for a call that found no
   // run of its own, which is rare, so a session with all its runs pays nothing.
   if (hasMissingRun(attribution)) {
-    const countedInOtherSessions = runIdsHeldByOtherSessions(input.sessionFilePath, input.siblingSessionFilePaths);
+    const countedInOtherSessions = runIdsHeldByOtherSessions(input.sessionFilePath, input.siblingSessionFilePaths());
     if (countedInOtherSessions.size > 0) {
       attribution = attributeClaudeCodeRuns({ ...attributionInput, countedInOtherSessions });
     }

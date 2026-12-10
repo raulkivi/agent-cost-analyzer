@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - The Dashboard's AI Credits by day chart now shows a day whose turns have no known AI Credits as a gap labeled "unknown" instead of leaving it out, and marks a partly known day with a hatched remainder on top of its bar. Its table's Note column is now Coverage ("all 2 turns known" for a complete day), and an unknown day's reason moves to a Note column.
 
+### Changed
+- Claude Code sessions load faster when you view them again: the app keeps each parsed session in memory until its log file, or a file in its subagents folder, changes. The dashboard no longer searches every log file to find each session. Set `AGENT_COST_ANALYZER_SESSION_CACHE=off` to read every file on every view, as before.
+
 ## [1.2.0] - 2026-11-19
 
 ### Added

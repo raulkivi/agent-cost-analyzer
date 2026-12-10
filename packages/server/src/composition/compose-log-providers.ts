@@ -9,8 +9,9 @@ import { createVscodeProvider, resolveVscodeSettingsPathOption } from "./provide
 import { createMitmproxyProvider } from "./providers/create-mitmproxy-provider.js";
 import { createPiAgentProvider } from "./providers/create-pi-agent-provider.js";
 import { createClaudeCodeProvider } from "./providers/create-claude-code-provider.js";
+import { resolveSessionCacheFactory, standaloneSessionCacheFactory, type SessionCacheCompositionOptions } from "./session-cache-factory.js";
 
-export interface LogProviderCompositionOptions {
+export interface LogProviderCompositionOptions extends SessionCacheCompositionOptions {
   sessionStoreDbPath?: string;
   debugLogsDirPaths?: string[];
   vscodeSettingsPath?: string | null;
@@ -49,7 +50,9 @@ export function composeLogProviders(options: LogProviderCompositionOptions = {})
       vscodeProvider,
       createMitmproxyProvider({ ...options, appSettingsDir: resolvedAppSettingsDir }),
       createPiAgentProvider(options),
-      createClaudeCodeProvider(options),
+      // Task 6.2b: only Claude Code reads through the session cache so far
+      // (owner decision 6, option b); pi, mitmproxy and VS Code follow.
+      createClaudeCodeProvider(options, resolveSessionCacheFactory(options, standaloneSessionCacheFactory)),
       ...(options.additionalLogProviders ?? []),
     ],
     appSettings,

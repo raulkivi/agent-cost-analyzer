@@ -1,10 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { computeClaudeCodeFileHash, resolveClaudeCodeSessionFilePath } from "./session-id.js";
+import {
+  claudeCodeSessionIdOf,
+  computeClaudeCodeFileHash,
+  indexClaudeCodeSessionIds,
+  resolveClaudeCodeSessionFilePath,
+} from "./session-id.js";
 
 describe("computeClaudeCodeFileHash", () => {
   let dir: string;
@@ -56,5 +61,50 @@ describe("resolveClaudeCodeSessionFilePath", () => {
     writeFileSync(fileA, "a");
 
     expect(resolveClaudeCodeSessionFilePath([fileA], "does-not-exist")).toBeUndefined();
+  });
+});
+
+// Task 6.2b: the id index's fallback hashes each listed path once, so an id
+// the index does not hold costs one scan, not one scan per read.
+describe("indexClaudeCodeSessionIds", () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), "claude-code-session-id-index-"));
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("maps each file's id to its path, the same id computeClaudeCodeFileHash gives", () => {
+    const fileA = path.join(dir, "a.jsonl");
+    const fileB = path.join(dir, "b.jsonl");
+    writeFileSync(fileA, "a");
+    writeFileSync(fileB, "b");
+
+    const index = indexClaudeCodeSessionIds([fileA, fileB]);
+
+    expect([...index]).toEqual([
+      [computeClaudeCodeFileHash(fileA), fileA],
+      [computeClaudeCodeFileHash(fileB), fileB],
+    ]);
+  });
+
+  it("skips a listed file that is gone by the time it is hashed", () => {
+    const fileA = path.join(dir, "a.jsonl");
+    writeFileSync(fileA, "a");
+
+    const index = indexClaudeCodeSessionIds([path.join(dir, "gone.jsonl"), fileA]);
+
+    expect([...index.values()]).toEqual([fileA]);
+  });
+
+  it("derives the id from the path and mtime alone", () => {
+    const fileA = path.join(dir, "a.jsonl");
+    writeFileSync(fileA, "a");
+
+    expect(claudeCodeSessionIdOf(fileA, statSync(fileA).mtimeMs)).toBe(computeClaudeCodeFileHash(fileA));
+    expect(claudeCodeSessionIdOf(fileA, 1)).not.toBe(claudeCodeSessionIdOf(fileA, 2));
   });
 });

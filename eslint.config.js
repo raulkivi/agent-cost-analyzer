@@ -53,8 +53,9 @@ export default tseslint.config(
           // the Claude Code subagent check (oracle, scan, their tests, the suite) past 66,
           // the subagent-run oracle and the check view (with their tests) past 70,
           // the package dependency test (module, its tests, the repository test) past 76,
-          // the performance baseline (fixture lib, its tests, the timing script) past 80.
-          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 90,
+          // the performance baseline (fixture lib, its tests, the timing script) past 80,
+          // the session cache timing test past 90.
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 100,
         },
         tsconfigRootDir: import.meta.dirname,
       },

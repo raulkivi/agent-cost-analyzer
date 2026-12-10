@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 // Ledger v2 phase 0.3: times the server's Sessions list and dashboard calls
-// over a generated fixture and prints a Markdown table, then the regression
-// guard and the targets from perf-budgets.mts. It exits 0 unless the
+// over a generated fixture, cold (a new service per attempt) and warm (a
+// repeat call on one service, task 6.2b), and prints a Markdown table, then
+// the regression guard and the targets from perf-budgets.mts. It exits 0 unless the
 // arguments or a run fail, or --enforce is given and a guard is missed or not
 // measured. Targets never change the exit code. A guard for a size outside
 // --sizes counts as not measured, so --enforce needs the default sizes.
@@ -24,7 +25,7 @@ import {
   toJson,
   unmeasuredKeys,
 } from "./perf-baseline-lib.mjs";
-import { REGRESSION_GUARD_MS, TARGET_MS } from "./perf-budgets.mjs";
+import { COLD_TARGET_MS, REGRESSION_GUARD_MS, TARGET_MS } from "./perf-budgets.mjs";
 
 async function main(): Promise<number> {
   let args;
@@ -38,7 +39,7 @@ async function main(): Promise<number> {
   const dir = mkdtempSync(path.join(tmpdir(), "perf-baseline-"));
   try {
     const results = await runBaseline({ dir, sizes: args.sizes, attempts: args.attempts, seed: args.seed });
-    const budgets = evaluateBudgetSets(results, { guard: REGRESSION_GUARD_MS, targets: TARGET_MS });
+    const budgets = evaluateBudgetSets(results, { guard: REGRESSION_GUARD_MS, targets: TARGET_MS, coldTargets: COLD_TARGET_MS });
     const report = `${formatReport(results)}\n${formatBudgetReport(budgets)}`;
     process.stdout.write(`${report}\n`);
     const summaryPath = process.env.GITHUB_STEP_SUMMARY;
