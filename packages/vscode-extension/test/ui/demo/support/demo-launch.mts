@@ -30,6 +30,8 @@ export const DEMO_USER_SETTINGS: Record<string, unknown> = {
 
 // X11 only, so a Wayland desktop's compositor doesn't take the window (spike 1.0).
 export const DEMO_VSCODE_ARGS: Record<string, string | boolean> = {
+  // VS Code and its webviews follow the system locale; pin it so figures read the same on every machine.
+  locale: "en",
   "ozone-platform": "x11",
   "disable-renderer-backgrounding": true,
   "disable-backgrounding-occluded-windows": true,

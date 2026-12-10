@@ -31,6 +31,8 @@ export default defineConfig({
     { name: "dark", use: { colorScheme: "dark" }, testIgnore: /color-mode\.spec\.ts/ },
   ],
   use: {
+    // The app follows the browser locale; the specs expect en-US figures whatever the machine's.
+    locale: "en-US",
     browserName: "chromium",
     headless: true,
     viewport: { width: 1440, height: 900 },

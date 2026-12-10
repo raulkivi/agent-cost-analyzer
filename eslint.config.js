@@ -35,6 +35,7 @@ export default tseslint.config(
             "scripts/npm-package-smoke.mts",
             "scripts/mcp-setup-smoke.mts",
             "scripts/mcpb-smoke.mts",
+            "scripts/pin-test-locale.mts",
             "scripts/third-party-notices.mts",
             "packages/*/vitest.config.ts",
             "packages/*/vite.config.ts",

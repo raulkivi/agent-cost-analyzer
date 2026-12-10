@@ -21,6 +21,8 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: [["list"]],
   use: {
+    // The app follows the browser locale; the specs expect en-US figures whatever the machine's.
+    locale: "en-US",
     browserName: "chromium",
     headless: true,
     viewport: { width: 1280, height: 900 },

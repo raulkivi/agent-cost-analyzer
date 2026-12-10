@@ -36,6 +36,8 @@ export const config: WebdriverIO.Config = {
         userSettings: { "workbench.startupEditor": "none", "update.mode": "none", "telemetry.telemetryLevel": "off" },
         verboseLogging: false,
         vscodeArgs: {
+          // VS Code and its webviews follow the system locale; pin it so figures read the same on every machine.
+          locale: "en",
           "disable-renderer-backgrounding": true,
           "disable-backgrounding-occluded-windows": true,
           "disable-features": "CalculateNativeWinOcclusion",

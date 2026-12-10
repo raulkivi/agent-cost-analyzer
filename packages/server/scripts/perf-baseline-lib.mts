@@ -343,32 +343,112 @@ export function unmeasuredKeys(report: PerfBudgetReport): string[] {
   return report.results.filter((entry) => entry.actualMs === null).map((entry) => entry.key);
 }
 
-// Only the regression guard can fail a run, and only with --enforce; targets
-// are never passed in.
-export function budgetExitCode(guard: PerfBudgetReport, enforce: boolean): 0 | 1 {
-  return enforce && !guard.ok ? 1 : 0;
+export type Verdict = "ok" | "regressed" | "target missed" | "missed (first call, not enforced)";
+
+export interface CallJudgement {
+  size: string;
+  /** The cold call's name; its warm repeat is `${call}-warm`. */
+  call: string;
+  coldMs: number | null;
+  warmMs: number | null;
+  coldGuardMs: number | null;
+  warmGuardMs: number | null;
+  /** The repeat-call target, which is also the first-call limit reported. */
+  targetMs: number | null;
+  verdict: Verdict;
 }
 
-function budgetTable(title: string, report: PerfBudgetReport): string[] {
-  const lines = [`#### ${title}`, "", "| Size (sessions x turns) | Call | Limit ms | Best ms | Status |", "| --- | --- | ---: | ---: | --- |"];
-  for (const entry of report.results) {
-    const separator = entry.key.indexOf(":");
-    const status = entry.actualMs === null ? "not measured" : entry.withinBudget ? "met" : "missed";
-    const best = entry.actualMs === null ? "n/a" : entry.actualMs.toFixed(1);
-    lines.push(`| ${entry.key.slice(0, separator)} | ${entry.key.slice(separator + 1)} | ${entry.budgetMs.toFixed(1)} | ${best} | ${status} |`);
+const WARM_SUFFIX = "-warm";
+const splitKey = (key: string): { size: string; call: string } => {
+  const separator = key.indexOf(":");
+  return { size: key.slice(0, separator), call: key.slice(separator + 1) };
+};
+
+// Owner decision 2026-12-10: targets are enforced on repeat (warm) calls,
+// which the session cache serves, and only reported on first (cold) calls.
+// The guard applies to both series. Pure: it only reads the measurements.
+// Order of precedence: regressed, target missed, a cold miss, ok.
+export function judgeCalls(results: readonly SizeResult[], sets: PerfBudgetSets): CallJudgement[] {
+  const reports = evaluateBudgetSets(results, sets);
+  const find = (report: PerfBudgetReport, key: string): PerfBudgetResult | undefined => report.results.find((entry) => entry.key === key);
+  const order: string[] = [];
+  for (const report of [reports.guard, reports.targets, reports.coldTargets]) {
+    for (const entry of report.results) {
+      const { size, call } = splitKey(entry.key);
+      const id = `${size}:${call.endsWith(WARM_SUFFIX) ? call.slice(0, -WARM_SUFFIX.length) : call}`;
+      if (!order.includes(id)) order.push(id);
+    }
   }
-  return lines;
+  return order.map((id): CallJudgement => {
+    const { size, call } = splitKey(id);
+    const warmKey = `${id}${WARM_SUFFIX}`;
+    const coldGuard = find(reports.guard, id);
+    const warmGuard = find(reports.guard, warmKey);
+    const target = find(reports.targets, warmKey);
+    const coldTarget = find(reports.coldTargets, id);
+    const measuredMs = (key: string): number | null => {
+      for (const report of [reports.guard, reports.targets, reports.coldTargets]) {
+        const entry = find(report, key);
+        if (entry !== undefined) return entry.actualMs;
+      }
+      return null;
+    };
+    let verdict: Verdict = "ok";
+    if (coldGuard?.withinBudget === false || warmGuard?.withinBudget === false) verdict = "regressed";
+    else if (target?.withinBudget === false) verdict = "target missed";
+    else if (coldTarget?.withinBudget === false) verdict = "missed (first call, not enforced)";
+    return {
+      size,
+      call,
+      coldMs: measuredMs(id),
+      warmMs: measuredMs(warmKey),
+      coldGuardMs: coldGuard?.budgetMs ?? null,
+      warmGuardMs: warmGuard?.budgetMs ?? null,
+      targetMs: target?.budgetMs ?? coldTarget?.budgetMs ?? null,
+      verdict,
+    };
+  });
 }
 
-// Words carry the verdict, so the tables read without color.
-export function formatBudgetReport(reports: PerfBudgetSetReports): string {
+// Regressions and warm target misses fail a --enforce run; a cold miss never does.
+export function judgementExitCode(rows: readonly CallJudgement[], enforce: boolean): 0 | 1 {
+  return enforce && rows.some((row) => row.verdict === "regressed" || row.verdict === "target missed") ? 1 : 0;
+}
+
+const ms = (value: number | null): string => (value === null ? "n/a" : value.toFixed(1));
+
+// One line per failure, naming the call, the measured time and the limit.
+export function failureMessages(rows: readonly CallJudgement[]): string[] {
+  const messages: string[] = [];
+  for (const row of rows) {
+    const label = `${row.size} ${row.call}`;
+    if (row.verdict === "regressed") {
+      const series: [string, number | null, number | null][] = [
+        ["cold", row.coldMs, row.coldGuardMs],
+        ["warm", row.warmMs, row.warmGuardMs],
+      ];
+      for (const [name, actual, guard] of series) {
+        if (guard === null || (actual !== null && actual < guard)) continue;
+        messages.push(`regressed: ${label} ${name} ${actual === null ? "not measured" : `${ms(actual)} ms`}, guard ${ms(guard)} ms`);
+      }
+    } else if (row.verdict === "target missed") {
+      messages.push(`target missed: ${label} warm ${row.warmMs === null ? "not measured" : `${ms(row.warmMs)} ms`}, target ${ms(row.targetMs)} ms`);
+    }
+  }
+  return messages;
+}
+
+// Words carry the verdict, so the table reads without color.
+export function formatJudgement(rows: readonly CallJudgement[]): string {
   const lines = [
-    ...budgetTable("Regression guard (fails the build)", reports.guard),
-    "",
-    ...budgetTable("Targets on repeat calls (reported only)", reports.targets),
-    "",
-    ...budgetTable("Targets on first calls (reported only)", reports.coldTargets),
+    "| Size (sessions x turns) | Call | Cold ms | Cold guard ms | Warm ms | Warm guard ms | Target ms | Verdict |",
+    "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |",
   ];
+  for (const row of rows) {
+    lines.push(
+      `| ${row.size} | ${row.call} | ${ms(row.coldMs)} | ${ms(row.coldGuardMs)} | ${ms(row.warmMs)} | ${ms(row.warmGuardMs)} | ${ms(row.targetMs)} | ${row.verdict} |`,
+    );
+  }
   return `${lines.join("\n")}\n`;
 }
 

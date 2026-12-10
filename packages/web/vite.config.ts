@@ -6,6 +6,7 @@ import react from "@vitejs/plugin-react";
 import { bundledPackagesPlugin } from "./vite-plugins/bundled-packages.js";
 import { omitModulesPlugin } from "./vite-plugins/omit-modules.js";
 import { stripRemoteCssImportsPlugin } from "./vite-plugins/strip-remote-css-imports.js";
+import { pinTestLocale } from "../../scripts/pin-test-locale.mts";
 
 // `vite build --mode extension` builds the webview for the VS Code
 // extension (vscode-extension.md G7, G12): relative asset URLs (webviews
@@ -26,6 +27,9 @@ const extensionBuild = {
     emptyOutDir: true,
   },
 };
+
+// Tests run under en-US whatever the machine's locale (scripts/pin-test-locale.mts).
+if (process.env.VITEST) pinTestLocale(); // not for `vite build`
 
 export default defineConfig(({ mode }) => {
   const extension = mode === "extension";

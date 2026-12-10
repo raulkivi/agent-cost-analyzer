@@ -332,10 +332,9 @@ Each runs on a temporary folder with the cache on and the files back-dated with 
 
 **Tightening the regression guard:**
 
-- The rule stays: twice the slowest CI best over two runs, rounded up, with a 100 ms floor.
-- It applies to cold and warm separately, recorded in `perf-budgets.mts` after two CI runs with the cache.
-- Expected: the cold dashboard guards fall from about 15,300 ms to about 8,000 ms, and the warm guards land near 1,500 ms.
-- The targets apply as §10 decision 1 settles.
+- The rule stays: twice the slowest CI best, rounded up, with a 100 ms floor.
+- It applies to cold and warm separately, recorded in `perf-budgets.mts`. §11.4 gives the values and the CI sample they came from.
+- The targets apply as §10 decision 1 settles: enforced on warm calls, reported on cold ones (§11.4).
 
 **Diagrams and text in `docs/architecture-reference.md`, in the same change:**
 
@@ -660,7 +659,7 @@ The test files may add cases, but every row above must be present.
    - Options: (a) warm only, cold reported; (b) cold, which needs §7's candidates beyond the cache; (c) the current targets on warm, plus cold targets reported only.
    - Recommendation: (c). The cache meets every target warm, and no cache meets them cold.
    - Meanwhile the design assumes (c).
-   - Decision: the targets (sessions list 1 s, each dashboard call 2 s, session detail 100 ms at 2000 sessions on CI) are enforced on repeat calls and only reported for first calls. The enforcement itself is a separate change and is not implemented yet.
+   - Decided 2026-12-10 by the owner: (c). The targets (sessions list 1 s, each dashboard call 2 s, session detail 100 ms at 2000 sessions on CI) are enforced on repeat (warm) calls and only reported for first (cold) calls (§11.4).
 2. **Memory budget for the detail tier.**
    - Options: standalone 128 MiB, 512 MiB or 1 GiB of source bytes; extension 64 MiB or 128 MiB.
    - Recommendation: 512 MiB and 2,000 entries standalone, 128 MiB and 500 entries in the extension: about 100 MB and 25 MB of heap on real logs.
@@ -730,12 +729,51 @@ The cold series after is a new service per attempt; before, every attempt was un
 - The warm targets at 2000 sessions are met on this PC with a wide margin; CI is about 3 times slower.
 - The cold list is unchanged within noise; the stats and versions add a few percent.
 
-### 11.4 Guards: to be re-based on CI
+### 11.4 Guards re-based on CI, and targets enforced on warm calls
 
-- The cold guards keep their 2026-12-09 values (twice the slowest CI best).
-- The warm guards use the same rule on an estimate: the slower local best of two runs, times 3.2 (the largest CI ratio in §1.1), times 2, rounded up, with the 100 ms floor.
-- Warm guards: 200x20 list 100, detail 100, insights 320, cost series 450; 2000x20 list 100, detail 100, insights 1110, cost series 1370.
-- **Re-base both series on the first two CI runs with the cache**, by the 2026-12-09 rule. By the same estimate the cold dashboard guards would fall to about 6,100 ms.
+The values come from nine CI runs of `main` with the cache, 2026-12-10 (run ids 48466298661, 48467866585, 48469282969, 48471812383, 48476222971, 48486190634, 48487937584, 48491704705, 48493121328).
+The figures are best of three per call, from the "Performance baseline" step's table.
+
+| Call | Series | Min ms | Median ms | Max ms |
+| --- | --- | ---: | ---: | ---: |
+| 200x20 session-list | cold | 79.0 | 160.3 | 168.1 |
+| 200x20 session-list | warm | 1.5 | 2.8 | 3.2 |
+| 200x20 session-detail | cold | 2.4 | 4.1 | 4.6 |
+| 200x20 session-detail | warm | 0.3 | 0.6 | 1.2 |
+| 200x20 dashboard-insights | cold | 275.5 | 475.3 | 493.0 |
+| 200x20 dashboard-insights | warm | 69.3 | 125.3 | 133.2 |
+| 200x20 dashboard-cost-series | cold | 276.0 | 506.6 | 531.6 |
+| 200x20 dashboard-cost-series | warm | 88.3 | 154.7 | 163.8 |
+| 2000x20 session-list | cold | 845.8 | 1487.5 | 1575.9 |
+| 2000x20 session-list | warm | 14.2 | 28.3 | 30.6 |
+| 2000x20 session-detail | cold | 9.3 | 17.8 | 20.2 |
+| 2000x20 session-detail | warm | 0.3 | 0.6 | 0.6 |
+| 2000x20 dashboard-insights | cold | 1298.5 | 2319.6 | 2450.3 |
+| 2000x20 dashboard-insights | warm | 238.0 | 416.2 | 440.2 |
+| 2000x20 dashboard-cost-series | cold | 1330.5 | 2413.1 | 2532.4 |
+| 2000x20 dashboard-cost-series | warm | 290.1 | 496.1 | 536.5 |
+
+The rule is twice the slowest best, rounded up to 10 ms, with a 100 ms floor.
+The warm guards were estimates from this PC (best times 3.2, then doubled); the CI figures replace them.
+
+| Guard (ms) | 200x20 list | 200x20 detail | 200x20 insights | 200x20 cost series | 2000x20 list | 2000x20 detail | 2000x20 insights | 2000x20 cost series |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Warm, old | 100 | 100 | 320 | 450 | 100 | 100 | 1110 | 1370 |
+| Warm, new | 100 | 100 | 270 | 330 | 100 | 100 | 890 | 1080 |
+| Cold, old | 320 | 100 | 1330 | 1400 | 2900 | 100 | 15300 | 15500 |
+| Cold, new | 340 | 100 | 990 | 1070 | 3200 | 100 | 4910 | 5070 |
+
+The cold guards were twice the pre-cache CI figures of 2026-12-09.
+The same nine runs show the cache also made cold calls faster (the 2000x20 dashboard calls 6.2 s before, 2.5 s at most after), and the cold session-list is slower than the old figure, so the cold guards follow the same rule.
+
+Targets, owner decision 1 (option c), decided 2026-12-10:
+
+- A warm call at 2000x20 that is not under its target fails `npm run perf:baseline -- --enforce`, with a message naming the call, the measured time and the target.
+- A cold call over its target is shown as "missed (first call, not enforced)" and does not fail.
+- All four warm targets pass with margin on the nine runs, so all four are enforced: list 30.6 ms of 1000, insights 440.2 of 2000, cost series 536.5 of 2000, detail 0.6 of 100 (slowest best).
+- The cold figures are not under the list, insights and cost series targets in 6, 5 and 6 of the 9 runs, which is why they are only reported.
+- The judgment uses the best of the script's three attempts, as the guard does, with no retry.
+- The job summary and console print one table with a row per size and call, with the cold time, warm time, both guards, the target and a verdict: "ok", "regressed", "target missed" or "missed (first call, not enforced)".
 
 ### 11.5 Left for the next pull requests
 
