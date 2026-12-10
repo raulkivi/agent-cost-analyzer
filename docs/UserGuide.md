@@ -1,6 +1,6 @@
 # User Guide
 
-**Last changed:** 2026-11-20 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 A walkthrough of the Agent Cost Analyzer's two modes — **Learn** (guided,
 bundled example sessions) and **Analyze** (your own real sessions from VS
@@ -236,6 +236,14 @@ Both modes use the same three-column layout:
   Analyze mode this becomes a three-tab panel (Explanation / System
   prompt / Tools).
 
+In the standalone app each view has its own address, such as
+`#/analyze/session/<id>/turn/3`. The browser's Back and Forward buttons step
+through the views, a reload keeps the open session and turn, and you can
+bookmark or share the address. Opening the app with no address in the hash
+returns to the last view. A link to a session that no longer exists opens
+that log source's session list with a notice: Claude Code, pi and mitmproxy
+session ids change when their log file changes.
+
 ### Color theme
 
 The header has an **Auto / Light / Dark** switch.
@@ -435,7 +443,7 @@ header area also holds the **Retention** field described below:
   that repeats the parent's earlier turns, so a total over both files counts
   those turns twice.
 
-Switching the source clears the currently-selected session and reloads the
+Switching the source closes the open session and reloads the
 session list from the newly active provider. A provider shows
 **(unavailable)** in the dropdown, and can't be selected, if its underlying
 data isn't currently reachable (e.g. no capture file found yet).

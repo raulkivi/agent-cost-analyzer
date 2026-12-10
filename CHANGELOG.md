@@ -1,6 +1,6 @@
 # Changelog
 
-**Last changed:** 2026-11-22 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 All notable changes to this project are documented in this file.
 
@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+- The standalone app's views have URLs. Mode, log source, the open session or scenario, the view (Turns, Tool audit, All sessions, the Dashboard and its tab, the Projects editor), the selected turn, the right panel's tab and an open inspector are in the address (`#/analyze/session/<id>/turn/3`). The browser's Back and Forward step through the views, a reload keeps the view, and an address can be bookmarked or shared. Opening the app with no address in the hash returns to the last view. An address that names another log source switches to it. A session that no longer exists opens that source's session list with a notice, and a turn past the end opens the first turn. The dashboard's ranges, filters and selections, and the replay choices, are not in the address yet. The VS Code extension is unchanged.
 
 ## [1.2.0] - 2026-11-19
 

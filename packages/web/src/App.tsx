@@ -5,10 +5,8 @@ import type { CSSProperties } from "react";
 import {
   selectSessionPayloadSchema,
   type ConfigWarning,
-  type LogProviderDescriptor,
   type ProductFeatures,
   type ProductProfile,
-  type SavingsSessionRef,
   type Session,
   type VendorProfileSummary,
 } from "@agent-cost-analyzer/domain";
@@ -16,10 +14,9 @@ import { fetchConfigStatus, updateRetentionThreshold } from "./api-client/config
 import { onHostEvent } from "./api-client/host-events.js";
 import { fetchHealth, type HealthResponse } from "./api-client/health.js";
 import { fetchLearnScenarios } from "./api-client/learn-scenarios.js";
-import { fetchLogProviderStatus, setActiveLogProvider } from "./api-client/log-providers.js";
 import { fetchProductProfile } from "./api-client/product-profile.js";
-import { fetchScenario, fetchVendorProfiles } from "./api-client/vendor-simulation.js";
-import { fetchSession, fetchSessions } from "./api-client/sessions.js";
+import { fetchVendorProfiles } from "./api-client/vendor-simulation.js";
+import { fetchSessions } from "./api-client/sessions.js";
 import { AdviceExportDialog } from "./components/AdviceExportDialog.js";
 import { AdviceExportTriggerBar } from "./components/AdviceExportTriggerBar.js";
 import { useColorMode } from "./lib/use-color-mode.js";
@@ -67,8 +64,18 @@ import { performanceMarks as pagePerformanceMarks, type PerformanceMarks } from 
 import { LIST_COLUMN_WIDTH, layoutFor, type Layout } from "./lib/layout.js";
 import { ALL_TURN_COLUMNS, hiddenTurnColumns, parseTurnColumns, turnColumnsFor, type TurnColumnId } from "./lib/turn-columns.js";
 import { useContainerWidth } from "./lib/use-container-width.js";
+import { MemoryRouteSource } from "./routes/memory-route-source.js";
+import { routeCapabilitiesFor } from "./routes/route.js";
+import type { RouteSource } from "./routes/route-source.js";
+import type { CenterView, Mode, RightTab } from "./routes/shell-view.js";
+import { providerReady, useProviderRoute } from "./routes/use-provider-route.js";
+import { useRoute } from "./routes/use-route.js";
+import { useRouteNotice } from "./routes/use-route-notice.js";
+import { useShellNavigation } from "./routes/use-shell-navigation.js";
 import { getViewStateStorage } from "./state/current-view-state-storage.js";
-import { useSessionStore, type RightTab } from "./state/session-store.js";
+import { useLogProviders } from "./state/use-log-providers.js";
+import { useRouteSession } from "./state/use-route-session.js";
+import type { ViewStateStorage } from "./state/view-state-storage.js";
 import { useAnalyzeReplay } from "./state/use-analyze-replay.js";
 import { useExtraVendorModels } from "./state/use-extra-vendor-models.js";
 import { useScenarioComparison } from "./state/use-scenario-comparison.js";
@@ -99,16 +106,8 @@ const CENTER_VIEW_OPTIONS = [
 // view follows Dashboard; the standalone app's is a Dashboard view after Billing.
 const SAVINGS_CENTER_VIEW = { value: "savings", label: "Savings" } as const;
 
-type CenterView = (typeof CENTER_VIEW_OPTIONS)[number]["value"] | typeof SAVINGS_CENTER_VIEW.value;
-
 // A session or scenario list's fetch (§3.5 States).
 type ListLoad = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; items: Session[] };
-
-// The open Analyze session's fetch; idle once it's loaded (or none is).
-type SessionLoad =
-  | { status: "idle" }
-  | { status: "loading"; sessionId: string }
-  | { status: "error"; sessionId: string; message: string };
 
 // The view-state storage key for the turns table's chosen columns.
 const TURN_COLUMNS_KEY = "turnColumns";
@@ -172,28 +171,25 @@ interface AppProps {
   // Where the §3.5 timing marks go; the page's own Performance API unless a
   // test passes a fake.
   performanceMarks?: PerformanceMarks;
+  // Where the route lives (route-grammar.md §7): the address bar's hash in
+  // the standalone app; without one, an in-memory history of this mount.
+  routeSource?: RouteSource;
+  // Where the last route is kept, for a host that restores it on start.
+  lastRouteStorage?: ViewStateStorage;
 }
 
-export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) {
+export function App({ performanceMarks = pagePerformanceMarks, routeSource, lastRouteStorage }: AppProps = {}) {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [scenarioList, setScenarioList] = useState<ListLoad>({ status: "loading" });
-  // A scenario the sidebar's Learn view picked, opened once the scenarios
-  // have loaded (step 10.12).
-  const [pendingScenarioId, setPendingScenarioId] = useState<string | null>(null);
   const [scenarioAttempt, setScenarioAttempt] = useState(0);
   const [sessionList, setSessionList] = useState<ListLoad>({ status: "loading" });
   const [sessionAttempt, setSessionAttempt] = useState(0);
-  // The open Analyze session's own fetch, for the turns view's states.
-  const [sessionLoad, setSessionLoad] = useState<SessionLoad>({ status: "idle" });
   const [configWarnings, setConfigWarnings] = useState<ConfigWarning[]>([]);
   const [retentionThreshold, setRetentionThreshold] = useState<number | undefined>(undefined);
   const [showConfigBanner, setShowConfigBanner] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [adviceSelection, setAdviceSelection] = useState<Set<string>>(new Set());
   const [adviceDialogOpen, setAdviceDialogOpen] = useState(false);
-  const [inspectorOpen, setInspectorOpen] = useState(false);
-  const [turnInspectorOpen, setTurnInspectorOpen] = useState(false);
-  const [providers, setProviders] = useState<LogProviderDescriptor[]>([]);
   // Step 13.7: the vendor profiles behind the Learn model picker, and the
   // person's explicit pick (kept between visits); no pick means the D3 default.
   const [vendorProfiles, setVendorProfiles] = useState<VendorProfileSummary[]>([]);
@@ -203,8 +199,6 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
       return typeof stored === "string" ? stored : null;
     },
   );
-  const latestScenarioRequestId = useRef(0);
-  const [centerView, setCenterView] = useState<CenterView>("turns");
   const [productProfile, setProductProfile] = useState<ProductProfile | null>(null);
   // Whether the profile has resolved or failed: until then the header holds
   // its brand area (no product's wordmark or provider select can flash).
@@ -213,23 +207,25 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
   const [chosenColumns, setChosenColumns] = useState<TurnColumnId[]>(
     () => parseTurnColumns(getViewStateStorage().get(TURN_COLUMNS_KEY)) ?? ALL_TURN_COLUMNS,
   );
-  const {
-    session,
-    selectedTurnIndex,
-    mode,
-    rightTab,
-    activeProviderId,
-    loadSession,
-    selectTurn,
-    setMode,
-    setRightTab,
-    setActiveProviderId,
-  } = useSessionStore();
-  const latestSessionRequestId = useRef(0);
   // §3.5 Layout: by the panel's own width, not the window's.
   const [containerRef, containerWidth] = useContainerWidth<HTMLElement>();
   // The right column's drawer (medium) or the turn details drawer (narrow).
   const [detailsOpen, setDetailsOpen] = useState(false);
+
+  // The profile's flags and the host's capabilities become plain props:
+  // each component only gets the callback or flag it needs (ISP), and an
+  // affordance shows only when the product offers it and the host can do it.
+  const features = productProfile?.features ?? FALLBACK_FEATURES;
+  // The view state is the route's (task 2.2): mode, provider, session or
+  // scenario, view, turn, inspector, pane and dashboard tab.
+  const [source] = useState(() => routeSource ?? new MemoryRouteSource());
+  const route = useRoute(source, { capabilities: profileSettled ? routeCapabilitiesFor(features) : null, lastRoute: lastRouteStorage });
+  const { notice, notify } = useRouteNotice(route.hash);
+  const logProviders = useLogProviders(setFetchError);
+  useProviderRoute({ control: route, providers: logProviders, notice: notify });
+  const nav = useShellNavigation(route, logProviders.activeProviderId);
+  const { mode, centerView, turn: selectedTurnIndex, inspector } = nav.view;
+  const { providers, activeProviderId } = logProviders;
 
   useEffect(() => {
     performanceMarks.mark("first-render");
@@ -244,9 +240,9 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
       .finally(() => setProfileSettled(true));
   }, []);
 
-  const simulationEnabled = (productProfile?.features ?? FALLBACK_FEATURES).vendorSimulation;
+  const simulationEnabled = features.vendorSimulation;
   // Step 14.7: Analyze's Replay on picker lists the same vendor profiles.
-  const sessionReplayEnabled = (productProfile?.features ?? FALLBACK_FEATURES).sessionReplay;
+  const sessionReplayEnabled = features.sessionReplay;
   useEffect(() => {
     if (!simulationEnabled && !sessionReplayEnabled) return;
     fetchVendorProfiles()
@@ -266,17 +262,6 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
       .then((items) => setScenarioList({ status: "ready", items }))
       .catch((error: Error) => setScenarioList({ status: "error", message: error.message }));
   }, [scenarioAttempt]);
-
-  useEffect(() => {
-    fetchLogProviderStatus()
-      .then((status) => {
-        setProviders(status.providers);
-        setActiveProviderId(status.activeProviderId);
-      })
-      .catch((error: Error) => setFetchError(error.message));
-    // Only ever needs to run once — subsequent provider changes go through
-    // handleProviderChange below, which already has the fresh status.
-  }, []);
 
   // Re-fetches whenever the active Analyze-mode provider changes, so the
   // list reflects whichever provider GET /api/sessions currently reads from
@@ -308,18 +293,6 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
     return onHostEvent("configChanged", loadConfigStatus);
   }, []);
 
-  useEffect(() => {
-    if (pendingScenarioId === null || scenarioList.status !== "ready") return;
-    const picked = scenarioList.items.find((item) => item.id === pendingScenarioId);
-    setPendingScenarioId(null);
-    if (picked) {
-      setInspectorOpen(false);
-      setTurnInspectorOpen(false);
-      openLearnScenario(picked);
-    }
-    // openLearnScenario reads the latest model; the effect fires per pending id.
-  }, [pendingScenarioId, scenarioList, loadSession]);
-
   // The extension's sidebar picked a session (D10, the selectSession event):
   // handled like a click in the session list. The subscription is made once;
   // it calls whichever handler the latest render built.
@@ -329,10 +302,6 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
   });
   useEffect(() => onHostEvent("selectSession", (payload) => selectSessionFromHost.current(payload)), []);
 
-  // The profile's flags and the host's capabilities become plain props:
-  // each component only gets the callback or flag it needs (ISP), and an
-  // affordance shows only when the product offers it and the host can do it.
-  const features = productProfile?.features ?? FALLBACK_FEATURES;
   const host = getHostCapabilities();
   const colorMode = useColorMode(host.colorMode === true);
   const { openSetting, openTextDocument } = host;
@@ -361,7 +330,19 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
   const simulationProfile = vendorProfiles.find((profile) =>
     profile.models.some((model) => model.modelId === simulationModelId),
   );
+  const routeSession = useRouteSession({
+    route: route.route,
+    providerReady: providerReady(route.route, logProviders),
+    scenarios: scenarioList.status === "ready" ? scenarioList.items : null,
+    simulationModelId,
+    correct: route.correct,
+    notice: notify,
+    onError: setFetchError,
+  });
+  const { session, load: sessionLoad } = routeSession;
   const sessionIsSimulated = mode === "learn" && session !== null && session.turns.some((turn) => turn.simulation);
+  // Vendors shows once the scenario is known to be simulated.
+  const rightTab: RightTab = mode === "learn" && nav.view.pane === "vendors" && !sessionIsSimulated ? "explanation" : nav.view.pane;
 
   // Step 13.8: the same scenario on each vendor's default model, plus the
   // models added in the Vendors tab. No extras means the server's own default.
@@ -395,11 +376,13 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
         providers={providers.map((provider) => ({ id: provider.id, label: provider.label }))}
         copilotOnly={extensionScope}
         openSessionLabel={extensionScope ? "Open session" : "Open in Analyze"}
-        onOpenSession={handleOpenSavingsSession}
+        onOpenSession={(ref) => nav.openSession(features.providerSelect ? ref.providerId : nav.provider, ref.sessionId)}
       />
     ) : undefined;
 
   const selectedTurn = session?.turns[selectedTurnIndex] ?? null;
+  const inspectorOpen = inspector === "prompt";
+  const turnInspectorOpen = inspector === "turn";
   const inspectorShown = session !== null && (inspectorOpen || turnInspectorOpen);
   // "All sessions" hides the right column; the dashboard brings its own
   // list boxes, so it hides the session list as well.
@@ -447,16 +430,11 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
     .filter((candidate) => adviceSelection.has(candidate.id))
     .map((candidate) => (session?.id === candidate.id ? session : candidate));
 
+  // The header's choice: the route names the provider (a push), and the
+  // server switches to it, as it always did, even to the one already active.
   function handleProviderChange(id: string): void {
-    setActiveLogProvider(id)
-      .then((status) => {
-        // The store drops the open session; drop its pending fetch too.
-        latestSessionRequestId.current++;
-        setSessionLoad({ status: "idle" });
-        setProviders(status.providers);
-        setActiveProviderId(status.activeProviderId);
-      })
-      .catch((error: Error) => setFetchError(error.message));
+    nav.changeProvider(id);
+    logProviders.choose(id);
   }
 
   function handleRetentionThresholdChange(value: number): void {
@@ -468,17 +446,16 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
       .catch((error: Error) => setFetchError(error.message));
   }
 
-  function handleModeChange(next: typeof mode): void {
-    // A pending or failed Analyze session fetch belongs to the old mode.
-    latestSessionRequestId.current++;
-    setSessionLoad({ status: "idle" });
+  // Transient state that belongs to the old mode.
+  function leaveMode(): void {
     setAdviceSelection(new Set());
     setAdviceDialogOpen(false);
-    setInspectorOpen(false);
-    setTurnInspectorOpen(false);
-    setCenterView("turns");
     setDetailsOpen(false);
-    setMode(next);
+  }
+
+  function handleModeChange(next: Mode): void {
+    leaveMode();
+    nav.setMode(next);
   }
 
   function handleToggleAdvice(picked: Session): void {
@@ -493,61 +470,9 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
     });
   }
 
-  function handleSelectSession(picked: Session): void {
-    setInspectorOpen(false);
-    setTurnInspectorOpen(false);
-    if (mode === "analyze") {
-      openAnalyzeSession(picked.id);
-    } else {
-      openLearnScenario(picked);
-    }
-  }
-
-  // With simulation on, a scenario opens replayed on the chosen model; the
-  // list's own copy (default model) shows until that answer arrives, and
-  // stays if it fails. Otherwise the list's copy is the scenario.
-  function openLearnScenario(picked: Session, modelId: string | undefined = simulationModelId): void {
-    loadSession(picked);
-    if (!simulationEnabled || modelId === undefined) return;
-    const requestId = ++latestScenarioRequestId.current;
-    fetchScenario(picked.id, modelId)
-      .then((simulated) => {
-        if (requestId === latestScenarioRequestId.current) loadSession(simulated);
-      })
-      .catch((error: Error) => {
-        if (requestId === latestScenarioRequestId.current) setFetchError(error.message);
-      });
-  }
-
   function handleModelChange(modelId: string): void {
     setPickedModelId(modelId);
     getViewStateStorage().set(SIMULATION_MODEL_KEY, modelId);
-    if (mode === "learn" && session) openLearnScenario(session, modelId);
-  }
-
-  // `tab` is applied once the session has loaded: loading a session resets
-  // the right column to its first tab.
-  function openAnalyzeSession(sessionId: string, tab?: RightTab): void {
-    const requestId = ++latestSessionRequestId.current;
-    setSessionLoad({ status: "loading", sessionId });
-    fetchSession(sessionId)
-      .then((result) => {
-        // Ignore a response for a session the user has since navigated
-        // away from — otherwise a slower earlier request can resolve
-        // after a faster later one and overwrite it.
-        if (requestId === latestSessionRequestId.current) {
-          loadSession(result);
-          setSessionLoad({ status: "idle" });
-          if (tab) {
-            setRightTab(tab);
-          }
-        }
-      })
-      .catch((error: Error) => {
-        if (requestId === latestSessionRequestId.current) {
-          setSessionLoad({ status: "error", sessionId, message: error.message });
-        }
-      });
   }
 
   function handleSelectSessionEvent(payload: unknown): void {
@@ -555,64 +480,17 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
     if (!parsed.success) {
       return;
     }
-    const { sessionId, tab, view, adviceDialog } = parsed.data;
-    if (parsed.data.mode === "learn") {
-      // A scenario from the sidebar's Learn view: opened from the loaded
-      // scenarios, or as soon as they arrive.
-      if (mode !== "learn") handleModeChange("learn");
-      setPendingScenarioId(sessionId);
-      return;
-    }
-    if (mode !== "analyze") {
-      handleModeChange("analyze");
-    }
-    setInspectorOpen(false);
-    setTurnInspectorOpen(false);
-    // The dashboard and the all-sessions audit have no selected session to
-    // show, so they give way to the turns; a session audit stays.
-    setCenterView(view ?? (mode === "analyze" && centerView === "session-audit" ? "session-audit" : "turns"));
-    if (adviceDialog) {
-      setAdviceSelection(new Set([sessionId]));
+    if ((parsed.data.mode ?? "analyze") !== mode) leaveMode();
+    if (parsed.data.adviceDialog && parsed.data.mode !== "learn") {
+      setAdviceSelection(new Set([parsed.data.sessionId]));
       setAdviceDialogOpen(true);
     }
-    openAnalyzeSession(sessionId, tab);
-  }
-
-  // A session of a Savings row, opened in the turns view. Another provider's
-  // session needs that provider made active first (the standalone app's).
-  function handleOpenSavingsSession(ref: SavingsSessionRef): void {
-    setInspectorOpen(false);
-    setTurnInspectorOpen(false);
-    setCenterView("turns");
-    if (!features.providerSelect || ref.providerId === activeProviderId) {
-      openAnalyzeSession(ref.sessionId);
-      return;
-    }
-    setActiveLogProvider(ref.providerId)
-      .then((status) => {
-        latestSessionRequestId.current++;
-        setProviders(status.providers);
-        setActiveProviderId(status.activeProviderId);
-        openAnalyzeSession(ref.sessionId);
-      })
-      .catch((error: Error) => setFetchError(error.message));
-  }
-
-  function handleOpenSessionAudit(sessionId: string): void {
-    setInspectorOpen(false);
-    setTurnInspectorOpen(false);
-    setCenterView("session-audit");
-    openAnalyzeSession(sessionId);
+    nav.selectSession(parsed.data);
   }
 
   function handleColumnsChange(columns: TurnColumnId[]): void {
     setChosenColumns(columns);
     getViewStateStorage().set(TURN_COLUMNS_KEY, columns);
-  }
-
-  function handleInspectTurn(turnPosition: number): void {
-    selectTurn(turnPosition);
-    setTurnInspectorOpen(true);
   }
 
   // The right column: the tabs and their panels. Beside the table at wide
@@ -624,7 +502,7 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
           name="right-tab"
           options={RIGHT_TAB_OPTIONS}
           value={rightTab}
-          onChange={setRightTab}
+          onChange={nav.setPane}
           className="right-tab-seg"
         />
       ) : features.vendorSimulation ? (
@@ -632,7 +510,7 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
           name="learn-right-tab"
           options={LEARN_RIGHT_TAB_OPTIONS}
           value={rightTab === "vendors" ? "vendors" : "explanation"}
-          onChange={setRightTab}
+          onChange={nav.setPane}
           className="right-tab-seg"
         />
       ) : (
@@ -663,7 +541,7 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
             toolCallsAvailable={toolCallsAvailable}
             eventLogUnavailableReason={eventLogUnavailableReason(session)}
             onOpenTurnInspector={
-              mode === "analyze" && session ? () => setTurnInspectorOpen(true) : undefined
+              mode === "analyze" && session ? () => nav.openInspector("turn") : undefined
             }
           />
         )}
@@ -684,7 +562,7 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
             unavailableReason={eventLogUnavailableReason(session)}
             eventLogRead={session?.copilotEventLog?.status === "read"}
             note={session?.systemPromptNote}
-            onOpenInspector={session ? () => setInspectorOpen(true) : undefined}
+            onOpenInspector={session ? () => nav.openInspector("prompt") : undefined}
           />
         )}
         {mode === "analyze" && rightTab === "tools" && (
@@ -719,6 +597,7 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
           {fetchError}
         </p>
       )}
+      {notice && <p role="status" className="fetch-error">{notice}</p>}
       {showConfigBanner && (
         <ConfigWarningBanner
           warnings={configWarnings}
@@ -733,7 +612,7 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
           sessionTitle={session.title}
           model={session.model}
           providerId={session.providerId}
-          onClose={() => setInspectorOpen(false)}
+          onClose={nav.closeInspector}
           onOpenInEditor={handleOpenPromptInEditor}
         />
       ) : turnInspectorOpen && session ? (
@@ -744,7 +623,7 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
           triggeredEvent={selectedTurn?.triggeredEvent}
           turn={selectedTurn ?? undefined}
           usageDataAvailable={session.usageDataAvailable}
-          onClose={() => setTurnInspectorOpen(false)}
+          onClose={nav.closeInspector}
         />
       ) : null}
 
@@ -766,7 +645,7 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
                           label: features.crossProviderInsights
                             ? "Open the dashboard across all providers"
                             : "Open the dashboard",
-                          onClick: () => setCenterView("dashboard"),
+                          onClick: () => nav.setCenterView("dashboard"),
                         }
                       : undefined,
                 }}
@@ -799,7 +678,7 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
                   mode={mode}
                   sessions={listForMode}
                   selectedSessionId={session?.id ?? null}
-                  onSelect={handleSelectSession}
+                  onSelect={(picked) => nav.openListItem(picked.id)}
                   adviceSelection={adviceSelection}
                   onToggleAdvice={handleToggleAdvice}
                 />
@@ -825,7 +704,7 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
                     <select
                       className="input"
                       value={centerView}
-                      onChange={(event) => setCenterView(event.target.value as CenterView)}
+                      onChange={(event) => nav.setCenterView(event.target.value as CenterView)}
                     >
                       {centerViewOptions.map((option) => (
                         <option key={option.value} value={option.value}>
@@ -839,7 +718,7 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
                     name="center-view"
                     options={centerViewOptions}
                     value={centerView}
-                    onChange={setCenterView}
+                    onChange={nav.setCenterView}
                     className="center-view-seg"
                   />
                 ))}
@@ -855,17 +734,17 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
               {showSavings ? (
                 savingsTab
               ) : showDashboard ? (
-                <InsightsDashboard crossProvider={features.crossProviderInsights} costAnalysis={features.costAnalysis} projectsAndBilling={features.projectsAndBilling} savings={savingsInDashboard ? savingsTab : undefined} />
+                <InsightsDashboard crossProvider={features.crossProviderInsights} costAnalysis={features.costAnalysis} projectsAndBilling={features.projectsAndBilling} savings={savingsInDashboard ? savingsTab : undefined} view={nav.view.dashboardTab} onViewChange={nav.setDashboardTab} editingProjects={nav.view.editingProjects} onEditingProjectsChange={nav.setEditingProjects} />
               ) : mode === "analyze" && centerView === "rollup" ? (
-                <AuditRollupPanel onOpenSession={handleOpenSessionAudit} key={activeProviderId} />
+                <AuditRollupPanel onOpenSession={nav.openSessionAudit} key={activeProviderId} />
               ) : mode === "analyze" && centerView === "session-audit" ? (
                 session ? (
                   <SessionAuditPanel
                     sessionId={session.id}
                     selectedTurnIndex={selectedTurnIndex}
-                    onSelectTurn={selectTurn}
-                    onInspectTurn={handleInspectTurn}
-                    onShowAllSessions={() => setCenterView("rollup")}
+                    onSelectTurn={nav.selectTurn}
+                    onInspectTurn={(turn) => nav.openInspector("turn", turn)}
+                    onShowAllSessions={() => nav.setCenterView("rollup")}
                   />
                 ) : (
                   <p className="text-muted text-sm">
@@ -882,7 +761,7 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
                       ? {
                           title: "Couldn't open this session",
                           details: sessionLoad.message,
-                          onRetry: () => openAnalyzeSession(sessionLoad.sessionId),
+                          onRetry: routeSession.retry,
                         }
                       : undefined
                   }
@@ -986,7 +865,7 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
                       <TurnsTable
                         turns={session.turns}
                         selectedTurnIndex={selectedTurnIndex}
-                        onSelectTurn={selectTurn}
+                        onSelectTurn={nav.selectTurn}
                         onOpenTurn={layout === "wide" ? undefined : () => setDetailsOpen(true)}
                         columns={visibleColumns}
                         {...(tableReplay ? { replay: tableReplay } : {})}
@@ -1017,7 +896,7 @@ export function App({ performanceMarks = pagePerformanceMarks }: AppProps = {}) 
                     <TimelineScrubber
                       turnCount={session.turns.length}
                       selectedTurnIndex={selectedTurnIndex}
-                      onSelectTurn={selectTurn}
+                      onSelectTurn={nav.selectTurn}
                     />
                   </div>
                 </>

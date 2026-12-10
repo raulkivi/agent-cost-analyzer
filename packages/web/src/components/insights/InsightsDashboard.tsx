@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AI_CREDIT_CONVERSION_NOTE, redactRepositoryKey, type CostBasisChoice, type CostComparison, type CostSeries, type CostEstimate, type CostVariance, type ProjectCost, type ProjectsFile, type ProjectsState, type RepositoryList, type StatementAnswer } from "@agent-cost-analyzer/domain";
 import type {
@@ -89,7 +89,7 @@ const COST_BASIS_OPTIONS = [
 
 // Phase 15 step 15.9 (plan §11.1): the Dashboard's views. Step 15.10 adds
 // Project; step 15.11 adds Billing and the Projects editor it opens.
-type DashboardView = "overview" | "cost-over-time" | "compare" | "project" | "billing" | "savings";
+export type DashboardView = "overview" | "cost-over-time" | "compare" | "project" | "billing" | "savings";
 const VIEW_OPTIONS = [
   { value: "overview", label: "Overview" },
   { value: "cost-over-time", label: "Cost over time" },
@@ -148,6 +148,13 @@ interface InsightsDashboardProps {
   // Phase 16 SR14: the Savings tab, supplied by the page so this dashboard
   // knows nothing of reports; its view appears only when given.
   savings?: ReactNode;
+  // Ledger v2 task 2.2: the page's route can hold the tab and whether the
+  // Projects editor is open. Without these the dashboard keeps them itself.
+  // `reset` is a new range starting over on Overview, not the user's pick.
+  view?: DashboardView;
+  onViewChange?: (view: DashboardView, reason: "select" | "reset") => void;
+  editingProjects?: boolean;
+  onEditingProjectsChange?: (editing: boolean) => void;
 }
 
 export interface BillingDeps {
@@ -183,12 +190,20 @@ export function InsightsDashboard({
   loadCostVariance,
   billing = {},
   savings,
+  view,
+  onViewChange,
+  editingProjects: editingProjectsProp,
+  onEditingProjectsChange,
 }: InsightsDashboardProps) {
-  const [editingProjects, setEditingProjects] = useState(false);
+  const [ownEditingProjects, setOwnEditingProjects] = useState(false);
+  const editingProjects = editingProjectsProp ?? ownEditingProjects;
+  const setEditingProjects = onEditingProjectsChange ?? setOwnEditingProjects;
   const [preset, setPreset] = useState<RangePreset>("30");
   // View and cost basis live here, beside the one toolbar that controls them,
   // so the toolbar stays mounted (and keeps focus) across loading and ready.
-  const [dashboardView, setDashboardView] = useState<DashboardView>("overview");
+  const [ownView, setOwnView] = useState<DashboardView>("overview");
+  const setDashboardView = (next: DashboardView, reason: "select" | "reset" = "select") =>
+    onViewChange ? onViewChange(next, reason) : setOwnView(next);
   const [costBasis, setCostBasis] = useState<CostBasisChoice>("preferred");
   const [measure, width] = useContainerWidth<HTMLDivElement>();
   const [nowTime] = useState(() => (now ?? new Date()).getTime());
@@ -203,22 +218,35 @@ export function InsightsDashboard({
   const title = crossProvider ? "Insights across all providers" : "Insights";
   const bodyShown = state.kind === "ready" && state.data.sessions.length > 0;
   const viewOptions = viewOptionsFor(costAnalysis, projectsAndBilling, savings !== undefined);
+  // A tab this product does not offer (yet: the profile may still be loading) shows Overview.
+  const wantedView = view ?? ownView;
+  const dashboardView = viewOptions.some((option) => option.value === wantedView) ? wantedView : "overview";
 
   // A new range starts over on Overview, as the remounted body used to.
   function changeRange(next: RangePreset) {
     setPreset(next);
-    setDashboardView("overview");
+    if (dashboardView !== "overview") setDashboardView("overview", "reset");
     setCostBasis("preferred");
   }
+
+  // Leaving the Projects editor, by its Back or the page's: the projects
+  // may have changed, so the data loads again on Preferred.
+  const wasEditing = useRef(editingProjects);
+  useEffect(() => {
+    if (wasEditing.current && !editingProjects) {
+      setCostBasis("preferred");
+      retry();
+    }
+    wasEditing.current = editingProjects;
+  }, [editingProjects, retry]);
 
   if (editingProjects) {
     return (
       <ProjectsEditor
         onBack={() => {
           setEditingProjects(false);
-          setDashboardView("overview");
-          setCostBasis("preferred");
-          retry();
+          // With the route, Back returns to the tab that opened the editor.
+          if (!onEditingProjectsChange) setDashboardView("overview");
         }}
         {...(billing.loadProjects ? { loadProjects: billing.loadProjects } : {})}
         {...(billing.loadRepositories ? { loadRepositories: billing.loadRepositories } : {})}
@@ -233,7 +261,7 @@ export function InsightsDashboard({
         {bodyShown && viewOptions.length > 1 && (
           <ViewSwitch
             value={dashboardView}
-            onChange={setDashboardView}
+            onChange={(next) => setDashboardView(next)}
             options={viewOptions}
             asSelect={width !== undefined && width > 0 && width < VIEW_SELECT_BELOW}
             note={projectsAndBilling || !costAnalysis ? undefined : PROJECTS_AND_BILLING_ELSEWHERE}

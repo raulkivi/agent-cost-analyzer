@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 import type { ReactNode } from "react";
 import type { LogProviderDescriptor } from "@agent-cost-analyzer/domain";
-import type { Mode } from "../state/session-store.js";
+import type { Mode } from "../routes/shell-view.js";
 import type { ColorModePreference } from "../lib/color-mode.js";
 import { Blueprint } from "./ui/Blueprint.js";
 import { ColorModeSwitch } from "./ColorModeSwitch.js";
