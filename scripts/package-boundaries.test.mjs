@@ -48,7 +48,7 @@ test("finds the workspace packages", () => {
   // A new package must be added here and to ALLOWED on purpose, so its boundaries are judged from the start.
   assert.deepEqual(
     packages.map((pkg) => pkg.id).sort(),
-    ["cli", "cli-alias", "domain", "mcp-apps", "pi-system-prompt-logger", "server", "ui-kit", "vscode-extension", "web"],
+    ["charts-core", "cli", "cli-alias", "domain", "mcp-apps", "pi-system-prompt-logger", "server", "ui-kit", "vscode-extension", "web"],
   );
 });
 

@@ -1,0 +1,54 @@
+// SPDX-FileCopyrightText: 2026 Raul Kivi
+// SPDX-License-Identifier: MIT
+
+// @agent-cost-analyzer/charts-core: the chart models, the missing-data
+// model and the table data that every chart renderer draws from
+// (docs/plans/ledger-v2/charts-core.md). No React, no DOM, no styles.
+
+export {
+  drawnValue,
+  fromCoverage,
+  fromNullable,
+  isIdle,
+  known,
+  maxOf,
+  partial,
+  sumOf,
+  unknown,
+  type ChartUnit,
+  type Coverage,
+  type CoverageInput,
+  type Datum,
+  type DatumOptions,
+  type KnownDatum,
+  type PartialDatum,
+  type UnknownDatum,
+} from "./value/datum.js";
+export { coverageText, PARTLY_KNOWN_TEXT, UNKNOWN_TEXT } from "./value/words.js";
+export { alignToPeriods, type AbsentRule, type AlignedDatum, type Period } from "./value/align.js";
+export {
+  columnsOverTime,
+  columnsOverTimeSummary,
+  type ColumnMarker,
+  type ColumnsOverTimeInput,
+  type ColumnsOverTimeModel,
+  type ColumnsOverTimeSummary,
+  type ReferenceLine,
+} from "./columns-over-time/model.js";
+export {
+  layoutColumnsOverTime,
+  type ColumnSlot,
+  type ColumnsFrame,
+  type ColumnsLayout,
+  type GapMarker,
+  type KnownSlot,
+  type PartialSlot,
+  type Rect,
+  type UnknownSlot,
+} from "./columns-over-time/layout.js";
+export { columnsOverTimeTable } from "./columns-over-time/table.js";
+export { toTable, type ChartModel } from "./table/to-table.js";
+export type { CellState, ChartTable, TableAnnotation, TableCell, TableRow, ValueFormatter } from "./table/chart-table.js";
+export type { BandLayout, BandOptions, LabelOptions, LinearScale, ScaleKit, Span } from "./scale/contract.js";
+export { scaleKit } from "./scale/scale-kit.js";
+export { periodsBetween, type BucketSize } from "./scale/periods.js";
