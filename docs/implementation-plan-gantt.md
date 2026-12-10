@@ -104,7 +104,7 @@ gantt
     Ledger v2 phase 0 guardrails (100%, 6 of 6 pull requests) :done, lv0, 2026-12-09, 1d
     Ledger v2 phase 1 shared UI package (100%, 7 of 7 pull requests) :done, lv1, 2026-12-09, 2d
     Ledger v2 phase 2 routes (100%, 5 of 5 tasks) :done, lv2, 2026-12-09, 3d
-    Ledger v2 phase 3 feature split (10%, 1 of 10 tasks) :active, lv3, 2026-12-10, 4d
+    Ledger v2 phase 3 feature split (20%, 2 of 10 tasks) :active, lv3, 2026-12-10, 4d
     Ledger v2 phase 4 chart core (0%, 0 of 9 tasks) :active, lv4, 2026-12-10, 5d
     Ledger v2 phase 6 server (5%, 1 of 18 tasks) :active, lv6, 2026-12-10, 5d
 
@@ -665,7 +665,7 @@ gantt
     3.4 Dashboard, high, Opus (0%) :lv34, after lv33, 1d
     3.5 Savings, medium, Sonnet (0%) :lv35, after lv34, 1d
     3.6 Replay, medium, Sonnet (0%) :lv36, after lv32, 1d
-    3.7 Inspectors, medium, Sonnet (0%) :lv37, after lv36, 1d
+    3.7 Inspectors, medium, Sonnet (100%) :done, lv37, after lv36, 1d
     3.8 Settings, medium, Sonnet (0%) :lv38, after lv35, 1d
     3.8b Learn simulation, medium, Sonnet (0%) :lv38b, after lv38, 1d
     3.9 Shell size check, low, setup8 (0%) :lv39, after lv38b, 1d

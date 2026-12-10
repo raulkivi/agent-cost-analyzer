@@ -242,7 +242,7 @@ One pull request per feature, each guarded by its baseline in `packages/web/src/
 | 3.4 | Dashboard, six tabs | high | Opus | [ ] |
 | 3.5 | Savings | medium | Sonnet | [ ] |
 | 3.6 | Replay | medium | Sonnet | [ ] |
-| 3.7 | Inspectors | medium | Sonnet | [ ] |
+| 3.7 | Inspectors | medium | Sonnet | [x] |
 | 3.8 | Settings | medium | Sonnet | [ ] |
 | 3.8b | Learn simulation (vendor picker, Vendors tab, scenario comparison). Not one of the eight views, but the shell cannot pass the size check with it in `App.tsx` (found in 3.1) | medium | Sonnet | [ ] |
 | 3.9 | Size check: the shell stays under 200 lines and imports no feature internals | low | setup8 | [ ] |
