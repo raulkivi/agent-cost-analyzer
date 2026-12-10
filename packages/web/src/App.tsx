@@ -1,10 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { useEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
 import {
   selectSessionPayloadSchema,
-  type ProductFeatures,
   type ProductProfile,
   type Session,
   type VendorProfileSummary,
@@ -25,7 +23,6 @@ import { Blueprint } from "./components/ui/Blueprint.js";
 import { SegmentedControl } from "./components/ui/SegmentedControl.js";
 import { getHostCapabilities } from "./host/current-host-capabilities.js";
 import { performanceMarks as pagePerformanceMarks, type PerformanceMarks } from "./lib/performance-marks.js";
-import { LIST_COLUMN_WIDTH, layoutFor, type Layout } from "./lib/layout.js";
 import { useContainerWidth } from "./lib/use-container-width.js";
 import { MemoryRouteSource } from "./routes/memory-route-source.js";
 import { parseRoute, routeCapabilitiesFor } from "./routes/route.js";
@@ -48,77 +45,12 @@ import { ReplayCompare, ReplayControls, ReplayStrip, ReplayTurnNote, useReplay }
 import { SavingsFeature } from "./features/savings/index.js";
 import { Dashboard } from "./features/dashboard/index.js";
 import { ConfigBanner, SettingsAllowance, useSettings } from "./features/settings/index.js";
-
-// Analyze-mode center views: the existing turns table, one session's
-// tool-call audit, the cross-session audit (Phase 9.10), or the
-// cross-provider associative insights dashboard (Phase 9.11).
-const CENTER_VIEW_OPTIONS = [
-  { value: "turns", label: "Turns" },
-  { value: "session-audit", label: "Tool audit" },
-  { value: "rollup", label: "All sessions" },
-  { value: "dashboard", label: "Dashboard" },
-] as const;
-
-// Phase 16 SR14 (owner decision, SR11 question 11): the extension's Savings
-// view follows Dashboard; the standalone app's is a Dashboard view after Billing.
-const SAVINGS_CENTER_VIEW = { value: "savings", label: "Savings" } as const;
+import { EMPTY_STATES } from "./shell/empty-states.js";
+import { FALLBACK_FEATURES } from "./shell/fallback-features.js";
+import { centerColumnStyle, gridColumns, shellLayoutFor } from "./shell/shell-layout.js";
 
 // A session or scenario list's fetch (§3.5 States).
 type ListLoad = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; items: Session[] };
-
-// §3.5 Layout: list (when shown), centre and right column at wide widths;
-// list and centre at medium, with the right column in a drawer; one column
-// at narrow widths. The centre is minmax(0, 1fr) so the turns table scrolls
-// inside it instead of widening the page past the panel (step 10.11).
-const RIGHT_COLUMN_WIDTH = 288;
-
-function gridColumns(layout: Layout, listColumn: boolean): string {
-  const list = listColumn ? `${LIST_COLUMN_WIDTH}px ` : "";
-  if (layout === "wide") return `${list}minmax(0, 1fr) ${RIGHT_COLUMN_WIDTH}px`;
-  if (layout === "medium") return `${list}minmax(0, 1fr)`;
-  return "minmax(0, 1fr)";
-}
-
-// The centre column spans whatever the session list and right column leave.
-function centerColumnStyle(
-  layout: Layout,
-  listColumn: boolean,
-  fullWidth: boolean,
-  hideRightColumn: boolean,
-): CSSProperties | undefined {
-  if (layout === "narrow") return undefined;
-  if (fullWidth) return { gridColumn: "1 / -1" };
-  return layout === "wide" && hideRightColumn ? { gridColumn: listColumn ? "2 / -1" : "1 / -1" } : undefined;
-}
-
-// What the UI does until the product profile arrives, or when the backend
-// can't report one: the standalone app as it has always been (no setting
-// fixes or open-in-editor, which need a host). See vscode-extension.md §3.3.
-const FALLBACK_FEATURES: ProductFeatures = {
-  providerSelect: true,
-  crossProviderInsights: true,
-  settingFixes: false,
-  openInEditor: false,
-  sessionSidebar: false,
-  vendorSimulation: false,
-  // An older server without GET /api/cost/* (or none at all): no cost tabs.
-  costAnalysis: false,
-  projectsAndBilling: false,
-  sessionReplay: false,
-  savingsReport: false,
-  monthlyAllowance: false,
-};
-
-const EMPTY_STATES = {
-  learn: {
-    title: "No bundled Learn scenarios found",
-    body: "Scenario fixtures ship with the app — if this list is empty, the bundled fixtures failed to load. Check packages/server/fixtures.",
-  },
-  analyze: {
-    title: "No Copilot Chat sessions found yet",
-    body: "This reads your local Copilot Chat session store. Run a chat session in VS Code, then reload this page.",
-  },
-} as const;
 
 interface AppProps {
   // Where the §3.5 timing marks go; the page's own Performance API unless a
@@ -296,22 +228,8 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
     ) : undefined;
 
   const inspectorShown = session !== null && inspector !== "none";
-  // "All sessions" hides the right column; the dashboard brings its own
-  // list boxes, so it hides the session list as well.
-  // The extension's sidebar lists the sessions (Sessions view) and the
-  // scenarios (Learn view), so the panel gives that column to the turns.
-  const listColumn = !features.sessionSidebar;
-  const layout = layoutFor(containerWidth, { listColumn });
-  const showDashboard = mode === "analyze" && centerView === "dashboard";
-  // Where the Savings tab lives: a Dashboard view where the Billing tab is
-  // (the standalone app), else a view of its own after Dashboard (the extension).
-  const savingsInDashboard = features.savingsReport && features.projectsAndBilling;
-  const savingsInCenter = features.savingsReport && !features.projectsAndBilling;
-  const centerViewOptions = savingsInCenter ? [...CENTER_VIEW_OPTIONS, SAVINGS_CENTER_VIEW] : CENTER_VIEW_OPTIONS;
-  const showSavings = mode === "analyze" && savingsInCenter && centerView === "savings";
-  // These views read every provider themselves, so they hide the session list.
-  const fullWidthView = showDashboard || showSavings;
-  const hideRightColumn = mode === "analyze" && (centerView === "rollup" || fullWidthView);
+  const { layout, listColumn, centerViewOptions, showDashboard, showSavings, savingsInDashboard, fullWidthView, hideRightColumn } =
+    shellLayoutFor({ features, mode, centerView, width: containerWidth });
   const listLoad = mode === "learn" ? scenarioList : sessionList;
   const listForMode = listLoad.status === "ready" ? listLoad.items : [];
   const listLoaded = listLoad.status === "ready";
