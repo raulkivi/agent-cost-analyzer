@@ -41,6 +41,7 @@ import { isoDateBoundSchema, parseSessionRangeQuery, parseToolCallFilterQuery } 
 import { BadRequestError, ConflictError, NotFoundError } from "./api-errors.js";
 import { loadFailure, providerFailure } from "./api-failures.js";
 import type { ApiQuery } from "./api-query.js";
+import { ProductRouter, type HealthStatus } from "./product/product-router.js";
 import { SessionsRouter } from "./sessions/sessions-router.js";
 import { StatementAlreadyIssuedError } from "../../data-sources/statements/file-statement-store.js";
 import {
@@ -164,10 +165,7 @@ export interface ApiServiceDeps {
 // keep working.
 export type { ApiQuery } from "./api-query.js";
 
-export interface HealthStatus {
-  status: "ok";
-  version: string;
-}
+export type { HealthStatus } from "./product/product-router.js";
 
 function providerParam(query: ApiQuery): string | undefined {
   return typeof query.provider === "string" && query.provider.length > 0 ? query.provider : undefined;
@@ -210,17 +208,19 @@ function simulate<T>(run: () => T): T {
 // delegates; api-structure.test.ts guards that.
 export class ApiService {
   private readonly sessions: SessionsRouter;
+  private readonly product: ProductRouter;
 
   constructor(private readonly deps: ApiServiceDeps) {
     this.sessions = new SessionsRouter({ registry: deps.registry, sessionPricing: deps.sessionPricing });
+    this.product = new ProductRouter({ appVersion: deps.appVersion, productProfile: deps.productProfile });
   }
 
   async getHealth(): Promise<HealthStatus> {
-    return { status: "ok", version: this.deps.appVersion };
+    return this.product.getHealth();
   }
 
   async getProductProfile(): Promise<ProductProfile> {
-    return this.deps.productProfile;
+    return this.product.getProductProfile();
   }
 
   async getConfigStatus(): Promise<ConfigStatus> {
