@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { useState } from "react";
 import { getViewStateStorage } from "./current-view-state-storage.js";
+import type { ViewStateStorage } from "./view-state-storage.js";
 
 export const EXTRA_MODELS_KEY = "learnVendorsExtraModels";
 
@@ -11,12 +12,12 @@ function parse(value: unknown): string[] {
 
 // D11: the Vendors tab starts from each vendor's default model, and the
 // models the user adds are kept between visits.
-export function useExtraVendorModels() {
-  const [modelIds, setModelIds] = useState<string[]>(() => parse(getViewStateStorage().get(EXTRA_MODELS_KEY)));
+export function useExtraVendorModels(storage: ViewStateStorage = getViewStateStorage()) {
+  const [modelIds, setModelIds] = useState<string[]>(() => parse(storage.get(EXTRA_MODELS_KEY)));
 
   function update(next: string[]): void {
     setModelIds(next);
-    getViewStateStorage().set(EXTRA_MODELS_KEY, next);
+    storage.set(EXTRA_MODELS_KEY, next);
   }
 
   return {

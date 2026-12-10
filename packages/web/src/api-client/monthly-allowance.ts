@@ -3,6 +3,7 @@
 import { apiMethodResultSchemas, type AllowanceSettingsWrite, type MonthlyAllowanceAnswer } from "@agent-cost-analyzer/domain";
 import { ApiRequestError } from "./api-request-error.js";
 import { getApiTransport } from "./current-transport.js";
+import type { ApiTransport } from "./transport.js";
 
 // MS6 (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/monthly-allowance-standalone.md §4.3, §4.6): the monthly allowance
 // answer (GET /api/monthly-allowance) and its write (PUT
@@ -59,9 +60,14 @@ function rejectionOf(message: string | undefined): AllowanceSettingsRejected {
 
 // The transport rejects with an ApiRequestError (status and the backend's
 // message); 404 and, for the write, 400 get their own meaning here.
-async function call(method: "getMonthlyAllowance" | "setMonthlyAllowance", params: unknown, signal: AbortSignal | undefined): Promise<MonthlyAllowanceAnswer> {
+async function call(
+  method: "getMonthlyAllowance" | "setMonthlyAllowance",
+  params: unknown,
+  signal: AbortSignal | undefined,
+  transport: ApiTransport,
+): Promise<MonthlyAllowanceAnswer> {
   try {
-    return apiMethodResultSchemas[method].parse(await getApiTransport().call(method, params, signal));
+    return apiMethodResultSchemas[method].parse(await transport.call(method, params, signal));
   } catch (error) {
     if (error instanceof ApiRequestError && error.status === 404) {
       throw new AllowanceUnavailable();
@@ -73,11 +79,16 @@ async function call(method: "getMonthlyAllowance" | "setMonthlyAllowance", param
   }
 }
 
-export function getMonthlyAllowance(signal?: AbortSignal): Promise<MonthlyAllowanceAnswer> {
-  return call("getMonthlyAllowance", undefined, signal);
+// Over the installed transport unless a client passes its own (api-client.ts).
+export function getMonthlyAllowance(signal?: AbortSignal, transport: ApiTransport = getApiTransport()): Promise<MonthlyAllowanceAnswer> {
+  return call("getMonthlyAllowance", undefined, signal, transport);
 }
 
 // Returns the fresh answer, so the header updates from one response.
-export function setMonthlyAllowance(settings: AllowanceSettingsWrite, signal?: AbortSignal): Promise<MonthlyAllowanceAnswer> {
-  return call("setMonthlyAllowance", { settings }, signal);
+export function setMonthlyAllowance(
+  settings: AllowanceSettingsWrite,
+  signal?: AbortSignal,
+  transport: ApiTransport = getApiTransport(),
+): Promise<MonthlyAllowanceAnswer> {
+  return call("setMonthlyAllowance", { settings }, signal, transport);
 }

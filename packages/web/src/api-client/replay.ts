@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { apiMethodResultSchemas, type SessionReplay, type SessionReplayComparison } from "@agent-cost-analyzer/domain";
 import { getApiTransport } from "./current-transport.js";
+import type { ApiTransport } from "./transport.js";
 
 // Phase 14 step 14.5: a real session replayed on other models
 // (GET /api/sessions/:id/replay and /replay/compare, or the webview RPC
@@ -23,8 +24,14 @@ export interface SessionReplayComparisonQuery {
   provider?: string;
 }
 
-export async function fetchSessionReplay(sessionId: string, query: SessionReplayQuery, signal?: AbortSignal): Promise<SessionReplay> {
-  const answer = await getApiTransport().call("getSessionReplay", { sessionId, ...query }, signal);
+// Over the installed transport unless a client passes its own (api-client.ts).
+export async function fetchSessionReplay(
+  sessionId: string,
+  query: SessionReplayQuery,
+  signal?: AbortSignal,
+  transport: ApiTransport = getApiTransport(),
+): Promise<SessionReplay> {
+  const answer = await transport.call("getSessionReplay", { sessionId, ...query }, signal);
   return apiMethodResultSchemas.getSessionReplay.parse(answer);
 }
 
@@ -32,7 +39,8 @@ export async function compareSessionReplay(
   sessionId: string,
   query: SessionReplayComparisonQuery,
   signal?: AbortSignal,
+  transport: ApiTransport = getApiTransport(),
 ): Promise<SessionReplayComparison> {
-  const answer = await getApiTransport().call("compareSessionReplay", { sessionId, ...query }, signal);
+  const answer = await transport.call("compareSessionReplay", { sessionId, ...query }, signal);
   return apiMethodResultSchemas.compareSessionReplay.parse(answer);
 }

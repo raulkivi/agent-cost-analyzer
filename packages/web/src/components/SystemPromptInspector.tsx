@@ -31,6 +31,9 @@ interface SystemPromptInspectorProps {
   // Passed only when the product offers it and the host can open a
   // document; without it there's no such action.
   onOpenInEditor?: (text: string) => void;
+  // The text lookup; the feature passes its API client's, so the inspector
+  // runs without the module-level transport.
+  loadPromptText?: (sessionId: string) => Promise<string>;
 }
 
 type LoadState =
@@ -91,6 +94,7 @@ export function SystemPromptInspector({
   providerId,
   onClose,
   onOpenInEditor,
+  loadPromptText = fetchSystemPromptText,
 }: SystemPromptInspectorProps) {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   // Its columns follow its own width (step 10.11).
@@ -108,7 +112,7 @@ export function SystemPromptInspector({
     let canceled = false;
     setState({ status: "loading" });
     setSelectedId(null);
-    fetchSystemPromptText(sessionId)
+    loadPromptText(sessionId)
       .then((text) => {
         if (!canceled) setState({ status: "ready", text });
       })
@@ -126,7 +130,7 @@ export function SystemPromptInspector({
     return () => {
       canceled = true;
     };
-  }, [sessionId, providerId, attempt]);
+  }, [loadPromptText, sessionId, providerId, attempt]);
 
   const parsed = useMemo(
     () => (state.status === "ready" ? parseSystemPrompt(state.text) : null),

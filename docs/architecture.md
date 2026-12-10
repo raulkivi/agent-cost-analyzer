@@ -491,7 +491,7 @@ come from `ui-kit` (§4.5); `lib/ai-credits-usd`, `lib/format-ai-credits` and
 | `state/use-log-providers`, `state/use-route-session` | The provider list and the server's active provider; the session or scenario the route names, loaded for it over the provided API client's `SessionApi`, with the not-found and turn-out-of-range fallbacks |
 | `api-client` | Fetches provider descriptors, selects the active provider, and fetches sessions through the stable REST API; it is the only frontend module that knows an HTTP boundary exists |
 | `api-client/api-client`, `api-context`, `in-memory-transport` | The API seam for features (§4.2.2): the typed `ApiClient` with one small interface per concern, its provider, and an in-memory `ApiTransport` for feature tests |
-| `features/<name>/` | Ledger v2 phase 3 feature folders (§4.2.2). `features/session-turns/` holds the turns view and the right column's pane |
+| `features/<name>/` | Ledger v2 phase 3 feature folders (§4.2.2), one per extracted view: container, hooks, pure rules and presentation |
 | `charts/*` | D3-based AI Credits sparkline rendered in the center column's header row |
 | `components/allowance/*`, `lib/allowance/*`, `state/use-monthly-allowance.ts`, `api-client/monthly-allowance.ts` | MA13 MS6–MS7 (behind `ProductFeatures.monthlyAllowance`, standalone only): `MonthlyAllowance` is the header gauge in Analyze mode (`AllowanceGauge`, `AllowanceMeter`) with its details and settings dialogs (focus trapped, Escape closes, focus returns to the gauge). `lib/allowance/allowance-view.ts` and `allowance-detail-rows.ts` are pure view models over the answer and the domain's `describeMonthlyAllowance`; the hook loads on entering Analyze mode, after a save and on Recount; the client calls `GET /api/monthly-allowance` and `PUT /api/config/monthly-allowance`. Boards: [plans/mockups/monthly-allowance-standalone/](plans/mockups/monthly-allowance-standalone/README.md) |
 | `components/replay/*` | Phase 14 step 14.7 (behind `ProductFeatures.sessionReplay`, both products): `ReplayOnPicker` (Learn's `VendorPicker` with an "Off (measured only)" first choice; disabled with the server's reason for pi and mitmproxy), `ReplaySummaryStrip`, `ReplaySummaryPanel` (a dialog; the assumptions open the first time), `ReplayTurnNote` in the Explanation tab, `ReplayStatus` (loading with Cancel, not replayable, errors), `ReplayPricingNote`, `SimulatedBadge` and `CompareModelsView`. `TurnsTable` gains a dashed "Simulated · <model>" column group. State in `state/use-session-replay.ts`, `use-analyze-replay.ts` and `use-replay-comparison.ts`; the client in `api-client/replay.ts` |
@@ -505,7 +505,7 @@ The URL is the source of truth for what the web shell shows.
 - The shell reads and writes a hash route (`#/analyze/session/<id>/turn/3`) through the route module and the route-source seam, never through `window`.
 - `App` gets the source and the last-route storage as props from `routes/host-routing.ts`: the browser source in the standalone app, an in-memory source in the VS Code webview (its page has no address bar and is rebuilt whenever the panel is shown), and the host's view-state storage in both. Any other mount gets a fresh in-memory source.
 - In the URL today: mode, log provider, Learn scenario with its turn and pane, Analyze view (Turns, Tool audit, All sessions, Dashboard, Savings, Projects editor), open session, selected turn, inspector, right pane, and the dashboard tab.
-- `wiredRoute` is the one place that lists what the shell wires. It drops the dashboard range, basis, selections and tab filters, the savings filters, the rollup range and the replay options, which phase 3 adds as it extracts each feature. Until then the URL is written without them.
+- `wiredRoute` is the one place that lists what the shell wires. It drops the dashboard range, basis, selections and tab filters, which phase 3 adds as it extracts the dashboard. Until then the URL is written without them. The savings filters (`days`, `only`, `pricing`, `sim`) of the Savings view and of the dashboard's Savings tab are wired (task 3.5), and so is the All sessions `range` (task 3.3) and the replay `replay`, `channel` and `compare` of a session route (task 3.6).
 - `useRoute` is the only writer. A route equal to the current hash is never written, so one user action makes at most one history entry, and a correction cannot bounce.
 - A correction or normalization computed for an older render is dropped when a click has already moved the route. The newer route's render runs the fallbacks again.
 - Corrections always replace: host normalization once the product profile has settled, and the semantic fallbacks (unknown log source, session not found, turn past the end, unknown scenario).
@@ -517,7 +517,7 @@ The URL is the source of truth for what the web shell shows.
 
 #### 4.2.2 Feature folders (Ledger v2 phase 3)
 
-Phase 3 moves each view out of `App.tsx` into `packages/web/src/features/<name>/`, one pull request per feature ([architecture-plan.md](plans/ledger-v2/architecture-plan.md), phase 3). Session turns is the first. The other seven views still live in `App.tsx`.
+Phase 3 moves each view out of `App.tsx` into `packages/web/src/features/<name>/`, one pull request per feature ([architecture-plan.md](plans/ledger-v2/architecture-plan.md), phase 3). Session turns is the first and the session tool audit the second. The other six views still live in `App.tsx`.
 
 - Each feature folder has three parts. A container reads its slice of the route and gets its data, hooks hold the feature's state, and presentation components take props only.
 - `index.ts` is the feature's public entry. The shell imports a feature only through it.
@@ -527,7 +527,7 @@ Phase 3 moves each view out of `App.tsx` into `packages/web/src/features/<name>/
 Two seams let a feature run without the App (architecture-plan.md, dependency inversion):
 
 - **Route.** `routes/route-context.tsx` provides the shell's `RouteControl`, made by `useRoute`. A feature reads it with `useRouteControl()`, derives its slice with the pure `shell-view` helpers, and writes through `navigate` with the history rule of route-grammar.md §7. It never sees the route source, so it cannot reach `window` or the address bar. Outside a provider, `useRouteControl()` throws.
-- **API client.** `api-client/api-client.ts` defines the typed calls that features and shared hooks depend on, one small interface per concern. `SessionApi` (`getSession`, `getScenario`) is the first. `ApiClient` combines them, and each extraction adds its feature's interface. `api-client/api-context.tsx` provides the client. Without a provider, the context's default is `currentApiClient`, which calls whichever transport `main.tsx` installed with `setApiTransport`. The App therefore needs no wrapper, and the tests that fake `fetch` keep working.
+- **API client.** `api-client/api-client.ts` defines the typed calls that features and shared hooks depend on, one small interface per concern. `SessionApi` (`getSession`, `getScenario`) is the first; each feature below names its own. `ApiClient` combines them, and each extraction adds its feature's interface. `api-client/api-context.tsx` provides the client. Without a provider, the context's default is `currentApiClient`, which calls whichever transport `main.tsx` installed with `setApiTransport`. The App therefore needs no wrapper, and the tests that fake `fetch` keep working.
 - **In-memory transport.** `api-client/in-memory-transport.ts` is an `ApiTransport` over fixtures keyed by API method. It passes the same contract test as the HTTP and webview transports, logs every call and returns copies. Feature tests use it through `createApiClient`. No production module imports it.
 
 `test-support/feature-harness.tsx` (`renderFeature`) mounts a feature alone, the way the shell does: a `MemoryRouteSource` under `useRoute`, the open session from `useRouteSession`, and an `InMemoryTransport` behind the API client.
@@ -543,14 +543,105 @@ Session turns (`features/session-turns/`, task 3.1):
 
 - The open session is not the feature's own. The shell loads it once with `useRouteSession`, now over `SessionApi`, and shares it with the turns view, the session list, the inspectors, the replay and the advice export.
 - The shell calls `useSessionTurnsView`, not the container. The column choice and an open drawer survive a switch to another view and back, and a mode switch closes the drawer, as before.
-- The shell still composes the replay (picker, strip, summary, Compare models, the per-turn note) and Learn's vendor simulation (Vendors tab, vendor differences, sources) into the feature through props, until those parts have folders of their own.
+- The shell composes the replay (picker, strip, summary, Compare models, the per-turn note: `features/replay/`, task 3.6) and Learn's vendor simulation (Vendors tab, vendor differences, sources: `features/learn-simulation/`, task 3.8b) into the feature through props.
 - `wiredRoute` gained no field: the turn, inspector and pane were wired in task 2.2.
+
+Session tool audit (`features/session-tool-audit/`, task 3.2):
+
+| Part | Modules |
+| --- | --- |
+| Container | `SessionToolAudit`: the audit of the shell's open session, or a note to select one |
+| Hooks | `useSessionToolAuditRoute` reads the turn from the route; selecting a turn is a replace, opening its inspector a push on that turn. `useSessionAuditLoader` gives the panel its load function over `AuditApi` |
+| Presentation | `NoSessionToAudit`; the existing `components/SessionAuditPanel` is wrapped, with the same DOM and class names |
+
+- `onShowAllSessions` stays a shell callback: the cross-session audit is another feature.
+- `wiredRoute` gained no field: the Tool audit view, turn and inspector were wired in task 2.2.
+- Its baseline runs twice with one set of expectations (`test-support/session-tool-audit-expectations.ts`), like session turns.
+
+Inspectors (`features/inspectors/`, task 3.7):
+
+| Part | Modules |
+| --- | --- |
+| Container | `Inspectors`: shows the turn or system prompt inspector the route names, over the open session the shell passes in, and renders nothing otherwise |
+| Hooks | `useInspectorsRoute` reads the inspector and the turn from the route and closes through `leaveTo`, so Back and close each take one step |
+| Pure rules | `inspectors-model.ts`: which inspector is on screen (the route's, once the session is here) |
+| Presentation | `InspectorsView` wraps the existing `components/TurnInspector` and `components/SystemPromptInspector` with the same DOM and class names. They take their lookup as an optional `loadTurnDetail` or `loadPromptText` prop, defaulting to the module-level fetch, and the view passes `InspectorApi`'s |
+
+- The inspectors read the open session, which the shell loads once. The shell keeps `inspectorShown`, which hides the view underneath while an inspector is open, and `handleOpenPromptInEditor`, which it passes in as a prop because only the host can open a document.
+- Opening an inspector stays in `SessionPane` (`useSessionTurnsRoute.openInspector`); `wiredRoute` gained no field.
+- The inspectors baseline runs twice with one set of expectations (`test-support/inspectors-expectations.ts`): over the whole App and over the feature folder alone, where `fetch` is stubbed to fail and `transport.calls` lists `getSession` and the inspector's own lookup.
+
+Savings (`features/savings/`, task 3.5):
+
+| Part | Modules |
+| --- | --- |
+| Container | `SavingsFeature`: the Savings tab over the provided API client (`SavingsApi`: `getSavingsReport`, and `getInsights` for the session titles of a detail) and the route's filters. `onOpenSession` stays a prop: the jump into a session switches the provider, which only the shell does |
+| Hook | `useSavingsRoute` reads the four filters from the route and writes them with a replace (route-grammar.md §7: every filter). It corrects an `only` that no provider offers, or that the extension has no use for, with a guarded `correct` (§4.2) |
+| Pure rules | `savings-model.ts`: the filters a route carries (the Savings view's or the dashboard Savings tab's), the same route with other filters, the mapping to the tab's values, the `only` fallback |
+| Presentation | The existing `components/savings/SavingsTab`, now controlled: it takes `filters` and `onFiltersChange`, and keeps its own state when it gets neither |
+
+- The shell still composes the tab: as the dashboard's `savings` slot in the standalone app, as a center view in the extension. Both read the same filters, from the route's `savings` field or the dashboard route's Savings tab.
+- `wiredRoute` gained `days`, `only`, `pricing` and `sim` for kind `savings` and for the dashboard's Savings tab. Opening the tab, or the view, writes the defaults (a push); a filter change replaces the entry, so Back leaves the tab and does not step through filters. A reload, a bookmark and the stored last route keep the filters.
+- The report's own window is computed from the clock when the tab mounts; the route holds only `days`.
+
+All sessions rollup (`features/all-sessions-rollup/`, task 3.3):
+
+| Part | Modules |
+| --- | --- |
+| Container | `AllSessionsRollup`: the cross-session tool-call audit over the provided API client (`AuditRollupApi`: `getAuditRollup`) and the route's range. `onOpenSession` stays a prop: a row opens that session's audit, which is another feature |
+| Hooks | `useAllSessionsRollupRoute` reads the range from the route and writes it with a replace (route-grammar.md §7: every filter). `useRollupLoader` gives the panel its load function over the client |
+| Pure rules | `all-sessions-rollup-model.ts`: the range a route carries and the same route with another range |
+| Presentation | The existing `components/AuditRollupPanel`, now controlled: it takes `range` and `onRangeChange`, and keeps its own state when it gets neither |
+
+- `wiredRoute` gained `range` for kind `rollup`. A value outside the four choices reads as 30 days (§4.1) and is written canonical. Opening the view pushes the default range, a range change replaces the entry, and a reload, Back and the stored last route keep it. The provider stays the route's: the shell remounts the feature when the active provider changes.
+- The preset used to live in the panel and reset on every visit to the view; it now follows the route.
+- The query's `since` date is computed from the clock when the panel mounts; the route holds only the preset.
+
+Replay (`features/replay/`, task 3.6):
+
+| Part | Modules |
+| --- | --- |
+| Hook the shell calls | `useReplay` reads the model, price channel and Compare models toggle from the route and writes them with a replace (route-grammar.md §7), loads the replay through the provided API client (`ReplayApi`: `getSessionReplay`, `compareSessionReplay`) and returns a `ReplayController`. The shell calls it above the route provider, so it takes the route control as an argument. It corrects a model no vendor profile simulates, or a session whose provider cannot be replayed, with a guarded `correct` that drops the three options (§4.2) |
+| Slot components | `ReplayControls` (the head's picker and Compare models toggle), `ReplayStrip` (summary strip or load status, and the summary panel), `ReplayCompare` (Compare models in place of the table) and `ReplayTurnNote` (the pane's note). The shell passes them into the session turns feature's `headControls`, `beforeTable`, `comparing` and `turnNote` slots, and `tableReplay` into `replay` |
+| Pure rules | `replay-model.ts`: the options a session route carries, the same route with other options or none, the models the profiles offer, the replay vendor's name |
+| Presentation | The existing `components/replay/*`. `CompareModelsView` takes an optional `loadComparison`, so the feature gives it the client's call |
+| Shared hooks | `state/use-analyze-replay` is controlled: the caller owns the model, channel and toggle and gets each choice back; it keeps the summary panel's disclosure per session. `state/use-session-replay` and `state/use-replay-comparison` take their loaders |
+
+- The vendor profiles stay in the shell: Learn's picker and simulation share them. They are passed to the hook, which uses them for the picker, the §4.2 fallback and the vendor name.
+- `wiredRoute` gained `replay`, `channel` and `compare` for kind `session`. A change replaces the entry, so Back leaves the session and does not step through choices. The options stay in the route when the view switches between Turns and Tool audit. Opening another session starts at Off.
+- The summary panel's disclosure is not in the route. Until the profiles have loaded a model in the route waits: nothing is requested and nothing is dropped.
+
+Settings (`features/settings/`, task 3.8):
+
+| Part | Modules |
+| --- | --- |
+| Hook the shell calls | `useSettings` combines the config status, the retention threshold and the color theme, and returns `header`: the props the shell spreads into `AppHeader` (`hasConfigWarnings`, `onConfigClick`, `minRetainedSessionLogsThreshold`, `onRetentionThresholdChange`, `colorMode`). The shell holds it, so the banner's dismissal survives a switch of view |
+| Hook | `useConfigStatus` loads the status over the provided client (`ConfigStatusApi`: `getConfigStatus`, `setRetentionThreshold`, and `onConfigChanged`, the host's "settings changed" event, a no-op on a transport that pushes none) and again on each event; a failed call goes to the shell's error line |
+| Components | `ConfigBanner` (the warnings until dismissed) and `SettingsAllowance` (the header gauge and its dialogs over `AllowanceApi`: `getMonthlyAllowance`, `setMonthlyAllowance`) |
+| Presentation | The existing `AppHeader`, `ConfigWarningBanner` and `components/allowance/*`. `MonthlyAllowance` takes optional `api` calls, which `useMonthlyAllowance` uses instead of the module-level ones |
+
+- The route is not involved: `wiredRoute` gained no field.
+- What stays in the shell, and why. The fix-setting callback and `openSetting` come from the host's capabilities, which only the shell reads: it passes `handleFixSetting` to `ConfigBanner`. The header itself (mode switch, provider select, Back, brand, server status) is not a setting. The product flags decide which pieces the shell mounts: the allowance in Analyze mode, Connect an agent where the host has it. Connect an agent stays a shared component the shell mounts: its setup details come from a standalone-only route that the API client does not carry (`api-client/mcp-setup.ts` reads it directly), so it cannot run in a feature over the in-memory transport, and its two cases stay in the App baseline.
+- The settings baseline runs twice with one set of expectations (`test-support/settings-expectations.ts`): over the whole App and over the feature folder alone, in a stand-in header (`test-support/settings-shell.tsx`) that supplies the brand, the status line and the Connect an agent button.
+
+Learn simulation (`features/learn-simulation/`, task 3.8b):
+
+| Part | Modules |
+| --- | --- |
+| Hooks the shell calls | `useSimulationModel` keeps the model Learn replays its scenarios on: the person's pick, stored between visits, else the default (D3) from the Analyze sessions. It runs before the open scenario is loaded, because the model decides which copy is loaded. `useVendorComparison` asks for the open scenario on each vendor's default model plus the models added in the Vendors tab (stored, D11), over the provided client (`ScenarioComparisonApi`: `compareScenario`) |
+| Slot components | `SimulationBar` (the picker and the assumptions above the turns), `VendorsPanel` (the Vendors tab, or why it is empty), `VendorDifferences` (the turn's note) and `SimulationSources` (below the table). The shell passes them into the session turns feature's `vendors`, `turnNote` and `footer` slots |
+| Pure rules | `learn-simulation-model.ts`: the simulated models, the model a scenario is replayed on, the profile that has it, the models the comparison asks for |
+| Presentation | The existing `components/learn/*` |
+
+- The vendor profiles stay in the shell: the replay's picker lists the same ones, so one fetch serves both. `getScenario` stays with `SessionApi`, because the open scenario is loaded once by the shell (`useRouteSession`) for every feature.
+- The route is not involved: the picked model and the added models are stored preferences (route-grammar.md §8), and `wiredRoute` gained no field.
+- The simulation baseline was written after the code it covers: there was no phase 0 baseline for it. `baselines/learn-simulation.baseline.test.tsx` passed over the unchanged `App.tsx` first, and runs with the feature alone (`features/learn-simulation/learn-simulation.baseline.test.tsx`) over one set of expectations (`test-support/learn-simulation-expectations.ts`).
 
 Tests that hold the pattern:
 
 - The session turns baseline runs twice with one set of expectations (`test-support/session-turns-expectations.ts`): over the whole App (`baselines/session-turns.baseline.test.tsx`) and over the feature folder alone (`features/session-turns/session-turns.baseline.test.tsx`). In the second, `fetch` is stubbed to fail, and the only API call is `getSession`.
 - `features/import-rule.test.ts` checks every folder under `features/`. A feature's own source files import no other feature and no shell-only module (`routes/browser-route-source`, `routes/host-routing`, the concrete transports, `api-client/current-transport`, `host/current-host-capabilities`). From `api-client` they import values only from the context, the error and the abort modules; types from any. They touch no `fetch`, `window`, `globalThis`, storage, `location` or `history`. The shell imports a feature only through its `index.ts`. The rule reads each file's own imports, not the shared components those reach.
-- `App.size.test.ts` is a ratchet on `App.tsx`: at most 781 lines after task 3.1, down from 941. Each extraction lowers it, and task 3.9 sets the final limit under 200.
+- `App.size.test.ts` is a ratchet on `App.tsx`: the file may not pass the line count recorded in the test (941 lines before task 3.1). Each extraction lowers it, and task 3.9 sets the final limit under 200.
 
 ### 4.3 Shared domain/schema package
 
@@ -3342,7 +3433,14 @@ agent-cost-analyzer/
       src/
         components/
         features/      # Ledger v2 phase 3: one folder per view: container, hooks, presentation (§4.2.2)
+          all-sessions-rollup/
+          inspectors/
+          learn-simulation/
+          replay/
+          savings/
+          session-tool-audit/
           session-turns/
+          settings/
         routes/        # Ledger v2 phase 2: the route model and the route-source seam (§4.2.1)
         state/
         api-client/

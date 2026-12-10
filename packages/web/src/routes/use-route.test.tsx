@@ -49,8 +49,13 @@ describe("useRoute", () => {
     const { source, hook } = setup("#/analyze/dashboard/compare?range=7&unit=USD");
     expect(hook.result.current.route).toStrictEqual(parseRoute("#/analyze/dashboard/compare"));
     expect(source.current()).toBe("#/analyze/dashboard/compare");
+  });
+
+  it("writes the rollup range, which the shell wires (task 3.3)", () => {
+    const { source, hook } = setup("#/analyze/rollup?range=7");
+    expect(source.current()).toBe("#/analyze/rollup?range=7");
     act(() => hook.result.current.navigate(parseRoute("#/analyze/rollup?range=all"), "push"));
-    expect(source.current()).toBe("#/analyze/rollup");
+    expect(source.current()).toBe("#/analyze/rollup?range=all");
   });
 
   it("changes nothing until the product profile settles, then replaces a route the host lacks with its normalized form", () => {

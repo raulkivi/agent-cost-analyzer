@@ -35,6 +35,9 @@ interface TurnInspectorProps {
   // The turn shown, for the note about subagent runs this view leaves out (D4).
   turn?: Turn | undefined;
   onClose: () => void;
+  // The detail lookup; the feature passes its API client's, so the inspector
+  // runs without the module-level transport.
+  loadTurnDetail?: (sessionId: string, turnIndex: number, signal?: AbortSignal) => Promise<TurnInspectorDetail>;
 }
 
 type LoadState =
@@ -211,12 +214,13 @@ export function TurnInspector({
   usageDataAvailable,
   turn,
   onClose,
+  loadTurnDetail = fetchTurnInspectorDetail,
 }: TurnInspectorProps) {
   // Nothing to load when the session has no usage data; otherwise the
   // fetch is cancellable (Cancel on the skeleton).
   const loadDetail = useCallback(
-    (signal: AbortSignal) => fetchTurnInspectorDetail(sessionId, turnIndex, signal),
-    [sessionId, turnIndex],
+    (signal: AbortSignal) => loadTurnDetail(sessionId, turnIndex, signal),
+    [loadTurnDetail, sessionId, turnIndex],
   );
   const { state: load, cancel, retry } = useCancellableLoad(loadDetail, usageDataAvailable);
   const state: LoadState = !usageDataAvailable

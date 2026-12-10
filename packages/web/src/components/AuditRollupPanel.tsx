@@ -13,7 +13,7 @@ import { Blueprint } from "./ui/Blueprint.js";
 import { SegmentedControl } from "./ui/SegmentedControl.js";
 import { StatTile } from "./ui/StatTile.js";
 
-type RangePreset = "7" | "30" | "90" | "all";
+export type RangePreset = "7" | "30" | "90" | "all";
 
 const RANGE_OPTIONS = [
   { value: "7", label: "7 days" },
@@ -32,6 +32,10 @@ interface AuditRollupPanelProps {
   onOpenSession: (sessionId: string) => void;
   loadRollup?: (query: RollupQuery, signal: AbortSignal) => Promise<AuditRollup>;
   now?: Date;
+  // Controlled range: the panel shows this and reports a change through
+  // onRangeChange. Without it the panel keeps the range itself.
+  range?: RangePreset;
+  onRangeChange?: (next: RangePreset) => void;
 }
 
 function queryFor(preset: RangePreset, now: Date): RollupQuery {
@@ -45,8 +49,13 @@ function queryFor(preset: RangePreset, now: Date): RollupQuery {
 // Cross-session audit (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/tool-call-audit.md §11): how often the
 // agent's tool calls fail over time, which commands fail repeatedly, and
 // which sessions were worst — each session links to its own audit.
-export function AuditRollupPanel({ onOpenSession, loadRollup = fetchAuditRollup, now }: AuditRollupPanelProps) {
-  const [preset, setPreset] = useState<RangePreset>("30");
+export function AuditRollupPanel({ onOpenSession, loadRollup = fetchAuditRollup, now, range, onRangeChange }: AuditRollupPanelProps) {
+  const [own, setOwn] = useState<RangePreset>("30");
+  const preset = range ?? own;
+  const setPreset = (next: RangePreset) => {
+    if (range === undefined) setOwn(next);
+    onRangeChange?.(next);
+  };
   // Captured once: a fresh `new Date()` per render would change the effect's
   // dependency every render and refetch forever.
   const [nowTime] = useState(() => (now ?? new Date()).getTime());
