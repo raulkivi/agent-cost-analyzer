@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Session } from "@agent-cost-analyzer/domain";
 import { makeAuditRollup } from "../test-support/audit-fixture.js";
 import { sampleInsightsDataset } from "../test-support/insights-fixture.js";
+import { comparison } from "../test-support/replay-expectations.js";
+import { makeReplay } from "../test-support/replay-fixture.js";
 import { makeSavingsReport } from "../test-support/savings-fixture.js";
 import { makeTurn } from "../test-support/turn-fixture.js";
 import { createApiClient, currentApiClient } from "./api-client.js";
@@ -81,6 +83,32 @@ describe("createApiClient: audit rollup", () => {
 
     expect(rollup.sessionCount).toBeGreaterThan(0);
     expect(transport.calls).toEqual([{ method: "getAuditRollup", params: { since: "2026-10-15" } }]);
+  });
+});
+
+describe("createApiClient: replay", () => {
+  it("gets a replay through the transport's getSessionReplay, parsed, with the session, query and signal", async () => {
+    const transport = new InMemoryTransport({ getSessionReplay: makeReplay() });
+    const signal = new AbortController().signal;
+
+    const replay = await createApiClient(transport).getSessionReplay("s1", { model: "claude-sonnet-5.5", pricing: "api", provider: "claude-code" }, signal);
+
+    expect(replay.model).toBe("claude-sonnet-5.5");
+    expect(transport.calls).toEqual([{ method: "getSessionReplay", params: { sessionId: "s1", model: "claude-sonnet-5.5", pricing: "api", provider: "claude-code" } }]);
+  });
+
+  it("rejects an answer that is not a replay", async () => {
+    const transport = new InMemoryTransport({ getSessionReplay: { turns: "nope" } });
+
+    await expect(createApiClient(transport).getSessionReplay("s1", { model: "m" })).rejects.toThrow();
+  });
+
+  it("compares models through the transport's compareSessionReplay, with the session and query", async () => {
+    const transport = new InMemoryTransport({ compareSessionReplay: comparison });
+
+    await createApiClient(transport).compareSessionReplay("s1", { models: ["a", "b"], pricing: "copilot" });
+
+    expect(transport.calls).toEqual([{ method: "compareSessionReplay", params: { sessionId: "s1", models: ["a", "b"], pricing: "copilot" } }]);
   });
 });
 

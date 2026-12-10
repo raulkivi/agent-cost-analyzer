@@ -28,12 +28,6 @@ import { VendorsTab } from "./components/learn/VendorsTab.js";
 import { AssumptionsPopover } from "./components/learn/AssumptionsPopover.js";
 import { SourcesFooter } from "./components/learn/SourcesFooter.js";
 import { VendorPicker } from "./components/learn/VendorPicker.js";
-import { CompareModelsView } from "./components/replay/CompareModelsView.js";
-import { ReplayOnPicker } from "./components/replay/ReplayOnPicker.js";
-import { ReplayStatus } from "./components/replay/ReplayStatus.js";
-import { ReplaySummaryPanel } from "./components/replay/ReplaySummaryPanel.js";
-import { ReplaySummaryStrip } from "./components/replay/ReplaySummaryStrip.js";
-import { ReplayTurnNote } from "./components/replay/ReplayTurnNote.js";
 import { InsightsDashboard } from "./components/insights/InsightsDashboard.js";
 import { ConfigWarningBanner } from "./components/ConfigWarningBanner.js";
 import { SessionList } from "./components/SessionList.js";
@@ -42,7 +36,6 @@ import { Blueprint } from "./components/ui/Blueprint.js";
 import { SegmentedControl } from "./components/ui/SegmentedControl.js";
 import { getHostCapabilities } from "./host/current-host-capabilities.js";
 import { defaultSimulatedModel } from "./lib/default-simulated-model.js";
-import { initialCompareModels } from "./lib/replay-models.js";
 import { performanceMarks as pagePerformanceMarks, type PerformanceMarks } from "./lib/performance-marks.js";
 import { LIST_COLUMN_WIDTH, layoutFor, type Layout } from "./lib/layout.js";
 import { useContainerWidth } from "./lib/use-container-width.js";
@@ -59,13 +52,13 @@ import { getViewStateStorage } from "./state/current-view-state-storage.js";
 import { useLogProviders } from "./state/use-log-providers.js";
 import { useRouteSession } from "./state/use-route-session.js";
 import type { ViewStateStorage } from "./state/view-state-storage.js";
-import { useAnalyzeReplay } from "./state/use-analyze-replay.js";
 import { useExtraVendorModels } from "./state/use-extra-vendor-models.js";
 import { useScenarioComparison } from "./state/use-scenario-comparison.js";
 import { AllSessionsRollup } from "./features/all-sessions-rollup/index.js";
 import { Inspectors } from "./features/inspectors/index.js";
 import { isSimulatedScenario, SessionPane, SessionTurns, useSessionTurnsView } from "./features/session-turns/index.js";
 import { SessionToolAudit } from "./features/session-tool-audit/index.js";
+import { ReplayCompare, ReplayControls, ReplayStrip, ReplayTurnNote, useReplay } from "./features/replay/index.js";
 import { SavingsFeature } from "./features/savings/index.js";
 
 // Analyze-mode center views: the existing turns table, one session's
@@ -330,18 +323,14 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
     extraModels.modelIds.length === 0 ? undefined : [...defaultComparisonModelIds, ...extraModels.modelIds],
   );
 
-  // Phase 14 step 14.7: the open Analyze session replayed on another model.
-  const replayShown = mode === "analyze" && features.sessionReplay && session !== null;
-  const analyzeReplay = useAnalyzeReplay({
-    session: replayShown ? { id: session.id, ...(session.providerId ? { providerId: session.providerId } : {}) } : null,
-    enabled: replayShown,
+  // Phase 14 step 14.7: the open Analyze session replayed on another model;
+  // its options are the route's (task 3.6).
+  const replay = useReplay({
+    control: route,
+    session,
+    enabled: mode === "analyze" && features.sessionReplay,
+    profiles: vendorProfiles,
   });
-  const readyReplay = replayShown ? analyzeReplay.replay : undefined;
-  const compareShown = replayShown && analyzeReplay.compareOpen;
-  const tableReplay = compareShown ? undefined : readyReplay;
-  const replayVendorName = readyReplay
-    ? (vendorProfiles.find((profile) => profile.vendorId === readyReplay.vendorId)?.displayName ?? readyReplay.vendorId)
-    : "";
 
   const extensionScope = !features.crossProviderInsights;
   const savingsTab =
@@ -488,7 +477,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
       }
       turnNote={(turn) =>
         mode === "analyze"
-          ? readyReplay && <ReplayTurnNote turn={turn} replay={readyReplay} />
+          ? <ReplayTurnNote turn={turn} replay={replay} />
           : sessionIsSimulated &&
             hasCacheEvent(turn) && (
               <VendorDifferencesCard comparison={comparisonLoad.comparison} turnIndex={turn.index} profiles={vendorProfiles} />
@@ -653,77 +642,10 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
                   layout={layout}
                   listColumn={listColumn}
                   pane={rightColumn}
-                  {...(tableReplay ? { replay: tableReplay } : {})}
-                  comparing={
-                    compareShown && session ? (
-                      <CompareModelsView
-                        sessionId={session.id}
-                        {...(session.providerId ? { providerId: session.providerId } : {})}
-                        profiles={vendorProfiles}
-                        initialModels={initialCompareModels({ replayModel: analyzeReplay.model, sessionModel: session.model, profiles: vendorProfiles })}
-                        pricing={analyzeReplay.pricing}
-                        onPricingChange={analyzeReplay.setPricing}
-                      />
-                    ) : undefined
-                  }
-                  headControls={
-                    replayShown && session && (
-                      <div className="replay-controls">
-                        <ReplayOnPicker
-                          profiles={vendorProfiles}
-                          value={analyzeReplay.model}
-                          sessionModel={session.model}
-                          onChange={analyzeReplay.setModel}
-                          {...(analyzeReplay.unavailableReason ? { unavailableReason: analyzeReplay.unavailableReason } : {})}
-                        />
-                        {!analyzeReplay.unavailableReason && (
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            aria-pressed={analyzeReplay.compareOpen}
-                            onClick={() => analyzeReplay.setCompareOpen(!analyzeReplay.compareOpen)}
-                          >
-                            Compare models
-                          </button>
-                        )}
-                      </div>
-                    )
-                  }
-                  beforeTable={
-                    <>
-                      {replayShown && !analyzeReplay.unavailableReason && (
-                        readyReplay ? (
-                          <ReplaySummaryStrip
-                            replay={readyReplay}
-                            vendorName={replayVendorName}
-                            onOpenSummary={() => analyzeReplay.setSummaryOpen(true)}
-                            onPricingChange={analyzeReplay.setPricing}
-                          />
-                        ) : (
-                          <ReplayStatus
-                            status={analyzeReplay.load.status}
-                            {...(analyzeReplay.load.error !== undefined ? { error: analyzeReplay.load.error } : {})}
-                            {...(analyzeReplay.load.errorStatus !== undefined ? { errorStatus: analyzeReplay.load.errorStatus } : {})}
-                            model={analyzeReplay.model}
-                            onCancel={() => {
-                              analyzeReplay.load.cancel();
-                              analyzeReplay.setModel(null);
-                            }}
-                            onRetry={analyzeReplay.load.retry}
-                          />
-                        )
-                      )}
-                      {readyReplay && analyzeReplay.summaryOpen && session && (
-                        <ReplaySummaryPanel
-                          replay={readyReplay}
-                          sessionTitle={session.title}
-                          vendorName={replayVendorName}
-                          onPricingChange={analyzeReplay.setPricing}
-                          onClose={() => analyzeReplay.setSummaryOpen(false)}
-                        />
-                      )}
-                    </>
-                  }
+                  {...(replay.tableReplay ? { replay: replay.tableReplay } : {})}
+                  comparing={replay.compareShown ? <ReplayCompare replay={replay} /> : undefined}
+                  headControls={<ReplayControls replay={replay} />}
+                  beforeTable={<ReplayStrip replay={replay} />}
                   footer={
                     sessionIsSimulated &&
                     simulationProfile && <SourcesFooter sources={simulationProfile.sources} oldestCheckedAt={simulationProfile.oldestCheckedAt} />

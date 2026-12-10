@@ -8,24 +8,26 @@ import { useSessionReplay, type ReplayLoader, type SessionReplayLoad } from "./u
 
 // Phase 14 step 14.7: the open Analyze session's replay as the App shows it
 // (plan §3): the Replay on model, the price channel shared by the strip, the
-// summary panel and Compare models, and which of those is open. All of it is
-// per session: another session starts at Off, on its own channel.
+// summary panel and Compare models, and which of those is open. Controlled
+// since task 3.6: the model, the channel and the Compare models toggle are
+// the route's (route-grammar.md §8), so the caller owns them and this hook
+// reports each choice instead of keeping it. Only the summary panel's
+// disclosure stays here, per session.
 
 export interface AnalyzeReplaySession {
   id: string;
   providerId?: string;
 }
 
-interface ReplayViewState {
+// What the caller owns.
+export interface ReplayViewOptions {
   model: string | null;
   pricing: ReplayPricingRequest;
-  summaryOpen: boolean;
   compareOpen: boolean;
 }
 
-const INITIAL: ReplayViewState = { model: null, pricing: "session-channel", summaryOpen: false, compareOpen: false };
-
-export interface AnalyzeReplay extends ReplayViewState {
+export interface AnalyzeReplay extends ReplayViewOptions {
+  summaryOpen: boolean;
   load: SessionReplayLoad;
   // The ready replay, if any.
   replay?: SessionReplay;
@@ -40,38 +42,41 @@ export interface AnalyzeReplay extends ReplayViewState {
 export function useAnalyzeReplay({
   session,
   enabled,
+  options,
+  onOptionsChange,
   load,
 }: {
   session: AnalyzeReplaySession | null;
   // features.sessionReplay, in Analyze mode.
   enabled: boolean;
+  options: ReplayViewOptions;
+  onOptionsChange(patch: Partial<ReplayViewOptions>): void;
   load?: ReplayLoader;
 }): AnalyzeReplay {
   const key = session ? JSON.stringify([session.providerId ?? null, session.id]) : null;
-  const [stored, setStored] = useState<{ key: string | null; view: ReplayViewState }>({ key, view: INITIAL });
-  // A stored view for another session is that session's: this one starts over.
-  const view = stored.key === key ? stored.view : INITIAL;
-  const update = (patch: Partial<ReplayViewState>) =>
-    setStored((previous) => ({ key, view: { ...(previous.key === key ? previous.view : INITIAL), ...patch } }));
+  const [summary, setSummary] = useState<{ key: string | null; open: boolean }>({ key, open: false });
+  // A disclosure stored for another session is that session's: this one starts closed.
+  const summaryOpen = summary.key === key && summary.open;
 
   const unavailableReason = session ? replayUnavailableReason(session.providerId) : undefined;
   const active = enabled && session !== null && unavailableReason === undefined;
   const replayLoad = useSessionReplay({
     sessionId: session?.id ?? "",
     ...(session?.providerId ? { providerId: session.providerId } : {}),
-    model: active ? view.model : null,
-    pricing: view.pricing,
+    model: active ? options.model : null,
+    pricing: options.pricing,
     ...(load ? { load } : {}),
   });
 
   return {
-    ...view,
+    ...options,
+    summaryOpen,
     load: replayLoad,
     ...(replayLoad.replay ? { replay: replayLoad.replay } : {}),
     ...(unavailableReason ? { unavailableReason } : {}),
-    setModel: (model) => update({ model }),
-    setPricing: (pricing) => update({ pricing }),
-    setSummaryOpen: (summaryOpen) => update({ summaryOpen }),
-    setCompareOpen: (compareOpen) => update({ compareOpen }),
+    setModel: (model) => onOptionsChange({ model }),
+    setPricing: (pricing) => onOptionsChange({ pricing }),
+    setSummaryOpen: (open) => setSummary({ key, open }),
+    setCompareOpen: (compareOpen) => onOptionsChange({ compareOpen }),
   };
 }

@@ -281,6 +281,88 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
     });
   });
 
+  // Task 3.6: the replay model, price channel and Compare models toggle are in the URL (route-grammar.md §2, §4.2, §7, §8).
+  describe("Replay options", () => {
+    const replayProfile: ProductProfile = { ...dashboardProfile, features: { ...dashboardProfile.features, vendorSimulation: true, sessionReplay: true } };
+    const picker = () => screen.findByLabelText("Replay on");
+    const replayCalls = (calls: string[]) => calls.filter((call) => call.startsWith("GET /api/sessions/s1/replay?"));
+
+    it("opens from a URL with its model and channel, a change replaces the entry, and the stored route keeps them", async () => {
+      const { source, storage, user, calls } = renderRouted({ hash: "#/analyze/session/s1?replay=claude-sonnet-5.5&channel=copilot", profile: replayProfile });
+      expect(await screen.findByRole("region", { name: "Replay summary" })).toBeInTheDocument();
+      expect(await picker()).toHaveValue("claude-sonnet-5.5");
+      expect(replayCalls(calls)).toHaveLength(1);
+      expect(replayCalls(calls)[0]).toContain("model=claude-sonnet-5.5");
+      expect(replayCalls(calls)[0]).toContain("pricing=copilot");
+
+      await user.click(screen.getByRole("button", { name: "Compare models" }));
+
+      await canonical(source, "#/analyze/session/s1?replay=claude-sonnet-5.5&channel=copilot&compare=1");
+      expect(source.length).toBe(1);
+      await waitFor(() => expect(storage.get("lastRoute")).toBe("#/analyze/session/s1?replay=claude-sonnet-5.5&channel=copilot&compare=1"));
+    });
+
+    it("a reload restores the options from the URL, and from the stored route when the URL is empty", async () => {
+      const first = renderRouted({ hash: "#/analyze/session/s1", profile: replayProfile });
+      await first.user.selectOptions(await picker(), "claude-haiku-5.5");
+      await screen.findByRole("region", { name: "Replay summary" });
+      await canonical(first.source, "#/analyze/session/s1?replay=claude-haiku-5.5");
+      await waitFor(() => expect(first.storage.get("lastRoute")).toBe("#/analyze/session/s1?replay=claude-haiku-5.5"));
+      first.unmount();
+
+      const fromUrl = renderRouted({ hash: first.source.current(), profile: replayProfile });
+      expect(await picker()).toHaveValue("claude-haiku-5.5");
+      fromUrl.unmount();
+
+      const fromStore = renderRouted({ stored: first.storage.get("lastRoute"), profile: replayProfile });
+      expect(await picker()).toHaveValue("claude-haiku-5.5");
+      await canonical(fromStore.source, "#/analyze/session/s1?replay=claude-haiku-5.5");
+    });
+
+    it("choosing a model replaces the session's entry, the options stay in the Tool audit view, and Back leaves the session", async () => {
+      const { source, user } = renderRouted({ hash: "#/analyze", profile: replayProfile });
+      await openS1(user);
+      await user.selectOptions(await picker(), "claude-sonnet-5.5");
+      await screen.findByRole("region", { name: "Replay summary" });
+      expect(source.entries).toEqual(["#/analyze", "#/analyze/session/s1?replay=claude-sonnet-5.5"]);
+
+      await user.click(screen.getByLabelText("Tool audit"));
+      await screen.findByRole("group", { name: "Failure rate" });
+      expect(source.current()).toBe("#/analyze/session/s1/audit?replay=claude-sonnet-5.5");
+      await user.click(screen.getByLabelText("Turns"));
+      expect(await picker()).toHaveValue("claude-sonnet-5.5");
+      expect(await screen.findByRole("region", { name: "Replay summary" })).toBeInTheDocument();
+    });
+
+    it("a model that no vendor profile offers is dropped with the channel and the toggle, and replay is Off (§4.2)", async () => {
+      const { source, calls } = renderRouted({ hash: "#/analyze/session/s1?replay=nope&channel=api&compare=1", profile: replayProfile });
+      expect(await picker()).toHaveValue("");
+
+      await canonical(source, "#/analyze/session/s1");
+      expect(source.length).toBe(1);
+      expect(replayCalls(calls)).toEqual([]);
+    });
+
+    it("the options of a product without session replay are dropped", async () => {
+      const { source } = renderRouted({ hash: "#/analyze/session/s1?replay=claude-sonnet-5.5&compare=1", profile: dashboardProfile });
+      expect(await screen.findByRole("heading", { name: "Fix the loader" })).toBeInTheDocument();
+
+      await canonical(source, "#/analyze/session/s1");
+      expect(screen.queryByLabelText("Replay on")).not.toBeInTheDocument();
+    });
+
+    it("Back restores the options of the entry before", async () => {
+      const { source } = renderRouted({ hash: "#/analyze/session/s1?replay=claude-sonnet-5.5", profile: replayProfile });
+      expect(await picker()).toHaveValue("claude-sonnet-5.5");
+      act(() => source.push("#/analyze/session/s1?replay=claude-haiku-5.5"));
+      await waitFor(() => expect(screen.getByLabelText("Replay on")).toHaveValue("claude-haiku-5.5"));
+
+      act(() => source.back());
+
+      await waitFor(() => expect(screen.getByLabelText("Replay on")).toHaveValue("claude-sonnet-5.5"));
+    });
+  });
+
   // Task 3.5: the Savings filters are in the URL (route-grammar.md §2, §7, §8).
   describe("Savings filters", () => {
     const extensionProfile: ProductProfile = {

@@ -437,7 +437,7 @@ The URL is the source of truth for what the web shell shows.
 - The shell reads and writes a hash route (`#/analyze/session/<id>/turn/3`) through the route module and the route-source seam, never through `window`.
 - `App` gets the source and the last-route storage as props from `routes/host-routing.ts`: the browser source in the standalone app, an in-memory source in the VS Code webview (its page has no address bar and is rebuilt whenever the panel is shown), and the host's view-state storage in both. Any other mount gets a fresh in-memory source.
 - In the URL today: mode, log provider, Learn scenario with its turn and pane, Analyze view (Turns, Tool audit, All sessions, Dashboard, Savings, Projects editor), open session, selected turn, inspector, right pane, and the dashboard tab.
-- `wiredRoute` is the one place that lists what the shell wires. It drops the dashboard range, basis, selections and tab filters and the replay options, which phase 3 adds as it extracts each feature. Until then the URL is written without them. The savings filters (`days`, `only`, `pricing`, `sim`) of the Savings view and of the dashboard's Savings tab are wired (task 3.5), and so is the All sessions `range` (task 3.3).
+- `wiredRoute` is the one place that lists what the shell wires. It drops the dashboard range, basis, selections and tab filters, which phase 3 adds as it extracts the dashboard. Until then the URL is written without them. The savings filters (`days`, `only`, `pricing`, `sim`) of the Savings view and of the dashboard's Savings tab are wired (task 3.5), and so is the All sessions `range` (task 3.3) and the replay `replay`, `channel` and `compare` of a session route (task 3.6).
 - `useRoute` is the only writer. A route equal to the current hash is never written, so one user action makes at most one history entry, and a correction cannot bounce.
 - A correction or normalization computed for an older render is dropped when a click has already moved the route. The newer route's render runs the fallbacks again.
 - Corrections always replace: host normalization once the product profile has settled, and the semantic fallbacks (unknown log source, session not found, turn past the end, unknown scenario).
@@ -475,7 +475,7 @@ Session turns (`features/session-turns/`, task 3.1):
 
 - The open session is not the feature's own. The shell loads it once with `useRouteSession`, now over `SessionApi`, and shares it with the turns view, the session list, the inspectors, the replay and the advice export.
 - The shell calls `useSessionTurnsView`, not the container. The column choice and an open drawer survive a switch to another view and back, and a mode switch closes the drawer, as before.
-- The shell still composes the replay (picker, strip, summary, Compare models, the per-turn note) and Learn's vendor simulation (Vendors tab, vendor differences, sources) into the feature through props, until those parts have folders of their own.
+- The shell composes the replay (picker, strip, summary, Compare models, the per-turn note: `features/replay/`, task 3.6) and, still, Learn's vendor simulation (Vendors tab, vendor differences, sources) into the feature through props, until the latter has a folder of its own.
 - `wiredRoute` gained no field: the turn, inspector and pane were wired in task 2.2.
 
 Session tool audit (`features/session-tool-audit/`, task 3.2):
@@ -528,6 +528,20 @@ All sessions rollup (`features/all-sessions-rollup/`, task 3.3):
 - `wiredRoute` gained `range` for kind `rollup`. A value outside the four choices reads as 30 days (§4.1) and is written canonical. Opening the view pushes the default range, a range change replaces the entry, and a reload, Back and the stored last route keep it. The provider stays the route's: the shell remounts the feature when the active provider changes.
 - The preset used to live in the panel and reset on every visit to the view; it now follows the route.
 - The query's `since` date is computed from the clock when the panel mounts; the route holds only the preset.
+
+Replay (`features/replay/`, task 3.6):
+
+| Part | Modules |
+| --- | --- |
+| Hook the shell calls | `useReplay` reads the model, price channel and Compare models toggle from the route and writes them with a replace (route-grammar.md §7), loads the replay through the provided API client (`ReplayApi`: `getSessionReplay`, `compareSessionReplay`) and returns a `ReplayController`. The shell calls it above the route provider, so it takes the route control as an argument. It corrects a model no vendor profile simulates, or a session whose provider cannot be replayed, with a guarded `correct` that drops the three options (§4.2) |
+| Slot components | `ReplayControls` (the head's picker and Compare models toggle), `ReplayStrip` (summary strip or load status, and the summary panel), `ReplayCompare` (Compare models in place of the table) and `ReplayTurnNote` (the pane's note). The shell passes them into the session turns feature's `headControls`, `beforeTable`, `comparing` and `turnNote` slots, and `tableReplay` into `replay` |
+| Pure rules | `replay-model.ts`: the options a session route carries, the same route with other options or none, the models the profiles offer, the replay vendor's name |
+| Presentation | The existing `components/replay/*`. `CompareModelsView` takes an optional `loadComparison`, so the feature gives it the client's call |
+| Shared hooks | `state/use-analyze-replay` is controlled: the caller owns the model, channel and toggle and gets each choice back; it keeps the summary panel's disclosure per session. `state/use-session-replay` and `state/use-replay-comparison` take their loaders |
+
+- The vendor profiles stay in the shell: Learn's picker and simulation share them. They are passed to the hook, which uses them for the picker, the §4.2 fallback and the vendor name.
+- `wiredRoute` gained `replay`, `channel` and `compare` for kind `session`. A change replaces the entry, so Back leaves the session and does not step through choices. The options stay in the route when the view switches between Turns and Tool audit. Opening another session starts at Off.
+- The summary panel's disclosure is not in the route. Until the profiles have loaded a model in the route waits: nothing is requested and nothing is dropped.
 
 Tests that hold the pattern:
 
@@ -3287,6 +3301,7 @@ agent-cost-analyzer/
         features/      # Ledger v2 phase 3: one folder per view: container, hooks, presentation (§4.2.2)
           all-sessions-rollup/
           inspectors/
+          replay/
           savings/
           session-tool-audit/
           session-turns/

@@ -17,6 +17,8 @@ import { memoryViewStateStorage, type ViewStateStorage } from "../state/view-sta
 import { makeAuditRollup, makeSessionAudit } from "./audit-fixture.js";
 import { sampleCostComparison, sampleCostVariance } from "./cost-fixture.js";
 import { sampleInsightsDataset } from "./insights-fixture.js";
+import { comparison } from "./replay-expectations.js";
+import { makeReplay, REPLAY_PROFILES } from "./replay-fixture.js";
 import { makeSavingsReport } from "./savings-fixture.js";
 import { sampleStatement } from "./statement-sample.js";
 import { makeTurn } from "./turn-fixture.js";
@@ -44,6 +46,7 @@ const C1 = summary("c1", "Plan the change", 2);
 export const SESSIONS: Record<string, Session> = {
   s1: {
     ...full(S1, ["Reads the loader.", "Edits the loader.", "Runs the tests."]),
+    providerId: "vscode",
     systemPrompt: [{ kind: "built-in", label: "Base system prompt", tokenCount: { known: false, reason: "not broken down" } }],
   },
   s2: full(S2, ["Drafts the guide."]),
@@ -97,6 +100,9 @@ export function renderRouted({ hash = "", stored, storage = memoryViewStateStora
       return json({ providers: PROVIDERS, activeProviderId: active });
     }
     if (bare === "/api/sessions") return json(active === "claude-code" ? [C1] : [S1, S2]);
+    // Session replay (task 3.6): the replay answers with the model asked for.
+    if (bare === "/api/sessions/s1/replay") return json(makeReplay({ model: new URL(path, "http://x").searchParams.get("model") ?? "" }));
+    if (bare === "/api/sessions/s1/replay/compare") return json(comparison);
     const session = /^\/api\/sessions\/([^/]+)$/.exec(bare);
     if (session) {
       const found = SESSIONS[session[1]!];
@@ -110,6 +116,7 @@ export function renderRouted({ hash = "", stored, storage = memoryViewStateStora
       "/api/sessions/s1/audit": makeSessionAudit({ sessionId: "s1" }),
       "/api/sessions/s1/system-prompt": "You are a helpful assistant.",
       "/api/audit": makeAuditRollup({ sessions: [{ sessionId: "s1", title: "Fix the loader", toolCalls: 4, failed: 3, unknown: 0 }] }),
+      "/api/vendors": REPLAY_PROFILES,
       "/api/insights": { ...sampleInsightsDataset(), projects: [{ id: "portal", name: "Customer portal" }, { id: "billing", name: "Billing service" }] },
       "/api/savings": makeSavingsReport(),
       "/api/cost/compare": sampleCostComparison(),

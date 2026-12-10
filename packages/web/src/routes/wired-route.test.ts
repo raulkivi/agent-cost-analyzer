@@ -52,7 +52,14 @@ describe("wiredRoute: what the shell wires in phase 2", () => {
     }
   });
 
-  it("drops the replay options of a session, which stay in the replay hook", () => {
-    expect(wired("#/analyze/session/s1/turn/3?replay=gpt-5.4-nano&channel=api&compare=1")).toBe("#/analyze/session/s1/turn/3");
+  it("keeps the replay options of a session (task 3.6)", () => {
+    for (const hash of [
+      "#/analyze/session/s1/turn/3?replay=gpt-5.4-nano&channel=api&compare=1",
+      "#/analyze/session/s1?provider=claude-code&replay=gpt-5.4-nano",
+      "#/analyze/session/s1/audit?channel=copilot",
+      "#/analyze/session/s1?compare=1",
+    ]) {
+      expect(wired(hash)).toBe(hash);
+    }
   });
 });
