@@ -176,6 +176,7 @@ flowchart LR
     web["web<br/>React SPA, charts, theme"]
     server["server<br/>local API, providers, MCP server"]
     ui_kit["ui-kit<br/>shared formatters, primitives, view helpers"]
+    charts_core["charts-core<br/>chart models, missing-data model, table data"]
     domain["domain<br/>shared types, zod schemas, pure rules"]
     logger["pi-system-prompt-logger<br/>vendored pi extension, no workspace edges"]
 
@@ -185,6 +186,7 @@ flowchart LR
     web -->|"formatters,<br/>primitives, helpers"| ui_kit
     web -->|"types, schemas"| domain
     ui_kit -->|types| domain
+    charts_core -->|types| domain
     server -->|"types, schemas,<br/>pricing rules"| domain
     vscode -->|"MCP server,<br/>API service"| server
     vscode -->|"types, pricing rules"| domain
@@ -203,6 +205,10 @@ three entries that each name one import: the `charts/Waterfall` specifier
 `@agent-cost-analyzer/web` dependency in `mcp-apps`' `package.json` that
 those two need. Any other import of `web` from `mcp-apps` fails the test.
 
+`charts-core` (§4.6) depends on `domain` only. No package imports it yet:
+`web` and `mcp-apps` may, and do from Ledger v2 phase 4 task 4.3. The diagram
+draws its node and its arrow to `domain`, and no arrow into it.
+
 `cli` to `server` is a judged edge, not a failure: `cli` declares `server` as
 a dev dependency because the CLI bundles the server into `dist/cli.js` at
 build time. A runtime dependency would make `npm install agent-cost-analyzer`
@@ -213,6 +219,7 @@ fetch a private package. The imports stay relative because `server` has no
 |---|---|
 | `domain` | Shared types, zod schemas and pure rules (§4.3) |
 | `ui-kit` | Formatters, UI primitives and view helpers shared by `web` and `mcp-apps` (§4.5) |
+| `charts-core` | Chart models, the missing-data model, scales and table data shared by the chart renderers of `web` and `mcp-apps`; no React, no styles (§4.6) |
 | `web` | The React SPA (§4.2) |
 | `mcp-apps` | The MCP App views, built to one `dist/views.html` (§4.4) |
 | `server` | Local API, log providers, services and the MCP server (§4.1) |
@@ -593,7 +600,7 @@ turn never imports `mcp-apps`: it reads the built HTML through `ViewSource`
 (DIP). The extension's build copies the file. The only link between a view
 and the server is the MCP tool contract, and the view checks the shape of a
 result itself instead of importing the server's zod schemas, so zod stays
-out of the bundle. The build order is `domain`, `ui-kit`, `web`, `mcp-apps`, then
+out of the bundle. The build order is `domain`, `ui-kit`, `charts-core`, `web`, `mcp-apps`, then
 `server` and `vscode-extension` (`scripts/build-order.test.mjs`).
 
 The formatters, primitives and view helpers that `mcp-apps` takes from `ui-kit` are listed in §4.5. `web` re-exports them from their old paths, so its own imports and its `exports` entries keep working. `mcp-apps` still takes the `Waterfall` chart and `theme.css` from `web`, until Ledger v2 phases 4 and 5 move them.
@@ -618,6 +625,45 @@ directly.
 - **Planned:** design tokens and their styles move here in phase 5, and the
   charts go to a separate charts-core package in phase 4
   ([plan](plans/ledger-v2/architecture-plan.md)).
+
+### 4.6 Chart core package (`packages/charts-core`, Ledger v2 phase 4)
+
+Responsibilities: hold what every chart computes, so a renderer in `web` or
+`mcp-apps` only paints. The package (`@agent-cost-analyzer/charts-core`) is
+private and exports TypeScript source from one entry, `src/index.ts`. Its
+design is [plans/ledger-v2/charts-core.md](plans/ledger-v2/charts-core.md).
+
+- **Holds today:**
+  - the value model (`src/value/`): a datum is known, partly known (a lower
+    bound with its coverage) or unknown (with a reason, and no value field);
+    totals, maxima, the words for missing data, and `alignToPeriods`, which
+    makes a caller say whether a period with no entry is idle (a known 0) or
+    unknown;
+  - one chart model, columns over time (`src/columns-over-time/`): the model,
+    its layout in abstract plot units (bars, a remainder marker on a partly
+    known period, a labeled gap for an unknown one, ticks, axis labels,
+    reference lines and markers), its table twin and the inputs of its
+    accessible name;
+  - the table type and `toTable` (`src/table/`);
+  - the scale kit (`src/scale/`): the `ScaleKit` interface in `contract.ts`
+    and its implementation, the bounds-checked `ticks`, `linear`, `band` and
+    `labels` modules composed in `scale-kit.ts`, which is the default of every
+    layout; `periods.ts` guards the date range before `domain` buckets it.
+- **Consumers:** none yet. Phase 4 tasks 4.3 and 4.4 move the web and chat-view
+  charts onto it one at a time.
+- **Constraint:** it depends on `domain` only, with no peer dependency. Its
+  TypeScript `lib` has no `DOM`, so a use of `document` or `window` fails to
+  compile. It formats no number: callers pass `ui-kit`'s formatter as a
+  function. Missing data follows constraint 6: unknown is never 0, never left
+  out and never interpolated.
+- **Pinned by a test:** `src/package-exports.test.ts` fails when the `exports`
+  map or the runtime export list differs from its explicit list, when a source
+  file imports anything but `domain` (tests may also import `vitest`,
+  `fast-check` and `node:`), imports a stylesheet, is a `.tsx` file, or names
+  `document`, `window` or `globalThis`.
+- **Planned:** the renderer contract test
+  (4.2), the stacked, lines, bars, waterfall, partition, range and timeline
+  models as their charts move (4.3, 4.4).
 
 ## 5. Domain model
 
@@ -3265,6 +3311,7 @@ agent-cost-analyzer/
   packages/
     domain/           # shared TS types + zod schemas (§5)
     ui-kit/           # formatters, UI primitives and view helpers shared by web and mcp-apps (§4.5)
+    charts-core/      # chart models, missing-data model, scales and table data; no React, no styles (§4.6)
     server/
       src/
         data-sources/
@@ -3318,8 +3365,9 @@ agent-cost-analyzer/
 `domain` has no dependency on `server` or `web`; both of those depend on
 `domain`. This is the enforced version of constraint 3. `mcp-apps` depends
 on `domain`, on `ui-kit` and, until Ledger v2 phases 4 and 5, on `web`'s
-`Waterfall` chart and `theme.css`, never on `server` (§4.4). `ui-kit` depends on `domain` only, and `web` and `mcp-apps` may
-depend on it.
+`Waterfall` chart and `theme.css`, never on `server` (§4.4). `ui-kit` and
+`charts-core` depend on `domain` only, and `web` and `mcp-apps` may depend on
+them.
 
 §4.0 draws every package edge and `scripts/package-boundaries.test.mjs`
 enforces them (§11.4).
@@ -3684,8 +3732,8 @@ module should be justified against these before being added:
   narrow fetch surface, not on server internals; each panel component
   receives only the slice of `Session`/`Turn` it needs, not the full object
   graph. The same rule holds between packages: `scripts/package-boundaries.test.mjs`
-  limits each package to the edges of §4.0, and the guard test of `ui-kit`
-  pins its exports and its imports (§4.5).
+  limits each package to the edges of §4.0, and the guard tests of `ui-kit`
+  and `charts-core` pin their exports and their imports (§4.5, §4.6).
 - **Dependency Inversion** — `server` and `web` both depend on the `domain`
   package's types/schemas as the shared abstraction; neither depends on the
   other's implementation. This is the concrete mechanism behind constraint

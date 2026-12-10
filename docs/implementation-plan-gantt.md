@@ -105,7 +105,7 @@ gantt
     Ledger v2 phase 1 shared UI package (100%, 7 of 7 pull requests) :done, lv1, 2026-12-09, 2d
     Ledger v2 phase 2 routes (100%, 5 of 5 tasks) :done, lv2, 2026-12-09, 3d
     Ledger v2 phase 3 feature split (10%, 1 of 10 tasks) :active, lv3, 2026-12-10, 4d
-    Ledger v2 phase 4 chart core (0%, 0 of 9 tasks) :active, lv4, 2026-12-10, 5d
+    Ledger v2 phase 4 chart core (44%, 4 of 9 tasks) :active, lv4, 2026-12-10, 5d
     Ledger v2 phase 6 server (83%, 15 of 18 tasks) :active, lv6, 2026-12-10, 5d
 
     section 1.0.0
@@ -710,10 +710,10 @@ gantt
     axisFormat %m-%d
 
     section Phase 4 chart core
-    4.1a Chart model and missing data, high, Opus (0%) :active, lv41a, 2026-12-10, 1d
-    4.1b-1 Ticks and linear scale, low, setup8 (0%) :lv41b1, after lv41a, 1d
-    4.1b-2 Band, labels, periods, low, setup8 (0%) :lv41b2, after lv41b1, 1d
-    4.1c Default scale kit, low, Haiku (0%) :lv41c, after lv41b2, 1d
+    4.1a Chart model and missing data, high, Opus (100%) :done, lv41a, 2026-12-10, 1d
+    4.1b-1 Ticks and linear scale, low, setup8 (100%) :done, lv41b1, after lv41a, 1d
+    4.1b-2 Band, labels, periods, low, setup8 (100%) :done, lv41b2, after lv41b1, 1d
+    4.1c Default scale kit, low, Sonnet (100%) :done, lv41c, after lv41b2, 1d
     4.2 Renderer contract test, medium, Sonnet (0%) :lv42, after lv41c, 1d
     4.3a Port simple web charts, medium, Sonnet (0%) :lv43a, after lv42, 1d
     4.3b Port cost time chart and waterfall, high, Opus (0%) :lv43b, after lv43a, 1d
