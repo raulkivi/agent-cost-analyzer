@@ -316,6 +316,9 @@ and the RPC dispatcher stay as they are.
   reads the active log provider through `ActiveLogProviderSource`: the session
   list, one session (priced for a Claude Code session), one turn's detail and
   the captured system prompt.
+- `services/api/product/` is the second split (task 6.1b). `ProductRouter`
+  answers the health probe with the app version and returns the product
+  profile.
 - The other features are still methods of `ApiService` until task 6.1b moves
   them, one pull request each.
 - `services/api/api-structure.test.ts` enforces the pattern from file text.
@@ -420,7 +423,7 @@ come from `ui-kit` (§4.5); `lib/ai-credits-usd`, `lib/format-ai-credits` and
 | `state/use-log-providers`, `state/use-route-session` | The provider list and the server's active provider; the session or scenario the route names, loaded for it over the provided API client's `SessionApi`, with the not-found and turn-out-of-range fallbacks |
 | `api-client` | Fetches provider descriptors, selects the active provider, and fetches sessions through the stable REST API; it is the only frontend module that knows an HTTP boundary exists |
 | `api-client/api-client`, `api-context`, `in-memory-transport` | The API seam for features (§4.2.2): the typed `ApiClient` with one small interface per concern, its provider, and an in-memory `ApiTransport` for feature tests |
-| `features/<name>/` | Ledger v2 phase 3 feature folders (§4.2.2). `features/session-turns/` holds the turns view and the right column's pane; `features/session-tool-audit/` the session tool audit |
+| `features/<name>/` | Ledger v2 phase 3 feature folders (§4.2.2), one per extracted view: container, hooks, pure rules and presentation |
 | `charts/*` | D3-based AI Credits sparkline rendered in the center column's header row |
 | `components/allowance/*`, `lib/allowance/*`, `state/use-monthly-allowance.ts`, `api-client/monthly-allowance.ts` | MA13 MS6–MS7 (behind `ProductFeatures.monthlyAllowance`, standalone only): `MonthlyAllowance` is the header gauge in Analyze mode (`AllowanceGauge`, `AllowanceMeter`) with its details and settings dialogs (focus trapped, Escape closes, focus returns to the gauge). `lib/allowance/allowance-view.ts` and `allowance-detail-rows.ts` are pure view models over the answer and the domain's `describeMonthlyAllowance`; the hook loads on entering Analyze mode, after a save and on Recount; the client calls `GET /api/monthly-allowance` and `PUT /api/config/monthly-allowance`. Boards: [plans/mockups/monthly-allowance-standalone/](plans/mockups/monthly-allowance-standalone/README.md) |
 | `components/replay/*` | Phase 14 step 14.7 (behind `ProductFeatures.sessionReplay`, both products): `ReplayOnPicker` (Learn's `VendorPicker` with an "Off (measured only)" first choice; disabled with the server's reason for pi and mitmproxy), `ReplaySummaryStrip`, `ReplaySummaryPanel` (a dialog; the assumptions open the first time), `ReplayTurnNote` in the Explanation tab, `ReplayStatus` (loading with Cancel, not replayable, errors), `ReplayPricingNote`, `SimulatedBadge` and `CompareModelsView`. `TurnsTable` gains a dashed "Simulated · <model>" column group. State in `state/use-session-replay.ts`, `use-analyze-replay.ts` and `use-replay-comparison.ts`; the client in `api-client/replay.ts` |
@@ -434,7 +437,7 @@ The URL is the source of truth for what the web shell shows.
 - The shell reads and writes a hash route (`#/analyze/session/<id>/turn/3`) through the route module and the route-source seam, never through `window`.
 - `App` gets the source and the last-route storage as props from `routes/host-routing.ts`: the browser source in the standalone app, an in-memory source in the VS Code webview (its page has no address bar and is rebuilt whenever the panel is shown), and the host's view-state storage in both. Any other mount gets a fresh in-memory source.
 - In the URL today: mode, log provider, Learn scenario with its turn and pane, Analyze view (Turns, Tool audit, All sessions, Dashboard, Savings, Projects editor), open session, selected turn, inspector, right pane, and the dashboard tab.
-- `wiredRoute` is the one place that lists what the shell wires. It drops the dashboard range, basis, selections and tab filters, the savings filters, the rollup range and the replay options, which phase 3 adds as it extracts each feature. Until then the URL is written without them.
+- `wiredRoute` is the one place that lists what the shell wires. It drops the dashboard range, basis, selections and tab filters, the rollup range and the replay options, which phase 3 adds as it extracts each feature. Until then the URL is written without them. The savings filters (`days`, `only`, `pricing`, `sim`) of the Savings view and of the dashboard's Savings tab are wired (task 3.5).
 - `useRoute` is the only writer. A route equal to the current hash is never written, so one user action makes at most one history entry, and a correction cannot bounce.
 - A correction or normalization computed for an older render is dropped when a click has already moved the route. The newer route's render runs the fallbacks again.
 - Corrections always replace: host normalization once the product profile has settled, and the semantic fallbacks (unknown log source, session not found, turn past the end, unknown scenario).
@@ -456,7 +459,7 @@ Phase 3 moves each view out of `App.tsx` into `packages/web/src/features/<name>/
 Two seams let a feature run without the App (architecture-plan.md, dependency inversion):
 
 - **Route.** `routes/route-context.tsx` provides the shell's `RouteControl`, made by `useRoute`. A feature reads it with `useRouteControl()`, derives its slice with the pure `shell-view` helpers, and writes through `navigate` with the history rule of route-grammar.md §7. It never sees the route source, so it cannot reach `window` or the address bar. Outside a provider, `useRouteControl()` throws.
-- **API client.** `api-client/api-client.ts` defines the typed calls that features and shared hooks depend on, one small interface per concern. `SessionApi` (`getSession`, `getScenario`) is the first, `AuditApi` (`getSessionAudit`) the second. `ApiClient` combines them, and each extraction adds its feature's interface. `api-client/api-context.tsx` provides the client. Without a provider, the context's default is `currentApiClient`, which calls whichever transport `main.tsx` installed with `setApiTransport`. The App therefore needs no wrapper, and the tests that fake `fetch` keep working.
+- **API client.** `api-client/api-client.ts` defines the typed calls that features and shared hooks depend on, one small interface per concern. `SessionApi` (`getSession`, `getScenario`) is the first; each feature below names its own. `ApiClient` combines them, and each extraction adds its feature's interface. `api-client/api-context.tsx` provides the client. Without a provider, the context's default is `currentApiClient`, which calls whichever transport `main.tsx` installed with `setApiTransport`. The App therefore needs no wrapper, and the tests that fake `fetch` keep working.
 - **In-memory transport.** `api-client/in-memory-transport.ts` is an `ApiTransport` over fixtures keyed by API method. It passes the same contract test as the HTTP and webview transports, logs every call and returns copies. Feature tests use it through `createApiClient`. No production module imports it.
 
 `test-support/feature-harness.tsx` (`renderFeature`) mounts a feature alone, the way the shell does: a `MemoryRouteSource` under `useRoute`, the open session from `useRouteSession`, and an `InMemoryTransport` behind the API client.
@@ -487,11 +490,37 @@ Session tool audit (`features/session-tool-audit/`, task 3.2):
 - `wiredRoute` gained no field: the Tool audit view, turn and inspector were wired in task 2.2.
 - Its baseline runs twice with one set of expectations (`test-support/session-tool-audit-expectations.ts`), like session turns.
 
+Inspectors (`features/inspectors/`, task 3.7):
+
+| Part | Modules |
+| --- | --- |
+| Container | `Inspectors`: shows the turn or system prompt inspector the route names, over the open session the shell passes in, and renders nothing otherwise |
+| Hooks | `useInspectorsRoute` reads the inspector and the turn from the route and closes through `leaveTo`, so Back and close each take one step |
+| Pure rules | `inspectors-model.ts`: which inspector is on screen (the route's, once the session is here) |
+| Presentation | `InspectorsView` wraps the existing `components/TurnInspector` and `components/SystemPromptInspector` with the same DOM and class names. They take their lookup as an optional `loadTurnDetail` or `loadPromptText` prop, defaulting to the module-level fetch, and the view passes `InspectorApi`'s |
+
+- The inspectors read the open session, which the shell loads once. The shell keeps `inspectorShown`, which hides the view underneath while an inspector is open, and `handleOpenPromptInEditor`, which it passes in as a prop because only the host can open a document.
+- Opening an inspector stays in `SessionPane` (`useSessionTurnsRoute.openInspector`); `wiredRoute` gained no field.
+- The inspectors baseline runs twice with one set of expectations (`test-support/inspectors-expectations.ts`): over the whole App and over the feature folder alone, where `fetch` is stubbed to fail and `transport.calls` lists `getSession` and the inspector's own lookup.
+
+Savings (`features/savings/`, task 3.5):
+
+| Part | Modules |
+| --- | --- |
+| Container | `SavingsFeature`: the Savings tab over the provided API client (`SavingsApi`: `getSavingsReport`, and `getInsights` for the session titles of a detail) and the route's filters. `onOpenSession` stays a prop: the jump into a session switches the provider, which only the shell does |
+| Hook | `useSavingsRoute` reads the four filters from the route and writes them with a replace (route-grammar.md §7: every filter). It corrects an `only` that no provider offers, or that the extension has no use for, with a guarded `correct` (§4.2) |
+| Pure rules | `savings-model.ts`: the filters a route carries (the Savings view's or the dashboard Savings tab's), the same route with other filters, the mapping to the tab's values, the `only` fallback |
+| Presentation | The existing `components/savings/SavingsTab`, now controlled: it takes `filters` and `onFiltersChange`, and keeps its own state when it gets neither |
+
+- The shell still composes the tab: as the dashboard's `savings` slot in the standalone app, as a center view in the extension. Both read the same filters, from the route's `savings` field or the dashboard route's Savings tab.
+- `wiredRoute` gained `days`, `only`, `pricing` and `sim` for kind `savings` and for the dashboard's Savings tab. Opening the tab, or the view, writes the defaults (a push); a filter change replaces the entry, so Back leaves the tab and does not step through filters. A reload, a bookmark and the stored last route keep the filters.
+- The report's own window is computed from the clock when the tab mounts; the route holds only `days`.
+
 Tests that hold the pattern:
 
 - The session turns baseline runs twice with one set of expectations (`test-support/session-turns-expectations.ts`): over the whole App (`baselines/session-turns.baseline.test.tsx`) and over the feature folder alone (`features/session-turns/session-turns.baseline.test.tsx`). In the second, `fetch` is stubbed to fail, and the only API call is `getSession`.
 - `features/import-rule.test.ts` checks every folder under `features/`. A feature's own source files import no other feature and no shell-only module (`routes/browser-route-source`, `routes/host-routing`, the concrete transports, `api-client/current-transport`, `host/current-host-capabilities`). From `api-client` they import values only from the context, the error and the abort modules; types from any. They touch no `fetch`, `window`, `globalThis`, storage, `location` or `history`. The shell imports a feature only through its `index.ts`. The rule reads each file's own imports, not the shared components those reach.
-- `App.size.test.ts` is a ratchet on `App.tsx`: at most 769 lines after task 3.2, down from 941 before task 3.1. Each extraction lowers it, and task 3.9 sets the final limit under 200.
+- `App.size.test.ts` is a ratchet on `App.tsx`: the file may not pass the line count recorded in the test (941 lines before task 3.1). Each extraction lowers it, and task 3.9 sets the final limit under 200.
 
 ### 4.3 Shared domain/schema package
 
@@ -3243,8 +3272,10 @@ agent-cost-analyzer/
       src/
         components/
         features/      # Ledger v2 phase 3: one folder per view: container, hooks, presentation (§4.2.2)
-          session-turns/
+          inspectors/
+          savings/
           session-tool-audit/
+          session-turns/
         routes/        # Ledger v2 phase 2: the route model and the route-source seam (§4.2.1)
         state/
         api-client/

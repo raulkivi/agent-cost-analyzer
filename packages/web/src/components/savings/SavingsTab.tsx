@@ -24,6 +24,7 @@ import { SavingsRow } from "./SavingsRow.js";
 
 const WINDOW_DAYS = [7, 30, 90] as const;
 const DEFAULT_DAYS = 30;
+export type SavingsWindowDays = (typeof WINDOW_DAYS)[number];
 // Below this width the detail replaces the list (board Narrow, 320 px).
 const NARROW_BELOW = 600;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -33,7 +34,22 @@ export interface SavingsProviderOption {
   label: string;
 }
 
+// What the four filters hold. The tab keeps them itself unless the caller
+// passes them in (the savings feature, which keeps them in the route).
+export interface SavingsFilterValues {
+  days: SavingsWindowDays;
+  provider: string;
+  pricing: PricingMode;
+  includeSimulated: boolean;
+}
+
+// Off by default in both products: a replay per session is the slow part.
+const DEFAULT_FILTERS: SavingsFilterValues = { days: DEFAULT_DAYS, provider: "", pricing: "as-of-use", includeSimulated: false };
+
 interface SavingsTabProps {
+  // Controlled filters: the tab shows these and reports a change through onFiltersChange.
+  filters?: SavingsFilterValues;
+  onFiltersChange?: (next: SavingsFilterValues) => void;
   loadReport?: (query: SavingsQuery, signal: AbortSignal) => Promise<SavingsReport>;
   copyToClipboard?: (text: string) => Promise<void>;
   now?: Date;
@@ -66,6 +82,8 @@ function windowNote(report: SavingsReport, copilotOnly: boolean): string {
 }
 
 export function SavingsTab({
+  filters: controlled,
+  onFiltersChange,
   loadReport = fetchSavingsReport,
   copyToClipboard = (text) => getHostCapabilities().copyToClipboard(text),
   now,
@@ -75,11 +93,13 @@ export function SavingsTab({
   onOpenSession,
   loadInsights = fetchInsights,
 }: SavingsTabProps) {
-  const [days, setDays] = useState<number>(DEFAULT_DAYS);
-  const [provider, setProvider] = useState("");
-  const [pricing, setPricing] = useState<PricingMode>("as-of-use");
-  // Off by default in both products: a replay per session is the slow part.
-  const [includeSimulated, setIncludeSimulated] = useState(false);
+  const [own, setOwn] = useState(DEFAULT_FILTERS);
+  const { days, provider, pricing, includeSimulated } = controlled ?? own;
+  const change = (patch: Partial<SavingsFilterValues>) => {
+    const next = { days, provider, pricing, includeSimulated, ...patch };
+    if (controlled === undefined) setOwn(next);
+    onFiltersChange?.(next);
+  };
   const clock = useRef(now ?? new Date());
   const ids = { days: useId(), provider: useId(), pricing: useId() };
 
@@ -115,7 +135,7 @@ export function SavingsTab({
       : {
           title: `Nothing to report in the last ${report?.window.days ?? days} days`,
           body: "Either no session in this window had a change to suggest, or there were no sessions. Widen the window, or choose another provider.",
-          ...((report?.window.days ?? days) < 90 ? { action: { label: "Use 90 days", onClick: () => setDays(90) } } : {}),
+          ...((report?.window.days ?? days) < 90 ? { action: { label: "Use 90 days", onClick: () => change({ days: 90 }) } } : {}),
         };
 
   return (
@@ -123,7 +143,7 @@ export function SavingsTab({
       <div className="savings-filters" role="group" aria-label="Savings filters">
         <label className="savings-filter" htmlFor={ids.days}>
           <span className="text-muted">Window</span>
-          <select id={ids.days} className="input" value={days} onChange={(event) => setDays(Number(event.target.value))}>
+          <select id={ids.days} className="input" value={days} onChange={(event) => change({ days: Number(event.target.value) as SavingsWindowDays })}>
             {WINDOW_DAYS.map((option) => (
               <option key={option} value={option}>{`Last ${option} days`}</option>
             ))}
@@ -134,7 +154,7 @@ export function SavingsTab({
         ) : (
           <label className="savings-filter" htmlFor={ids.provider}>
             <span className="text-muted">Provider</span>
-            <select id={ids.provider} className="input" value={provider} onChange={(event) => setProvider(event.target.value)}>
+            <select id={ids.provider} className="input" value={provider} onChange={(event) => change({ provider: event.target.value })}>
               <option value="">All providers</option>
               {providers.map((option) => (
                 <option key={option.id} value={option.id}>
@@ -146,13 +166,13 @@ export function SavingsTab({
         )}
         <label className="savings-filter" htmlFor={ids.pricing}>
           <span className="text-muted">Prices</span>
-          <select id={ids.pricing} className="input" value={pricing} onChange={(event) => setPricing(event.target.value as PricingMode)}>
+          <select id={ids.pricing} className="input" value={pricing} onChange={(event) => change({ pricing: event.target.value as PricingMode })}>
             <option value="as-of-use">As of use</option>
             <option value="today">Today&apos;s prices</option>
           </select>
         </label>
         <label className="savings-filter savings-check">
-          <input type="checkbox" checked={includeSimulated} onChange={(event) => setIncludeSimulated(event.target.checked)} />
+          <input type="checkbox" checked={includeSimulated} onChange={(event) => change({ includeSimulated: event.target.checked })} />
           Include simulated
         </label>
         <button type="button" className="btn btn-secondary" onClick={retry}>

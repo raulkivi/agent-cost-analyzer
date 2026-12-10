@@ -36,11 +36,8 @@ import { ReplaySummaryPanel } from "./components/replay/ReplaySummaryPanel.js";
 import { ReplaySummaryStrip } from "./components/replay/ReplaySummaryStrip.js";
 import { ReplayTurnNote } from "./components/replay/ReplayTurnNote.js";
 import { InsightsDashboard } from "./components/insights/InsightsDashboard.js";
-import { SavingsTab } from "./components/savings/SavingsTab.js";
 import { ConfigWarningBanner } from "./components/ConfigWarningBanner.js";
 import { SessionList } from "./components/SessionList.js";
-import { SystemPromptInspector } from "./components/SystemPromptInspector.js";
-import { TurnInspector } from "./components/TurnInspector.js";
 import { AsyncView } from "./components/ui/AsyncView.js";
 import { Blueprint } from "./components/ui/Blueprint.js";
 import { SegmentedControl } from "./components/ui/SegmentedControl.js";
@@ -66,8 +63,10 @@ import type { ViewStateStorage } from "./state/view-state-storage.js";
 import { useAnalyzeReplay } from "./state/use-analyze-replay.js";
 import { useExtraVendorModels } from "./state/use-extra-vendor-models.js";
 import { useScenarioComparison } from "./state/use-scenario-comparison.js";
+import { Inspectors } from "./features/inspectors/index.js";
 import { isSimulatedScenario, SessionPane, SessionTurns, useSessionTurnsView } from "./features/session-turns/index.js";
 import { SessionToolAudit } from "./features/session-tool-audit/index.js";
+import { SavingsFeature } from "./features/savings/index.js";
 
 // Analyze-mode center views: the existing turns table, one session's
 // tool-call audit, the cross-session audit (Phase 9.10), or the
@@ -347,7 +346,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   const extensionScope = !features.crossProviderInsights;
   const savingsTab =
     features.savingsReport && mode === "analyze" ? (
-      <SavingsTab
+      <SavingsFeature
         providers={providers.map((provider) => ({ id: provider.id, label: provider.label }))}
         copilotOnly={extensionScope}
         openSessionLabel={extensionScope ? "Open session" : "Open in Analyze"}
@@ -355,10 +354,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
       />
     ) : undefined;
 
-  const selectedTurn = session?.turns[selectedTurnIndex] ?? null;
-  const inspectorOpen = inspector === "prompt";
-  const turnInspectorOpen = inspector === "turn";
-  const inspectorShown = session !== null && (inspectorOpen || turnInspectorOpen);
+  const inspectorShown = session !== null && inspector !== "none";
   // "All sessions" hides the right column; the dashboard brings its own
   // list boxes, so it hides the session list as well.
   // The extension's sidebar lists the sessions (Sessions view) and the
@@ -536,26 +532,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
         />
       )}
 
-      {inspectorOpen && session ? (
-        <SystemPromptInspector
-          sessionId={session.id}
-          sessionTitle={session.title}
-          model={session.model}
-          providerId={session.providerId}
-          onClose={nav.closeInspector}
-          onOpenInEditor={handleOpenPromptInEditor}
-        />
-      ) : turnInspectorOpen && session ? (
-        <TurnInspector
-          sessionId={session.id}
-          turnIndex={selectedTurnIndex}
-          sessionTitle={session.title}
-          triggeredEvent={selectedTurn?.triggeredEvent}
-          turn={selectedTurn ?? undefined}
-          usageDataAvailable={session.usageDataAvailable}
-          onClose={nav.closeInspector}
-        />
-      ) : null}
+      <Inspectors session={session} onOpenPromptInEditor={handleOpenPromptInEditor} />
 
       {/* Kept (hidden) while an inspector is open, so the control that opened
           it is still there to take focus back when it closes (§3.5). */}

@@ -4,6 +4,8 @@ import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Session } from "@agent-cost-analyzer/domain";
+import { sampleInsightsDataset } from "../test-support/insights-fixture.js";
+import { makeSavingsReport } from "../test-support/savings-fixture.js";
 import { makeTurn } from "../test-support/turn-fixture.js";
 import { createApiClient, currentApiClient } from "./api-client.js";
 import { ApiClientProvider, useApiClient } from "./api-context.js";
@@ -40,6 +42,32 @@ describe("createApiClient", () => {
     const transport = new InMemoryTransport({ getScenario: { id: 1 } });
 
     await expect(createApiClient(transport).getScenario("cache-basics")).rejects.toThrow();
+  });
+});
+
+describe("createApiClient: savings", () => {
+  it("gets the savings report through the transport's getSavingsReport, parsed, with the query and signal", async () => {
+    const transport = new InMemoryTransport({ getSavingsReport: makeSavingsReport() });
+    const signal = new AbortController().signal;
+
+    const report = await createApiClient(transport).getSavingsReport({ since: "2026-10-15", pricing: "today", includeSimulated: true }, signal);
+
+    expect(report.opportunities).toHaveLength(5);
+    expect(transport.calls).toEqual([{ method: "getSavingsReport", params: { since: "2026-10-15", pricing: "today", includeSimulated: true } }]);
+  });
+
+  it("rejects an answer that is not a savings report", async () => {
+    const transport = new InMemoryTransport({ getSavingsReport: { opportunities: "nope" } });
+
+    await expect(createApiClient(transport).getSavingsReport({})).rejects.toThrow();
+  });
+
+  it("gets the insights dataset that titles the sessions behind a change, through getInsights", async () => {
+    const transport = new InMemoryTransport({ getInsights: sampleInsightsDataset() });
+
+    await createApiClient(transport).getInsights({ since: "2026-10-15", until: "2026-11-13" });
+
+    expect(transport.calls).toEqual([{ method: "getInsights", params: { since: "2026-10-15", until: "2026-11-13" } }]);
   });
 });
 

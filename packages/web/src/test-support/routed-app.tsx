@@ -17,6 +17,7 @@ import { memoryViewStateStorage, type ViewStateStorage } from "../state/view-sta
 import { makeAuditRollup, makeSessionAudit } from "./audit-fixture.js";
 import { sampleCostComparison, sampleCostVariance } from "./cost-fixture.js";
 import { sampleInsightsDataset } from "./insights-fixture.js";
+import { makeSavingsReport } from "./savings-fixture.js";
 import { sampleStatement } from "./statement-sample.js";
 import { makeTurn } from "./turn-fixture.js";
 
@@ -110,6 +111,7 @@ export function renderRouted({ hash = "", stored, storage = memoryViewStateStora
       "/api/sessions/s1/system-prompt": "You are a helpful assistant.",
       "/api/audit": makeAuditRollup({ sessions: [{ sessionId: "s1", title: "Fix the loader", toolCalls: 4, failed: 3, unknown: 0 }] }),
       "/api/insights": { ...sampleInsightsDataset(), projects: [{ id: "portal", name: "Customer portal" }, { id: "billing", name: "Billing service" }] },
+      "/api/savings": makeSavingsReport(),
       "/api/cost/compare": sampleCostComparison(),
       "/api/cost/variance": sampleCostVariance(),
       "/api/statements": draft,

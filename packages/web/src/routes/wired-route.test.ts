@@ -30,11 +30,23 @@ describe("wiredRoute: what the shell wires in phase 2", () => {
     );
     expect(wired("#/analyze/dashboard/cost-over-time?period=this-year&bucket=day&scale=own")).toBe("#/analyze/dashboard/cost-over-time");
     expect(wired("#/analyze/dashboard/billing?project=portal&month=2026-11")).toBe("#/analyze/dashboard/billing");
-    expect(wired("#/analyze/dashboard/savings?days=7&only=pi-agent&sim=1")).toBe("#/analyze/dashboard/savings");
   });
 
-  it("drops the savings filters and the rollup range", () => {
-    expect(wired("#/analyze/savings?pricing=today&days=7&only=pi-agent&sim=1")).toBe("#/analyze/savings");
+  it("drops the dashboard range with the Savings tab's filters kept", () => {
+    expect(wired("#/analyze/dashboard/savings?range=7&basis=billed&days=7")).toBe("#/analyze/dashboard/savings?days=7");
+  });
+
+  it("keeps the savings filters of the Savings view and of the dashboard's Savings tab (task 3.5)", () => {
+    for (const hash of [
+      "#/analyze/savings?pricing=today&days=7&only=pi-agent&sim=1",
+      "#/analyze/savings?days=90",
+      "#/analyze/dashboard/savings?pricing=today&days=7&only=pi-agent&sim=1",
+    ]) {
+      expect(wired(hash)).toBe(hash);
+    }
+  });
+
+  it("drops the rollup range", () => {
     expect(wired("#/analyze/rollup?provider=pi-agent&range=all")).toBe("#/analyze/rollup?provider=pi-agent");
   });
 

@@ -237,12 +237,12 @@ One pull request per feature, each guarded by its baseline in `packages/web/src/
 | Step | Feature | Complexity | Model | Done |
 | --- | --- | --- | --- | --- |
 | 3.1 | Session turns. The first extraction sets the container, hooks and presentation pattern, and the in-memory transport and route | high | Opus | [x] |
-| 3.2 | Session tool audit | medium | Sonnet | [ ] |
+| 3.2 | Session tool audit | medium | Sonnet | [x] |
 | 3.3 | All-sessions rollup | medium | Sonnet | [ ] |
 | 3.4 | Dashboard, six tabs | high | Opus | [ ] |
-| 3.5 | Savings | medium | Sonnet | [ ] |
+| 3.5 | Savings | medium | Sonnet | [x] |
 | 3.6 | Replay | medium | Sonnet | [ ] |
-| 3.7 | Inspectors | medium | Sonnet | [ ] |
+| 3.7 | Inspectors | medium | Sonnet | [x] |
 | 3.8 | Settings | medium | Sonnet | [ ] |
 | 3.8b | Learn simulation (vendor picker, Vendors tab, scenario comparison). Not one of the eight views, but the shell cannot pass the size check with it in `App.tsx` (found in 3.1) | medium | Sonnet | [ ] |
 | 3.9 | Size check: the shell stays under 200 lines and imports no feature internals | low | setup8 | [ ] |
@@ -271,7 +271,7 @@ The router pattern from 6.1a: each feature is a transport-neutral class in `pack
 | --- | --- | --- | --- | --- |
 | 6.1a | Split the first router out of `api-service.ts` and set the pattern | high | Opus | [x] |
 | 6.1b-01 | Split the `log-providers` router | low | Sonnet | [ ] |
-| 6.1b-02 | Split the `product` router | low | Sonnet | [ ] |
+| 6.1b-02 | Split the `product` router | low | Sonnet | [x] |
 | 6.1b-03 | Split the `learn` router | low | Sonnet | [ ] |
 | 6.1b-04 | Split the `audit` router | low | Sonnet | [ ] |
 | 6.1b-05 | Split the `insights` router | low | Sonnet | [ ] |
