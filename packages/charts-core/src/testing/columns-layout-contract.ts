@@ -1,0 +1,80 @@
+// SPDX-FileCopyrightText: 2026 Raul Kivi
+// SPDX-License-Identifier: MIT
+import type { ColumnsLayout } from "../columns-over-time/layout.js";
+import type { ColumnsOverTimeModel } from "../columns-over-time/model.js";
+import { toTable } from "../table/to-table.js";
+import { UNKNOWN_TEXT } from "../value/words.js";
+
+// Rules L1 to L5 of the renderer contract (docs/plans/ledger-v2/charts-core.md
+// §5), checked over a model and its layout. Pure: it returns the violations,
+// one line each and starting with the rule's number, so a test asserts
+// `expect(checkColumnsLayout(model, layout)).toEqual([])`.
+
+const TOLERANCE = 1e-9;
+
+function numbersIn(value: unknown, path: string, out: string[]): void {
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) out.push(`${path} is ${value}`);
+  } else if (Array.isArray(value)) {
+    value.forEach((item, index) => numbersIn(item, `${path}[${index}]`, out));
+  } else if (value !== null && typeof value === "object") {
+    for (const [key, item] of Object.entries(value)) numbersIn(item, `${path}.${key}`, out);
+  }
+}
+
+export function checkColumnsLayout(model: ColumnsOverTimeModel, layout: ColumnsLayout): string[] {
+  const violations: string[] = [];
+
+  // L1: every unknown datum is an unknown slot with a gap of positive area, and no bar.
+  model.columns.forEach(({ period, datum }, index) => {
+    const slot = layout.slots[index];
+    if (slot === undefined || slot.key !== period.key) {
+      violations.push(`L1: slot ${index} is not period ${period.key}`);
+    } else if (datum.kind === "unknown") {
+      if (slot.kind !== "unknown") violations.push(`L1: unknown period ${period.key} is a ${slot.kind} slot`);
+      else if (!(slot.gap.width > 0 && slot.gap.height > 0)) violations.push(`L1: the gap of ${period.key} has no area`);
+      if ("bar" in slot) violations.push(`L1: unknown period ${period.key} has a bar`);
+    } else if (slot.kind === "unknown") {
+      violations.push(`L1: ${datum.kind} period ${period.key} is an unknown slot`);
+    }
+  });
+
+  // L2: each unknown slot sits in exactly one gap marker, labeled "unknown".
+  for (const slot of layout.slots) {
+    const holders = layout.gaps.filter((gap) => gap.keys.includes(slot.key));
+    if (slot.kind === "unknown" && holders.length !== 1) violations.push(`L2: unknown slot ${slot.key} is in ${holders.length} gap markers`);
+    if (slot.kind !== "unknown" && holders.length > 0) violations.push(`L2: ${slot.kind} slot ${slot.key} is in a gap marker`);
+  }
+  for (const gap of layout.gaps) {
+    if (gap.label !== UNKNOWN_TEXT) violations.push(`L2: a gap marker is labeled "${String(gap.label)}", not "${UNKNOWN_TEXT}"`);
+  }
+
+  // L3: every partial slot has a remainder inside the plot, resting on its bar.
+  for (const slot of layout.slots) {
+    if (slot.kind !== "partial") continue;
+    const { remainder, bar } = slot;
+    const inside = remainder.x >= -TOLERANCE && remainder.y >= -TOLERANCE && remainder.x + remainder.width <= layout.width + TOLERANCE && remainder.y + remainder.height <= layout.height + TOLERANCE;
+    if (!(remainder.width > 0 && remainder.height > 0)) violations.push(`L3: the remainder of ${slot.key} has no area`);
+    else if (!inside) violations.push(`L3: the remainder of ${slot.key} leaves the plot`);
+    else if (remainder.y + remainder.height > bar.y + TOLERANCE) violations.push(`L3: the remainder of ${slot.key} is not above its bar`);
+  }
+
+  // L4: no NaN or infinity anywhere in the layout.
+  numbersIn(layout, "layout", violations);
+  for (let index = violations.length - 1; index >= 0; index--) {
+    if (violations[index]!.startsWith("layout")) violations[index] = `L4: ${violations[index]}`;
+  }
+
+  // L5: the table has the slots' keys in the slots' order, and each value cell states its slot's kind.
+  const rows = toTable(model, String).rows;
+  const slotKeys = layout.slots.map((slot) => slot.key);
+  if (rows.length !== slotKeys.length || rows.some((row, index) => row.key !== slotKeys[index])) {
+    violations.push(`L5: table rows [${rows.map((row) => row.key).join(", ")}] differ from slots [${slotKeys.join(", ")}]`);
+  } else {
+    rows.forEach((row, index) => {
+      const state = row.cells[0]?.state;
+      if (state !== layout.slots[index]!.kind) violations.push(`L5: the value cell of ${row.key} is ${String(state)}, its slot ${layout.slots[index]!.kind}`);
+    });
+  }
+  return violations;
+}

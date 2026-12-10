@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { findingRow, sampleInsightsDataset, turnRow } from "../../test-support/insights-fixture.js";
 import {
   aiCreditsByDay,
+  aiCreditsByDayModel,
   computeKpis,
   costTotalFor,
   countBy,
@@ -100,6 +101,27 @@ describe("chart measures", () => {
       { date: "2026-10-09", total: 5, known: 2, count: 2 },
       { date: "2026-10-10", total: 0.5, known: 1, count: 2 },
     ]);
+  });
+
+  // Charts-core §2 and §7 (W10): a day is known, partly known or unknown, and none is left out.
+  it("turns each day into a known, partly known or unknown period, keeping its coverage", () => {
+    const model = aiCreditsByDayModel([
+      { date: "2026-10-09", total: 5, known: 2, count: 2 },
+      { date: "2026-10-10", total: 0.5, known: 1, count: 2 },
+      { date: "2026-10-11", total: 0, known: 0, count: 3 },
+    ]);
+    expect([model.title, model.unit, model.periodLabel, model.valueLabel]).toEqual(["AI Credits by day", "AI_CREDITS", "Day", "AI Credits"]);
+    expect(model.columns.map(({ period }) => [period.key, period.label])).toEqual([["2026-10-09", "10-09"], ["2026-10-10", "10-10"], ["2026-10-11", "10-11"]]);
+    expect(model.columns.map(({ datum }) => datum)).toMatchObject([
+      { kind: "known", value: 5, coverage: { known: 2, total: 2 } },
+      { kind: "partial", value: 0.5, coverage: { known: 1, total: 2 } },
+      { kind: "unknown", coverage: { known: 0, total: 3 } },
+    ]);
+    expect(model.columns[2]!.datum).not.toHaveProperty("value");
+  });
+
+  it("keeps no days when there are none", () => {
+    expect(aiCreditsByDayModel([]).columns).toEqual([]);
   });
 
   it("breaks tokens down per model, largest first", () => {

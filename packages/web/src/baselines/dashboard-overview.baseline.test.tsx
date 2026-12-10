@@ -95,7 +95,7 @@ describe("baseline: dashboard overview", () => {
 
     await user.click(screen.getAllByRole("button", { name: "View as table" })[0]!);
     expect(chartTableRows(screen.getByRole("table", { name: "AI Credits by day" }))).toEqual([
-      ["10-09", "5.00", "2 of 2 turns known"],
+      ["10-09", "5.00", "all 2 turns known"],
       ["10-10", "0.50", "1 of 2 turns known"],
     ]);
     const tables: Record<string, [string[], string[][]]> = {
