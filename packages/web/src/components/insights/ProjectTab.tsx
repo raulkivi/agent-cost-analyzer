@@ -11,7 +11,7 @@ import {
   type ProjectCost,
 } from "@agent-cost-analyzer/domain";
 import { fetchCostVariance, fetchProjectCost, type CostVarianceQuery, type ProjectCostQuery } from "../../api-client/cost-analysis.js";
-import { valueBarsModel } from "../../lib/bars-model.js";
+import { turnsBarsModel, turnsDatum } from "../../lib/bars-model.js";
 import { HorizontalBars } from "../../charts/HorizontalBars.js";
 import { Waterfall } from "../../charts/Waterfall.js";
 import { formatAmount, unitLabel, usdIn, type DisplayUnit } from "../../lib/cost/cost-format.js";
@@ -186,10 +186,16 @@ function VendorBreakdown({ cost, unit, kicker }: { cost: ProjectCost; unit: Disp
   const vendors = cost.byVendor;
   const vendor = vendors.find((row) => row.key === chosen) ?? vendors[0];
   const format = (value: number) => formatAmount(value, unit);
-  const shown = (usd: number | null) => usdIn(usd, unit) ?? 0;
+  const noCost = "No known cost for these turns";
+  const costDatum = (cost: { usd: number | null; knownTurns: number; turns: number }) => turnsDatum(usdIn(cost.usd, unit), cost, noCost);
   const vendorName = vendor?.label ?? "No vendor";
   const tokens = cost.byTokenType.filter((row) => vendor !== undefined && row.vendorId === vendor.key);
-  const tokenRows = TOKEN_TYPES.map((type) => ({ key: type.id, label: type.label, values: { value: tokens.reduce((sum, row) => sum + (row[type.id].value ?? 0), 0) } }));
+  // A type's count is the sum over the vendor's models; a turn with no count is
+  // not 0, so the figure is partial or unknown by how many turns report it.
+  const tokenRows = TOKEN_TYPES.map((type) => {
+    const counted = { knownTurns: tokens.reduce((sum, row) => sum + row[type.id].knownTurns, 0), turns: tokens.reduce((sum, row) => sum + row[type.id].turns, 0) };
+    return { key: type.id, label: type.label, datum: turnsDatum(tokens.reduce((sum, row) => sum + (row[type.id].value ?? 0), 0), counted, `No ${type.label.toLowerCase()} count for these turns`) };
+  });
   const total = formatAmount(usdIn(cost.total.usd, unit), unit);
 
   return (
@@ -204,14 +210,11 @@ function VendorBreakdown({ cost, unit, kicker }: { cost: ProjectCost; unit: Disp
             Cost by vendor
           </h4>
           <HorizontalBars
-            model={valueBarsModel({
+            model={turnsBarsModel({
               title: `Cost by vendor (${unitLabel(unit)})`,
-              series: SINGLE_SERIES(unitLabel(unit)),
-              rows: vendors.map((row) => ({
-                key: row.key ?? "",
-                label: row.label,
-                values: { value: shown(row.cost.usd) },
-              })),
+              series: SINGLE_SERIES(unitLabel(unit))[0]!,
+              unit,
+              rows: vendors.map((row) => ({ key: row.key ?? "", label: row.label, datum: costDatum(row.cost) })),
             })}
             series={SINGLE_SERIES(unitLabel(unit))}
             format={format}
@@ -235,14 +238,11 @@ function VendorBreakdown({ cost, unit, kicker }: { cost: ProjectCost; unit: Disp
             <div>
               <p className="text-muted cost-subchart-label">By model ({unitLabel(unit)})</p>
               <HorizontalBars
-                model={valueBarsModel({
+                model={turnsBarsModel({
                   title: `${vendorName} models`,
-                  series: SINGLE_SERIES(unitLabel(unit)),
-                  rows: (vendor?.models ?? []).map((row) => ({
-                    key: row.key ?? row.label,
-                    label: row.label,
-                    values: { value: shown(row.cost.usd) },
-                  })),
+                  series: SINGLE_SERIES(unitLabel(unit))[0]!,
+                  unit,
+                  rows: (vendor?.models ?? []).map((row) => ({ key: row.key ?? row.label, label: row.label, datum: costDatum(row.cost) })),
                 })}
                 series={SINGLE_SERIES(unitLabel(unit))}
                 format={format}
@@ -252,11 +252,7 @@ function VendorBreakdown({ cost, unit, kicker }: { cost: ProjectCost; unit: Disp
             <div>
               <p className="text-muted cost-subchart-label">Tokens by type (a separate chart, not stacked into the one above)</p>
               <HorizontalBars
-                model={valueBarsModel({
-                  title: `${vendorName} tokens by type`,
-                  series: SINGLE_SERIES("Tokens"),
-                  rows: tokenRows,
-                })}
+                model={turnsBarsModel({ title: `${vendorName} tokens by type`, series: SINGLE_SERIES("Tokens")[0]!, unit: "tokens", rows: tokenRows })}
                 series={SINGLE_SERIES("Tokens")}
                 format={formatCompact}
                 emptyText="No tokens."

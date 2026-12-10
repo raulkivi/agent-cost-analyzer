@@ -13,7 +13,7 @@ import {
   type CostTotal,
 } from "@agent-cost-analyzer/domain";
 import { fetchCostComparison, fetchCostTimeSeries, type CostCompareQuery, type CostSeriesQuery } from "../../api-client/cost-analysis.js";
-import { bars, known } from "@agent-cost-analyzer/charts-core";
+import { bars, fromNullable } from "@agent-cost-analyzer/charts-core";
 import { CostTimeChart } from "../../charts/CostTimeChart.js";
 import { HorizontalBars } from "../../charts/HorizontalBars.js";
 import { coverageNote, coverageRatio, formatAmount, formatChange, formatPercent, unitLabel, usdIn, type DisplayUnit } from "../../lib/cost/cost-format.js";
@@ -225,7 +225,7 @@ function CompareBody({ data, groupBy, unit, narrow, palette, kicker }: CompareBo
     unit: "percent",
     categoryLabel: nameHeader,
     series: [{ key: "share", label: "Share of total" }],
-    rows: rows.map((row) => ({ key: row.key, label: rowLabel(row, groupBy), parts: [{ series: "share", datum: known(row.share.find((share) => share.currency === "USD")?.share ?? 0) }] })),
+    rows: rows.map((row) => ({ key: row.key, label: rowLabel(row, groupBy), parts: [{ series: "share", datum: fromNullable(row.share.find((share) => share.currency === "USD")?.share ?? null, "No known cost, so no share of the total") }] })),
     totalColumn: false,
   });
 

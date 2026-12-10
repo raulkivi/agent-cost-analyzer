@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { bars, known, unknown, type BarsModel, type ChartUnit } from "@agent-cost-analyzer/charts-core";
+import { bars, fromCoverage, known, unknown, type BarsModel, type ChartUnit, type Datum } from "@agent-cost-analyzer/charts-core";
 import type { LegendItem } from "../charts/chart-parts.js";
 
 export interface ValueRow {
@@ -29,5 +29,31 @@ export function valueBarsModel(input: { title: string; series: readonly LegendIt
         return { series: series.id, datum: value === undefined ? unknown("Not reported for this row") : known(value) };
       }),
     })),
+  });
+}
+
+interface Counted {
+  readonly knownTurns: number;
+  readonly turns: number;
+}
+
+// One bar's figure from a total over turns: known when every turn is, partial
+// when some are, unknown when none is (never a 0). `value` is null when no
+// turn is known.
+export function turnsDatum(value: number | null, counted: Counted, reason: string): Datum {
+  // A fully known row says nothing about coverage, as today's tables do.
+  if (counted.turns > 0 && counted.knownTurns === counted.turns && value !== null) return known(value);
+  return fromCoverage({ value: counted.knownTurns > 0 ? value : null, known: counted.knownTurns, total: counted.turns, reason });
+}
+
+// Rows of one series from totals over turns, in the order given.
+export function turnsBarsModel(input: { title: string; series: LegendItem; unit: ChartUnit; rows: readonly { key: string; label: string; datum: Datum }[]; categoryLabel?: string }): BarsModel {
+  return bars({
+    title: input.title,
+    unit: input.unit,
+    categoryLabel: input.categoryLabel ?? "Category",
+    coverageNoun: "turn",
+    series: [{ key: input.series.id, label: input.series.label }],
+    rows: input.rows.map((row) => ({ key: row.key, label: row.label, parts: [{ series: input.series.id, datum: row.datum }] })),
   });
 }
