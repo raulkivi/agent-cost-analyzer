@@ -26,6 +26,8 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: [["list"]],
   use: {
+    // The app follows the browser locale; the specs expect en-US figures whatever the machine's.
+    locale: "en-US",
     browserName: "chromium",
     // --ozone-platform=x11 keeps the window in Xvfb (Chromium otherwise sees the desktop screen).
     headless: false,

@@ -1,4 +1,8 @@
 import { configDefaults, defineConfig } from "vitest/config";
+import { pinTestLocale } from "../../scripts/pin-test-locale.mts";
+
+// Tests run under en-US whatever the machine's locale (scripts/pin-test-locale.mts).
+pinTestLocale();
 
 export default defineConfig({
   test: {

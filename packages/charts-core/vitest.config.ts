@@ -1,8 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { configDefaults, defineConfig } from "vitest/config";
+import { pinTestLocale } from "../../scripts/pin-test-locale.mts";
 
 // No DOM: the chart core is pure, so its tests run in plain node.
+// Tests run under en-US whatever the machine's locale (scripts/pin-test-locale.mts).
+pinTestLocale();
+
 export default defineConfig({
   test: {
     environment: "node",

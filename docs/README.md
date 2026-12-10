@@ -20,6 +20,14 @@ npm run typecheck   # tsc --noEmit for every workspace, test files included
 npm run build       # type-check and build every workspace
 ```
 
+Figures and dates in the app follow the system locale, on purpose. Tests
+run under en-US on every machine: each package's vitest config calls
+`pinTestLocale()` from [scripts/pin-test-locale.mts](../scripts/pin-test-locale.mts),
+and the Playwright and wdio configs state `locale: "en-US"` (VS Code: `"en"`).
+Node reads the locale once at process start, so a test that needs another
+locale runs the code in a child process with `LC_ALL` set, as
+`packages/server/src/services/turn-usage-sentence.locale.test.ts` does.
+
 Extension build, test and packaging commands:
 [CONTRIBUTING.md](../CONTRIBUTING.md#working-on-the-vs-code-extension).
 
