@@ -128,6 +128,7 @@ Each package is one workspace under `packages/`. "May depend on" is what `script
 | Dependency management | [11.6](architecture-reference.md#116-dependency-management) |
 | VS Code extension | [12](architecture-reference.md#12-vs-code-extension-ai-credits-analyzer-phase-10) |
 | Open architecture decisions | [13](architecture-reference.md#13-open-architecture-decisions) |
+| Step-by-step notes on how past phases were built (not kept current) | [history.md](history.md) |
 
 ## Decisions
 
