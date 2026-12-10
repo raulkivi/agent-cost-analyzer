@@ -23,6 +23,18 @@ describe("useExtraVendorModels", () => {
     expect(result.current.modelIds).toEqual(["b"]);
   });
 
+  it("reads and writes the storage it is given instead of the installed one", () => {
+    const own = memoryViewStateStorage();
+    own.set(EXTRA_MODELS_KEY, ["x"]);
+    const { result } = renderHook(() => useExtraVendorModels(own));
+    expect(result.current.modelIds).toEqual(["x"]);
+
+    act(() => result.current.add("y"));
+
+    expect(own.get(EXTRA_MODELS_KEY)).toEqual(["x", "y"]);
+    expect(getViewStateStorage().get(EXTRA_MODELS_KEY)).toBeUndefined();
+  });
+
   it("restores a saved list and ignores a malformed one", () => {
     getViewStateStorage().set(EXTRA_MODELS_KEY, ["x"]);
     expect(renderHook(() => useExtraVendorModels()).result.current.modelIds).toEqual(["x"]);

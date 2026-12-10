@@ -177,7 +177,8 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
       unmount();
       const rollup = renderRouted({ hash: "#/analyze/rollup?range=all" });
       expect(await screen.findAllByRole("table", { name: "Sessions" })).not.toHaveLength(0);
-      await canonical(rollup.source, "#/analyze/rollup");
+      expect(screen.getByLabelText("All time")).toBeChecked();
+      await canonical(rollup.source, "#/analyze/rollup?range=all");
     });
 
     it("Dashboard and its tab each push; Back returns to the previous tab; a tab URL opens that tab", async () => {
@@ -215,6 +216,236 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
       await user.click(await screen.findByRole("button", { name: "← Back to the Dashboard" }));
       expect(await screen.findByRole("button", { name: "Edit projects" })).toBeInTheDocument();
       expect(source.entries).toEqual(["#/analyze/dashboard/billing"]);
+    });
+  });
+
+  // Task 3.3: the All sessions date range is in the URL (route-grammar.md §2, §7, §8).
+  describe("All sessions range", () => {
+    const auditCalls = (calls: string[]) => calls.filter((call) => call.startsWith("GET /api/audit"));
+
+    it("opens from a URL with its range and asks for it, a change replaces the entry, and the stored route keeps it", async () => {
+      const { source, storage, user, calls } = renderRouted({ hash: "#/analyze/rollup?provider=vscode&range=7" });
+      await screen.findByRole("table", { name: "Sessions" });
+      expect(screen.getByLabelText("7 days")).toBeChecked();
+      expect(auditCalls(calls)).toEqual(["GET /api/audit?since=2026-10-30"]);
+      await canonical(source, "#/analyze/rollup?range=7");
+
+      await user.click(screen.getByLabelText("90 days"));
+
+      await canonical(source, "#/analyze/rollup?range=90");
+      expect(source.length).toBe(1);
+      await waitFor(() => expect(storage.get("lastRoute")).toBe("#/analyze/rollup?range=90"));
+      await waitFor(() => expect(auditCalls(calls).at(-1)).toBe("GET /api/audit?since=2026-08-08"));
+    });
+
+    it("a reload restores the range from the URL, and from the stored route when the URL is empty", async () => {
+      const first = renderRouted({ hash: "#/analyze/rollup" });
+      await screen.findByRole("table", { name: "Sessions" });
+      await first.user.click(screen.getByLabelText("All time"));
+      await canonical(first.source, "#/analyze/rollup?range=all");
+      await waitFor(() => expect(first.storage.get("lastRoute")).toBe("#/analyze/rollup?range=all"));
+      first.unmount();
+
+      const fromUrl = renderRouted({ hash: first.source.current() });
+      await screen.findByRole("table", { name: "Sessions" });
+      expect(screen.getByLabelText("All time")).toBeChecked();
+      expect(auditCalls(fromUrl.calls)).toEqual(["GET /api/audit"]);
+      fromUrl.unmount();
+
+      const fromStore = renderRouted({ stored: first.storage.get("lastRoute") });
+      await screen.findByRole("table", { name: "Sessions" });
+      expect(screen.getByLabelText("All time")).toBeChecked();
+      await canonical(fromStore.source, "#/analyze/rollup?range=all");
+    });
+
+    it("opening All sessions pushes the default range, a range change replaces it, and Back goes to the view before", async () => {
+      const { source, user } = renderRouted({ hash: "#/analyze" });
+      await screen.findByRole("button", { name: /Fix the loader/ });
+      await user.click(screen.getByLabelText("All sessions"));
+      await screen.findByRole("table", { name: "Sessions" });
+      await user.click(screen.getByLabelText("7 days"));
+
+      expect(source.entries).toEqual(["#/analyze", "#/analyze/rollup?range=7"]);
+      act(() => source.back());
+      expect(await screen.findByRole("button", { name: /Fix the loader/ })).toBeInTheDocument();
+      act(() => source.forward());
+      await screen.findByRole("table", { name: "Sessions" });
+      expect(screen.getByLabelText("7 days")).toBeChecked();
+    });
+
+    it("a value outside the choices opens 30 days and is written without it (§4.1)", async () => {
+      const { source } = renderRouted({ hash: "#/analyze/rollup?range=ALL" });
+      await screen.findByRole("table", { name: "Sessions" });
+      expect(screen.getByLabelText("30 days")).toBeChecked();
+      await canonical(source, "#/analyze/rollup");
+    });
+  });
+
+  // Task 3.6: the replay model, price channel and Compare models toggle are in the URL (route-grammar.md §2, §4.2, §7, §8).
+  describe("Replay options", () => {
+    const replayProfile: ProductProfile = { ...dashboardProfile, features: { ...dashboardProfile.features, vendorSimulation: true, sessionReplay: true } };
+    const picker = () => screen.findByLabelText("Replay on");
+    const replayCalls = (calls: string[]) => calls.filter((call) => call.startsWith("GET /api/sessions/s1/replay?"));
+
+    it("opens from a URL with its model and channel, a change replaces the entry, and the stored route keeps them", async () => {
+      const { source, storage, user, calls } = renderRouted({ hash: "#/analyze/session/s1?replay=claude-sonnet-5.5&channel=copilot", profile: replayProfile });
+      expect(await screen.findByRole("region", { name: "Replay summary" })).toBeInTheDocument();
+      expect(await picker()).toHaveValue("claude-sonnet-5.5");
+      expect(replayCalls(calls)).toHaveLength(1);
+      expect(replayCalls(calls)[0]).toContain("model=claude-sonnet-5.5");
+      expect(replayCalls(calls)[0]).toContain("pricing=copilot");
+
+      await user.click(screen.getByRole("button", { name: "Compare models" }));
+
+      await canonical(source, "#/analyze/session/s1?replay=claude-sonnet-5.5&channel=copilot&compare=1");
+      expect(source.length).toBe(1);
+      await waitFor(() => expect(storage.get("lastRoute")).toBe("#/analyze/session/s1?replay=claude-sonnet-5.5&channel=copilot&compare=1"));
+    });
+
+    it("a reload restores the options from the URL, and from the stored route when the URL is empty", async () => {
+      const first = renderRouted({ hash: "#/analyze/session/s1", profile: replayProfile });
+      await first.user.selectOptions(await picker(), "claude-haiku-5.5");
+      await screen.findByRole("region", { name: "Replay summary" });
+      await canonical(first.source, "#/analyze/session/s1?replay=claude-haiku-5.5");
+      await waitFor(() => expect(first.storage.get("lastRoute")).toBe("#/analyze/session/s1?replay=claude-haiku-5.5"));
+      first.unmount();
+
+      const fromUrl = renderRouted({ hash: first.source.current(), profile: replayProfile });
+      expect(await picker()).toHaveValue("claude-haiku-5.5");
+      fromUrl.unmount();
+
+      const fromStore = renderRouted({ stored: first.storage.get("lastRoute"), profile: replayProfile });
+      expect(await picker()).toHaveValue("claude-haiku-5.5");
+      await canonical(fromStore.source, "#/analyze/session/s1?replay=claude-haiku-5.5");
+    });
+
+    it("choosing a model replaces the session's entry, the options stay in the Tool audit view, and Back leaves the session", async () => {
+      const { source, user } = renderRouted({ hash: "#/analyze", profile: replayProfile });
+      await openS1(user);
+      await user.selectOptions(await picker(), "claude-sonnet-5.5");
+      await screen.findByRole("region", { name: "Replay summary" });
+      expect(source.entries).toEqual(["#/analyze", "#/analyze/session/s1?replay=claude-sonnet-5.5"]);
+
+      await user.click(screen.getByLabelText("Tool audit"));
+      await screen.findByRole("group", { name: "Failure rate" });
+      expect(source.current()).toBe("#/analyze/session/s1/audit?replay=claude-sonnet-5.5");
+      await user.click(screen.getByLabelText("Turns"));
+      expect(await picker()).toHaveValue("claude-sonnet-5.5");
+      expect(await screen.findByRole("region", { name: "Replay summary" })).toBeInTheDocument();
+    });
+
+    it("a model that no vendor profile offers is dropped with the channel and the toggle, and replay is Off (§4.2)", async () => {
+      const { source, calls } = renderRouted({ hash: "#/analyze/session/s1?replay=nope&channel=api&compare=1", profile: replayProfile });
+      expect(await picker()).toHaveValue("");
+
+      await canonical(source, "#/analyze/session/s1");
+      expect(source.length).toBe(1);
+      expect(replayCalls(calls)).toEqual([]);
+    });
+
+    it("the options of a product without session replay are dropped", async () => {
+      const { source } = renderRouted({ hash: "#/analyze/session/s1?replay=claude-sonnet-5.5&compare=1", profile: dashboardProfile });
+      expect(await screen.findByRole("heading", { name: "Fix the loader" })).toBeInTheDocument();
+
+      await canonical(source, "#/analyze/session/s1");
+      expect(screen.queryByLabelText("Replay on")).not.toBeInTheDocument();
+    });
+
+    it("Back restores the options of the entry before", async () => {
+      const { source } = renderRouted({ hash: "#/analyze/session/s1?replay=claude-sonnet-5.5", profile: replayProfile });
+      expect(await picker()).toHaveValue("claude-sonnet-5.5");
+      act(() => source.push("#/analyze/session/s1?replay=claude-haiku-5.5"));
+      await waitFor(() => expect(screen.getByLabelText("Replay on")).toHaveValue("claude-haiku-5.5"));
+
+      act(() => source.back());
+
+      await waitFor(() => expect(screen.getByLabelText("Replay on")).toHaveValue("claude-sonnet-5.5"));
+    });
+  });
+
+  // Task 3.5: the Savings filters are in the URL (route-grammar.md §2, §7, §8).
+  describe("Savings filters", () => {
+    const extensionProfile: ProductProfile = {
+      ...dashboardProfile,
+      productId: "vscode-extension",
+      features: { ...dashboardProfile.features, providerSelect: false, crossProviderInsights: false, settingFixes: true, openInEditor: true, projectsAndBilling: false },
+    };
+    const windowSelect = () => screen.findByRole("combobox", { name: "Window" });
+    const filtersDone = async () => {
+      await screen.findByText("Savings report ready");
+    };
+
+    it("the dashboard's Savings tab opens from a URL with its filters, a change replaces the entry, and the stored route keeps them", async () => {
+      const { source, storage, user } = renderRouted({ hash: "#/analyze/dashboard/savings?days=7&only=claude-code", profile: dashboardProfile });
+      expect(await windowSelect()).toHaveValue("7");
+      expect(screen.getByRole("combobox", { name: "Provider" })).toHaveValue("claude-code");
+      await filtersDone();
+
+      await user.selectOptions(screen.getByRole("combobox", { name: "Prices" }), "today");
+      await user.click(screen.getByRole("checkbox", { name: "Include simulated" }));
+
+      await canonical(source, "#/analyze/dashboard/savings?pricing=today&days=7&only=claude-code&sim=1");
+      expect(source.length).toBe(1);
+      await waitFor(() => expect(storage.get("lastRoute")).toBe("#/analyze/dashboard/savings?pricing=today&days=7&only=claude-code&sim=1"));
+    });
+
+    it("a reload restores the filters from the URL, and from the stored route when the URL is empty", async () => {
+      const first = renderRouted({ hash: "#/analyze/dashboard/savings", profile: dashboardProfile });
+      await filtersDone();
+      await first.user.selectOptions(screen.getByRole("combobox", { name: "Window" }), "90");
+      await canonical(first.source, "#/analyze/dashboard/savings?days=90");
+      await waitFor(() => expect(first.storage.get("lastRoute")).toBe("#/analyze/dashboard/savings?days=90"));
+      first.unmount();
+
+      const fromUrl = renderRouted({ hash: first.source.current(), profile: dashboardProfile });
+      expect(await windowSelect()).toHaveValue("90");
+      fromUrl.unmount();
+
+      const fromStore = renderRouted({ stored: first.storage.get("lastRoute"), profile: dashboardProfile });
+      expect(await windowSelect()).toHaveValue("90");
+      await canonical(fromStore.source, "#/analyze/dashboard/savings?days=90");
+    });
+
+    it("opening the tab pushes it with the defaults, a filter change replaces it, and Back goes to the tab before", async () => {
+      const { source, user } = renderRouted({ hash: "#/analyze/dashboard", profile: dashboardProfile });
+      const views = await screen.findByRole("radiogroup", { name: "Dashboard view" });
+      await user.click(within(views).getByLabelText("Savings"));
+      await filtersDone();
+      await user.selectOptions(screen.getByRole("combobox", { name: "Window" }), "7");
+
+      expect(source.entries).toEqual(["#/analyze/dashboard", "#/analyze/dashboard/savings?days=7"]);
+      act(() => source.back());
+      await waitFor(() => expect(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByLabelText("Overview")).toBeChecked());
+      act(() => source.forward());
+      expect(await windowSelect()).toHaveValue("7");
+    });
+
+    it("an `only` that no provider offers shows all providers and is dropped from the URL (§4.2)", async () => {
+      const { source } = renderRouted({ hash: "#/analyze/dashboard/savings?only=nope&days=7", profile: dashboardProfile });
+      expect(await windowSelect()).toHaveValue("7");
+      expect(screen.getByRole("combobox", { name: "Provider" })).toHaveValue("");
+      await canonical(source, "#/analyze/dashboard/savings?days=7");
+      expect(source.length).toBe(1);
+    });
+
+    it("the extension's Savings view opens from a URL with its filters, and a change replaces the entry", async () => {
+      const { source, user } = renderRouted({ hash: "#/analyze/savings?days=90&only=claude-code", profile: extensionProfile });
+      expect(await windowSelect()).toHaveValue("90");
+      await filtersDone();
+      // No Provider filter in the extension: `only` has no use there.
+      expect(screen.queryByRole("combobox", { name: "Provider" })).not.toBeInTheDocument();
+      await canonical(source, "#/analyze/savings?days=90");
+
+      await user.selectOptions(screen.getByRole("combobox", { name: "Prices" }), "today");
+
+      await canonical(source, "#/analyze/savings?pricing=today&days=90");
+      expect(source.length).toBe(1);
+    });
+
+    it("the extension restores the stored Savings view with its filters", async () => {
+      const { source } = renderRouted({ stored: "#/analyze/savings?days=7", profile: extensionProfile });
+      expect(await windowSelect()).toHaveValue("7");
+      await canonical(source, "#/analyze/savings?days=7");
     });
   });
 
