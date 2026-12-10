@@ -164,7 +164,7 @@ The maintainer accepted the turn inspector and system prompt inspector mockups. 
 13. **Tag-to-category mapping.**
    *Test:* `system-prompt-menu.test.ts` asserts every known tag maps to one of the ten categories, an unknown tag maps to `other`, and a subpart returns its top-level ancestor's category.
    *Change:* replace `CATEGORICAL_PALETTE` cycling and `tintForDepth` in `lib/system-prompt-menu.ts` with the mapping and the `color-prompt-*` tokens. Remove `assignTextColors`: text is no longer tinted.
-   *Done (mapping only):* `packages/web/src/lib/prompt-categories.ts` holds the seven categories and the tag table copied from the accepted mockup. Matching is exact and case-sensitive, and a subpart takes its top-level ancestor's category. Tags the mockup does not place fall into Other; the owner decides where the remaining real tags (skills, memory, notebook and others) belong.
+   *Done (mapping only):* `packages/web/src/lib/prompt-categories.ts` holds the ten categories and the tag table: the mockup's tags plus the owner's `skills`, `memory` and `agents` categories (tags `skills`, `skill`; `memoryInstructions`, `memoryGuidelines`, `memoryScopes`; `agents`, `agent`). Matching is exact and case-sensitive, and a subpart takes its top-level ancestor's category. Tags the mockup does not place fall into Other; the owner decides where the remaining real tags (notebook and others) belong.
 14. **Part sizes.**
    *Test:* for a fixture prompt, each part's estimate plus its children's equals the parent's total, top-level totals equal the prompt's, and shares sum to 100.0%.
    *Change:* derive estimated tokens from text length per node (labeled as an estimate), with total and own for parents.

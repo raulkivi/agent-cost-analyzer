@@ -10,6 +10,9 @@ export const PROMPT_CATEGORIES = [
   { id: "tools", label: "Tools", token: "--color-prompt-tools" },
   { id: "style", label: "Response style", token: "--color-prompt-style" },
   { id: "yours", label: "Your additions", token: "--color-prompt-yours" },
+  { id: "skills", label: "Skills", token: "--color-prompt-skills" },
+  { id: "memory", label: "Memory", token: "--color-prompt-memory" },
+  { id: "agents", label: "Agents", token: "--color-prompt-agents" },
   { id: "workspace", label: "Workspace context", token: "--color-prompt-workspace" },
   { id: "other", label: "Other", token: "--color-prompt-other" },
 ] as const;
@@ -39,6 +42,13 @@ const TAG_CATEGORY = new Map<string, PromptCategoryId>([
   ["communicationStyle", "style"],
   ["outputFormatting", "style"],
   ["instructions", "yours"],
+  ["skills", "skills"],
+  ["skill", "skills"],
+  ["memoryInstructions", "memory"],
+  ["memoryGuidelines", "memory"],
+  ["memoryScopes", "memory"],
+  ["agents", "agents"],
+  ["agent", "agents"],
   ["environment_info", "workspace"],
 ]);
 

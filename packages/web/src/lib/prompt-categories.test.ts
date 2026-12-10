@@ -12,11 +12,11 @@ import {
 import { parseSystemPrompt } from "./system-prompt-parser.js";
 import type { PromptCategoryId, UntaggedKind } from "./prompt-categories.js";
 
-const ALL_IDS: PromptCategoryId[] = ["identity", "work", "tools", "style", "yours", "workspace", "other"];
+const ALL_IDS: PromptCategoryId[] = ["identity", "work", "tools", "style", "yours", "skills", "memory", "agents", "workspace", "other"];
 
 describe("PROMPT_CATEGORIES", () => {
-  it("has exactly seven entries with the stated ids, labels and tokens", () => {
-    expect(PROMPT_CATEGORIES).toHaveLength(7);
+  it("has exactly ten entries with the stated ids, labels and tokens", () => {
+    expect(PROMPT_CATEGORIES).toHaveLength(10);
     expect(PROMPT_CATEGORIES.map((c) => c.id)).toEqual(ALL_IDS);
     expect(PROMPT_CATEGORIES.map((c) => c.label)).toEqual([
       "Identity and policy",
@@ -24,12 +24,15 @@ describe("PROMPT_CATEGORIES", () => {
       "Tools",
       "Response style",
       "Your additions",
+      "Skills",
+      "Memory",
+      "Agents",
       "Workspace context",
       "Other",
     ]);
     expect(PROMPT_CATEGORIES.map((c) => c.token)).toEqual(ALL_IDS.map((id) => `--color-prompt-${id}`));
-    expect(new Set(PROMPT_CATEGORIES.map((c) => c.id)).size).toBe(7);
-    expect(PROMPT_CATEGORIES[6].id).toBe("other");
+    expect(new Set(PROMPT_CATEGORIES.map((c) => c.id)).size).toBe(10);
+    expect(PROMPT_CATEGORIES[9].id).toBe("other");
   });
 });
 
@@ -48,6 +51,13 @@ describe("categoryOfTag", () => {
     ["communicationStyle", "style"],
     ["outputFormatting", "style"],
     ["instructions", "yours"],
+    ["skills", "skills"],
+    ["skill", "skills"],
+    ["memoryInstructions", "memory"],
+    ["memoryGuidelines", "memory"],
+    ["memoryScopes", "memory"],
+    ["agents", "agents"],
+    ["agent", "agents"],
     ["environment_info", "workspace"],
   ] as const)("maps %s to %s", (tag, category) => {
     expect(categoryOfTag(tag)).toBe(category);
@@ -55,10 +65,6 @@ describe("categoryOfTag", () => {
 
   it("maps every unlisted tag to other", () => {
     const unlisted = [
-      "skills",
-      "skill",
-      "agents",
-      "agent",
       "attachment",
       "file",
       "name",
@@ -68,9 +74,6 @@ describe("categoryOfTag", () => {
       "parallelizationStrategy",
       "operationalSafety",
       "notebookInstructions",
-      "memoryScopes",
-      "memoryInstructions",
-      "memoryGuidelines",
       "fileLinkification",
       "communicationExamples",
       "somethingNew",
@@ -135,6 +138,12 @@ describe("categoryOfPath", () => {
     [["instructions", "environment_info", "outputFormatting"], "yours"],
     [["unknownTag", "toolUseInstructions"], "other"],
     [["securityRequirements", "unknownTag", "x"], "identity"],
+    [["skills", "skill"], "skills"],
+    [["instructions", "skill"], "yours"],
+    [["memoryInstructions", "agent"], "memory"],
+    [["toolUseInstructions", "memoryScopes"], "tools"],
+    [["agents", "instructions"], "agents"],
+    [["environment_info", "agent"], "workspace"],
     [["__proto__", "instructions"], "other"],
     [[null], "other"],
   ] as const)("returns %s as %s", (tags, category) => {

@@ -26,6 +26,13 @@ const TABLE: ReadonlyArray<readonly [string, string]> = [
   ["communicationStyle", "style"],
   ["outputFormatting", "style"],
   ["instructions", "yours"],
+  ["skills", "skills"],
+  ["skill", "skills"],
+  ["memoryInstructions", "memory"],
+  ["memoryGuidelines", "memory"],
+  ["memoryScopes", "memory"],
+  ["agents", "agents"],
+  ["agent", "agents"],
   ["environment_info", "workspace"],
 ];
 const TABLE_MAP = new Map<string, string>(TABLE);
@@ -36,6 +43,9 @@ const EXPECTED_ORDER = [
   ["tools", "Tools"],
   ["style", "Response style"],
   ["yours", "Your additions"],
+  ["skills", "Skills"],
+  ["memory", "Memory"],
+  ["agents", "Agents"],
   ["workspace", "Workspace context"],
   ["other", "Other"],
 ];
@@ -57,11 +67,11 @@ function tokenNames(): Set<string> {
 }
 
 describe("PROMPT_CATEGORIES", () => {
-  it("has seven entries in the design order with labels", () => {
+  it("has ten entries in the design order with labels", () => {
     expect(PROMPT_CATEGORIES.map((c) => [c.id, c.label])).toEqual(EXPECTED_ORDER);
   });
   it("has unique ids and token names --color-prompt-<id>", () => {
-    expect(new Set(PROMPT_CATEGORIES.map((c) => c.id)).size).toBe(7);
+    expect(new Set(PROMPT_CATEGORIES.map((c) => c.id)).size).toBe(10);
     for (const c of PROMPT_CATEGORIES) expect(c.token).toBe(`--color-prompt-${c.id}`);
   });
   it("names a token in tokens.json for every category", () => {
@@ -69,7 +79,7 @@ describe("PROMPT_CATEGORIES", () => {
     for (const c of PROMPT_CATEGORIES) expect(names.has(c.token.slice(2))).toBe(true);
   });
   it("ends with other", () => {
-    expect(PROMPT_CATEGORIES[6]?.id).toBe("other");
+    expect(PROMPT_CATEGORIES[9]?.id).toBe("other");
   });
 });
 
@@ -78,10 +88,9 @@ describe("categoryOfTag", () => {
     expect(categoryOfTag(tag)).toBe(id);
   });
   it.each([
-    "skills", "skill", "agents", "agent", "attachment", "file", "name", "description",
+    "attachment", "file", "name", "description",
     "instruction", "semantic_search_requirements", "parallelizationStrategy",
-    "operationalSafety", "notebookInstructions", "memoryScopes", "memoryInstructions",
-    "memoryGuidelines", "fileLinkification", "communicationExamples", "preamble",
+    "operationalSafety", "notebookInstructions", "fileLinkification", "communicationExamples", "preamble",
     "somethingNew",
   ])("maps the unlisted tag %s to other", (tag) => {
     expect(categoryOfTag(tag)).toBe("other");
@@ -147,6 +156,12 @@ describe("categoryOfPath", () => {
     expect(categoryOfPath(["unknownTag", "toolUseInstructions"])).toBe("other");
     expect(categoryOfPath(["securityRequirements", "unknownTag", "x"])).toBe("identity");
     expect(categoryOfPath(["environment_info", "instructions"])).toBe("workspace");
+    expect(categoryOfPath(["skills", "skill"])).toBe("skills");
+    expect(categoryOfPath(["instructions", "skill"])).toBe("yours");
+    expect(categoryOfPath(["memoryInstructions", "agent"])).toBe("memory");
+    expect(categoryOfPath(["toolUseInstructions", "memoryScopes"])).toBe("tools");
+    expect(categoryOfPath(["agents", "instructions"])).toBe("agents");
+    expect(categoryOfPath(["environment_info", "agent"])).toBe("workspace");
   });
   it("does not validate entries after the first", () => {
     expect(categoryOfPath(["instructions", null, "", "a".repeat(1000)])).toBe("yours");
