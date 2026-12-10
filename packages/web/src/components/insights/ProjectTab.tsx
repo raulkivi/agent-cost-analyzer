@@ -13,10 +13,11 @@ import {
 import { fetchCostVariance, fetchProjectCost, type CostVarianceQuery, type ProjectCostQuery } from "../../api-client/cost-analysis.js";
 import { turnsBarsModel, turnsDatum } from "../../lib/bars-model.js";
 import { HorizontalBars } from "../../charts/HorizontalBars.js";
-import { Waterfall } from "../../charts/Waterfall.js";
+import { WaterfallChart } from "../../charts/Waterfall.js";
+import { projectWaterfallModel } from "../../lib/cost/waterfall-model.js";
 import { formatAmount, unitLabel, usdIn, type DisplayUnit } from "../../lib/cost/cost-format.js";
 import { rangeFor } from "../../lib/cost/date-ranges.js";
-import { defaultPeriods, formatSigned, monthLabel, monthsOf, projectScope, waterfallSteps } from "../../lib/cost/project-model.js";
+import { defaultPeriods, formatSigned, monthLabel, monthsOf, projectScope } from "../../lib/cost/project-model.js";
 import { formatCompact } from "../../lib/audit-format.js";
 import { SEVERITY_LABELS } from "../../lib/insights/insights-model.js";
 import { useCancellableLoad } from "../../lib/use-cancellable-load.js";
@@ -282,7 +283,7 @@ function VarianceBody({ variance, unit }: { variance: CostVariance; unit: Displa
         <p className="text-muted chart-empty">No priced turns in either month, so there is nothing to explain.</p>
       ) : (
         variance.currencies.map((row) => (
-          <Waterfall key={row.currency} ariaLabel={`Why cost changed: ${labels.a} to ${labels.b}`} steps={waterfallSteps(row, unit, labels)} unit={unit} />
+          <WaterfallChart key={row.currency} model={projectWaterfallModel(row, unit, labels, `Why cost changed: ${labels.a} to ${labels.b}`)} format={(value) => formatAmount(value, unit)} />
         ))
       )}
       {unexplained.map(([part, label]) =>

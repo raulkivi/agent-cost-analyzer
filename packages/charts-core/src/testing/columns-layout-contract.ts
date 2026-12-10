@@ -8,11 +8,14 @@ import { toTable } from "../table/to-table.js";
 import type { Datum } from "../value/datum.js";
 import type { StackPart } from "../value/stack.js";
 import { UNKNOWN_TEXT } from "../value/words.js";
+import type { WaterfallLayout } from "../waterfall/layout.js";
+import type { WaterfallModel } from "../waterfall/model.js";
 
-// The columns and the bars share the rules; what differs is the noun in the
-// messages and the direction a remainder points (up for a column, right for a bar).
-export type PlotModel = ColumnsOverTimeModel | BarsModel;
-export type PlotLayout = ColumnsLayout | BarsLayout;
+// The columns, the bars and the waterfall share the rules; what differs is the
+// noun in the messages and the direction a remainder points (up for a column
+// or a waterfall total, right for a bar).
+export type PlotModel = ColumnsOverTimeModel | BarsModel | WaterfallModel;
+export type PlotLayout = ColumnsLayout | BarsLayout | WaterfallLayout;
 
 interface Item {
   readonly key: string;
@@ -20,8 +23,13 @@ interface Item {
   readonly parts: readonly StackPart[] | undefined;
 }
 
-const itemsOf = (model: PlotModel): Item[] => (model.kind === "bars" ? model.rows.map((row) => ({ key: row.key, kind: row.datum.kind, parts: row.parts })) : model.columns.map((column) => ({ key: column.period.key, kind: column.datum.kind, parts: column.parts })));
-const nounOf = (model: PlotModel) => (model.kind === "bars" ? "row" : "period");
+const itemsOf = (model: PlotModel): Item[] =>
+  model.kind === "bars"
+    ? model.rows.map((row) => ({ key: row.key, kind: row.datum.kind, parts: row.parts }))
+    : model.kind === "waterfall"
+      ? model.steps.map((step) => ({ key: step.key, kind: step.datum.kind, parts: undefined }))
+      : model.columns.map((column) => ({ key: column.period.key, kind: column.datum.kind, parts: column.parts }));
+const nounOf = (model: PlotModel) => (model.kind === "bars" ? "row" : model.kind === "waterfall" ? "step" : "period");
 
 // Rules L1 to L7 of the renderer contract (docs/plans/ledger-v2/charts-core.md
 // §5), checked over a model and its layout. Pure: it returns the violations,
@@ -48,7 +56,7 @@ export function checkBarsLayout(model: BarsModel, layout: BarsLayout): string[] 
   return checkPlotLayout(model, layout);
 }
 
-function checkPlotLayout(model: PlotModel, layout: PlotLayout): string[] {
+export function checkPlotLayout(model: PlotModel, layout: PlotLayout): string[] {
   const violations: string[] = [];
   const items = itemsOf(model);
   const noun = nounOf(model);
@@ -110,9 +118,9 @@ function checkPlotLayout(model: PlotModel, layout: PlotLayout): string[] {
 
   // L6 (stacked columns): a segment for each drawn part and for no other, in
   // the series order, inside the bar. An unknown part never has one.
-  if (model.series.length > 0) checkSegments(model, layout, violations);
+  if (model.kind !== "waterfall" && layout.kind !== "waterfall" && model.series.length > 0) checkSegments(model, layout, violations);
 
-  violations.push(...checkReferenceLines(model, layout, layout.kind === "bars" ? layout.width : layout.height));
+  if (model.kind !== "waterfall" && layout.kind !== "waterfall") violations.push(...checkReferenceLines(model, layout, layout.kind === "bars" ? layout.width : layout.height));
   return violations;
 }
 
@@ -134,7 +142,7 @@ export function checkReferenceLines(model: { readonly referenceLines: readonly {
   return violations;
 }
 
-function checkSegments(model: PlotModel, layout: PlotLayout, violations: string[]): void {
+function checkSegments(model: ColumnsOverTimeModel | BarsModel, layout: ColumnsLayout | BarsLayout, violations: string[]): void {
   itemsOf(model).forEach(({ key: periodKey, parts }, index) => {
     const slot = layout.slots[index];
     if (slot === undefined || slot.kind === "unknown" || parts === undefined) return;

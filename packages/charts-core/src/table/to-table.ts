@@ -6,11 +6,13 @@ import type { ColumnsOverTimeModel } from "../columns-over-time/model.js";
 import { columnsOverTimeTable } from "../columns-over-time/table.js";
 import type { LinesModel } from "../lines/model.js";
 import { linesTable } from "../lines/table.js";
+import type { WaterfallModel } from "../waterfall/model.js";
+import { waterfallTable } from "../waterfall/table.js";
 import type { ChartTable, ValueFormatter } from "./chart-table.js";
 
 // Every chart model the core has. Tasks 4.3a and 4.3b add the others; the
 // exhaustive switch below then fails to compile until each has its table.
-export type ChartModel = ColumnsOverTimeModel | BarsModel | LinesModel;
+export type ChartModel = ColumnsOverTimeModel | BarsModel | LinesModel | WaterfallModel;
 
 // The table twin of any chart model, so a renderer or the renderer contract
 // test can expose "View as table" without knowing the model's kind.
@@ -22,5 +24,7 @@ export function toTable(model: ChartModel, format: ValueFormatter): ChartTable {
       return barsTable(model, format);
     case "lines":
       return linesTable(model, format);
+    case "waterfall":
+      return waterfallTable(model, format);
   }
 }

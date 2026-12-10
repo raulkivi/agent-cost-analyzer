@@ -5,6 +5,7 @@ import { columnsOverTime, type ColumnsOverTimeModel } from "../columns-over-time
 import { lines, type LinesModel } from "../lines/model.js";
 import { known, partial, unknown, type Datum } from "../value/datum.js";
 import type { StackPart } from "../value/stack.js";
+import { waterfall, type WaterfallModel } from "../waterfall/model.js";
 
 // The standard fixture of the renderer contract: every kind of period once
 // or more, an unknown first period and last period, a run of two adjacent
@@ -135,5 +136,43 @@ export function contractReferenceBarsModel(): BarsModel {
     totalColumn: false,
     rows: REFERENCE_ROWS.map(([key, datum]) => ({ key, label: key, parts: total(datum) })),
     referenceLines: [{ key: "measured", label: "Measured", value: 4.82 }],
+  });
+}
+
+// The waterfall's fixture: a partly known first total, an effect that cannot
+// be placed (between two breaks), a run of two unknown effects, an effect
+// drawn back from the known last total, and a zero effect.
+export function contractWaterfallModel(): WaterfallModel {
+  const reason = "No price for 2 turns";
+  return waterfall({
+    title: "Why cost changed",
+    unit: "AI_CREDITS",
+    stepLabel: "Step",
+    valueLabel: "AI Credits",
+    steps: [
+      { key: "a", label: "Aug 2026", kind: "total", datum: partial(80, { coverage: { known: 8, total: 10 } }) },
+      { key: "usage", label: "Usage", kind: "effect", datum: known(30) },
+      { key: "price", label: "Price", kind: "effect", datum: unknown(reason) },
+      { key: "mix", label: "Mix", kind: "effect", datum: unknown(reason) },
+      { key: "other", label: "Other", kind: "effect", datum: known(-10) },
+      { key: "none", label: "None", kind: "effect", datum: known(0) },
+      { key: "b", label: "Oct 2026", kind: "total", datum: known(100, { coverage: { known: 10, total: 10 } }) },
+    ],
+  });
+}
+
+// Every step known, as W24 draws today.
+export function contractKnownWaterfallModel(): WaterfallModel {
+  return waterfall({
+    title: "Why cost changed",
+    unit: "AI_CREDITS",
+    stepLabel: "Step",
+    valueLabel: "AI Credits",
+    steps: [
+      { key: "a", label: "Aug 2026", kind: "total", datum: known(18.24) },
+      { key: "usage", label: "Usage", kind: "effect", datum: known(4.13) },
+      { key: "price", label: "Price", kind: "effect", datum: known(-1.86) },
+      { key: "b", label: "Oct 2026", kind: "total", datum: known(20.51) },
+    ],
   });
 }

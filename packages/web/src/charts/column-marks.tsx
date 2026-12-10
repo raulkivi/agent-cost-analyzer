@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { columnsOverTimeSummary, UNKNOWN_TEXT, type ColumnsLayout, type ColumnsOverTimeModel } from "@agent-cost-analyzer/charts-core";
+import { columnsOverTimeSummary, UNKNOWN_TEXT, type ColumnsOverTimeModel, type GapMarker } from "@agent-cost-analyzer/charts-core";
 
 // .chart-axis-text is 10px with tabular figures: about 6px a character.
 const CHAR_WIDTH = 6;
@@ -9,7 +9,7 @@ const CHAR_WIDTH = 6;
 // where each run of unknown periods is; this paints it. The word sits in the
 // margin above the run, kept inside the plot's sides. `left` and `top` are
 // the plot's margins in the svg.
-export function ColumnGaps({ layout, left, top }: { layout: ColumnsLayout; left: number; top: number }) {
+export function ColumnGaps({ layout, left, top }: { layout: { readonly width: number; readonly gaps: readonly GapMarker[] }; left: number; top: number }) {
   const wordWidth = UNKNOWN_TEXT.length * CHAR_WIDTH;
   return (
     <>

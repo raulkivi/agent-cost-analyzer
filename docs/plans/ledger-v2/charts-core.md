@@ -295,6 +295,15 @@ Input: `title`, `unit`, `steps: { key, label, kind: "total" | "effect", datum }[
 
 Output per step: a bar from the running level before to the level after, its direction (`up`, `down`, `level`), a connector to the next step, and the value's sign. A partial total gets a remainder marker. An unknown effect breaks the running level: the steps after it are drawn from the next known total, and the unknown step is a gap.
 
+Implemented in task 4.3b (`src/waterfall/`, W24), as specified, with these additions:
+
+- The model is `waterfall(input)`: `title`, an optional table `caption` (W24's says the effects add up), `stepLabel`, `valueLabel` and `steps` (2 to 100, unique keys, the first and the last a total). A total is 0 or more; an effect may be negative and is known or unknown, never partial: a lower bound of a change that may be negative has no level to end at.
+- `waterfallValueText(step, format)` writes a total as the formatter does and an effect with a written sign (`+`, or `−` U+2212), none for 0; the table, the renderer and rule D7 use it. The caller passes 0 for an effect its rounding shows as 0 (W24: below 0.005 AI Credits), so the sign and the color agree with the figure.
+- `layoutWaterfall(model, frame)` keeps today's geometry: a step per `width / count`, a bar `min(barMax 56, 0.6 × step)` wide and centered, at least `minBarHeight` (1) tall, a domain of 0 to the highest level (at least 1e-9) with levels below 0 clipped to the baseline. A partly known total breaks the running level like an unknown step, and its remainder is a `capHeight` (8) marker on top, with that much of the plot kept free. Effects after a break are drawn back from the next known total; an effect between two breaks is a known slot with `bar: null` (its figure is written at the baseline, never drawn on a guessed level). Connectors run at the level a step ends on, into a total or into an effect that starts there; none leaves a partly known total or an unknown step.
+- The table has a row per step with the signed figures, and Coverage and Note columns when a step needs them; it has no annotations.
+- The contract: `checkWaterfallLayout` runs L1 to L5 and a waterfall rule L8 (every drawn effect spans its value; every connector is at the level its step ends on), and `checkWaterfallRenderer` runs D1 to D8 with D7 reading an effect's figure as its signed text. The fixtures are `contractWaterfallModel` (partly known first total, an effect that cannot be placed, a run of two unknown effects, an effect drawn back from the last total, a zero effect) and `contractKnownWaterfallModel`.
+- The web export `charts/Waterfall` keeps its props (`ariaLabel`, `steps`, `unit`) for the chat view (mcp-apps), which builds the core's model from them; the web dashboard builds the model at the caller (`projectWaterfallModel`). No visible change: the chart's data is priced turns only, so every step is known, and the DOM is today's apart from the contract's `data-*` hooks.
+
 ### 3.6 Partition (task 4.4 for C02)
 
 Input: `title`, `unit`, `total: Datum`, `parts: { key, label, datum }[]`, optionally nested for the icicle.

@@ -63,6 +63,7 @@ export interface WaterfallStep {
 // What reads as zero is no change (no colour, no sign): AI Credits show
 // two decimals; USD below $1 shows more, so there only float residue drops.
 const rounded = (value: number, unit: DisplayUnit) => (unit === "AI_CREDITS" ? Math.round(value * 100) / 100 : Math.abs(value) < 1e-9 ? 0 : value);
+export const showsAsNoChange = (value: number, unit: DisplayUnit): boolean => rounded(value, unit) === 0;
 const effectKind = (value: number, unit: DisplayUnit): WaterfallStep["kind"] => (rounded(value, unit) > 0 ? "increase" : rounded(value, unit) < 0 ? "decrease" : "none");
 
 export function waterfallSteps(row: VarianceCurrency, unit: DisplayUnit, labels: { a: string; b: string }): WaterfallStep[] {
