@@ -353,6 +353,10 @@ and the RPC dispatcher stay as they are.
   threshold (a positive integer, else 400). It reads the projects file through
   a `Pick<ProjectCatalog, "load">` and `buildProjectsFileWarning`, not through
   the projects router.
+- `services/api/estimates/` is a split of task 6.1b. `EstimatesRouter`
+  estimates the cost of planned work through `EstimateQueries`. It is optional:
+  a product without an estimator answers 404 through `requireFeature`. A bad
+  query answers 400, an unknown project 404.
 - The other features are still methods of `ApiService` until task 6.1b moves
   them, one pull request each.
 - `services/api/api-structure.test.ts` enforces the pattern from file text.

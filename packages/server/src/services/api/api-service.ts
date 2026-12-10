@@ -42,6 +42,7 @@ import { PROJECTS_UNAVAILABLE_MESSAGE, ProjectsRouter, type ApiProjects } from "
 import { LogProvidersRouter } from "./log-providers/log-providers-router.js";
 import { PRICE_BOOK_UNAVAILABLE_MESSAGE, PriceBookRouter } from "./price-book/price-book-router.js";
 import { ProductRouter, type HealthStatus } from "./product/product-router.js";
+import { ESTIMATES_UNAVAILABLE_MESSAGE, EstimatesRouter } from "./estimates/estimates-router.js";
 import { SettingsRouter, type ConfigStatusCheck } from "./settings/settings-router.js";
 import { SessionsRouter } from "./sessions/sessions-router.js";
 import { StatementAlreadyIssuedError } from "../../data-sources/statements/file-statement-store.js";
@@ -53,7 +54,7 @@ import {
   type StatementQueries,
   type StatementRequest,
 } from "../billing/statement-service.js";
-import { parseEstimateQuery, type EstimateQueries } from "../billing/estimate-service.js";
+import type { EstimateQueries } from "../billing/estimate-service.js";
 import type { PriceBookReader } from "../pricing/price-book.js";
 import type { CostAnalysisQueries } from "../cost-analysis/cost-analysis-service.js";
 import { parseSavingsQuery } from "../savings/savings-query-params.js";
@@ -76,7 +77,6 @@ export interface ApiProviderRegistry {
 // Phase 15 step 15.7: cost over time and compare. Optional like the price
 // book: the extension has none yet and answers 404.
 export const COST_ANALYSIS_UNAVAILABLE_MESSAGE = "Cost analyses are not available in this product.";
-export const ESTIMATES_UNAVAILABLE_MESSAGE = "Estimates are not available in this product.";
 export const STATEMENTS_UNAVAILABLE_MESSAGE = "Billing statements are not available in this product.";
 // Phase 14 step 14.5: session replay. Optional like the price book: a
 // product without a price book can't price a replay and answers 404.
@@ -119,6 +119,7 @@ export type { ApiQuery } from "./api-query.js";
 export { MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE } from "./allowance/allowance-router.js";
 export { PRICE_BOOK_UNAVAILABLE_MESSAGE } from "./price-book/price-book-router.js";
 export { PROJECTS_UNAVAILABLE_MESSAGE } from "./projects/projects-router.js";
+export { ESTIMATES_UNAVAILABLE_MESSAGE } from "./estimates/estimates-router.js";
 export type { ConfigStatusCheck } from "./settings/settings-router.js";
 export type { ApiProjects } from "./projects/projects-router.js";
 export type { ApiAuditQueries } from "./audit/audit-router.js";
@@ -148,6 +149,7 @@ export class ApiService {
   private readonly priceBook?: PriceBookRouter;
   private readonly projects?: ProjectsRouter;
   private readonly settings: SettingsRouter;
+  private readonly estimates?: EstimatesRouter;
 
   constructor(private readonly deps: ApiServiceDeps) {
     this.sessions = new SessionsRouter({ registry: deps.registry, sessionPricing: deps.sessionPricing });
@@ -159,6 +161,7 @@ export class ApiService {
     this.allowance = deps.monthlyAllowance ? new AllowanceRouter(deps.monthlyAllowance) : undefined;
     this.priceBook = deps.priceBook ? new PriceBookRouter(deps.priceBook) : undefined;
     this.projects = deps.projects ? new ProjectsRouter(deps.projects) : undefined;
+    this.estimates = deps.estimates ? new EstimatesRouter(deps.estimates) : undefined;
     this.settings = new SettingsRouter({ settings: deps.settings, checkConfig: deps.checkConfig, projects: deps.projects?.catalog });
   }
 
@@ -314,19 +317,9 @@ export class ApiService {
     return this.statementCall(() => statements.issue(request));
   }
 
-  // Step 15.12 (plan §8.6): GET /api/estimates, as MCP estimate_cost.
+  // Estimates (estimates/estimates-router.ts).
   async getCostEstimate(query: ApiQuery = {}): Promise<CostEstimate> {
-    if (!this.deps.estimates) throw new NotFoundError(ESTIMATES_UNAVAILABLE_MESSAGE);
-    const parsed = parseEstimateQuery(query);
-    if (!parsed.ok) throw new BadRequestError(parsed.error);
-    let estimate: CostEstimate | null;
-    try {
-      estimate = await this.deps.estimates.estimate(parsed.value);
-    } catch (error) {
-      throw providerFailure("estimate", error);
-    }
-    if (estimate === null) throw new NotFoundError(`Unknown project id "${"projectId" in parsed.value ? parsed.value.projectId : ""}"`);
-    return estimate;
+    return requireFeature(this.estimates, ESTIMATES_UNAVAILABLE_MESSAGE).getCostEstimate(query);
   }
 
   // Phase 14 step 14.5 (plan §9): GET /api/sessions/:id/replay?model&pricing&provider,
