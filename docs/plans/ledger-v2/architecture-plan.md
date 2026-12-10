@@ -296,7 +296,7 @@ The router pattern from 6.1a: each feature is a transport-neutral class in `pack
 
 | Step | Content | Complexity | Model | Done |
 | --- | --- | --- | --- | --- |
-| 7.1 | Short architecture overview with current diagrams | medium | Sonnet | [ ] |
+| 7.1 | Short architecture overview with current diagrams | medium | Sonnet | [x] |
 | 7.2 | One decision record per row of the Decisions table | low | Haiku | [x] |
 | 7.3 | Move step-by-step history into docs/history.md | low | Haiku | [ ] |
 
