@@ -4,6 +4,7 @@ import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Session } from "@agent-cost-analyzer/domain";
+import { makeAuditRollup } from "../test-support/audit-fixture.js";
 import { sampleInsightsDataset } from "../test-support/insights-fixture.js";
 import { makeSavingsReport } from "../test-support/savings-fixture.js";
 import { makeTurn } from "../test-support/turn-fixture.js";
@@ -68,6 +69,18 @@ describe("createApiClient: savings", () => {
     await createApiClient(transport).getInsights({ since: "2026-10-15", until: "2026-11-13" });
 
     expect(transport.calls).toEqual([{ method: "getInsights", params: { since: "2026-10-15", until: "2026-11-13" } }]);
+  });
+});
+
+describe("createApiClient: audit rollup", () => {
+  it("gets the cross-session audit through the transport's getAuditRollup, with the query and signal", async () => {
+    const transport = new InMemoryTransport({ getAuditRollup: makeAuditRollup() });
+    const signal = new AbortController().signal;
+
+    const rollup = await createApiClient(transport).getAuditRollup({ since: "2026-10-15" }, signal);
+
+    expect(rollup.sessionCount).toBeGreaterThan(0);
+    expect(transport.calls).toEqual([{ method: "getAuditRollup", params: { since: "2026-10-15" } }]);
   });
 });
 

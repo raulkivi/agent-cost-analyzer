@@ -177,7 +177,8 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
       unmount();
       const rollup = renderRouted({ hash: "#/analyze/rollup?range=all" });
       expect(await screen.findAllByRole("table", { name: "Sessions" })).not.toHaveLength(0);
-      await canonical(rollup.source, "#/analyze/rollup");
+      expect(screen.getByLabelText("All time")).toBeChecked();
+      await canonical(rollup.source, "#/analyze/rollup?range=all");
     });
 
     it("Dashboard and its tab each push; Back returns to the previous tab; a tab URL opens that tab", async () => {
@@ -215,6 +216,68 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
       await user.click(await screen.findByRole("button", { name: "← Back to the Dashboard" }));
       expect(await screen.findByRole("button", { name: "Edit projects" })).toBeInTheDocument();
       expect(source.entries).toEqual(["#/analyze/dashboard/billing"]);
+    });
+  });
+
+  // Task 3.3: the All sessions date range is in the URL (route-grammar.md §2, §7, §8).
+  describe("All sessions range", () => {
+    const auditCalls = (calls: string[]) => calls.filter((call) => call.startsWith("GET /api/audit"));
+
+    it("opens from a URL with its range and asks for it, a change replaces the entry, and the stored route keeps it", async () => {
+      const { source, storage, user, calls } = renderRouted({ hash: "#/analyze/rollup?provider=vscode&range=7" });
+      await screen.findByRole("table", { name: "Sessions" });
+      expect(screen.getByLabelText("7 days")).toBeChecked();
+      expect(auditCalls(calls)).toEqual(["GET /api/audit?since=2026-10-30"]);
+      await canonical(source, "#/analyze/rollup?range=7");
+
+      await user.click(screen.getByLabelText("90 days"));
+
+      await canonical(source, "#/analyze/rollup?range=90");
+      expect(source.length).toBe(1);
+      await waitFor(() => expect(storage.get("lastRoute")).toBe("#/analyze/rollup?range=90"));
+      await waitFor(() => expect(auditCalls(calls).at(-1)).toBe("GET /api/audit?since=2026-08-08"));
+    });
+
+    it("a reload restores the range from the URL, and from the stored route when the URL is empty", async () => {
+      const first = renderRouted({ hash: "#/analyze/rollup" });
+      await screen.findByRole("table", { name: "Sessions" });
+      await first.user.click(screen.getByLabelText("All time"));
+      await canonical(first.source, "#/analyze/rollup?range=all");
+      await waitFor(() => expect(first.storage.get("lastRoute")).toBe("#/analyze/rollup?range=all"));
+      first.unmount();
+
+      const fromUrl = renderRouted({ hash: first.source.current() });
+      await screen.findByRole("table", { name: "Sessions" });
+      expect(screen.getByLabelText("All time")).toBeChecked();
+      expect(auditCalls(fromUrl.calls)).toEqual(["GET /api/audit"]);
+      fromUrl.unmount();
+
+      const fromStore = renderRouted({ stored: first.storage.get("lastRoute") });
+      await screen.findByRole("table", { name: "Sessions" });
+      expect(screen.getByLabelText("All time")).toBeChecked();
+      await canonical(fromStore.source, "#/analyze/rollup?range=all");
+    });
+
+    it("opening All sessions pushes the default range, a range change replaces it, and Back goes to the view before", async () => {
+      const { source, user } = renderRouted({ hash: "#/analyze" });
+      await screen.findByRole("button", { name: /Fix the loader/ });
+      await user.click(screen.getByLabelText("All sessions"));
+      await screen.findByRole("table", { name: "Sessions" });
+      await user.click(screen.getByLabelText("7 days"));
+
+      expect(source.entries).toEqual(["#/analyze", "#/analyze/rollup?range=7"]);
+      act(() => source.back());
+      expect(await screen.findByRole("button", { name: /Fix the loader/ })).toBeInTheDocument();
+      act(() => source.forward());
+      await screen.findByRole("table", { name: "Sessions" });
+      expect(screen.getByLabelText("7 days")).toBeChecked();
+    });
+
+    it("a value outside the choices opens 30 days and is written without it (§4.1)", async () => {
+      const { source } = renderRouted({ hash: "#/analyze/rollup?range=ALL" });
+      await screen.findByRole("table", { name: "Sessions" });
+      expect(screen.getByLabelText("30 days")).toBeChecked();
+      await canonical(source, "#/analyze/rollup");
     });
   });
 

@@ -437,7 +437,7 @@ The URL is the source of truth for what the web shell shows.
 - The shell reads and writes a hash route (`#/analyze/session/<id>/turn/3`) through the route module and the route-source seam, never through `window`.
 - `App` gets the source and the last-route storage as props from `routes/host-routing.ts`: the browser source in the standalone app, an in-memory source in the VS Code webview (its page has no address bar and is rebuilt whenever the panel is shown), and the host's view-state storage in both. Any other mount gets a fresh in-memory source.
 - In the URL today: mode, log provider, Learn scenario with its turn and pane, Analyze view (Turns, Tool audit, All sessions, Dashboard, Savings, Projects editor), open session, selected turn, inspector, right pane, and the dashboard tab.
-- `wiredRoute` is the one place that lists what the shell wires. It drops the dashboard range, basis, selections and tab filters, the rollup range and the replay options, which phase 3 adds as it extracts each feature. Until then the URL is written without them. The savings filters (`days`, `only`, `pricing`, `sim`) of the Savings view and of the dashboard's Savings tab are wired (task 3.5).
+- `wiredRoute` is the one place that lists what the shell wires. It drops the dashboard range, basis, selections and tab filters and the replay options, which phase 3 adds as it extracts each feature. Until then the URL is written without them. The savings filters (`days`, `only`, `pricing`, `sim`) of the Savings view and of the dashboard's Savings tab are wired (task 3.5), and so is the All sessions `range` (task 3.3).
 - `useRoute` is the only writer. A route equal to the current hash is never written, so one user action makes at most one history entry, and a correction cannot bounce.
 - A correction or normalization computed for an older render is dropped when a click has already moved the route. The newer route's render runs the fallbacks again.
 - Corrections always replace: host normalization once the product profile has settled, and the semantic fallbacks (unknown log source, session not found, turn past the end, unknown scenario).
@@ -515,6 +515,19 @@ Savings (`features/savings/`, task 3.5):
 - The shell still composes the tab: as the dashboard's `savings` slot in the standalone app, as a center view in the extension. Both read the same filters, from the route's `savings` field or the dashboard route's Savings tab.
 - `wiredRoute` gained `days`, `only`, `pricing` and `sim` for kind `savings` and for the dashboard's Savings tab. Opening the tab, or the view, writes the defaults (a push); a filter change replaces the entry, so Back leaves the tab and does not step through filters. A reload, a bookmark and the stored last route keep the filters.
 - The report's own window is computed from the clock when the tab mounts; the route holds only `days`.
+
+All sessions rollup (`features/all-sessions-rollup/`, task 3.3):
+
+| Part | Modules |
+| --- | --- |
+| Container | `AllSessionsRollup`: the cross-session tool-call audit over the provided API client (`AuditRollupApi`: `getAuditRollup`) and the route's range. `onOpenSession` stays a prop: a row opens that session's audit, which is another feature |
+| Hooks | `useAllSessionsRollupRoute` reads the range from the route and writes it with a replace (route-grammar.md §7: every filter). `useRollupLoader` gives the panel its load function over the client |
+| Pure rules | `all-sessions-rollup-model.ts`: the range a route carries and the same route with another range |
+| Presentation | The existing `components/AuditRollupPanel`, now controlled: it takes `range` and `onRangeChange`, and keeps its own state when it gets neither |
+
+- `wiredRoute` gained `range` for kind `rollup`. A value outside the four choices reads as 30 days (§4.1) and is written canonical. Opening the view pushes the default range, a range change replaces the entry, and a reload, Back and the stored last route keep it. The provider stays the route's: the shell remounts the feature when the active provider changes.
+- The preset used to live in the panel and reset on every visit to the view; it now follows the route.
+- The query's `since` date is computed from the clock when the panel mounts; the route holds only the preset.
 
 Tests that hold the pattern:
 
@@ -3272,6 +3285,7 @@ agent-cost-analyzer/
       src/
         components/
         features/      # Ledger v2 phase 3: one folder per view: container, hooks, presentation (§4.2.2)
+          all-sessions-rollup/
           inspectors/
           savings/
           session-tool-audit/

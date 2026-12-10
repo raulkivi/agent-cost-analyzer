@@ -23,7 +23,6 @@ import { useColorMode } from "./lib/use-color-mode.js";
 import { AppHeader } from "./components/AppHeader.js";
 import { MonthlyAllowance } from "./components/allowance/MonthlyAllowance.js";
 import { ConnectAgent } from "./components/mcp-setup/ConnectAgent.js";
-import { AuditRollupPanel } from "./components/AuditRollupPanel.js";
 import { VendorDifferencesCard, hasCacheEvent } from "./components/learn/VendorDifferencesCard.js";
 import { VendorsTab } from "./components/learn/VendorsTab.js";
 import { AssumptionsPopover } from "./components/learn/AssumptionsPopover.js";
@@ -63,6 +62,7 @@ import type { ViewStateStorage } from "./state/view-state-storage.js";
 import { useAnalyzeReplay } from "./state/use-analyze-replay.js";
 import { useExtraVendorModels } from "./state/use-extra-vendor-models.js";
 import { useScenarioComparison } from "./state/use-scenario-comparison.js";
+import { AllSessionsRollup } from "./features/all-sessions-rollup/index.js";
 import { Inspectors } from "./features/inspectors/index.js";
 import { isSimulatedScenario, SessionPane, SessionTurns, useSessionTurnsView } from "./features/session-turns/index.js";
 import { SessionToolAudit } from "./features/session-tool-audit/index.js";
@@ -643,7 +643,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
               ) : showDashboard ? (
                 <InsightsDashboard crossProvider={features.crossProviderInsights} costAnalysis={features.costAnalysis} projectsAndBilling={features.projectsAndBilling} savings={savingsInDashboard ? savingsTab : undefined} view={nav.view.dashboardTab} onViewChange={nav.setDashboardTab} editingProjects={nav.view.editingProjects} onEditingProjectsChange={nav.setEditingProjects} />
               ) : mode === "analyze" && centerView === "rollup" ? (
-                <AuditRollupPanel onOpenSession={nav.openSessionAudit} key={activeProviderId} />
+                <AllSessionsRollup onOpenSession={nav.openSessionAudit} key={activeProviderId} />
               ) : mode === "analyze" && centerView === "session-audit" ? (
                 <SessionToolAudit open={routeSession} onShowAllSessions={() => nav.setCenterView("rollup")} />
               ) : (

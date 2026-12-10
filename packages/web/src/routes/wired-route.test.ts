@@ -46,8 +46,10 @@ describe("wiredRoute: what the shell wires in phase 2", () => {
     }
   });
 
-  it("drops the rollup range", () => {
-    expect(wired("#/analyze/rollup?provider=pi-agent&range=all")).toBe("#/analyze/rollup?provider=pi-agent");
+  it("keeps the rollup range (task 3.3)", () => {
+    for (const hash of ["#/analyze/rollup?range=7", "#/analyze/rollup?provider=pi-agent&range=all", "#/analyze/rollup?range=90"]) {
+      expect(wired(hash)).toBe(hash);
+    }
   });
 
   it("drops the replay options of a session, which stay in the replay hook", () => {

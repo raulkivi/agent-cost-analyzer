@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { InsightsDataset, SavingsReport, Session, SessionAudit, TurnInspectorDetail } from "@agent-cost-analyzer/domain";
-import { fetchSessionAudit } from "./audit.js";
+import type { AuditRollup, InsightsDataset, SavingsReport, Session, SessionAudit, TurnInspectorDetail } from "@agent-cost-analyzer/domain";
+import { fetchAuditRollup, fetchSessionAudit, type RollupQuery } from "./audit.js";
 import { getApiTransport } from "./current-transport.js";
 import { fetchInsights, type InsightsQuery } from "./insights.js";
 import { fetchSavingsReport, type SavingsQuery } from "./savings.js";
@@ -27,6 +27,11 @@ export interface AuditApi {
   getSessionAudit(sessionId: string, signal?: AbortSignal): Promise<SessionAudit>;
 }
 
+// The cross-session audit rollup (features/all-sessions-rollup).
+export interface AuditRollupApi {
+  getAuditRollup(query: RollupQuery, signal?: AbortSignal): Promise<AuditRollup>;
+}
+
 // The savings report, and the insights dataset whose session titles its
 // details show (features/savings).
 export interface SavingsApi {
@@ -42,6 +47,7 @@ export interface InspectorApi {
 
 export type ApiClient = SessionApi &
   AuditApi &
+  AuditRollupApi &
   InspectorApi &
   SavingsApi;
 
@@ -61,6 +67,7 @@ function clientOver(transport: () => ApiTransport): ApiClient {
     getSession: (id) => fetchSession(id, transport()),
     getScenario: (id, modelId) => fetchScenario(id, modelId, transport()),
     getSessionAudit: (sessionId, signal) => fetchSessionAudit(sessionId, signal, transport()),
+    getAuditRollup: (query, signal) => fetchAuditRollup(query, signal, transport()),
     getSavingsReport: (query, signal) => fetchSavingsReport(query, signal, transport()),
     getInsights: (query, signal) => fetchInsights(query, signal, transport()),
     getTurnDetail: (sessionId, turnIndex, signal) => fetchTurnInspectorDetail(sessionId, turnIndex, signal, transport()),

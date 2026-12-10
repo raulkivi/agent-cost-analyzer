@@ -655,7 +655,7 @@ Task 2.2 wired the shell to the route (`packages/web/src/routes/`). These points
 
 | Topic | Implemented | Why |
 | --- | --- | --- |
-| Fields wired | Mode, provider, scenario, session, view, turn, inspector, pane, dashboard tab and the savings filters (`days`, `only`, `pricing`, `sim`, for the Savings view and the dashboard's Savings tab; task 3.5). `wiredRoute` drops the rest, so the URL is written without them | The dashboard filters and selections, the rollup range and the replay options join when phase 3 extracts their features (3.3, 3.4, 3.6) |
+| Fields wired | Mode, provider, scenario, session, view, turn, inspector, pane, dashboard tab the savings filters (`days`, `only`, `pricing`, `sim`, for the Savings view and the dashboard's Savings tab; task 3.5) and the All sessions `range` (task 3.3; a change is a replace). `wiredRoute` drops the rest, so the URL is written without them | The dashboard filters and selections and the replay options join when phase 3 extracts their features (3.4, 3.6) |
 | Replay options | Not in the URL yet: `replay`, `channel` and `compare` are dropped, and §4.2's replay fallback does not apply yet | `use-analyze-replay` keeps them per session; making it controlled is a restructure that belongs to step 3.6 |
 | Stored last route | A stored string is used only when it is its own canonical form; anything else is ignored and the app starts in Learn | §7 lets such a string parse to some route; a stored value is always written canonical, so a mismatch means an older grammar, whose meaning is not known |
 | Writing the stored route | Only once the product profile has settled | The stored value is the host-normalized route (§7), which needs the profile |
