@@ -35,7 +35,6 @@ import { ReplayStatus } from "./components/replay/ReplayStatus.js";
 import { ReplaySummaryPanel } from "./components/replay/ReplaySummaryPanel.js";
 import { ReplaySummaryStrip } from "./components/replay/ReplaySummaryStrip.js";
 import { ReplayTurnNote } from "./components/replay/ReplayTurnNote.js";
-import { InsightsDashboard } from "./components/insights/InsightsDashboard.js";
 import { ConfigWarningBanner } from "./components/ConfigWarningBanner.js";
 import { SessionList } from "./components/SessionList.js";
 import { AsyncView } from "./components/ui/AsyncView.js";
@@ -67,6 +66,7 @@ import { Inspectors } from "./features/inspectors/index.js";
 import { isSimulatedScenario, SessionPane, SessionTurns, useSessionTurnsView } from "./features/session-turns/index.js";
 import { SessionToolAudit } from "./features/session-tool-audit/index.js";
 import { SavingsFeature } from "./features/savings/index.js";
+import { Dashboard } from "./features/dashboard/index.js";
 
 // Analyze-mode center views: the existing turns table, one session's
 // tool-call audit, the cross-session audit (Phase 9.10), or the
@@ -189,7 +189,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   // affordance shows only when the product offers it and the host can do it.
   const features = productProfile?.features ?? FALLBACK_FEATURES;
   // The view state is the route's (task 2.2): mode, provider, session or
-  // scenario, view, turn, inspector, pane and dashboard tab.
+  // scenario, view, turn, inspector, pane and the dashboard's state.
   const [source] = useState(() => routeSource ?? new MemoryRouteSource());
   const route = useRoute(source, { capabilities: profileSettled ? routeCapabilitiesFor(features) : null, lastRoute: lastRouteStorage });
   const { notice, notify } = useRouteNotice(route.hash);
@@ -641,7 +641,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
               {showSavings ? (
                 savingsTab
               ) : showDashboard ? (
-                <InsightsDashboard crossProvider={features.crossProviderInsights} costAnalysis={features.costAnalysis} projectsAndBilling={features.projectsAndBilling} savings={savingsInDashboard ? savingsTab : undefined} view={nav.view.dashboardTab} onViewChange={nav.setDashboardTab} editingProjects={nav.view.editingProjects} onEditingProjectsChange={nav.setEditingProjects} />
+                <Dashboard features={features} savings={savingsInDashboard ? savingsTab : undefined} />
               ) : mode === "analyze" && centerView === "rollup" ? (
                 <AuditRollupPanel onOpenSession={nav.openSessionAudit} key={activeProviderId} />
               ) : mode === "analyze" && centerView === "session-audit" ? (

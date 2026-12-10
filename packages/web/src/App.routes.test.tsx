@@ -51,11 +51,11 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
     it("leaves the URL alone until the product profile settles", async () => {
       let settle: (profile: ProductProfile) => void = () => undefined;
       const profile = new Promise<ProductProfile>((resolve) => (settle = resolve));
-      const { source } = renderRouted({ hash: "#/analyze/dashboard/compare?range=7", profile });
+      const { source } = renderRouted({ hash: "#/analyze/dashboard/compare?range=7&versus=previous", profile });
       await screen.findByRole("heading", { name: "Insights across all providers" });
-      expect(source.current()).toBe("#/analyze/dashboard/compare?range=7");
+      expect(source.current()).toBe("#/analyze/dashboard/compare?range=7&versus=previous");
       await act(async () => settle(dashboardProfile));
-      await canonical(source, "#/analyze/dashboard/compare");
+      await canonical(source, "#/analyze/dashboard/compare?range=7");
       expect(source.length).toBe(1);
     });
   });
@@ -194,7 +194,7 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
       unmount();
       const opened = renderRouted({ hash: "#/analyze/dashboard/compare?range=7&unit=USD", profile: dashboardProfile });
       await waitFor(() => expect(within(screen.getAllByRole("radiogroup", { name: "Dashboard view" }).at(-1)!).getByLabelText("Compare")).toBeChecked());
-      await canonical(opened.source, "#/analyze/dashboard/compare");
+      await canonical(opened.source, "#/analyze/dashboard/compare?range=7&unit=USD");
     });
 
     it("the Projects editor pushes, and its Back goes Back to the Billing tab that opened it", async () => {
@@ -301,6 +301,92 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
       const { source } = renderRouted({ stored: "#/analyze/savings?days=7", profile: extensionProfile });
       expect(await windowSelect()).toHaveValue("7");
       await canonical(source, "#/analyze/savings?days=7");
+    });
+  });
+
+  // Task 3.4: the dashboard's range, cost basis, list box selections, tab
+  // filters and Billing's month are in the route on both hosts; each host's
+  // profile says which tabs it offers (route-grammar.md §10).
+  describe("Dashboard state", () => {
+    const extensionDashboard: ProductProfile = {
+      ...dashboardProfile,
+      productId: "vscode-extension",
+      features: { ...dashboardProfile.features, providerSelect: false, crossProviderInsights: false, settingFixes: true, openInEditor: true, projectsAndBilling: false },
+    };
+    const views = () => screen.findByRole("radiogroup", { name: "Dashboard view" });
+    const tabNames = async () => within(await views()).getAllByRole("radio").map((radio) => radio.closest("label")?.textContent?.trim());
+    const basis = (label: string) => within(screen.getByRole("group", { name: "Cost basis for totals" })).getByLabelText(label);
+
+    it("the standalone dashboard offers every tab and opens from a URL with its range, basis, selections and Compare filters", async () => {
+      const hash = "#/analyze/dashboard/compare?range=7&basis=billed&versus=last-year&f.project=portal";
+      const { source, calls, user } = renderRouted({ hash, profile: dashboardProfile });
+      expect(await tabNames()).toEqual(["Overview", "Cost over time", "Compare", "Project", "Billing", "Savings"]);
+      expect(await screen.findByRole("combobox", { name: "Compare with" })).toHaveValue("last-year");
+      expect(screen.getByLabelText("7 days")).toBeChecked();
+      expect(screen.getByRole("listitem", { name: "Project: Customer portal" })).toBeInTheDocument();
+      expect(calls.filter((call) => call.startsWith("GET /api/insights"))).toEqual(["GET /api/insights?since=2026-10-30&limit=200"]);
+      await canonical(source, hash);
+      expect(source.length).toBe(1);
+
+      // The basis control shows on Overview; switching tabs keeps it.
+      await user.click(within(await views()).getByLabelText("Overview"));
+      expect(source.current()).toBe("#/analyze/dashboard?range=7&basis=billed&f.project=portal");
+      await waitFor(() => expect(basis("Billed")).toBeChecked());
+    });
+
+    it("a tab pushes, a filter replaces, a range replaces and starts over, and Back restores the tab before it", async () => {
+      const { source, user } = renderRouted({ hash: "#/analyze/dashboard?range=7&f.project=portal", profile: dashboardProfile });
+      await user.click(within(await views()).getByLabelText("Cost over time"));
+      await screen.findByRole("group", { name: "Total cost" });
+      await user.click(screen.getByLabelText("USD"));
+      expect(source.entries).toEqual(["#/analyze/dashboard?range=7&f.project=portal", "#/analyze/dashboard/cost-over-time?range=7&unit=USD&f.project=portal"]);
+
+      await user.click(screen.getByLabelText("90 days"));
+      expect(source.entries).toEqual(["#/analyze/dashboard?range=7&f.project=portal", "#/analyze/dashboard?range=90"]);
+      await waitFor(() => expect(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByLabelText("Overview")).toBeChecked());
+      expect(screen.queryByRole("listitem", { name: /^Project:/ })).not.toBeInTheDocument();
+
+      act(() => source.back());
+      expect(await screen.findByRole("listitem", { name: "Project: Customer portal" })).toBeInTheDocument();
+      expect(screen.getByLabelText("7 days")).toBeChecked();
+    });
+
+    it("a reload restores the standalone dashboard from the URL, and from the stored route when the URL is empty", async () => {
+      const first = renderRouted({ hash: "#/analyze/dashboard/billing", profile: dashboardProfile });
+      await first.user.selectOptions(await screen.findByRole("combobox", { name: "Period" }), "2026-09");
+      await canonical(first.source, "#/analyze/dashboard/billing?month=2026-09");
+      await waitFor(() => expect(first.storage.get("lastRoute")).toBe("#/analyze/dashboard/billing?month=2026-09"));
+      first.unmount();
+
+      const fromUrl = renderRouted({ hash: first.source.current(), profile: dashboardProfile });
+      expect(await screen.findByRole("combobox", { name: "Period" })).toHaveValue("2026-09");
+      fromUrl.unmount();
+
+      const fromStore = renderRouted({ stored: first.storage.get("lastRoute"), profile: dashboardProfile });
+      expect(await screen.findByRole("combobox", { name: "Period" })).toHaveValue("2026-09");
+      await canonical(fromStore.source, "#/analyze/dashboard/billing?month=2026-09");
+    });
+
+    it("the extension's dashboard offers Overview, Cost over time and Compare, with its state from the URL and from the stored route", async () => {
+      const hash = "#/analyze/dashboard/compare?range=7&versus=last-year";
+      const fromUrl = renderRouted({ hash, profile: extensionDashboard });
+      expect(await tabNames()).toEqual(["Overview", "Cost over time", "Compare"]);
+      expect(await screen.findByRole("combobox", { name: "Compare with" })).toHaveValue("last-year");
+      expect(screen.getByLabelText("7 days")).toBeChecked();
+      await canonical(fromUrl.source, hash);
+      fromUrl.unmount();
+
+      const fromStore = renderRouted({ stored: hash, profile: extensionDashboard });
+      expect(await screen.findByRole("combobox", { name: "Compare with" })).toHaveValue("last-year");
+      await canonical(fromStore.source, hash);
+    });
+
+    it("on the extension, a Billing URL opens Overview and keeps the range (§4.2)", async () => {
+      const { source } = renderRouted({ hash: "#/analyze/dashboard/billing?range=7&month=2026-09", profile: extensionDashboard });
+      await waitFor(() => expect(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByLabelText("Overview")).toBeChecked());
+      expect(screen.getByLabelText("7 days")).toBeChecked();
+      await canonical(source, "#/analyze/dashboard?range=7");
+      expect(source.length).toBe(1);
     });
   });
 

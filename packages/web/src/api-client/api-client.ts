@@ -1,11 +1,37 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { InsightsDataset, SavingsReport, Session, SessionAudit, TurnInspectorDetail } from "@agent-cost-analyzer/domain";
+import type {
+  CostComparison,
+  CostEstimate,
+  CostSeries,
+  CostVariance,
+  InsightsDataset,
+  ProjectCost,
+  ProjectsFile,
+  ProjectsState,
+  RepositoryList,
+  SavingsReport,
+  Session,
+  SessionAudit,
+  StatementAnswer,
+  TurnInspectorDetail,
+} from "@agent-cost-analyzer/domain";
 import { fetchSessionAudit } from "./audit.js";
+import {
+  fetchCostComparison,
+  fetchCostTimeSeries,
+  fetchCostVariance,
+  fetchProjectCost,
+  type CostCompareQuery,
+  type CostSeriesQuery,
+  type CostVarianceQuery,
+  type ProjectCostQuery,
+} from "./cost-analysis.js";
 import { getApiTransport } from "./current-transport.js";
 import { fetchInsights, type InsightsQuery } from "./insights.js";
 import { fetchSavingsReport, type SavingsQuery } from "./savings.js";
 import { fetchSession, fetchSystemPromptText, fetchTurnInspectorDetail } from "./sessions.js";
+import { fetchCostEstimate, fetchProjects, fetchRepositoryList, fetchStatement, issueStatement, saveProjects, type EstimateQuery, type StatementQuery } from "./statements.js";
 import type { ApiTransport } from "./transport.js";
 import { fetchScenario } from "./vendor-simulation.js";
 
@@ -27,11 +53,17 @@ export interface AuditApi {
   getSessionAudit(sessionId: string, signal?: AbortSignal): Promise<SessionAudit>;
 }
 
+// The insights dataset across providers: the dashboard's rows
+// (features/dashboard) and the session titles of a savings detail
+// (features/savings). One declaration, so neither feature names the other's.
+export interface InsightsApi {
+  getInsights(query: InsightsQuery, signal?: AbortSignal): Promise<InsightsDataset>;
+}
+
 // The savings report, and the insights dataset whose session titles its
 // details show (features/savings).
-export interface SavingsApi {
+export interface SavingsApi extends InsightsApi {
   getSavingsReport(query: SavingsQuery, signal?: AbortSignal): Promise<SavingsReport>;
-  getInsights(query: InsightsQuery, signal?: AbortSignal): Promise<InsightsDataset>;
 }
 
 // The turn and system prompt inspectors' two lookups (features/inspectors).
@@ -40,10 +72,36 @@ export interface InspectorApi {
   getSystemPromptText(id: string): Promise<string>;
 }
 
+// The dashboard's cost tabs: Cost over time, Compare and Project (features/dashboard).
+export interface CostAnalysisApi {
+  getCostTimeSeries(query: CostSeriesQuery, signal?: AbortSignal): Promise<CostSeries>;
+  getCostComparison(query: CostCompareQuery, signal?: AbortSignal): Promise<CostComparison>;
+  getProjectCost(query: ProjectCostQuery, signal?: AbortSignal): Promise<ProjectCost>;
+  getCostVariance(query: CostVarianceQuery, signal?: AbortSignal): Promise<CostVariance>;
+}
+
+// The dashboard's Billing tab: a statement, issuing it, and the estimate beside it.
+export interface BillingApi {
+  getStatement(query: StatementQuery, signal?: AbortSignal): Promise<StatementAnswer>;
+  issueStatement(projectId: string, period: string): Promise<StatementAnswer>;
+  getCostEstimate(query: EstimateQuery, signal?: AbortSignal): Promise<CostEstimate>;
+}
+
+// The Projects editor the Billing tab opens: the projects file and the repositories to assign.
+export interface ProjectsApi {
+  getProjects(signal?: AbortSignal): Promise<ProjectsState>;
+  saveProjects(file: ProjectsFile): Promise<ProjectsState>;
+  getRepositoryList(signal?: AbortSignal): Promise<RepositoryList>;
+}
+
 export type ApiClient = SessionApi &
   AuditApi &
   InspectorApi &
-  SavingsApi;
+  SavingsApi &
+  InsightsApi &
+  CostAnalysisApi &
+  BillingApi &
+  ProjectsApi;
 
 // The client over one transport: the in-memory one in feature tests.
 export function createApiClient(transport: ApiTransport): ApiClient {
@@ -65,5 +123,15 @@ function clientOver(transport: () => ApiTransport): ApiClient {
     getInsights: (query, signal) => fetchInsights(query, signal, transport()),
     getTurnDetail: (sessionId, turnIndex, signal) => fetchTurnInspectorDetail(sessionId, turnIndex, signal, transport()),
     getSystemPromptText: (id) => fetchSystemPromptText(id, transport()),
+    getCostTimeSeries: (query, signal) => fetchCostTimeSeries(query, signal, transport()),
+    getCostComparison: (query, signal) => fetchCostComparison(query, signal, transport()),
+    getProjectCost: (query, signal) => fetchProjectCost(query, signal, transport()),
+    getCostVariance: (query, signal) => fetchCostVariance(query, signal, transport()),
+    getStatement: (query, signal) => fetchStatement(query, signal, transport()),
+    issueStatement: (projectId, period) => issueStatement(projectId, period, transport()),
+    getCostEstimate: (query, signal) => fetchCostEstimate(query, signal, transport()),
+    getProjects: (signal) => fetchProjects(signal, transport()),
+    saveProjects: (file) => saveProjects(file, transport()),
+    getRepositoryList: (signal) => fetchRepositoryList(signal, transport()),
   };
 }

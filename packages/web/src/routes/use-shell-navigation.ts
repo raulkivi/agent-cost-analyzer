@@ -1,10 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { useEffect, useRef } from "react";
-import type { DashboardTabId } from "./route.js";
 import {
   centerViewRoute,
-  dashboardRoute,
   modeRoute,
   providerRoute,
   scenarioRoute,
@@ -39,8 +37,6 @@ export interface ShellNavigation {
   setPane(pane: RightTab): void;
   openInspector(inspector: "turn" | "prompt", turn?: number): void;
   closeInspector(): void;
-  setDashboardTab(tab: DashboardTabId, reason: "select" | "reset"): void;
-  setEditingProjects(editing: boolean): void;
 }
 
 // What each of the shell's controls does to the route, with route-grammar.md
@@ -73,7 +69,5 @@ export function useShellNavigation(control: Pick<RouteControl, "route" | "naviga
     setPane: (pane) => navigate(withPane(route, pane), "replace"),
     openInspector: (inspector, turn) => navigate(withInspector(turn === undefined ? route : withTurn(route, turn), inspector), "push"),
     closeInspector: () => leaveTo(withInspector(route, "none")),
-    setDashboardTab: (tab, reason) => navigate(dashboardRoute(tab), reason === "reset" ? "replace" : "push"),
-    setEditingProjects: (editing) => (editing ? navigate({ kind: "projects" }, "push") : leaveTo(dashboardRoute("billing"))),
   };
 }
