@@ -288,7 +288,7 @@ The router pattern from 6.1a: each feature is a transport-neutral class in `pack
 | 6.1b-14 | Split the `cost-analysis` router | medium | Sonnet | [x] |
 | 6.2a | Cache key and eviction for parsed sessions (path, size, modified time) as a pure module | low | setup8 | [x] |
 | 6.2b | Wire the cache into the providers, with a test that edits a log and expects fresh data; tighten the regression guard | high | Opus | [x] |
-| 6.3 | Per-round usage in the turn inspector payload, for every log source | high | Opus | [ ] |
+| 6.3 | Per-round usage in the turn inspector payload, for every log source | high | Opus | [x] |
 
 ### Phase 7 tasks
 
