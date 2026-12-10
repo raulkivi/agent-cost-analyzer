@@ -14,6 +14,7 @@ This folder holds everything needed to implement two accepted proposals: the Led
 | `architecture-plan.md` | Target architecture and the eight-phase plan | The source of truth for phases 0 to 7 |
 | `route-grammar.md` | The route type, the URL grammar, fallbacks and the exact spec for the route module | The source of truth for phase 2 |
 | `session-cache.md` | A profile of the server calls, the session cache design and the exact spec for its pure module | The source of truth for phase 6 step 2 (tasks 6.2a and 6.2b) |
+| `charts-core.md` | The chart core's value model, chart models, table twin, renderer contract, the exact scale spec and the migration map of all 37 charts | The source of truth for phase 4 |
 | `architecture-diagram.png` | Target package dependencies | Read with the plan |
 | `design-system/README.md` | Ledger brand book: principles, color, type, spacing, hosts, inspectors | Design rules |
 | `design-system/migration.md` | Audit of today's styles, decisions, 16 migration steps, open items | Phase 5, step by step |
