@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { useId, useState } from "react";
 import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
-import { columnsOverTimeSummary, coverageText, layoutColumnsOverTime, layoutLines, linesSummary, sharedTop, smallMultiplePanels, sumOf, toTable, UNKNOWN_TEXT, type ColumnsFrame, type ColumnsOverTimeModel, type GapMarker, type LinesFrame, type LinesModel, type SmallMultiplesModel, type ValueFormatter } from "@agent-cost-analyzer/charts-core";
+import { columnsOverTimeSummary, coverageText, layoutColumnsOverTime, layoutLines, linesSummary, sharedTop, smallMultiplePanels, startOf, sumOf, toTable, UNKNOWN_TEXT, type ColumnsFrame, type ColumnsOverTimeModel, type GapMarker, type LinesFrame, type LinesModel, type SmallMultiplesModel, type ValueFormatter } from "@agent-cost-analyzer/charts-core";
 import { channelLabel } from "@agent-cost-analyzer/domain";
 import { formatUnitPrice } from "../lib/cost/cost-format.js";
 import { changeSentence, channelsOf, markerKey, observedSentence, tokenTypeLabel } from "../lib/cost/cost-time-model.js";
@@ -591,7 +591,8 @@ export function CostLinesChart({ model, format, formatTick = format, looks, mark
 
   const tooltip = (index: number): CostTooltipContent => {
     const period = model.periods[index]!;
-    const data = model.series.map((series) => ({ series, datum: series.data[index]! }));
+    // A series that has not started by this period (W19) has no row.
+    const data = model.series.flatMap((series) => (index < startOf(series) ? [] : [{ series, datum: series.data[index]! }]));
     const coverage = sumOf(data.map(({ datum }) => datum)).coverage;
     return {
       title: period.longLabel ?? period.label,

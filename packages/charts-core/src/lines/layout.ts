@@ -5,7 +5,7 @@ import type { ScaleKit } from "../scale/contract.js";
 import { scaleKit } from "../scale/scale-kit.js";
 import { maxOf, type Coverage } from "../value/datum.js";
 import { UNKNOWN_TEXT } from "../value/words.js";
-import type { LinesModel } from "./model.js";
+import { startedData, startOf, type LinesModel } from "./model.js";
 
 // The geometry of a lines chart in abstract plot units: origin at the plot's
 // top left, y growing downward. The first period sits on the left edge and
@@ -74,7 +74,7 @@ export interface LineRun {
 export interface SeriesLayout {
   readonly key: string;
   readonly label: string;
-  // One per period, in the periods' order.
+  // One per period from the series' start, in the periods' order.
   readonly points: readonly LinePoint[];
   readonly runs: readonly LineRun[];
   // The last point that is drawn, for a direct label; null when none is.
@@ -142,7 +142,7 @@ export function layoutLines(model: LinesModel, frame: LinesFrame, kit: ScaleKit 
   const laneHeight = frame.gapLanes === true ? height / model.series.length : height;
 
   // Unknown points take no part in the axis; reference lines do, so they stay on it.
-  const dataMax = maxOf(model.series.flatMap((series) => series.data));
+  const dataMax = maxOf(model.series.flatMap(startedData));
   const spanning = [...(dataMax === null ? [] : [dataMax]), ...model.referenceLines.map((line) => line.value), ...(frame.minTop === undefined ? [] : [frame.minTop])];
   const top = spanning.reduce<number | null>((max, value) => (max === null || value > max ? value : max), null);
   const usable = top !== null && top >= MIN_SPAN ? top : null;
@@ -155,13 +155,16 @@ export function layoutLines(model: LinesModel, frame: LinesFrame, kit: ScaleKit 
   const y = kit.linearScale(domain, [height, 0]);
 
   const gaps: LineGapMarker[] = [];
-  const series = model.series.map(({ key: seriesKey, label, data }, seriesIndex): SeriesLayout => {
-    const points = data.map((datum, index): LinePoint => {
+  const series = model.series.map((input, seriesIndex): SeriesLayout => {
+    const { key: seriesKey, label, data } = input;
+    // A series that has not started has no point there, not an unknown one.
+    const points = data.flatMap((datum, index): LinePoint[] => (index < startOf(input) ? [] : [pointOf(datum, index)]));
+    function pointOf(datum: (typeof data)[number], index: number): LinePoint {
       const base = { id: `${seriesKey}:${model.periods[index]!.key}`, key: model.periods[index]!.key, index };
       const coverage = datum.coverage === undefined ? {} : { coverage: datum.coverage };
       if (datum.kind === "unknown") return { kind: "unknown", ...base, reason: datum.reason, ...coverage };
       return { kind: datum.kind, ...base, x: xOf(index), y: y.map(datum.value), value: datum.value, ...coverage, estimated: datum.estimated, simulated: datum.simulated };
-    });
+    }
     const runs: LineRun[] = [];
     let run: DrawnPoint[] = [];
     let unknownRun: UnknownPoint[] = [];

@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
+import { layoutLines, linesSummary, toTable } from "@agent-cost-analyzer/charts-core";
 import { PRICE_MARKER, sampleCostSeries } from "../../test-support/cost-fixture.js";
 import { SeriesPalette } from "./series-colors.js";
 import { chartLines, groupPriceMarkers, type ChartPoint } from "./series-model.js";
-import { BEFORE_BASE_REASON, costColumnsModel, costIndexedModel, costLinesModel, costRunningTotalModel, costSmallMultiplesModel, pointDatum } from "./cost-time-model.js";
+import { costColumnsModel, costIndexedModel, costLinesModel, costRunningTotalModel, costSmallMultiplesModel, pointDatum } from "./cost-time-model.js";
 
 // The cost-over-time charts (W15 to W19) as chart-core models, built from
 // the series model's points: the missing-data rules are the core's.
@@ -108,10 +109,21 @@ describe("costIndexedModel (W19)", () => {
     expect(model.referenceLines).toEqual([{ key: "base", value: 100, label: "First period = 100" }]);
   });
 
-  it("starts a line at its base bucket: the buckets before it are unknown, and the table says why", () => {
-    const shown = chartLines(sampleCostSeries([{ key: "x", label: "X", values: [0, 0, 5, 10] }]), { palette, unit: "AI_CREDITS" });
+  // Before its base a line has not started: not unknown, so no gap, no
+  // "unknown" and no note; its table cells are empty. Unknown buckets after
+  // the base stay gaps.
+  it("starts a line at its base bucket, with nothing before it", () => {
+    const shown = chartLines(sampleCostSeries([{ key: "x", label: "X", values: [0, null, 5, null, 10] }]), { palette, unit: "AI_CREDITS" });
     const model = costIndexedModel({ title: "Indexed", lines: shown, bucket: "week" })!;
-    expect(model.series[0]!.data.slice(0, 4).map((datum) => (datum.kind === "unknown" ? datum.reason : datum.value))).toEqual([BEFORE_BASE_REASON, BEFORE_BASE_REASON, 100, 200]);
+    expect(model.series[0]!.start).toBe(2);
+    expect(model.series[0]!.data.slice(2, 5).map((datum) => (datum.kind === "unknown" ? "unknown" : datum.value))).toEqual([100, "unknown", 200]);
+    const layout = layoutLines(model, { width: 400, height: 100, x: "band", gapLanes: true });
+    expect(layout.gaps.map((gap) => gap.keys.length)).toEqual([1]);
+    expect(layout.gaps[0]!.from).toBe(3);
+    const table = toTable(model, String);
+    expect(table.rows.slice(0, 2).map((row) => row.cells[0]!.text)).toEqual(["", ""]);
+    expect(table.rows.slice(0, 2).map((row) => row.cells.at(-1)!.text)).toEqual(["", ""]);
+    expect(linesSummary(model).unknownCount).toBe(1);
   });
 
   it("is null when no line has a known cost to index", () => {

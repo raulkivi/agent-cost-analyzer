@@ -155,13 +155,12 @@ export function costLooks(lines: readonly ChartLine[]): Record<string, { label: 
   return Object.fromEntries(lines.map((line) => [line.key ?? "none", { label: line.label, color: line.style.color, dash: line.style.dash }]));
 }
 
-export const BEFORE_BASE_REASON = "before this line's base period (its first known, non-zero cost)";
-
 // W19 (plan §8.2): each line indexed to its first bucket with a known,
 // non-zero cost (= 100), so a large and a small group share one axis, with a
-// reference line at 100. Before its base a line has nothing to index: those
-// buckets are unknown, and the table's note says why. A partly known bucket
-// indexes its lower bound, so it stays partial. Null when no line has a base.
+// reference line at 100. Before its base a line has not started: not
+// unknown, so it starts there (the series' start), with no gap and no note.
+// A partly known bucket indexes its lower bound, so it stays partial. Null
+// when no line has a base.
 export function costIndexedModel(input: { title: string; lines: readonly ChartLine[]; bucket: CostBucket }): LinesModel | null {
   const points = input.lines[0]?.points ?? [];
   const indexed = input.lines.map((line) => {
@@ -172,8 +171,9 @@ export function costIndexedModel(input: { title: string; lines: readonly ChartLi
     return {
       key: line.key ?? "none",
       label: `${line.label} (index)`,
-      data: data.map((datum, index): Datum => {
-        if (index < baseIndex) return unknown(BEFORE_BASE_REASON);
+      start: baseIndex,
+      // The data before the start is not read.
+      data: data.map((datum): Datum => {
         if (datum.kind === "unknown") return datum;
         const options = datum.coverage === undefined ? {} : { coverage: datum.coverage };
         const value = (datum.value / base) * 100;

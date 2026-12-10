@@ -40,6 +40,19 @@ const modelOf = (data: Datum[]) =>
   });
 
 describe("lines: invariants", () => {
+  // W19: a series that starts late has no point, gap or unknown before its start.
+  it("meets the layout contract for any start of the second series", () => {
+    fc.assert(
+      fc.property(series, frame, fc.nat({ max: 40 }), (data, chartFrame, wanted) => {
+        const base = modelOf(data);
+        const model = lines({ ...base, series: [base.series[0]!, { ...base.series[1]!, start: Math.min(wanted, data.length) }] });
+        const layout = layoutLines(model, chartFrame);
+        expect(checkLinesLayout(model, layout)).toEqual([]);
+        expect(layout.gaps.every((gap) => gap.series !== "b" || gap.from >= Math.min(wanted, data.length))).toBe(true);
+      }),
+    );
+  });
+
   it("meets the layout contract L1 to L6 for any data and any frame", () => {
     fc.assert(
       fc.property(series, frame, (data, chartFrame) => {

@@ -113,3 +113,29 @@ describe("CostLinesChart compact (W18) under the renderer contract", () => {
     }
   });
 });
+
+// W19: a line that starts at its base period draws nothing before it: no gap
+// marker, no "unknown", and the tooltip leaves the series out there.
+describe("CostLinesChart with a late start (W19) under the renderer contract", () => {
+  const base = costLines();
+  const start = 4;
+  const late = lines({ ...base, series: [base.series[0]!, { ...base.series[1]!, start }] });
+
+  it("meets rules D1 to D9", async () => {
+    expect(await linesViolations(late)).toEqual([]);
+  });
+
+  it("puts no gap marker before the start and leaves the series out of the tooltip there", () => {
+    const { container, getByRole } = render(<CostLinesChart model={late} format={contractFormat} looks={LOOKS} />);
+    const layout = layoutLines(late, costLinesGeometry(late, undefined).frame);
+    expect(layout.gaps.filter((gap) => gap.series === "b").every((gap) => gap.from >= start)).toBe(true);
+    expect(container.querySelectorAll("[data-unknown]")).toHaveLength(layout.gaps.length);
+    const plot = getByRole("group", { name: /Cost over time, 2 projects/ });
+    const rows = () => Array.from(container.querySelectorAll(".cost-tooltip .chart-tooltip-row")).map((row) => row.textContent ?? "");
+    fireEvent.focus(plot);
+    expect(rows().some((row) => row.includes("Billing"))).toBe(false);
+    expect(rows().some((row) => row.includes("Customer portal"))).toBe(true);
+    for (let step = 0; step < start; step += 1) fireEvent.keyDown(plot, { key: "ArrowRight" });
+    expect(rows().some((row) => row.includes("Billing"))).toBe(true);
+  });
+});

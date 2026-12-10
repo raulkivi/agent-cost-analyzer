@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { checkLinesLayout } from "../testing/lines-layout-contract.js";
 import { known, partial, unknown } from "../value/datum.js";
 import { layoutLines } from "./layout.js";
-import { lines, runningTotal, type LinesInput } from "./model.js";
+import { lines, linesSummary, runningTotal, type LinesInput } from "./model.js";
 import { linesTable } from "./table.js";
 
 // What the cost-over-time lines need (task 4.3b, W16 to W19): points at band
@@ -108,5 +108,59 @@ describe("lines for the cost charts", () => {
       { index: 2, key: "w3", label: "w3", x: 250 },
     ]);
     expect(layoutLines(model, { width: 400, height: 100 }).axisLabels.map((label) => label.index)).toEqual([0, 1, 2, 3]);
+  });
+});
+
+// W19: an indexed line starts at its base period. Before it the line has not
+// started: no point, no gap marker, no "unknown" and no note, only an empty
+// cell. Unknown periods from its start on stay gaps in its lane.
+describe("a series' start (W19)", () => {
+  const STARTED: LinesInput = {
+    ...INPUT,
+    series: [
+      { key: "a", label: "Portal", data: [known(100, cov(1, 1)), LOST, known(150, cov(2, 2)), known(80, cov(1, 1))] },
+      { key: "b", label: "Billing", start: 2, data: [LOST, LOST, known(100, cov(3, 3)), LOST] },
+    ],
+    coverageBy: "period",
+  };
+  const model = lines(STARTED);
+  const layout = layoutLines(model, { width: 400, height: 100, x: "band", gapLanes: true });
+
+  it("draws no point and no gap before the start, and keeps the gaps after it", () => {
+    expect(layout.series[1]!.points.map((point) => [point.key, point.kind])).toEqual([
+      ["w3", "known"],
+      ["w4", "unknown"],
+    ]);
+    expect(layout.gaps.filter((gap) => gap.series === "b").map((gap) => gap.keys)).toEqual([["w4"]]);
+    expect(layout.series[1]!.runs.map((run) => [run.from, run.to])).toEqual([[2, 2]]);
+    expect(checkLinesLayout(model, layout)).toEqual([]);
+  });
+
+  it("leaves the cells before the start empty, with no note and no coverage of its own", () => {
+    const table = linesTable(model, String);
+    expect(table.rows[0]!.cells[1]).toEqual({ text: "", state: "note" });
+    expect(table.rows[1]!.cells.map((cell) => cell.text)).toEqual(["unknown", "", "0 of 2 turns known", "Portal: no known cost for these turns"]);
+    expect(table.rows[3]!.cells[1]!.text).toBe("unknown");
+  });
+
+  it("counts no unknown before the start and leaves it out of the axis", () => {
+    expect(linesSummary(model).unknownCount).toBe(2);
+    const tall = lines({ ...STARTED, series: [STARTED.series[0]!, { ...STARTED.series[1]!, data: [known(900), LOST, known(100), LOST] }] });
+    expect(layoutLines(tall, { width: 400, height: 100 }).domain[1]).toBeLessThan(900);
+  });
+
+  it("fails the contract when a layout puts a gap or a point before the start", () => {
+    const gapped = { ...layout, gaps: [...layout.gaps, { ...layout.gaps.find((gap) => gap.series === "b")!, from: 0, to: 0, keys: ["w1"] }] };
+    expect(checkLinesLayout(model, gapped).some((line) => line.startsWith("L2"))).toBe(true);
+    const early = { ...layout, series: [layout.series[0]!, { ...layout.series[1]!, points: [layout.series[0]!.points[1]!, ...layout.series[1]!.points] }] };
+    expect(checkLinesLayout(model, early).some((line) => line.startsWith("L1"))).toBe(true);
+  });
+
+  it("takes a start from 0 to the period count", () => {
+    expect(() => lines({ ...STARTED, series: [{ ...STARTED.series[1]!, start: -1 }] })).toThrow(RangeError);
+    expect(() => lines({ ...STARTED, series: [{ ...STARTED.series[1]!, start: 5 }] })).toThrow(RangeError);
+    expect(() => lines({ ...STARTED, series: [{ ...STARTED.series[1]!, start: 1.5 }] })).toThrow(RangeError);
+    expect(() => lines({ ...STARTED, series: [{ ...STARTED.series[1]!, start: 1e20 }] })).toThrow(RangeError);
+    expect(layoutLines(lines({ ...STARTED, series: [{ ...STARTED.series[1]!, start: 4 }] }), { width: 100, height: 50 }).series[0]!.points).toEqual([]);
   });
 });

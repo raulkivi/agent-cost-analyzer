@@ -4,7 +4,7 @@ import { noteOf, valueCell } from "../table/cells.js";
 import type { ChartTable, TableCell, TableRow, ValueFormatter } from "../table/chart-table.js";
 import { sumOf } from "../value/datum.js";
 import { coverageText } from "../value/words.js";
-import type { LinesModel } from "./model.js";
+import { startedData, startOf, type LinesModel } from "./model.js";
 
 const COVERAGE_HEADER = "Coverage";
 const NOTE_HEADER = "Note";
@@ -15,8 +15,11 @@ const NOTE_HEADER = "Note";
 // Also the small multiples' one table for all their series (W18).
 export function linesTable(model: Omit<LinesModel, "kind">, format: ValueFormatter): ChartTable {
   const several = model.series.length > 1;
-  const at = (index: number) => model.series.map((series) => ({ series, datum: series.data[index]! }));
-  const withCoverage = model.series.some((series) => series.data.some((datum) => datum.coverage !== undefined));
+  // Only the series that have started by this period.
+  const at = (index: number) => model.series.flatMap((series) => (index < startOf(series) ? [] : [{ series, datum: series.data[index]! }]));
+  const withCoverage = model.series.some((series) => startedData(series).some((datum) => datum.coverage !== undefined));
+  // Before its start a series' cell is empty: not applicable, not unknown.
+  const seriesCell = (series: (typeof model.series)[number], index: number): TableCell => (index < startOf(series) ? { text: "", state: "note" } : valueCell(series.data[index]!, format));
   // The series' coverage added up: a period's turns, however many series split them.
   const periodCoverage = (index: number): string => {
     const coverage = sumOf(at(index).map(({ datum }) => datum)).coverage;
@@ -40,7 +43,7 @@ export function linesTable(model: Omit<LinesModel, "kind">, format: ValueFormatt
     (period, index): TableRow => ({
       key: period.key,
       header: period.longLabel ?? period.label,
-      cells: [...at(index).map(({ datum }) => valueCell(datum, format)), ...(withCoverage ? [coverageCell(index)] : []), ...(withNote ? [{ text: noteText(index), state: "note" as const }] : [])],
+      cells: [...model.series.map((series) => seriesCell(series, index)), ...(withCoverage ? [coverageCell(index)] : []), ...(withNote ? [{ text: noteText(index), state: "note" as const }] : [])],
     }),
   );
   return {

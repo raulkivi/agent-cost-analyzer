@@ -14,7 +14,16 @@ export interface LineSeriesInput {
   readonly label: string;
   // One datum per period, in the periods' order.
   readonly data: readonly Datum[];
+  // The first period the series applies to (default 0). Before it the series
+  // has not started (W19's index before its base period): not unknown but
+  // not applicable, so no point, no gap marker and an empty table cell. The
+  // data before it is not read.
+  readonly start?: number;
 }
+
+// The series' index of its first period and its data from there on.
+export const startOf = (series: LineSeriesInput): number => series.start ?? 0;
+export const startedData = (series: LineSeriesInput): readonly Datum[] => series.data.slice(startOf(series));
 
 export interface LinesInput {
   // Names the chart and captions its table.
@@ -87,7 +96,9 @@ export function checkedLines(input: LinesInput, maxSeries: number): Omit<LinesMo
     checkText(series.key, "series key");
     checkText(series.label, `series ${series.key} label`);
     if (series.data.length !== input.periods.length) throw new RangeError(`series ${series.key} has ${series.data.length} data for ${input.periods.length} periods`);
-    for (const datum of series.data) {
+    const start = startOf(series);
+    if (!Number.isInteger(start) || start < 0 || start > input.periods.length) throw new RangeError(`series ${series.key} start must be an integer from 0 to ${input.periods.length}, got ${start}`);
+    for (const datum of startedData(series)) {
       const value = drawnValue(datum);
       // Lines grow from a zero baseline, as the columns do.
       if (value !== null && value < 0) throw new RangeError(`series ${series.key}: values are 0 or more, got ${value}`);
@@ -129,5 +140,5 @@ export type LinesSummary = ChartSummary;
 
 // Counts points over every series: a point's key is `series:period`.
 export function linesSummary(model: LinesModel): LinesSummary {
-  return summarize(model.series.flatMap((series) => series.data.map((datum, index) => ({ key: `${series.key}:${model.periods[index]!.key}`, label: `${series.label} ${model.periods[index]!.label}`, datum }))));
+  return summarize(model.series.flatMap((series) => series.data.flatMap((datum, index) => (index < startOf(series) ? [] : [{ key: `${series.key}:${model.periods[index]!.key}`, label: `${series.label} ${model.periods[index]!.label}`, datum }]))));
 }

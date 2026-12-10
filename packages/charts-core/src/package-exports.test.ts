@@ -49,6 +49,8 @@ const RUNTIME_EXPORTS = [
   "sharedTop",
   "smallMultiplePanels",
   "smallMultiples",
+  "startedData",
+  "startOf",
   "sumOf",
   "toTable",
   "unknown",
