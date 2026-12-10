@@ -234,47 +234,64 @@ What task 2.0 found in the code, which changes the later tasks:
 
 One pull request per feature, each guarded by its baseline in `packages/web/src/baselines/`.
 
-| Step | Feature | Complexity | Model |
-| --- | --- | --- | --- |
-| 3.1 | Session turns. The first extraction sets the container, hooks and presentation pattern, and the in-memory transport and route | high | Opus |
-| 3.2 | Session tool audit | medium | Sonnet |
-| 3.3 | All-sessions rollup | medium | Sonnet |
-| 3.4 | Dashboard, six tabs | high | Opus |
-| 3.5 | Savings | medium | Sonnet |
-| 3.6 | Replay | medium | Sonnet |
-| 3.7 | Inspectors | medium | Sonnet |
-| 3.8 | Settings | medium | Sonnet |
-| 3.9 | Size check: the shell stays under 200 lines and imports no feature internals | low | setup8 |
+| Step | Feature | Complexity | Model | Done |
+| --- | --- | --- | --- | --- |
+| 3.1 | Session turns. The first extraction sets the container, hooks and presentation pattern, and the in-memory transport and route | high | Opus | [ ] |
+| 3.2 | Session tool audit | medium | Sonnet | [ ] |
+| 3.3 | All-sessions rollup | medium | Sonnet | [ ] |
+| 3.4 | Dashboard, six tabs | high | Opus | [ ] |
+| 3.5 | Savings | medium | Sonnet | [ ] |
+| 3.6 | Replay | medium | Sonnet | [ ] |
+| 3.7 | Inspectors | medium | Sonnet | [ ] |
+| 3.8 | Settings | medium | Sonnet | [ ] |
+| 3.9 | Size check: the shell stays under 200 lines and imports no feature internals | low | setup8 | [ ] |
 
 ### Phase 4 tasks
 
-| Step | Content | Complexity | Model |
-| --- | --- | --- | --- |
-| 4.1a | `packages/charts-core`: the chart model, the missing-data model and the table data | high | Opus |
-| 4.1b | Scales and tick layout as pure functions | low | setup8 |
-| 4.2 | Renderer contract test: hatched gap for unknown, table twin exposed | medium | Sonnet |
-| 4.3a | Port the simple web charts one at a time: columns over time first, then stacked columns, horizontal bars, sparkline, replay bars | medium | Sonnet |
-| 4.3b | Port the cost time chart (columns, lines, compact, reference line) and the waterfall | high | Opus |
-| 4.4 | Replace the eight chat-view charts with thin renderers and delete the duplicates | medium | Sonnet |
-| 4.5 | Bundle-size test for the chat-view file. Needs the owner's size budget | low | Haiku |
+| Step | Content | Complexity | Model | Done |
+| --- | --- | --- | --- | --- |
+| 4.1a | `packages/charts-core`: the chart model, the missing-data model and the table data | high | Opus | [ ] |
+| 4.1b-1 | Ticks and the linear scale as pure functions (spec: `charts-core.md` §6.1, §6.2) | low | setup8 | [ ] |
+| 4.1b-2 | Band scale, label thinning and period buckets as pure functions (§6.3, §6.4, §6.6) | low | setup8 | [ ] |
+| 4.1c | Make the new modules the default scale kit and delete the provisional one | low | Haiku | [ ] |
+| 4.2 | Renderer contract test: hatched gap for unknown, table twin exposed | medium | Sonnet | [ ] |
+| 4.3a | Port the simple web charts one at a time: columns over time first, then stacked columns, horizontal bars, sparkline, replay bars | medium | Sonnet | [ ] |
+| 4.3b | Port the cost time chart (columns, lines, compact, reference line) and the waterfall | high | Opus | [ ] |
+| 4.4 | Replace the eight chat-view charts with thin renderers and delete the duplicates | medium | Sonnet | [ ] |
+| 4.5 | Bundle-size test for the chat-view file. Needs the owner's size budget | low | Haiku | [ ] |
 
 ### Phase 6 tasks
 
-| Step | Content | Complexity | Model |
-| --- | --- | --- | --- |
-| 6.1a | Split the first router out of `api-service.ts` and set the pattern | high | Opus |
-| 6.1b | Split the remaining routers, one per pull request | medium | Sonnet |
-| 6.2a | Cache key and eviction for parsed sessions (path, size, modified time) as a pure module | low | setup8 |
-| 6.2b | Wire the cache into the providers, with a test that edits a log and expects fresh data; tighten the regression guard | high | Opus |
-| 6.3 | Per-round usage in the turn inspector payload, for every log source | high | Opus |
+The router pattern from 6.1a: each feature is a transport-neutral class in `packages/server/src/services/api/<feature>/`, and `ApiService` stays the one facade that delegates to it. "Each feature's server code is in one folder" means this router folder; the domain services stay under `services/`, because the MCP tools use them too. `api-structure.test.ts` enforces the import rule and ratchets the size of `api-service.ts` down with each split.
+
+| Step | Content | Complexity | Model | Done |
+| --- | --- | --- | --- | --- |
+| 6.1a | Split the first router out of `api-service.ts` and set the pattern | high | Opus | [x] |
+| 6.1b-01 | Split the `log-providers` router | low | Sonnet | [ ] |
+| 6.1b-02 | Split the `product` router | low | Sonnet | [ ] |
+| 6.1b-03 | Split the `learn` router | low | Sonnet | [ ] |
+| 6.1b-04 | Split the `audit` router | low | Sonnet | [ ] |
+| 6.1b-05 | Split the `insights` router | low | Sonnet | [ ] |
+| 6.1b-06 | Split the `allowance` router | low | Sonnet | [ ] |
+| 6.1b-07 | Split the `price-book` router | low | Sonnet | [ ] |
+| 6.1b-08 | Split the `projects` router | medium | Sonnet | [ ] |
+| 6.1b-09 | Split the `settings` router | medium | Sonnet | [ ] |
+| 6.1b-10 | Split the `estimates` router | low | Sonnet | [ ] |
+| 6.1b-11 | Split the `statements` router | medium | Sonnet | [ ] |
+| 6.1b-12 | Split the `replay` router | medium | Sonnet | [ ] |
+| 6.1b-13 | Split the `savings` router | medium | Sonnet | [ ] |
+| 6.1b-14 | Split the `cost-analysis` router | medium | Sonnet | [ ] |
+| 6.2a | Cache key and eviction for parsed sessions (path, size, modified time) as a pure module | low | setup8 | [ ] |
+| 6.2b | Wire the cache into the providers, with a test that edits a log and expects fresh data; tighten the regression guard | high | Opus | [ ] |
+| 6.3 | Per-round usage in the turn inspector payload, for every log source | high | Opus | [ ] |
 
 ### Phase 7 tasks
 
-| Step | Content | Complexity | Model |
-| --- | --- | --- | --- |
-| 7.1 | Short architecture overview with current diagrams | medium | Sonnet |
-| 7.2 | One decision record per row of the Decisions table | low | Haiku |
-| 7.3 | Move step-by-step history into the changelog | low | Haiku |
+| Step | Content | Complexity | Model | Done |
+| --- | --- | --- | --- | --- |
+| 7.1 | Short architecture overview with current diagrams | medium | Sonnet | [ ] |
+| 7.2 | One decision record per row of the Decisions table | low | Haiku | [ ] |
+| 7.3 | Move step-by-step history into the changelog | low | Haiku | [ ] |
 
 ## Risks and rollback
 

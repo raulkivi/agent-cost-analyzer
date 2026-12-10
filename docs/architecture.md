@@ -285,7 +285,45 @@ CLIs with `execFile`, never a shell.
 | `services/cost/turn-series-builder.ts` | Phase 12 A1: `buildTurnSeries` turns a session into the bounded per-turn figures (default 500 turns, at most 2000) that `get_turn_series` returns for the chart. `SessionCost` carries only `topTurns` |
 | `services/config-check` | Runs at server startup and on demand (§6.3): checks `agentDebugLog.fileLogging.enabled` and `maxRetainedSessionLogs` against constraints 8/10, producing actionable `ConfigWarning`s |
 | `domain` | The shared normalized TypeScript types (§5), plus schema validation, used by every other module and re-exported to the frontend build |
-| `api` | Thin REST layer (§8) that calls into `domain`/services and returns JSON; no business logic lives here |
+| `app.ts`, `services/api/` | The API (§8). `app.ts` holds the Express routes and the extension's `MessageDispatcher` holds the webview RPC (§12). Both are thin adapters over the transport-neutral `ApiService` in `services/api/api-service.ts`, which delegates to one router per feature (below). No business logic lives here |
+
+**Feature routers (Ledger v2 phase 6).** `ApiService` is being split into one
+router per feature
+([plans/ledger-v2/architecture-plan.md](plans/ledger-v2/architecture-plan.md),
+phase 6). A router here is not an HTTP router: the Express routes in `app.ts`
+and the RPC dispatcher stay as they are.
+
+- A feature router is a transport-neutral class in its own folder,
+  `services/api/<feature>/<feature>-router.ts`, with its unit test beside it.
+- It validates its input, calls its collaborators and throws the typed errors
+  in `api-errors.ts`.
+- It depends on domain types and on narrow collaborator interfaces that it
+  declares itself (ISP). It never imports another feature folder,
+  `api-service.ts`, `app.ts`, `http/`, `mcp/` or `composition/`.
+- `ApiService` stays the one surface that both transports and the tests call.
+  It builds each router from the slice of `ApiServiceDeps` that the router
+  needs, so the composition roots do not change.
+- Each `ApiService` method of a split feature is one statement that delegates.
+  The HTTP paths, RPC method names, response shapes and errors stay the same.
+- The shared concerns are the files directly under `services/api/`:
+  `api-errors.ts` (the typed errors), `api-failures.ts` and `api-query.ts`.
+- `api-failures.ts` words a failed read (`loadFailure`), maps an unknown
+  `?provider=` to 400 (`providerFailure`) and answers 404 for a feature the
+  product lacks (`requireFeature`).
+- `api-query.ts` is the query-shaped input type, `ApiQuery`. `api-service.ts`
+  re-exports it for the extension's dispatcher.
+- `services/api/sessions/` is the first split (task 6.1a). `SessionsRouter`
+  reads the active log provider through `ActiveLogProviderSource`: the session
+  list, one session (priced for a Claude Code session), one turn's detail and
+  the captured system prompt.
+- The other features are still methods of `ApiService` until task 6.1b moves
+  them, one pull request each.
+- `services/api/api-structure.test.ts` enforces the pattern from file text.
+  Each feature folder has its router and its test and imports none of the
+  forbidden places above, and `ApiService` only delegates the router's public
+  methods.
+- The same test holds a line ceiling for `api-service.ts`. Each split lowers
+  it.
 
 #### 4.1.1 MCP App views: runtime flow (Phase 12)
 
@@ -3180,12 +3218,14 @@ agent-cost-analyzer/
           config-check/
           tool-audit/    # Phase 9.10 outcome classification + audit builders
           insights/      # Phase 9.11 dataset builder + finding detectors
+          api/           # ApiService, the shared API concerns and one folder per feature router (§4.1)
+            sessions/    # Ledger v2 task 6.1a: the first feature router
         platform/
           vscode-paths/
           pi-agent-paths/
         mcp/apps/      # Phase 12: registerAppViews, ViewSource, injectBrand (§4.1.1)
         http/          # cross-cutting Express middleware (loopback Host guard, §11.2)
-        api/
+        app.ts         # the Express routes over ApiService (§8)
       fixtures/        # bundled Learn-mode scenario files + jsonl/mitmproxy/pi-agent test fixtures
     web/
       src/
