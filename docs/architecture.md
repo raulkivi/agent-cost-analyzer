@@ -391,7 +391,7 @@ come from `ui-kit` (§4.5); `lib/ai-credits-usd`, `lib/format-ai-credits` and
 The URL is the source of truth for what the web shell shows.
 
 - The shell reads and writes a hash route (`#/analyze/session/<id>/turn/3`) through the route module and the route-source seam, never through `window`.
-- `App` gets the source as a prop: `main.tsx` passes the browser source in the standalone app, and every other mount gets a fresh in-memory one.
+- `App` gets the source and the last-route storage as props from `routes/host-routing.ts`: the browser source in the standalone app, an in-memory source in the VS Code webview (its page has no address bar and is rebuilt whenever the panel is shown), and the host's view-state storage in both. Any other mount gets a fresh in-memory source.
 - In the URL today: mode, log provider, Learn scenario with its turn and pane, Analyze view (Turns, Tool audit, All sessions, Dashboard, Savings, Projects editor), open session, selected turn, inspector, right pane, and the dashboard tab.
 - `wiredRoute` is the one place that lists what the shell wires. It drops the dashboard range, basis, selections and tab filters, the savings filters, the rollup range and the replay options, which phase 3 adds as it extracts each feature. Until then the URL is written without them.
 - `useRoute` is the only writer. A route equal to the current hash is never written, so one user action makes at most one history entry, and a correction cannot bounce.
@@ -399,7 +399,9 @@ The URL is the source of truth for what the web shell shows.
 - Corrections always replace: host normalization once the product profile has settled, and the semantic fallbacks (unknown log source, session not found, turn past the end, unknown scenario).
 - A route naming another log source switches the server's active provider first, then loads its session. Each fetch belongs to one route, so a slower earlier answer never replaces a newer one.
 - Loaded data (lists, the open session) and stored preferences stay out of the URL. The open session is loaded for the route and cached by provider and id.
-- The last route is kept under `lastRoute` in the view-state storage (`localStorage` in the standalone app), written after every committed route and read once on start, only when the hash is empty. The VS Code webview keeps an in-memory route and stores none yet (task 2.3).
+- The last route is kept under `lastRoute` in the view-state storage (`localStorage` in the standalone app, the webview's own state in VS Code), written after every committed route and read once on start, only when the hash is empty and the stored string is its own canonical form. In the webview, the rebuilt page therefore opens on the last view with the extension's capabilities applied (the profile settles first, then the route is normalized and stored).
+- Host events that imply a view navigate through the route, and the command's target wins over a restored route: `selectSession` (sidebar, status bar, commands) pushes the session or scenario route, and `openLearn` ("Open Learn mode") pushes `#/learn`. The host holds the event until the page listens, the route is restored in the page's first render, so the event always lands after the restore.
+- Back in the webview: the in-memory history serves the app's own Back (closing an inspector or the Projects editor). The extension has no Back or Forward control and binds no mouse or Alt+Arrow key to it (route-grammar.md §11).
 
 ### 4.3 Shared domain/schema package
 
@@ -3584,6 +3586,17 @@ registry. See the plan's §3 for the decisions (D1-D10).
   which product they're in. They render from the `ProductProfile` and get
   host-only actions (open a setting, clipboard, open a read-only document)
   through a `HostCapabilities` port.
+- **The panel's view survives hiding it (Ledger v2 task 2.3).** The panel
+  keeps `retainContextWhenHidden: false`, so the page is destroyed when the
+  panel is hidden. The web app stores its last route in the webview's state
+  (`getState`/`setState`) and restores it when the page is rebuilt, with the
+  extension's capabilities applied (§4.2.1). The commands navigate through
+  the route: `openSession`, `openScenario`, `showToolAudit` and
+  `copyAdviceBundle` post `selectSession`, and `openLearnMode` posts
+  `openLearn`; the panel holds the latest such event until the page has
+  spoken, and the route is restored before that, so the command's target
+  wins. The status bar's command only reveals the panel. There is no Back
+  or Forward control in the panel.
 - **No HTTP server in the extension.** The extension host
   (`packages/vscode-extension`) calls the same transport-neutral
   `ApiService` that `app.ts` wraps for HTTP. A `MessageDispatcher`

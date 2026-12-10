@@ -24,6 +24,16 @@ export class PanelView {
     await browser.waitUntil(async () => (await this.turnRowCount()) >= count, { timeout: WAIT_MS, timeoutMsg: `${count} turn rows did not render` });
   }
 
+  // The selected turn's row (0-based), or -1 when none is.
+  selectedTurnIndex(): Promise<number> {
+    return browser.execute(() => Array.from(document.querySelectorAll("table tbody tr")).findIndex((row) => row.getAttribute("aria-selected") === "true"));
+  }
+
+  // The mode switch's value: "learn" or "analyze".
+  mode(): Promise<string | null> {
+    return browser.execute(() => (document.querySelector("input[name='mode']:checked") as HTMLInputElement | null)?.value ?? null);
+  }
+
   // Enter on the nth turn row (§3.5): in the narrow layout this opens the
   // turn's details drawer.
   async openTurnDetails(index: number): Promise<void> {

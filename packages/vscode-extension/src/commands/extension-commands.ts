@@ -72,9 +72,11 @@ export class ExtensionCommands {
     this.deps.panel.open();
   }
 
-  // The web app starts in Learn mode, so opening the panel is enough.
+  // The page restores the view it last showed (route-grammar.md §7), so it
+  // is asked for Learn explicitly: the event waits for a page still loading.
   openLearnMode(): void {
     this.deps.panel.open();
+    this.deps.panel.postWhenReady(openLearnEvent());
   }
 
   openWalkthrough(): Promise<void> {
@@ -176,6 +178,10 @@ export class ExtensionCommands {
     this.deps.panel.open();
     this.deps.panel.postWhenReady(selectSessionEvent(payload.data));
   }
+}
+
+function openLearnEvent(): HostEvent {
+  return { kind: "event", name: "openLearn" };
 }
 
 function selectSessionEvent(payload: SelectSessionPayload): HostEvent {

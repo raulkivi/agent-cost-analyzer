@@ -297,10 +297,14 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   // handled like a click in the session list. The subscription is made once;
   // it calls whichever handler the latest render built.
   const selectSessionFromHost = useRef<(payload: unknown) => void>(() => undefined);
+  // The "Open Learn mode" command (openLearn event): the same, for Learn.
+  const openLearnFromHost = useRef<() => void>(() => undefined);
   useEffect(() => {
     selectSessionFromHost.current = handleSelectSessionEvent;
+    openLearnFromHost.current = handleOpenLearnEvent;
   });
   useEffect(() => onHostEvent("selectSession", (payload) => selectSessionFromHost.current(payload)), []);
+  useEffect(() => onHostEvent("openLearn", () => openLearnFromHost.current()), []);
 
   const host = getHostCapabilities();
   const colorMode = useColorMode(host.colorMode === true);
@@ -473,6 +477,12 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   function handleModelChange(modelId: string): void {
     setPickedModelId(modelId);
     getViewStateStorage().set(SIMULATION_MODEL_KEY, modelId);
+  }
+
+  // A page that restores its last route no longer starts in Learn, so the
+  // command goes there through the route: to #/learn, also from a scenario.
+  function handleOpenLearnEvent(): void {
+    handleModeChange("learn");
   }
 
   function handleSelectSessionEvent(payload: unknown): void {
