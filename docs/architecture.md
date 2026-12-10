@@ -334,6 +334,11 @@ and the RPC dispatcher stay as they are.
 - `services/api/insights/` is a split of task 6.1b. `InsightsRouter` reads the
   insights dataset through `ApiInsights`: one flat, redacted dataset across
   every registered provider for a date range.
+- `services/api/allowance/` is a split of task 6.1b. `AllowanceRouter` reads
+  and saves the monthly allowance through `MonthlyAllowanceQueries`. It is
+  optional: a product without the service answers 404 through
+  `requireFeature`. A body that fails the settings schema answers 400 naming
+  the fields.
 - The other features are still methods of `ApiService` until task 6.1b moves
   them, one pull request each.
 - `services/api/api-structure.test.ts` enforces the pattern from file text.

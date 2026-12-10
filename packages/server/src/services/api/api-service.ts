@@ -26,7 +26,7 @@ import type {
   VendorComparison,
   VendorProfileSummary,
 } from "@agent-cost-analyzer/domain";
-import { allowanceSettingsWriteSchema, type MonthlyAllowanceAnswer } from "@agent-cost-analyzer/domain";
+import type { MonthlyAllowanceAnswer } from "@agent-cost-analyzer/domain";
 import { z } from "zod";
 import type { MonthlyAllowanceQueries } from "../monthly-allowance/monthly-allowance-service.js";
 import type { AppSettingsStore } from "../../data-sources/log-providers/app-settings.js";
@@ -36,8 +36,9 @@ import type { LearnScenarioCatalog } from "../learn-simulation/learn-scenario-ca
 import type { LogProvider } from "../../data-sources/log-providers/log-provider.js";
 import { isoDateBoundSchema } from "../tool-audit/audit-query-params.js";
 import { BadRequestError, ConflictError, NotFoundError } from "./api-errors.js";
-import { providerFailure } from "./api-failures.js";
+import { providerFailure, requireFeature } from "./api-failures.js";
 import type { ApiQuery } from "./api-query.js";
+import { AllowanceRouter, MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE } from "./allowance/allowance-router.js";
 import { AuditRouter, type ApiAuditQueries } from "./audit/audit-router.js";
 import { InsightsRouter, type ApiInsights } from "./insights/insights-router.js";
 import { LearnRouter, type ApiLearnSimulation } from "./learn/learn-router.js";
@@ -100,10 +101,6 @@ const priceBookQuerySchema = z.object({
 // book: the extension has none yet and answers 404.
 export const COST_ANALYSIS_UNAVAILABLE_MESSAGE = "Cost analyses are not available in this product.";
 export const ESTIMATES_UNAVAILABLE_MESSAGE = "Estimates are not available in this product.";
-// MS4 (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/monthly-allowance-standalone.md §4.3): the allowance lives in the
-// standalone app's settings.json; the extension keeps its own in VS Code
-// settings and answers 404.
-export const MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE = "The monthly allowance is not available in this product.";
 export const STATEMENTS_UNAVAILABLE_MESSAGE = "Billing statements are not available in this product.";
 // Phase 14 step 14.5: session replay. Optional like the price book: a
 // product without a price book can't price a replay and answers 404.
@@ -143,6 +140,7 @@ export interface ApiServiceDeps {
 // Kept here too, so the transports and tests that import it from this file
 // keep working.
 export type { ApiQuery } from "./api-query.js";
+export { MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE } from "./allowance/allowance-router.js";
 export type { ApiAuditQueries } from "./audit/audit-router.js";
 export type { ApiInsights } from "./insights/insights-router.js";
 export type { ApiLearnSimulation } from "./learn/learn-router.js";
@@ -166,6 +164,7 @@ export class ApiService {
   private readonly product: ProductRouter;
   private readonly audit: AuditRouter;
   private readonly insights: InsightsRouter;
+  private readonly allowance?: AllowanceRouter;
 
   constructor(private readonly deps: ApiServiceDeps) {
     this.sessions = new SessionsRouter({ registry: deps.registry, sessionPricing: deps.sessionPricing });
@@ -174,6 +173,7 @@ export class ApiService {
     this.product = new ProductRouter({ appVersion: deps.appVersion, productProfile: deps.productProfile });
     this.audit = new AuditRouter(deps.auditQueries);
     this.insights = new InsightsRouter(deps.insights);
+    this.allowance = deps.monthlyAllowance ? new AllowanceRouter(deps.monthlyAllowance) : undefined;
   }
 
   async getHealth(): Promise<HealthStatus> {
@@ -329,27 +329,17 @@ export class ApiService {
     }
   }
 
+  // Monthly allowance (allowance/allowance-router.ts).
+  async getMonthlyAllowance(): Promise<MonthlyAllowanceAnswer> {
+    return requireFeature(this.allowance, MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE).getMonthlyAllowance();
+  }
+
+  async setMonthlyAllowance(body: unknown): Promise<MonthlyAllowanceAnswer> {
+    return requireFeature(this.allowance, MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE).setMonthlyAllowance(body);
+  }
+
   // Step 15.11 (plan §8.5): a project's statement for a period, the draft or
   // the frozen copy with the re-run's diff.
-  async getMonthlyAllowance(): Promise<MonthlyAllowanceAnswer> {
-    return this.requireMonthlyAllowance().get();
-  }
-
-  // Strict: the whole object or a 400 naming the fields; nothing is written.
-  async setMonthlyAllowance(body: unknown): Promise<MonthlyAllowanceAnswer> {
-    const allowance = this.requireMonthlyAllowance();
-    const parsed = allowanceSettingsWriteSchema.safeParse(body);
-    if (!parsed.success) {
-      throw new BadRequestError(parsed.error.issues.map((issue) => `${issue.path.join(".") || "body"}: ${issue.message}`).join("; "));
-    }
-    return allowance.save(parsed.data);
-  }
-
-  private requireMonthlyAllowance(): MonthlyAllowanceQueries {
-    if (!this.deps.monthlyAllowance) throw new NotFoundError(MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE);
-    return this.deps.monthlyAllowance;
-  }
-
   async getStatement(query: ApiQuery = {}): Promise<StatementAnswer> {
     const statements = this.statementQueries();
     const request = statementRequestOf(query);
