@@ -13,6 +13,7 @@ import {
   type CostTotal,
 } from "@agent-cost-analyzer/domain";
 import { fetchCostComparison, fetchCostTimeSeries, type CostCompareQuery, type CostSeriesQuery } from "../../api-client/cost-analysis.js";
+import { bars, fromNullable } from "@agent-cost-analyzer/charts-core";
 import { CostTimeChart } from "../../charts/CostTimeChart.js";
 import { HorizontalBars } from "../../charts/HorizontalBars.js";
 import { coverageNote, coverageRatio, formatAmount, formatChange, formatPercent, unitLabel, usdIn, type DisplayUnit } from "../../lib/cost/cost-format.js";
@@ -219,7 +220,14 @@ function CompareBody({ data, groupBy, unit, narrow, palette, kicker }: CompareBo
   const partial = rows.filter((row) => row.coverage.preferred.knownTurns < row.coverage.preferred.turns);
   const detailsRow = rows.find((row) => row.key === detailsFor);
   const lines = indexedLines(chartLines(series, { palette, unit }));
-  const shares = rows.map((row) => ({ row, share: row.share.find((share) => share.currency === "USD")?.share ?? 0 }));
+  const shareModel = bars({
+    title: "Share of total",
+    unit: "percent",
+    categoryLabel: nameHeader,
+    series: [{ key: "share", label: "Share of total" }],
+    rows: rows.map((row) => ({ key: row.key, label: rowLabel(row, groupBy), parts: [{ series: "share", datum: fromNullable(row.share.find((share) => share.currency === "USD")?.share ?? null, "No known cost, so no share of the total") }] })),
+    totalColumn: false,
+  });
 
   return (
     <>
@@ -318,9 +326,11 @@ function CompareBody({ data, groupBy, unit, narrow, palette, kicker }: CompareBo
           <div className="card-kicker">{costKicker(["Share of total", unitLabel(unit)])}</div>
           <h4 className="cost-chart-title">Where the money went</h4>
           <HorizontalBars
-            ariaLabel="Share of total"
-            series={rows.map((row) => ({ id: row.key, label: rowLabel(row, groupBy), color: palette.styleFor(row.key).color }))}
-            rows={shares.map(({ row, share }) => ({ key: row.key, label: rowLabel(row, groupBy), values: { [row.key]: share } }))}
+            model={shareModel}
+            series={[{ id: "share", label: "Share of total", color: "var(--color-series-1)" }]}
+            rowColors={Object.fromEntries(rows.map((row) => [row.key, palette.styleFor(row.key).color]))}
+            legend={rows.map((row) => ({ id: row.key, label: rowLabel(row, groupBy), color: palette.styleFor(row.key).color }))}
+            partsInName={false}
             format={(value) => formatPercent(value)}
             emptyText="No known cost."
           />

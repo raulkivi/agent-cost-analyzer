@@ -27,7 +27,7 @@ describe("toTurnDetailViewModel", () => {
     expect(vm.aiCredits.text).toBe("Unknown");
   });
 
-  it("summarises tool calls by name and flags failures", () => {
+  it("summarizes tool calls by name and flags failures", () => {
     const vm = toTurnDetailViewModel(turnView());
     expect(vm.toolCalls).toEqual({ count: "3", summary: "read_file ×2 · run_tests ×1", failed: 1 });
   });

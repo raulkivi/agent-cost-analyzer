@@ -5,7 +5,7 @@ import type { SessionReplay } from "@agent-cost-analyzer/domain";
 import type { Layout } from "../../lib/layout.js";
 import { turnColumnsFor } from "../../lib/turn-columns.js";
 import type { RouteSession } from "../../state/use-route-session.js";
-import { allAiCreditsKnown, isSimulatedScenario } from "./session-turns-model.js";
+import { anyAiCreditsKnown, isSimulatedScenario } from "./session-turns-model.js";
 import { NoSessionNote, SessionLoadView } from "./SessionTurnsStates.js";
 import { SessionTurnsView } from "./SessionTurnsView.js";
 import type { SessionTurnsView as ViewState } from "./use-session-turns-view.js";
@@ -50,7 +50,7 @@ export function SessionTurns({ open, view, layout, listColumn, pane, replay, com
       session={session}
       layout={layout}
       simulated={isSimulatedScenario(mode, session)}
-      creditsKnown={allAiCreditsKnown(session)}
+      creditsKnown={anyAiCreditsKnown(session)}
       turn={turn}
       selectedTurn={selectedTurn}
       onSelectTurn={selectTurn}

@@ -18,10 +18,11 @@ const amount = (text: string): number => {
   return Number(cleaned);
 };
 
+// The first cell is the figure: a partly known model also has a Coverage cell after it (charts-core.md §7, W22).
 async function barValues(group: import("@playwright/test").Locator): Promise<number[]> {
   await group.getByRole("button", { name: "View as table" }).click();
   const values: number[] = [];
-  for (const row of await group.locator("tbody tr").all()) values.push(amount((await row.locator("td").last().textContent()) ?? ""));
+  for (const row of await group.locator("tbody tr").all()) values.push(amount((await row.locator("td").first().textContent()) ?? ""));
   await group.getByRole("button", { name: "View as table" }).click();
   return values;
 }

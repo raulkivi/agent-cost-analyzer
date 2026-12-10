@@ -21,6 +21,9 @@ const pkg = JSON.parse(readFileSync(resolve(packageRoot, "package.json"), "utf8"
 const SUBPATHS = [".", "./testing"];
 const RUNTIME_EXPORTS = [
   "alignToPeriods",
+  "bars",
+  "barsSummary",
+  "barsTable",
   "columnsOverTime",
   "columnsOverTimeSummary",
   "columnsOverTimeTable",
@@ -30,7 +33,12 @@ const RUNTIME_EXPORTS = [
   "fromNullable",
   "isIdle",
   "known",
+  "layoutBars",
   "layoutColumnsOverTime",
+  "layoutLines",
+  "lines",
+  "linesSummary",
+  "linesTable",
   "maxOf",
   "partial",
   "periodsBetween",

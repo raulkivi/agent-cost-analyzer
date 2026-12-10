@@ -64,8 +64,9 @@ export function expectSessionHeader(): void {
   expect(screen.getByRole("heading", { name: SESSION_TITLE })).toBeInTheDocument();
   expect(screen.getAllByText("example-model").length).toBeGreaterThan(0);
   expect(screen.getByText("usage: known")).toBeInTheDocument();
-  // One turn's cost is unknown, so no sparkline and no total.
-  expect(screen.getByText("AI Credits: unavailable")).toBeInTheDocument();
+  // One turn's cost is unknown: the sparkline still draws the known turns and says so.
+  expect(screen.getByRole("img", { name: "AI Credits sparkline, 1 turn unknown" })).toBeInTheDocument();
+  expect(screen.queryByText("AI Credits: unavailable")).not.toBeInTheDocument();
 }
 
 export function expectTurnsTable(): void {

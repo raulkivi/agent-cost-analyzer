@@ -21,7 +21,7 @@
 //     - the session tooltip and the status bar tooltip appear (a hover that missed leaves a plain frame: retake);
 //     - the wait for the answer is long: suggest a trim window (start,duration) that cuts the waiting.
 //   The prompt asks for no tools: the test agent has only the analyzer's tools and the opened git folder is empty,
-//   so "summarise a file" (the plan's example) is not possible.
+//   so "summarize a file" (the plan's example) is not possible.
 import { browser, expect } from "@wdio/globals";
 import { COMMAND_IDS } from "../../../src/commands/command-ids.js";
 import type { SessionNode, SessionsTreeNode } from "../../../src/sidebar/sessions-tree-model.js";

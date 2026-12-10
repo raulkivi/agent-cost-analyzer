@@ -11,6 +11,7 @@ import {
   formatCostTotal,
   sumWithCoverage,
   tokensByModel,
+  tokensByModelBars,
   toolCallsByTool,
   topSessionsByCredits,
 } from "./measures.js";
@@ -127,7 +128,14 @@ describe("chart measures", () => {
   it("breaks tokens down per model, largest first", () => {
     const rows = tokensByModel(dataset.turns);
     expect(rows.map((row) => row.model)).toEqual(["claude", "gpt-5"]);
-    expect(rows[0]).toMatchObject({ uncachedInput: 300, cacheWrite: 300, cacheRead: 1600, reasoning: 0, output: 150 });
+    // Each type carries how many of the model's 3 turns report it (§7, W11): the third turn's cache read is unknown, and no turn reports reasoning.
+    expect(rows[0]).toMatchObject({
+      uncachedInput: { total: 300, known: 3, count: 3 },
+      cacheWrite: { total: 300, known: 3, count: 3 },
+      cacheRead: { total: 1600, known: 2, count: 3 },
+      reasoning: { total: 0, known: 0, count: 3 },
+      output: { total: 150, known: 3, count: 3 },
+    });
   });
 
   // Step 10.19 (classic subagents plan §4.5): a turn's subagent runs count under their own model.
@@ -145,10 +153,28 @@ describe("chart measures", () => {
     });
     const withRun = { ...first!, model: "claude", uncachedInput: 150, cacheWrite: 0, cacheRead: 0, reasoning: null, output: 0, lines: [line("claude", 100, false), line("haiku-run", 50, true)] };
     const rows = tokensByModel([withRun]);
-    expect(rows.map((row) => [row.model, row.uncachedInput])).toEqual([
+    expect(rows.map((row) => [row.model, row.uncachedInput.total])).toEqual([
       ["claude", 100],
       ["haiku-run", 50],
     ]);
+  });
+
+  it("draws a token type some turns lack as partial and one no turn reports as unknown, never as a complete or zero figure", () => {
+    const series = [
+      { key: "uncachedInput" as const, label: "Uncached input" },
+      { key: "cacheRead" as const, label: "Cache read" },
+      { key: "reasoning" as const, label: "Reasoning" },
+    ];
+    const model = tokensByModelBars(tokensByModel(dataset.turns), series);
+    expect(model.title).toBe("Tokens by model");
+    const claude = model.rows[0]!;
+    expect(claude.parts.map((part) => [part.series, part.datum.kind])).toEqual([
+      ["uncachedInput", "known"],
+      ["cacheRead", "partial"],
+      ["reasoning", "unknown"],
+    ]);
+    expect(claude.parts[1]!.datum).toMatchObject({ value: 1600, coverage: { known: 2, total: 3 } });
+    expect(claude.datum.kind).toBe("partial");
   });
 
   it("counts tool calls per tool as succeeded / failed / unknown", () => {

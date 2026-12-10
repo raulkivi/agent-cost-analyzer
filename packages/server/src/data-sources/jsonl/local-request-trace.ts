@@ -136,7 +136,7 @@ export function buildLocalRequestTrace(input: LocalRequestTraceInput): RequestTr
 
 // Phase 16 SR6 (docs/plans/savings-report.md §4 O3, §15 a): the cache follows
 // one agent's prompt. The main agent is `debugName` panel/editAgent; the
-// summariser, todo agent and language-model wrapper have their own prompt and
+// summarizer, todo agent and language-model wrapper have their own prompt and
 // tools files, so their requests are left out of this trace.
 export const MAIN_AGENT_DEBUG_NAME = "panel/editAgent";
 

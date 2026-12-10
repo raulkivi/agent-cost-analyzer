@@ -47,7 +47,7 @@
       "userMessage": "/clear — let's start something completely different: add rate limiting to the API.",
       "assistantResponse": "Starting fresh. Looking at the API layer to plan rate limiting.",
       "toolCalls": [],
-      "explanation": "/clear drops only the conversation history. The static prefix (instructions and tool definitions) is reloaded unchanged and still matches the cache, so it is read rather than rewritten. Nothing is summarised and no extra output is paid: the old turns are simply never sent again.",
+      "explanation": "/clear drops only the conversation history. The static prefix (instructions and tool definitions) is reloaded unchanged and still matches the cache, so it is read rather than rewritten. Nothing is summarized and no extra output is paid: the old turns are simply never sent again.",
       "newContent": {
         "userTokens": 300,
         "toolResultTokens": 0,
@@ -107,7 +107,7 @@
       "explanations": [
         "Normal first turn: writes the static prefix plus this turn's own content.",
         "Normal turn that reads and extends the cache built by the first turn.",
-        "Starting a new chat drops only the conversation history. The static prefix (instructions and tool definitions) is resent unchanged and still matches the cache, so it is read rather than rewritten. Nothing is summarised and no extra output is paid: the old turns are simply never sent again.",
+        "Starting a new chat drops only the conversation history. The static prefix (instructions and tool definitions) is resent unchanged and still matches the cache, so it is read rather than rewritten. Nothing is summarized and no extra output is paid: the old turns are simply never sent again.",
         "Normal turn on the new task; the cache builds up again from the new chat's baseline, far smaller than the old conversation would have grown to.",
         "The cache keeps growing normally under the new, unrelated task, still far smaller than the discarded conversation would have reached."
       ]
@@ -124,7 +124,7 @@
       "explanations": [
         "Normal first turn: writes the static prefix plus this turn's own content.",
         "Normal turn that reads and extends the cache built by the first turn.",
-        "Starting a new chat drops only the conversation history. The static prefix (instructions and tool definitions) is resent unchanged and still matches the cache, so it is read rather than rewritten. Nothing is summarised and no extra output is paid: the old turns are simply never sent again.",
+        "Starting a new chat drops only the conversation history. The static prefix (instructions and tool definitions) is resent unchanged and still matches the cache, so it is read rather than rewritten. Nothing is summarized and no extra output is paid: the old turns are simply never sent again.",
         "Normal turn on the new task; the cache builds up again from the new chat's baseline, far smaller than the old conversation would have grown to.",
         "The cache keeps growing normally under the new, unrelated task, still far smaller than the discarded conversation would have reached."
       ]

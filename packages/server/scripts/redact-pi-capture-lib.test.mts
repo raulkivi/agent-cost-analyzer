@@ -13,7 +13,7 @@ import {
   redactSession,
   redactSidecarRecord,
   redactText,
-  summariseCapture,
+  summarizeCapture,
   type RedactionContext,
 } from "./redact-pi-capture-lib.mjs";
 
@@ -231,8 +231,8 @@ describe("verify: the pi provider reads the redacted capture like the original",
     };
     const redactedRecord = redactSidecarRecord(record, session.pieces, session.context, "schema");
 
-    const before = await summariseCapture(tmp(), { sessionText: syntheticSession, records: [record] });
-    const after = await summariseCapture(tmp(), { sessionText: session.text, records: [redactedRecord] });
+    const before = await summarizeCapture(tmp(), { sessionText: syntheticSession, records: [record] });
+    const after = await summarizeCapture(tmp(), { sessionText: session.text, records: [redactedRecord] });
 
     expect(before.sessions.length).toBeGreaterThan(0);
     expect(before.sessions[0].turnCount).toBeGreaterThan(0);
@@ -242,8 +242,8 @@ describe("verify: the pi provider reads the redacted capture like the original",
 
   it("reports a difference when a token figure changes", async () => {
     const tampered = syntheticSession.replace('"input":1000', '"input":1001');
-    const before = await summariseCapture(tmp(), { sessionText: syntheticSession, records: [] });
-    const after = await summariseCapture(tmp(), { sessionText: tampered, records: [] });
+    const before = await summarizeCapture(tmp(), { sessionText: syntheticSession, records: [] });
+    const after = await summarizeCapture(tmp(), { sessionText: tampered, records: [] });
     expect(compareSummaries(before, after).length).toBeGreaterThan(0);
   });
 });

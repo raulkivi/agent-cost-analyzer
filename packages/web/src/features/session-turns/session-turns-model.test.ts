@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { Session } from "@agent-cost-analyzer/domain";
 import { makeTurn } from "../../test-support/turn-fixture.js";
-import { allAiCreditsKnown, isSimulatedScenario, shownPane, showsExplanation, toolCallsAvailable } from "./session-turns-model.js";
+import { anyAiCreditsKnown, isSimulatedScenario, shownPane, showsExplanation, toolCallsAvailable } from "./session-turns-model.js";
 
 const session = (turns = [makeTurn({ index: 0 })], extra: Partial<Session> = {}): Session => ({
   id: "s1",
@@ -31,15 +31,17 @@ describe("isSimulatedScenario", () => {
   });
 });
 
-describe("allAiCreditsKnown", () => {
+describe("anyAiCreditsKnown", () => {
   it("is true when every turn's AI Credits are known", () => {
-    expect(allAiCreditsKnown(session([makeTurn({ index: 0 }), makeTurn({ index: 1 })]))).toBe(true);
+    expect(anyAiCreditsKnown(session([makeTurn({ index: 0 }), makeTurn({ index: 1 })]))).toBe(true);
   });
 
-  it("is false when one turn's are unknown, and for a session without turns", () => {
+  // W01: the header's sparkline draws the known turns and breaks at the unknown ones.
+  it("is true when only some turns' are known, and false when none is, or the session has no turns", () => {
     const unknown = makeTurn({ index: 1, usage: { ...makeTurn().usage, costAiCredits: unknownCredits } });
-    expect(allAiCreditsKnown(session([makeTurn({ index: 0 }), unknown]))).toBe(false);
-    expect(allAiCreditsKnown(session([]))).toBe(false);
+    expect(anyAiCreditsKnown(session([makeTurn({ index: 0 }), unknown]))).toBe(true);
+    expect(anyAiCreditsKnown(session([unknown, { ...unknown, index: 2 }]))).toBe(false);
+    expect(anyAiCreditsKnown(session([]))).toBe(false);
   });
 });
 

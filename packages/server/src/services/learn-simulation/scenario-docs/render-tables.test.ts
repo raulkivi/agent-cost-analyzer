@@ -79,7 +79,7 @@ describe("renderSessionSection", () => {
     );
   });
 
-  it("summarises the session with USD and the most expensive turn", () => {
+  it("summarizes the session with USD and the most expensive turn", () => {
     expect(out).toContain("Session total: **1.73 AI Credits** (≈ $0.0173)");
     expect(out).toContain("most expensive turn: **turn 1** (1.23 AI Credits)");
   });

@@ -454,7 +454,7 @@ describe("U12 ReplayView has no axe violations", () => {
 });
 
 describe("semantics axe does not check, U12", () => {
-  it("the chart's name summarises it, with the series, the size and the turns not replayed", () => {
+  it("the chart's name summarizes it, with the series, the size and the turns not replayed", () => {
     render(<ReplayView port={new FakeAppHostPort()} brand={brand} result={ok(boardReplay())} />);
     expect(screen.getByRole("img", { name: /AI Credits per turn, measured and simulated on gpt-6.1-sol; 6 turns; highest measured 4.26 AI Credits at turn 2; 2 turns not replayed/ })).toBeInTheDocument();
   });
@@ -498,12 +498,12 @@ describe("semantics axe does not check", () => {
     expect(screen.getByRole("main", { name: "No view for this result" })).toBeInTheDocument();
   });
 
-  it("the per-turn chart's name summarises it, not only its size", async () => {
+  it("the per-turn chart's name summarizes it, not only its size", async () => {
     render(<SessionCostView port={port()} brand={brand} result={ok(sessionCost())} />);
     expect(await screen.findByRole("img", { name: "AI Credits per turn, 4 turns; highest 4.10 at turn 2; 1 turn unknown" })).toBeInTheDocument();
   });
 
-  it("the daily chart's name summarises it", () => {
+  it("the daily chart's name summarizes it", () => {
     render(<CostRollupView port={port()} brand={brand} result={ok(costRollup())} />);
     expect(screen.getByRole("img", { name: "Daily AI Credits, 3 days; highest 112.60 on Oct 29; 1 day unknown" })).toBeInTheDocument();
   });

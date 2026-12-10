@@ -117,6 +117,17 @@ describe("CompareTab (plan §11.3, boards 2a and 2b)", () => {
     expect(screen.getAllByRole("button", { name: "View as table" })).toHaveLength(2);
   });
 
+  // Charts-core §7 (W20): a group with no known share is a gap that says so, not a 0% bar.
+  it("draws a group with no known share as unknown, not as 0%", async () => {
+    const comparison = sampleCostComparison();
+    const rows = comparison.rows.map((row) => (row.key === "tools" ? { ...row, share: [] } : row));
+    renderTab({ loadComparison: vi.fn().mockResolvedValue({ ...comparison, rows }) });
+    await screen.findByRole("table", { name: /Compare/ });
+    const chart = screen.getByRole("group", { name: /^Share of total/ });
+    expect(within(chart).getByRole("button", { name: "Internal tools unknown" })).toBeInTheDocument();
+    expect(chart.querySelector("[data-unknown]")).toHaveTextContent("unknown");
+  });
+
   describe("below 700 px (board 2b)", () => {
     it("keeps the priority columns, with the rest in each row's details; Escape returns focus to Details", async () => {
       renderTab({ narrow: true });

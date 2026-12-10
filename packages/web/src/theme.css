@@ -614,6 +614,12 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .hbar-track { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .hbar-segment { height: 12px; min-width: 2px; }
 .hbar-segment:last-of-type { border-radius: 0 4px 4px 0; }
+/* The renderer's half of the missing-data rule for bars (charts-core): a dashed
+   outline for an unknown row's gap and a hatched end for a partly known one,
+   both in the muted text color, neither resting on color alone. */
+.hbar-unknown { display: inline-flex; align-items: center; gap: 6px; font-style: italic; color: var(--color-text-muted); }
+.hbar-gap { display: inline-block; height: 12px; min-width: 6px; box-sizing: border-box; border: 1px dashed var(--color-text-muted); }
+.hbar-remainder { height: 12px; min-width: 4px; box-sizing: border-box; border: 1px solid var(--color-text-muted); background: repeating-linear-gradient(45deg, var(--color-text-muted) 0 2px, transparent 2px 5px); }
 .hbar-value { margin-left: 6px; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--color-text) 75%, transparent); }
 /* Step 15.10: on the selected row's tint the muted value fell to 4.4:1 in
    Light Modern (found by the UI check), so it takes the full text colour. */

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { columnsOverTime, fromCoverage, type ColumnsOverTimeModel } from "@agent-cost-analyzer/charts-core";
+import { bars, columnsOverTime, fromCoverage, type BarsModel, type ColumnsOverTimeModel } from "@agent-cost-analyzer/charts-core";
 import {
   costFigureFor,
   isFailedStatus,
@@ -140,19 +140,41 @@ export const TOKEN_KINDS = ["uncachedInput", "cacheWrite", "cacheRead", "reasoni
 export type TokenKind = (typeof TOKEN_KINDS)[number];
 
 // Step 10.19: by each cost line's model, so a subagent run's tokens count under its own model.
-export function tokensByModel(turns: readonly InsightTurnRow[]): ({ model: string } & Record<TokenKind, number>)[] {
+// Each type carries its coverage (how many of the model's turns report it):
+// a type no turn reports is unknown, never 0 (constraint 6).
+export function tokensByModel(turns: readonly InsightTurnRow[]): ({ model: string } & Record<TokenKind, Coverage>)[] {
   return [...groupBy(turns.flatMap(splitByModel), (turn) => turn.model)]
     .map(([model, modelTurns]) => ({
       model,
-      ...(Object.fromEntries(
-        TOKEN_KINDS.map((kind) => [kind, sumWithCoverage(modelTurns, (turn) => turn[kind]).total]),
-      ) as Record<TokenKind, number>),
+      ...(Object.fromEntries(TOKEN_KINDS.map((kind) => [kind, sumWithCoverage(modelTurns, (turn) => turn[kind])])) as Record<TokenKind, Coverage>),
     }))
     .sort((a, b) => totalTokens(b) - totalTokens(a));
 }
 
-function totalTokens(row: Record<TokenKind, number>): number {
-  return TOKEN_KINDS.reduce((sum, kind) => sum + row[kind], 0);
+// The tokens per model as a bars model: a type known for every turn is a
+// known part, one known for some turns is partial (a remainder marker and
+// "n of m turns known"), and one no turn reports is unknown.
+export function tokensByModelBars(rows: readonly ({ model: string } & Record<TokenKind, Coverage>)[], series: readonly { key: TokenKind; label: string }[]): BarsModel {
+  return bars({
+    title: "Tokens by model",
+    unit: "tokens",
+    categoryLabel: "Category", // today's header; a rename is not part of W11's §7 row
+    series,
+    // The five types count the same turns: their coverage is not the model's.
+    partsOverlap: true,
+    rows: rows.map((row) => ({
+      key: row.model,
+      label: row.model,
+      parts: series.map(({ key, label }) => ({
+        series: key,
+        datum: fromCoverage({ value: row[key].known > 0 ? row[key].total : null, known: row[key].known, total: row[key].count, reason: `No ${label.toLowerCase()} tokens recorded for this model's turns` }),
+      })),
+    })),
+  });
+}
+
+function totalTokens(row: Record<TokenKind, Coverage>): number {
+  return TOKEN_KINDS.reduce((sum, kind) => sum + row[kind].total, 0);
 }
 
 export function toolCallsByTool(

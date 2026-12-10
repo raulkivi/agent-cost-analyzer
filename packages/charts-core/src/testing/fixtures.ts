@@ -1,7 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
+import { bars, type BarsModel } from "../bars/model.js";
 import { columnsOverTime, type ColumnsOverTimeModel } from "../columns-over-time/model.js";
+import { lines, type LinesModel } from "../lines/model.js";
 import { known, partial, unknown, type Datum } from "../value/datum.js";
+import type { StackPart } from "../value/stack.js";
 
 // The standard fixture of the renderer contract: every kind of period once
 // or more, an unknown first period and last period, a run of two adjacent
@@ -31,3 +34,106 @@ export function contractColumnsModel(): ColumnsOverTimeModel {
 // Not a plain `toFixed`: a renderer that formats a number itself writes
 // something else, and rule D7 sees it.
 export const contractFormat = (value: number): string => `${value.toFixed(2)} cr`;
+
+// The stacked columns' fixture: whole columns, a column with an unknown part
+// (partial), a partly known part, a column of zeros, a column with no known
+// part (a gap) and a run of two of them, first and last included.
+const STACK_SERIES = [
+  { key: "success", label: "Succeeded" },
+  { key: "error", label: "Failed" },
+  { key: "unknown", label: "Unknown" },
+] as const;
+const parts = (success: Datum, error: Datum, other: Datum): StackPart[] => [
+  { series: "success", datum: success },
+  { series: "error", datum: error },
+  { series: "unknown", datum: other },
+];
+const NOTHING = unknown("No outcome recorded");
+const STACKED: readonly (readonly [string, StackPart[]])[] = [
+  ["2026-10-01", parts(NOTHING, NOTHING, NOTHING)],
+  ["2026-10-02", parts(known(5), known(2), known(1))],
+  ["2026-10-03", parts(known(4), NOTHING, known(1))],
+  ["2026-10-04", parts(known(0), known(0), known(0))],
+  ["2026-10-05", parts(NOTHING, NOTHING, NOTHING)],
+  ["2026-10-06", parts(NOTHING, NOTHING, NOTHING)],
+  ["2026-10-07", parts(known(3), partial(2, { coverage: { known: 2, total: 3 } }), known(0))],
+  ["2026-10-08", parts(NOTHING, NOTHING, NOTHING)],
+];
+
+export function contractStackedModel(): ColumnsOverTimeModel {
+  return columnsOverTime({
+    title: "Tool-call outcomes per day",
+    unit: "count",
+    periodLabel: "Day",
+    valueLabel: "Tool calls",
+    coverageNoun: "call",
+    series: STACK_SERIES,
+    columns: STACKED.map(([key, columnParts]) => ({ period: { key, label: key.slice(5) }, parts: columnParts })),
+  });
+}
+
+// The bars' fixture: whole rows, a row of zeros, a row with an unknown part
+// and one with a partly known part (both partial), and rows with no known
+// part (gaps), first and last included and two of them adjacent.
+const BAR_ROWS: readonly (readonly [string, StackPart[]])[] = [
+  ["lost-first", parts(NOTHING, NOTHING, NOTHING)],
+  ["npm", parts(known(5), known(2), known(1))],
+  ["git", parts(known(4), NOTHING, known(1))],
+  ["idle", parts(known(0), known(0), known(0))],
+  ["lost-a", parts(NOTHING, NOTHING, NOTHING)],
+  ["lost-b", parts(NOTHING, NOTHING, NOTHING)],
+  ["make", parts(known(3), partial(2, { coverage: { known: 2, total: 3 } }), known(0))],
+  ["lost-last", parts(NOTHING, NOTHING, NOTHING)],
+];
+
+export function contractBarsModel(): BarsModel {
+  return bars({
+    title: "Shell calls by program",
+    unit: "count",
+    categoryLabel: "Program",
+    coverageNoun: "call",
+    series: STACK_SERIES,
+    rows: BAR_ROWS.map(([key, rowParts]) => ({ key, label: key, parts: rowParts })),
+  });
+}
+
+// The lines' fixture: an unknown first and last period, a run of two adjacent
+// unknown periods, a lone known period between unknown ones (a dot), a known
+// 0 and partial points, so a renderer cannot pass by luck.
+const LOST = unknown("No AI Credits recorded for this turn");
+const LINE_DATA: readonly Datum[] = [LOST, known(5), partial(2.5, { coverage: { known: 1, total: 2 } }), LOST, LOST, known(3.5), LOST, known(0), known(1.25), partial(4), LOST];
+
+export function contractLinesModel(): LinesModel {
+  return lines({
+    title: "AI Credits per turn",
+    unit: "AI_CREDITS",
+    periodLabel: "Turn",
+    periods: LINE_DATA.map((_, index) => ({ key: `p${String(index).padStart(2, "0")}`, label: String(index) })),
+    series: [{ key: "ai-credits", label: "AI Credits", data: LINE_DATA }],
+  });
+}
+
+// Bars of one series against a reference line (the replay comparison's
+// measured total): whole rows, a partly known row and unknown rows, the line
+// inside the data's range so the axis has to span it.
+const SIMULATED = [{ key: "total", label: "Simulated total" }] as const;
+const total = (datum: Datum): StackPart[] => [{ series: "total", datum }];
+const REFERENCE_ROWS: readonly (readonly [string, Datum])[] = [
+  ["opus", known(4.79)],
+  ["gpt", known(3.36)],
+  ["part", partial(1.5, { coverage: { known: 1, total: 2 } })],
+  ["grok", unknown("replayed, but not priced")],
+  ["lost", unknown("no price for this model")],
+];
+
+export function contractReferenceBarsModel(): BarsModel {
+  return bars({
+    title: "Simulated total per model",
+    unit: "USD",
+    categoryLabel: "Model",
+    series: SIMULATED,
+    totalColumn: false,
+    rows: REFERENCE_ROWS.map(([key, datum]) => ({ key, label: key, parts: total(datum) })),
+    referenceLines: [{ key: "measured", label: "Measured", value: 4.82 }],
+  });
+}
