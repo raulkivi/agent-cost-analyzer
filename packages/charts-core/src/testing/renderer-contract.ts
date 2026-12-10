@@ -6,6 +6,8 @@ import type { ColumnsLayout } from "../columns-over-time/layout.js";
 import { columnsOverTimeSummary, type ColumnsOverTimeModel } from "../columns-over-time/model.js";
 import type { LinesLayout } from "../lines/layout.js";
 import { linesSummary, type LinesModel } from "../lines/model.js";
+import type { PartitionLayout } from "../partition/layout.js";
+import { partitionSummary, type PartitionModel } from "../partition/model.js";
 import type { ValueFormatter } from "../table/chart-table.js";
 import { toTable } from "../table/to-table.js";
 import { UNKNOWN_TEXT } from "../value/words.js";
@@ -54,11 +56,25 @@ export type ColumnsRendererContract = RendererContract<ColumnsOverTimeModel, Col
 export type BarsRendererContract = RendererContract<BarsModel, BarsLayout>;
 
 export type LinesRendererContract = RendererContract<LinesModel, LinesLayout>;
+export type PartitionRendererContract = RendererContract<PartitionModel, PartitionLayout>;
 
-type AnyContract = RendererContract<ColumnsOverTimeModel, ColumnsLayout> | RendererContract<BarsModel, BarsLayout> | RendererContract<LinesModel, LinesLayout>;
+type AnyContract = RendererContract<ColumnsOverTimeModel, ColumnsLayout> | RendererContract<BarsModel, BarsLayout> | RendererContract<LinesModel, LinesLayout> | RendererContract<PartitionModel, PartitionLayout>;
+type AnyModel = ColumnsOverTimeModel | BarsModel | LinesModel | PartitionModel;
 
-const unknownCountOf = (model: ColumnsOverTimeModel | BarsModel | LinesModel): number => (model.kind === "bars" ? barsSummary(model).unknownCount : model.kind === "lines" ? linesSummary(model).unknownCount : columnsOverTimeSummary(model).unknownCount);
-const nounsOf = (model: ColumnsOverTimeModel | BarsModel | LinesModel): string => (model.kind === "bars" ? "rows" : model.kind === "lines" ? "points" : "periods");
+function unknownCountOf(model: AnyModel): number {
+  switch (model.kind) {
+    case "bars":
+      return barsSummary(model).unknownCount;
+    case "lines":
+      return linesSummary(model).unknownCount;
+    case "partition":
+      return partitionSummary(model).unknownCount;
+    case "columns-over-time":
+      return columnsOverTimeSummary(model).unknownCount;
+  }
+}
+const NOUNS: Record<AnyModel["kind"], string> = { bars: "rows", lines: "points", partition: "components", "columns-over-time": "periods" };
+const nounsOf = (model: AnyModel): string => NOUNS[model.kind];
 
 // What rules D1 to D7 read of a layout, whatever its kind: the gap markers,
 // the figures drawn and the keys a [data-partial] or [data-bar] carries. A
@@ -70,7 +86,10 @@ interface Facts {
   readonly referenceLines: readonly { readonly key: string; readonly value: number }[];
 }
 
-function factsOf(layout: ColumnsLayout | BarsLayout | LinesLayout): Facts {
+function factsOf(layout: ColumnsLayout | BarsLayout | LinesLayout | PartitionLayout): Facts {
+  if (layout.kind === "partition") {
+    return { gaps: layout.gaps, ticks: [], referenceLines: [], slots: layout.slots.map((slot) => ({ key: slot.key, kind: slot.kind, ...(slot.kind === "known" ? { value: slot.value } : {}) })) };
+  }
   if (layout.kind !== "lines") return layout;
   return { ...layout, slots: layout.series.flatMap((series) => series.points.map((point) => ({ key: point.id, kind: point.kind, ...(point.kind === "unknown" ? {} : { value: point.value }) }))) };
 }
@@ -213,6 +232,14 @@ export async function checkBarsRenderer(contract: BarsRendererContract): Promise
 // series, and a hollow marker on each partial point. A compact line (the
 // sparkline) writes no numbers and may keep "unknown" in its accessible name.
 export async function checkLinesRenderer(contract: LinesRendererContract): Promise<string[]> {
+  return checkRenderer(contract, () => contract.render({ model: contract.model, layout: contract.layout, format: contract.format }));
+}
+
+// The same rules for the partition: one gap marker after the known segments
+// for all the unknown parts, no partly known part, no ticks. The segmented
+// bar is compact: the marker needs no visible word when the name says how many
+// components are unknown.
+export async function checkPartitionRenderer(contract: PartitionRendererContract): Promise<string[]> {
   return checkRenderer(contract, () => contract.render({ model: contract.model, layout: contract.layout, format: contract.format }));
 }
 

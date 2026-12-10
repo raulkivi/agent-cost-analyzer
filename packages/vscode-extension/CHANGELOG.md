@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The cost per period chart in the chat view now keeps the top 12 units of its plot free for the hatched cap of a partly known period, so its bars are slightly shorter when a period is partly known, and its table says how many turns are known.
 - The failed calls per day chart in the chat view now draws a day with some tool-call outcomes unknown as partly known (a hatched cap on its bar, "n of m calls known" in its table) and reads a listed day with no tool calls as 0 instead of unknown. Its table is now the chart core's, with unknown days reading "unknown" and their reason.
 - The replay chart in the chat view (per-turn credits, measured and simulated) now writes "unknown" above each run of turns with no figure, with a band per line: a turn whose measured figure is unknown gets one too, not only the turns not replayed. Its "View as table" now shows the chart's table with "unknown" for a missing figure, a Note column with the reason, and the Cache column.
+- The context overhead bar in the chat view (session cost) now shows a system prompt component with no token count as a hatched marker after the known segments, so the known segments are slightly shorter, and its name says how many components are unknown. It has a "View as table" button with a table of each component's count and share, and a Total row that reads as partly known when a component is unknown.
+- The replay chart's direct labels, Measured and Simulated, now have a halo in the page's color, so Simulated stays legible when the hatched band of an unknown turn lies behind it.
 
 ## [1.0.0] - 2026-11-17
 

@@ -149,7 +149,7 @@ The smallest set of core models that covers all 37:
 | `lines` | W01, W16, W17, W18 (lines), W19, C06 | 4.3a (sparkline), 4.3b |
 | `bars` (horizontal, one series or stacked, optional reference line) | W03 to W05, W07 to W09, W11 to W14, W20 to W23, W26 | 4.3a (implemented) |
 | `waterfall` | W24 | 4.3b |
-| `partition` (segmented bar, icicle) | C02, W27 | 4.4 (C02), later (W27) |
+| `partition` (segmented bar, icicle) | C02, W27 | C02 implemented in 4.4 (`src/partition/`, flat parts only), W27 later |
 | `range` (a span on one axis, optional open end) | W25, W28, C08 | later |
 | `timeline` (dated events) | C07 | 4.4 |
 | none | W29 is a native range input | |
@@ -325,6 +325,16 @@ Output per step: a bar from the running level before to the level after, its dir
 Input: `title`, `unit`, `total: Datum`, `parts: { key, label, datum }[]`, optionally nested for the icicle.
 
 Output: segments by share of the span, an "Other" segment for the known total minus the known parts, and one fixed-width unknown marker after the known segments when any part is unknown. Shares round to one decimal and add up to 100.0%.
+
+Implemented in task 4.4 for C02 (`src/partition/`: `partition`, `layoutPartition`, `partitionTable`, `partitionSummary`), flat parts only, with these choices:
+
+- The model takes `partLabel` and `valueLabel` (table headers), `total: Datum` and `parts` that are known or unknown. A partly known part and a negative figure throw `RangeError`: no source has one. The key `other` is reserved for the remainder row, which is added after the parts when the known total exceeds the known parts.
+- The model's `total` is the whole as the chart can vouch for it. It is the given total while every part is known (or a known sum, when the given total is unknown). When a part is unknown the total is partial: the larger of the given total and the known parts, with a coverage count in components ("3 of 4 components known"). With no known part and no known total it is unknown. This is how §7's "the total reads as partly known" is met even though the caller's total is a measured figure.
+- `layoutPartition(model, { width, height?, gapWidth? })` returns a slot per model row in its order: known slots with a `rect` (x from the end of the previous segment, width 0 for a part of 0) and a `share`, unknown slots with the marker's rect and reason. The span is the larger of the total and the known parts. When any part is unknown the segments use the bar's width minus `gapWidth` (default 8), and the one gap marker (`gaps`, labeled `unknown`, holding every unknown part) sits right after them; with nothing known it sits at x 0.
+- Shares are in percent with one decimal by the largest-remainder rule, so they add up to 100.0 (ties go to the earlier part). They exist only for known slots.
+- The table has the columns `valueLabel`, Share and, when any row or the total has a note, Note; one row per slot, and a Total footer whose state is the total's kind.
+- The contract: `checkPartitionLayout` runs L1 to L5 and two rules of its own, L8 (the marker is after every segment and inside the bar) and L9 (segments run from the left edge in slot order and their shares add up to 100.0). L3 has nothing to check, as a part is never partly known. `checkPartitionRenderer` runs D1 to D8 (D3 and D7 are vacuous: no partial slot, no tick). `contractPartitionModel()` is the fixture: a known total, a part of 0, a run of two unknown parts and a remainder. There is no DOM toy renderer per rule: D1 to D8 are the generic ones the other families' toys prove.
+- The chat renderer is `views/charts/partition-bar.tsx` (`PartitionBar`, contract test `partition-bar.contract.test.tsx`) with `ContextOverhead` and `session-cost/context-partition.ts` (view model to partition, and the formatter that answers with each count's own text and formats the remainder with `formatTokens`). The bar takes `width: 100` and writes each width as a percent; it paints only segments with a width above 0, in today's shades by drawn order, and the hatched marker as `[data-unknown]` with `title="unknown"`. The bar is `data-compact`: the marker is too narrow for the word, so the chart's name says "n components unknown" and the legend keeps its "Unknown". The legend, the bar's name text and the section stay the view's own. Deviations from §7: none; the bar's segments are about 8% shorter when a component is unknown, and "View as table" sits on a row above the bar.
 
 ### 3.7 Range (later)
 

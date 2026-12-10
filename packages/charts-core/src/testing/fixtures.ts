@@ -3,6 +3,7 @@
 import { bars, type BarsModel } from "../bars/model.js";
 import { columnsOverTime, type ColumnsOverTimeModel } from "../columns-over-time/model.js";
 import { lines, type LinesModel } from "../lines/model.js";
+import { partition, type PartitionModel } from "../partition/model.js";
 import { known, partial, unknown, type Datum } from "../value/datum.js";
 import type { StackPart } from "../value/stack.js";
 
@@ -135,5 +136,25 @@ export function contractReferenceBarsModel(): BarsModel {
     totalColumn: false,
     rows: REFERENCE_ROWS.map(([key, datum]) => ({ key, label: key, parts: total(datum) })),
     referenceLines: [{ key: "measured", label: "Measured", value: 4.82 }],
+  });
+}
+
+// The partition's fixture: a known total, whole parts, a part of 0, a run of
+// two unknown parts (one marker holds both) and a remainder row, so a
+// renderer cannot pass by luck.
+export function contractPartitionModel(): PartitionModel {
+  return partition({
+    title: "System prompt",
+    unit: "tokens",
+    partLabel: "Component",
+    valueLabel: "Tokens",
+    total: known(1000),
+    parts: [
+      { key: "instructions", label: "Instructions", datum: known(600) },
+      { key: "tools", label: "Tool definitions", datum: unknown("The log does not name the tool definitions") },
+      { key: "empty", label: "Empty", datum: known(0) },
+      { key: "skills", label: "Skills", datum: known(150) },
+      { key: "mcp", label: "MCP servers", datum: unknown("The log does not count MCP tokens") },
+    ],
   });
 }

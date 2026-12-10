@@ -8,5 +8,6 @@
 
 export { checkBarsLayout, checkColumnsLayout } from "./columns-layout-contract.js";
 export { checkLinesLayout } from "./lines-layout-contract.js";
-export { contractBarsModel, contractColumnsModel, contractLinesModel, contractReferenceBarsModel, contractFormat, contractStackedModel } from "./fixtures.js";
-export { checkBarsRenderer, checkColumnsRenderer, checkLinesRenderer, type BarsRendererContract, type ColumnsRendererContract, type LinesRendererContract, type RendererContract, type ContractElement, type RenderedChart } from "./renderer-contract.js";
+export { checkPartitionLayout } from "./partition-layout-contract.js";
+export { contractBarsModel, contractColumnsModel, contractLinesModel, contractPartitionModel, contractReferenceBarsModel, contractFormat, contractStackedModel } from "./fixtures.js";
+export { checkBarsRenderer, checkColumnsRenderer, checkLinesRenderer, checkPartitionRenderer, type BarsRendererContract, type ColumnsRendererContract, type LinesRendererContract, type PartitionRendererContract, type RendererContract, type ContractElement, type RenderedChart } from "./renderer-contract.js";
