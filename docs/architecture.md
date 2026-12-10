@@ -343,6 +343,11 @@ and the RPC dispatcher stay as they are.
   lists the price book through `PriceBookReader`, filtered by channel, model
   and time. It is optional: a product without a price book answers 404
   through `requireFeature`. A bad query answers 400 naming the field.
+- `services/api/projects/` is a split of task 6.1b. `ProjectsRouter` reads and
+  saves the projects file and lists the repositories through `ApiProjects`. It
+  is optional: a product without projects answers 404 through
+  `requireFeature`. A rejected file answers 400 with the problems beside the
+  error.
 - The other features are still methods of `ApiService` until task 6.1b moves
   them, one pull request each.
 - `services/api/api-structure.test.ts` enforces the pattern from file text.

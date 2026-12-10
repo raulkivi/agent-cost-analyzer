@@ -29,7 +29,6 @@ import type {
 import type { MonthlyAllowanceAnswer } from "@agent-cost-analyzer/domain";
 import type { MonthlyAllowanceQueries } from "../monthly-allowance/monthly-allowance-service.js";
 import type { AppSettingsStore } from "../../data-sources/log-providers/app-settings.js";
-import { ProjectsFileRejectedError, type ProjectCatalog } from "../cost-attribution/project-catalog.js";
 import { buildProjectsFileWarning } from "../cost-attribution/projects-file-warning.js";
 import type { LearnScenarioCatalog } from "../learn-simulation/learn-scenario-catalog.js";
 import type { LogProvider } from "../../data-sources/log-providers/log-provider.js";
@@ -40,6 +39,7 @@ import { AllowanceRouter, MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE } from "./allowa
 import { AuditRouter, type ApiAuditQueries } from "./audit/audit-router.js";
 import { InsightsRouter, type ApiInsights } from "./insights/insights-router.js";
 import { LearnRouter, type ApiLearnSimulation } from "./learn/learn-router.js";
+import { PROJECTS_UNAVAILABLE_MESSAGE, ProjectsRouter, type ApiProjects } from "./projects/projects-router.js";
 import { LogProvidersRouter } from "./log-providers/log-providers-router.js";
 import { PRICE_BOOK_UNAVAILABLE_MESSAGE, PriceBookRouter } from "./price-book/price-book-router.js";
 import { ProductRouter, type HealthStatus } from "./product/product-router.js";
@@ -76,15 +76,6 @@ export interface ApiProviderRegistry {
 // Checks the editor's settings against the given retention threshold
 // (undefined: the check's own default).
 export type ConfigStatusCheck = (minRetainedSessionLogsThreshold: number | undefined) => ConfigStatus;
-
-// Phase 15 step 15.3: the projects file and the repository list. Optional:
-// a product without them (the extension, until step 15.14) answers 404.
-export interface ApiProjects {
-  catalog: Pick<ProjectCatalog, "load" | "save">;
-  repositories: { getRepositoryList(): Promise<RepositoryList> };
-}
-
-export const PROJECTS_UNAVAILABLE_MESSAGE = "Projects are not available in this product.";
 
 // Phase 15 step 15.7: cost over time and compare. Optional like the price
 // book: the extension has none yet and answers 404.
@@ -131,6 +122,8 @@ export interface ApiServiceDeps {
 export type { ApiQuery } from "./api-query.js";
 export { MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE } from "./allowance/allowance-router.js";
 export { PRICE_BOOK_UNAVAILABLE_MESSAGE } from "./price-book/price-book-router.js";
+export { PROJECTS_UNAVAILABLE_MESSAGE } from "./projects/projects-router.js";
+export type { ApiProjects } from "./projects/projects-router.js";
 export type { ApiAuditQueries } from "./audit/audit-router.js";
 export type { ApiInsights } from "./insights/insights-router.js";
 export type { ApiLearnSimulation } from "./learn/learn-router.js";
@@ -156,6 +149,7 @@ export class ApiService {
   private readonly insights: InsightsRouter;
   private readonly allowance?: AllowanceRouter;
   private readonly priceBook?: PriceBookRouter;
+  private readonly projects?: ProjectsRouter;
 
   constructor(private readonly deps: ApiServiceDeps) {
     this.sessions = new SessionsRouter({ registry: deps.registry, sessionPricing: deps.sessionPricing });
@@ -166,6 +160,7 @@ export class ApiService {
     this.insights = new InsightsRouter(deps.insights);
     this.allowance = deps.monthlyAllowance ? new AllowanceRouter(deps.monthlyAllowance) : undefined;
     this.priceBook = deps.priceBook ? new PriceBookRouter(deps.priceBook) : undefined;
+    this.projects = deps.projects ? new ProjectsRouter(deps.projects) : undefined;
   }
 
   async getHealth(): Promise<HealthStatus> {
@@ -182,33 +177,17 @@ export class ApiService {
     return projectsWarning ? { ...status, warnings: [...status.warnings, projectsWarning] } : status;
   }
 
-  private requireProjects(): ApiProjects {
-    if (!this.deps.projects) {
-      throw new NotFoundError(PROJECTS_UNAVAILABLE_MESSAGE);
-    }
-    return this.deps.projects;
-  }
-
+  // Projects (projects/projects-router.ts).
   async getProjects(): Promise<ProjectsState> {
-    return this.requireProjects().catalog.load();
+    return requireFeature(this.projects, PROJECTS_UNAVAILABLE_MESSAGE).getProjects();
   }
 
-  // Strict: a file with any problem is rejected whole and nothing is
-  // written; the problems go back beside the error for inline display.
   async saveProjects(candidate: unknown): Promise<ProjectsState> {
-    const { catalog } = this.requireProjects();
-    try {
-      return catalog.save(candidate);
-    } catch (error) {
-      if (error instanceof ProjectsFileRejectedError) {
-        throw new BadRequestError(error.message, { problems: error.problems });
-      }
-      throw error;
-    }
+    return requireFeature(this.projects, PROJECTS_UNAVAILABLE_MESSAGE).saveProjects(candidate);
   }
 
   async getRepositoryList(): Promise<RepositoryList> {
-    return this.requireProjects().repositories.getRepositoryList();
+    return requireFeature(this.projects, PROJECTS_UNAVAILABLE_MESSAGE).getRepositoryList();
   }
 
   // Price book (price-book/price-book-router.ts).
