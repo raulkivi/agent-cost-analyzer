@@ -238,6 +238,31 @@ describe("the webview restores the route", () => {
       expect(source.entries).toEqual([stored, "#/analyze/session/s1?pane=tools"]);
     });
 
+    it("openLearn leaves a stored Learn scenario alone", async () => {
+      const learn = "#/learn/scenario/cache-basics/turn/1";
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const { source, container, emitEventNow } = webview().render({ stored: learn, profile: extensionProfile, gate: (request) => (request === "GET /api/product" ? gate : undefined) });
+      await explanation("Second scenario turn.");
+      const actEnvironment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+      actEnvironment.IS_REACT_ACT_ENVIRONMENT = false;
+      await new Promise<void>((resolve) => {
+        const fire = () => {
+          observer.disconnect();
+          clearTimeout(timer);
+          emitEventNow("openLearn");
+          resolve();
+        };
+        const observer = new MutationObserver(fire);
+        const timer = setTimeout(fire, 200);
+        observer.observe(container, { subtree: true, childList: true, attributes: true, characterData: true });
+        release();
+      });
+      actEnvironment.IS_REACT_ACT_ENVIRONMENT = true;
+      await canonical(source, learn);
+      expect(source.entries).toEqual([learn]);
+    });
+
     it("openLearn keeps Learn", async () => {
       const { source, storage } = await deliverAsProfileAnswers(({ emitEventNow }) => emitEventNow("openLearn"));
       expect(await screen.findByLabelText("Learn")).toBeChecked();
@@ -270,13 +295,46 @@ describe("the webview restores the route", () => {
       expect(source.entries).toEqual(["#/analyze/dashboard/compare", "#/learn"]);
     });
 
-    it("goes to the Learn start from an open scenario, as one entry; again changes nothing", async () => {
+    it("leaves an open scenario alone: its turn and pane stay, and no history entry is written", async () => {
       const { source, emitEvent } = webview().render({ stored: "#/learn/scenario/cache-basics/turn/1" });
       expect(await explanation("Second scenario turn.")).toBeInTheDocument();
       emitEvent("openLearn");
+      emitEvent("openLearn");
+      expect(source.entries).toEqual(["#/learn/scenario/cache-basics/turn/1"]);
+      expect(screen.getByLabelText("Learn")).toBeChecked();
+      expect(screen.getByText("Second scenario turn.")).toBeInTheDocument();
+    });
+
+    it("leaves the Learn list alone, with no new history entry", async () => {
+      const { source, emitEvent } = webview().render();
+      await screen.findByRole("button", { name: "Cache Basics" });
       await canonical(source, "#/learn");
       emitEvent("openLearn");
-      expect(source.entries).toEqual(["#/learn/scenario/cache-basics/turn/1", "#/learn"]);
+      expect(source.entries).toEqual(["#/learn"]);
+      expect(screen.getByLabelText("Learn")).toBeChecked();
+    });
+
+    it("on a page rebuilt with a stored Analyze view, goes to Learn", async () => {
+      const host = webview();
+      const earlier = host.render({ stored: "#/analyze/session/s1/turn/1" });
+      await screen.findByRole("heading", { name: "Fix the loader" });
+      earlier.unmount();
+      const rebuilt = host.render();
+      rebuilt.emitEvent("openLearn");
+      expect(await screen.findByLabelText("Learn")).toBeChecked();
+      await canonical(rebuilt.source, "#/learn");
+      expect(rebuilt.source.entries).toEqual(["#/analyze/session/s1/turn/1", "#/learn"]);
+    });
+
+    it("on a page rebuilt with a stored Learn scenario, restores it and leaves it", async () => {
+      const host = webview();
+      const earlier = host.render({ stored: "#/learn/scenario/cache-basics/turn/1" });
+      expect(await explanation("Second scenario turn.")).toBeInTheDocument();
+      earlier.unmount();
+      const rebuilt = host.render();
+      rebuilt.emitEvent("openLearn");
+      expect(await explanation("Second scenario turn.")).toBeInTheDocument();
+      expect(rebuilt.source.entries).toEqual(["#/learn/scenario/cache-basics/turn/1"]);
     });
 
     it("closes what belonged to Analyze, such as the advice dialog", async () => {

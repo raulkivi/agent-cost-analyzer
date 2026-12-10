@@ -65,7 +65,7 @@ import { LIST_COLUMN_WIDTH, layoutFor, type Layout } from "./lib/layout.js";
 import { ALL_TURN_COLUMNS, hiddenTurnColumns, parseTurnColumns, turnColumnsFor, type TurnColumnId } from "./lib/turn-columns.js";
 import { useContainerWidth } from "./lib/use-container-width.js";
 import { MemoryRouteSource } from "./routes/memory-route-source.js";
-import { routeCapabilitiesFor } from "./routes/route.js";
+import { parseRoute, routeCapabilitiesFor } from "./routes/route.js";
 import type { RouteSource } from "./routes/route-source.js";
 import type { CenterView, Mode, RightTab } from "./routes/shell-view.js";
 import { providerReady, useProviderRoute } from "./routes/use-provider-route.js";
@@ -480,8 +480,13 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   }
 
   // A page that restores its last route no longer starts in Learn, so the
-  // command goes there through the route: to #/learn, also from a scenario.
+  // command goes there through the route from any Analyze view. In Learn
+  // (the list or a scenario) it leaves everything as it is: no entry, and
+  // nothing closed. The route is read from the source, not from this render,
+  // so an event between a render and its effects sees the newest one.
   function handleOpenLearnEvent(): void {
+    const kind = parseRoute(source.current()).kind;
+    if (kind === "learn" || kind === "scenario") return;
     handleModeChange("learn");
   }
 

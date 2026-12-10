@@ -247,7 +247,7 @@ export type RpcResponse =
 // host -> webview, unsolicited. selectSession: the sidebar picked a session
 // (D10); configChanged: the Copilot logging settings changed -> refetch the
 // config status; openLearn: the "Open Learn mode" command, which switches the
-// page to Learn (Ledger v2 task 2.3: a page that restores its last route
+// Analyze page to Learn (Ledger v2 task 2.3: a page that restores its last route
 // no longer starts in Learn on its own). Events that imply a view navigate
 // through the web app's route.
 export const hostEventNameSchema = z.enum(["configChanged", "themeChanged", "selectSession", "openLearn"]);

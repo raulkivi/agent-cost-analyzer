@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- The panel reopens on the view it showed when you hid it: the same session, turn, right-hand tab, Tool audit, All sessions or Dashboard tab, or Learn scenario. Before, it started in Learn every time. A new panel still starts in Learn. **Open Learn Mode** now switches an open panel to Learn, and opening a session or scenario from the side bar or the Command Palette always shows that session or scenario, whatever the panel showed before. The panel has no Back or Forward button yet.
+- The panel reopens on the view it showed when you hid it: the same session, turn, right-hand tab, Tool audit, All sessions or Dashboard tab, or Learn scenario. Before, it started in Learn every time. A new panel still starts in Learn. **Open Learn Mode** now switches a panel showing Analyze to Learn, and leaves a panel that is already in Learn as it is, and opening a session or scenario from the side bar or the Command Palette always shows that session or scenario, whatever the panel showed before. The panel has no Back or Forward button yet.
 
 ## [1.0.0] - 2026-11-17
 

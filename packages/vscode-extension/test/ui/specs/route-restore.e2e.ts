@@ -16,6 +16,7 @@ const panel = new AnalyzerPanel(host);
 const sidebar = new SidebarViews();
 const WAIT_MS = 30_000;
 const TURN = 5;
+const SCENARIO = "Cache Basics: An 8-Turn Session";
 
 // Another editor tab takes the panel's place: VS Code destroys the hidden
 // panel's page (retainContextWhenHidden is off) and rebuilds it when shown.
@@ -80,6 +81,19 @@ suite("Panel restores its route (Ledger v2 task 2.3)", () => {
     await waitForWebview();
     await panel.inside(async (view) => {
       await browser.waitUntil(async () => (await view.mode()) === "learn", { timeout: WAIT_MS, timeoutMsg: "the rebuilt panel did not switch to Learn" });
+    });
+  });
+
+  test("Open Learn mode leaves a Learn scenario that is already open", async () => {
+    await panel.openScenario("cache-basics");
+    await panel.inside((view) => view.waitForText(SCENARIO));
+
+    await host.command(COMMAND_IDS.openLearnMode);
+    await waitForWebview();
+    await panel.inside(async (view) => {
+      await browser.pause(1000);
+      expect(await view.mode()).toBe("learn");
+      expect(await view.hasText(SCENARIO)).toBe(true);
     });
   });
 
