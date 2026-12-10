@@ -1,6 +1,6 @@
 # AI Credits Analyzer: manual checks record (step 10.9)
 
-**Last changed:** 2026-11-14 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 No row here gates a release. Since 2026-11-11 (step 10.17) every UI check
 before a release is automated: wdio specs for VS Code and Copilot Chat,

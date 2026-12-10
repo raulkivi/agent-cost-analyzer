@@ -1,6 +1,6 @@
 # Phase 14: Replay a real Analyze session on another model
 
-**Last changed:** 2026-11-22 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 **Status: built (8 of 9 steps); the owner's review is open.** Steps
 14.0–14.7 are done (2026-11-07) and shipped from extension 0.4.0 and app

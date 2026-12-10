@@ -1,8 +1,8 @@
 # Implementation Plan: Agent Cost Analyzer and AI Credits Analyzer
 
-**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
-This plan sequences [architecture-reference.md](architecture-reference.md) into buildable phases.
+This plan sequences [architecture.md](architecture.md) into buildable phases.
 Phases 0-9.12 build the standalone app, **Agent Cost Analyzer** (every
 provider). Phase 10 builds **AI Credits Analyzer**, a Copilot-only VS Code
 extension sharing the same code (vision §5). Phase 11 pins the standalone

@@ -1,6 +1,6 @@
 # Phase 15: Cost by repository and project, price history, billing and estimates
 
-**Last changed:** 2026-11-22 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Status: **In progress**: steps 15.0–15.13 are done (see §14.1). The exit check
 (C4) passes on the owner's logs; the owner signed off its output on 2026-11-14

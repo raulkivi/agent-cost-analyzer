@@ -1,6 +1,6 @@
 # Setting up mitmproxy captures
 
-**Last changed:** 2026-11-14 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Optional: you need this only for coding agents that write no usable local logs (for example tools calling the Anthropic or OpenAI API directly). Copilot Chat, Claude Code and pi are read from their own logs.
 

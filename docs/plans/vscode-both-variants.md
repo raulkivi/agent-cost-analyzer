@@ -1,6 +1,6 @@
 # Read VS Code Stable and Insiders together (1.0 C16)
 
-**Last changed:** 2026-11-29 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Status: **post-1.0 plan; 1.0 takes VB1 only (owner 2026-11-14), done in PR #302.** Decisions D1–D11 stay open until the post-1.0 work starts. 1.0 criterion C16 (owner, 2026-11-14), found while planning MA13 ([monthly-allowance-standalone.md](https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/monthly-allowance-standalone.md) §3.2, D5). No code before the owner approves this plan.
 

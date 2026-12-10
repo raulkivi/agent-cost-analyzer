@@ -1,6 +1,6 @@
 # Contributing
 
-**Last changed:** 2026-11-12 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Thanks for helping improve Agent Cost Analyzer (this repo, `agent-cost-analyzer`, also builds the AI Credits Analyzer VS Code extension). This is a personal project
 maintained on a best-effort basis, so replies may take a few days.

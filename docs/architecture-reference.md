@@ -2,7 +2,7 @@
 
 **Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
-This is the detailed architecture reference; `architecture.md` is the short overview.
+This is the detailed architecture reference; [architecture.md](architecture.md) is the short overview.
 
 ## 1. Purpose & scope
 

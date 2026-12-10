@@ -1,6 +1,6 @@
 # Threat model
 
-**Last changed:** 2026-12-05 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Verified by reading the code, not assumed from the architecture docs. Full
 reviews at `78657f3` (2026-10-26) and `39efe7a` (2026-11-06); since then each

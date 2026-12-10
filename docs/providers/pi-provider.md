@@ -1,6 +1,6 @@
 # pi coding-agent LogProvider — working notes
 
-**Last changed:** 2026-11-22 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Internal engineering summary of the `PiAgentLogProvider`, kept alongside the
 authoritative description in

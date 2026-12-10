@@ -1,6 +1,6 @@
 # Agent Cost Analyzer: setup and data sources
 
-**Last changed:** 2026-11-19 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 How to install and run the standalone Agent Cost Analyzer app, where it
 finds each provider's logs, which Copilot Chat settings to turn on, and a
@@ -42,7 +42,7 @@ Set up and run the Agent Cost Analyzer:
   The app only reads local files — for VS Code, the local session-store
   SQLite database and per-session debug logs — so it works fully offline. The macOS and Windows paths are
   not yet verified against a real install (see
-  [architecture-reference.md](architecture-reference.md)).
+  [architecture.md](architecture.md)).
 
 **Run it with npx**
 
@@ -174,7 +174,7 @@ runtime, never hardcoded:
     real VS Code install. CI runs the packaged npm app on both OSes against a
     fixture home: it starts, reads pi and Claude Code sessions and writes
     only its own settings folder (`npm-package` job). Multi-profile VS Code setups are not supported on any OS
-    (see [architecture-reference.md](architecture-reference.md)).
+    (see [architecture.md](architecture.md)).
 
 - **mitmproxy (optional)** — for agents that write no usable local logs; reads `.har` capture files you export yourself after
   recording LLM-provider traffic with mitmproxy (see

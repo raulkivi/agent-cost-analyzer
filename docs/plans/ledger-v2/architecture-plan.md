@@ -189,7 +189,9 @@ The 16 steps already written in the Ledger design system's migration section. It
 
 ### Phase 7: Documentation
 
-*Change:* replace the single architecture document with a short overview and one decision record per row of the Decisions table. Move step-by-step history into the changelog. This can happen at any time.
+*Change:* replace the single architecture document with a short overview and one decision record per row of the Decisions table. Move step-by-step history into `docs/history.md`. This can happen at any time.
+
+The owner decided on 2026-12-10: `docs/architecture.md` is the overview and the former long text is `docs/architecture-reference.md`, unchanged; history goes to `docs/history.md`, not to the changelog.
 
 **Done when:** the overview fits on a few screens and links to every decision record.
 
@@ -296,7 +298,7 @@ The router pattern from 6.1a: each feature is a transport-neutral class in `pack
 | --- | --- | --- | --- | --- |
 | 7.1 | Short architecture overview with current diagrams | medium | Sonnet | [ ] |
 | 7.2 | One decision record per row of the Decisions table | low | Haiku | [x] |
-| 7.3 | Move step-by-step history into the changelog | low | Haiku | [ ] |
+| 7.3 | Move step-by-step history into docs/history.md | low | Haiku | [ ] |
 
 ## Risks and rollback
 
