@@ -124,7 +124,7 @@ Each migration step has a complexity rating and the model that suits it, by the 
 | 11 | Rename Industry to Ledger in the documents; icon fill | low | Haiku | [ ] |
 | 12 | Remove the alias block | low | Haiku | [ ] |
 | 13 | Tag-to-category mapping as a pure function, from a given table | low | setup8 | [ ] |
-| 14 | Part sizes: estimates, totals and shares over the prompt tree | low | setup8 | [ ] |
+| 14 | Part sizes: estimates, totals and shares over the prompt tree | low | setup8 | [x] |
 | 15 | `PromptPart` and `CompositionBar` | medium | Sonnet | [ ] |
 | 16 | Per-round usage in the turn inspector. The same work as phase 6 step 3 (server payload done in phase 6 step 3; the `.round-usage` display beside the round switch is open) | high | Opus | [ ] |
 
@@ -167,6 +167,7 @@ The maintainer accepted the turn inspector and system prompt inspector mockups. 
 14. **Part sizes.**
    *Test:* for a fixture prompt, each part's estimate plus its children's equals the parent's total, top-level totals equal the prompt's, and shares sum to 100.0%.
    *Change:* derive estimated tokens from text length per node (labeled as an estimate), with total and own for parents.
+   *Done (sizes module):* `packages/web/src/lib/system-prompt-part-sizes.ts` computes the estimates from character offsets with an injected estimator (default: 4 characters per token, rounded up, per part's own text). Totals are sums, and shares are tenths of a percent apportioned by largest remainder, so the top level sums to exactly 100.0. Nothing shows the figures yet; step 15 does.
 15. **PromptPart and CompositionBar.**
    *Test:* `SystemPromptInspector.test.tsx` covers Readable showing the tag label and no tag in the body, Raw showing both tags, the "continued" label, collapse hiding subparts, the category filter, and the breadcrumb for a level-three part.
    *Change:* build both components from `bundle.css`. Keep Icicle as a third format for full depth.
