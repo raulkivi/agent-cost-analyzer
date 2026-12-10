@@ -21,6 +21,9 @@ const SAVINGS_CENTER_VIEW = { value: "savings", label: "Savings" } as const;
 
 export type CenterViewOption = (typeof CENTER_VIEW_OPTIONS)[number] | typeof SAVINGS_CENTER_VIEW;
 
+// What the center column's body shows: an Analyze view, else the turns.
+export type CenterBody = "savings" | "dashboard" | "rollup" | "session-audit" | "turns";
+
 export interface ShellLayoutInput {
   features: ProductFeatures;
   mode: Mode;
@@ -36,8 +39,7 @@ export interface ShellLayout {
   // scenarios (Learn view), so the panel gives that column to the turns.
   listColumn: boolean;
   centerViewOptions: readonly CenterViewOption[];
-  showDashboard: boolean;
-  showSavings: boolean;
+  centerBody: CenterBody;
   // Where the Savings tab lives: a Dashboard view where the Billing tab is
   // (the standalone app), else a view of its own after Dashboard (the extension).
   savingsInDashboard: boolean;
@@ -57,12 +59,18 @@ export function shellLayoutFor({ features, mode, centerView, width }: ShellLayou
     layout: layoutFor(width, { listColumn }),
     listColumn,
     centerViewOptions: savingsInCenter ? [...CENTER_VIEW_OPTIONS, SAVINGS_CENTER_VIEW] : CENTER_VIEW_OPTIONS,
-    showDashboard,
-    showSavings,
+    centerBody: centerBodyOf(mode, centerView, showSavings, showDashboard),
     savingsInDashboard: features.savingsReport && features.projectsAndBilling,
     fullWidthView,
     hideRightColumn: mode === "analyze" && (centerView === "rollup" || fullWidthView),
   };
+}
+
+function centerBodyOf(mode: Mode, centerView: CenterView, showSavings: boolean, showDashboard: boolean): CenterBody {
+  if (showSavings) return "savings";
+  if (showDashboard) return "dashboard";
+  if (mode === "analyze" && (centerView === "rollup" || centerView === "session-audit")) return centerView;
+  return "turns";
 }
 
 // §3.5 Layout: list (when shown), center and right column at wide widths;

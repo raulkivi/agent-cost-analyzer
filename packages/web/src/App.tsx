@@ -8,29 +8,26 @@ import { ConnectAgent } from "./components/mcp-setup/ConnectAgent.js";
 import { SessionList } from "./components/SessionList.js";
 import { AsyncView } from "./components/ui/AsyncView.js";
 import { Blueprint } from "./components/ui/Blueprint.js";
-import { SegmentedControl } from "./components/ui/SegmentedControl.js";
 import { getHostCapabilities } from "./host/current-host-capabilities.js";
 import { performanceMarks as pagePerformanceMarks, type PerformanceMarks } from "./lib/performance-marks.js";
 import { useContainerWidth } from "./lib/use-container-width.js";
 import type { RouteSource } from "./routes/route-source.js";
 import { RouteProvider } from "./routes/route-context.js";
-import type { CenterView, Mode } from "./routes/shell-view.js";
+import type { Mode } from "./routes/shell-view.js";
 import { providerReady } from "./routes/use-provider-route.js";
 import { useRouteSession } from "./state/use-route-session.js";
 import type { ViewStateStorage } from "./state/view-state-storage.js";
-import { AllSessionsRollup } from "./features/all-sessions-rollup/index.js";
 import { Inspectors } from "./features/inspectors/index.js";
-import { SimulationBar, SimulationSources, VendorDifferences, VendorsPanel, useSimulationModel, useVendorComparison } from "./features/learn-simulation/index.js";
-import { isSimulatedScenario, SessionPane, SessionTurns, useSessionTurnsView } from "./features/session-turns/index.js";
-import { SessionToolAudit } from "./features/session-tool-audit/index.js";
-import { ReplayCompare, ReplayControls, ReplayStrip, ReplayTurnNote, useReplay } from "./features/replay/index.js";
-import { SavingsFeature } from "./features/savings/index.js";
-import { Dashboard } from "./features/dashboard/index.js";
+import { useSimulationModel, useVendorComparison } from "./features/learn-simulation/index.js";
+import { isSimulatedScenario, useSessionTurnsView } from "./features/session-turns/index.js";
+import { useReplay } from "./features/replay/index.js";
 import { ConfigBanner, SettingsAllowance, useSettings } from "./features/settings/index.js";
 import { EMPTY_STATES } from "./shell/empty-states.js";
 import { adviceSessionsOf, useAdviceSelection } from "./shell/use-advice-selection.js";
 import { useHostEvents } from "./shell/use-host-events.js";
-import { centerColumnStyle, gridColumns, shellLayoutFor } from "./shell/shell-layout.js";
+import { CenterColumn } from "./shell/CenterColumn.js";
+import { gridColumns, shellLayoutFor } from "./shell/shell-layout.js";
+import { ShellPane } from "./shell/ShellPane.js";
 import { usePerformanceMark } from "./shell/use-performance-mark.js";
 import { useShellBootstrap } from "./shell/use-shell-bootstrap.js";
 import { useShellLists } from "./shell/use-shell-lists.js";
@@ -55,12 +52,8 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   const [containerRef, containerWidth] = useContainerWidth<HTMLElement>();
   // The turns view's columns and details drawer, kept while other views show.
   const turnsView = useSessionTurnsView();
-  const { route, currentRoute, nav, notice, notify, logProviders, productProfile, profileSettled, features, health, vendorProfiles } = useShellBootstrap({
-    performanceMarks,
-    routeSource,
-    lastRouteStorage,
-    onError: setFetchError,
-  });
+  const shell = useShellBootstrap({ performanceMarks, routeSource, lastRouteStorage, onError: setFetchError });
+  const { route, currentRoute, nav, notice, notify, logProviders, productProfile, profileSettled, features, health, vendorProfiles } = shell;
   const { mode, centerView, inspector } = nav.view;
   const { providers, activeProviderId } = logProviders;
 
@@ -120,20 +113,9 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
     profiles: vendorProfiles,
   });
 
-  const extensionScope = !features.crossProviderInsights;
-  const savingsTab =
-    features.savingsReport && mode === "analyze" ? (
-      <SavingsFeature
-        providers={providers.map((provider) => ({ id: provider.id, label: provider.label }))}
-        copilotOnly={extensionScope}
-        openSessionLabel={extensionScope ? "Open session" : "Open in Analyze"}
-        onOpenSession={(ref) => nav.openSession(features.providerSelect ? ref.providerId : nav.provider, ref.sessionId)}
-      />
-    ) : undefined;
-
   const inspectorShown = session !== null && inspector !== "none";
-  const { layout, listColumn, centerViewOptions, showDashboard, showSavings, savingsInDashboard, fullWidthView, hideRightColumn } =
-    shellLayoutFor({ features, mode, centerView, width: containerWidth });
+  const frame = shellLayoutFor({ features, mode, centerView, width: containerWidth });
+  const { layout, listColumn, fullWidthView, hideRightColumn } = frame;
   const { load: listLoad, retry: retryList } = lists.forMode(mode);
   const listForMode = listLoad.status === "ready" ? listLoad.items : [];
   const listLoaded = listLoad.status === "ready";
@@ -163,18 +145,8 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
     nav.setMode(next);
   }
 
-  // The right column (session turns' pane): beside the table at wide widths;
-  // in the turns view's drawer otherwise (§3.5 Layout). Learn's vendor
-  // simulation and the replay add their parts to it here.
   const rightColumn = (
-    <SessionPane
-      session={session}
-      vendorsTab={features.vendorSimulation}
-      vendors={sessionIsSimulated && <VendorsPanel vendors={vendors} />}
-      turnNote={(turn) =>
-        mode === "analyze" ? <ReplayTurnNote turn={turn} replay={replay} /> : sessionIsSimulated && <VendorDifferences turn={turn} vendors={vendors} />
-      }
-    />
+    <ShellPane mode={mode} session={session} vendorsTab={features.vendorSimulation} simulated={sessionIsSimulated} vendors={vendors} replay={replay} />
   );
 
   const page = (
@@ -270,58 +242,16 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
               productName={productProfile?.displayName}
             />
 
-            <div style={centerColumnStyle(layout, listColumn, fullWidthView, hideRightColumn)}>
-              {mode === "analyze" &&
-                (layout === "narrow" ? (
-                  <label className="view-select">
-                    <span className="text-muted">View</span>
-                    <select
-                      className="input"
-                      value={centerView}
-                      onChange={(event) => nav.setCenterView(event.target.value as CenterView)}
-                    >
-                      {centerViewOptions.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : (
-                  <SegmentedControl
-                    name="center-view"
-                    options={centerViewOptions}
-                    value={centerView}
-                    onChange={nav.setCenterView}
-                    className="center-view-seg"
-                  />
-                ))}
-              {mode === "learn" && <SimulationBar simulation={simulation} />}
-              <div className={mode === "analyze" ? "analyze-center-body" : undefined}>
-              {showSavings ? (
-                savingsTab
-              ) : showDashboard ? (
-                <Dashboard features={features} savings={savingsInDashboard ? savingsTab : undefined} />
-              ) : mode === "analyze" && centerView === "rollup" ? (
-                <AllSessionsRollup onOpenSession={nav.openSessionAudit} key={activeProviderId} />
-              ) : mode === "analyze" && centerView === "session-audit" ? (
-                <SessionToolAudit open={routeSession} onShowAllSessions={() => nav.setCenterView("rollup")} />
-              ) : (
-                <SessionTurns
-                  open={routeSession}
-                  view={turnsView}
-                  layout={layout}
-                  listColumn={listColumn}
-                  pane={rightColumn}
-                  {...(replay.tableReplay ? { replay: replay.tableReplay } : {})}
-                  comparing={replay.compareShown ? <ReplayCompare replay={replay} /> : undefined}
-                  headControls={<ReplayControls replay={replay} />}
-                  beforeTable={<ReplayStrip replay={replay} />}
-                  footer={sessionIsSimulated && <SimulationSources simulation={simulation} />}
-                />
-              )}
-              </div>
-            </div>
+            <CenterColumn
+              shell={shell}
+              frame={frame}
+              open={routeSession}
+              turnsView={turnsView}
+              pane={rightColumn}
+              replay={replay}
+              simulation={simulation}
+              simulated={sessionIsSimulated}
+            />
 
             {layout === "wide" && (
               <div style={hideRightColumn ? { display: "none" } : undefined}>{rightColumn}</div>

@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { ProductFeatures } from "@agent-cost-analyzer/domain";
 import { LIST_COLUMN_WIDTH } from "../lib/layout.js";
+import type { CenterView } from "../routes/shell-view.js";
 import { FALLBACK_FEATURES } from "./fallback-features.js";
 import { centerColumnStyle, gridColumns, shellLayoutFor } from "./shell-layout.js";
 
@@ -30,29 +31,53 @@ describe("shellLayoutFor", () => {
     const ownView = shellLayoutFor({ features: extension, mode: "analyze", centerView: "savings", width: undefined });
     expect(ownView.savingsInDashboard).toBe(false);
     expect(ownView.centerViewOptions.map((option) => option.label)).toEqual(["Turns", "Tool audit", "All sessions", "Dashboard", "Savings"]);
-    expect(ownView.showSavings).toBe(true);
+    expect(ownView.centerBody).toBe("savings");
   });
 
   it("offers no Savings at all without the savings report", () => {
     const none = shellLayoutFor({ features: FALLBACK_FEATURES, mode: "analyze", centerView: "savings", width: undefined });
     expect(none.savingsInDashboard).toBe(false);
-    expect(none.showSavings).toBe(false);
+    expect(none.centerBody).toBe("turns");
     expect(none.centerViewOptions).toHaveLength(4);
   });
 
   it("gives the dashboard and Savings the full width, and hides the right column for them and All sessions", () => {
     const dashboard = shellLayoutFor({ features: standalone, mode: "analyze", centerView: "dashboard", width: undefined });
-    expect(dashboard).toMatchObject({ showDashboard: true, fullWidthView: true, hideRightColumn: true });
+    expect(dashboard).toMatchObject({ centerBody: "dashboard", fullWidthView: true, hideRightColumn: true });
     const rollup = shellLayoutFor({ features: standalone, mode: "analyze", centerView: "rollup", width: undefined });
-    expect(rollup).toMatchObject({ showDashboard: false, fullWidthView: false, hideRightColumn: true });
+    expect(rollup).toMatchObject({ centerBody: "rollup", fullWidthView: false, hideRightColumn: true });
     const turns = shellLayoutFor({ features: standalone, mode: "analyze", centerView: "turns", width: undefined });
-    expect(turns).toMatchObject({ showDashboard: false, showSavings: false, fullWidthView: false, hideRightColumn: false });
+    expect(turns).toMatchObject({ centerBody: "turns", fullWidthView: false, hideRightColumn: false });
   });
 
   it("shows no Analyze view in Learn, whatever the center view says", () => {
     const learn = shellLayoutFor({ features: extension, mode: "learn", centerView: "savings", width: undefined });
-    expect(learn).toMatchObject({ showDashboard: false, showSavings: false, fullWidthView: false, hideRightColumn: false });
-    expect(shellLayoutFor({ features: standalone, mode: "learn", centerView: "dashboard", width: undefined }).showDashboard).toBe(false);
+    expect(learn).toMatchObject({ centerBody: "turns", fullWidthView: false, hideRightColumn: false });
+    expect(shellLayoutFor({ features: standalone, mode: "learn", centerView: "dashboard", width: undefined }).fullWidthView).toBe(false);
+  });
+});
+
+describe("shellLayoutFor's center body", () => {
+  const body = (features: ProductFeatures, mode: "learn" | "analyze", centerView: CenterView) =>
+    shellLayoutFor({ features, mode, centerView, width: undefined }).centerBody;
+
+  it("is the view the route names in Analyze", () => {
+    expect(body(standalone, "analyze", "dashboard")).toBe("dashboard");
+    expect(body(standalone, "analyze", "rollup")).toBe("rollup");
+    expect(body(standalone, "analyze", "session-audit")).toBe("session-audit");
+    expect(body(standalone, "analyze", "turns")).toBe("turns");
+    expect(body(extension, "analyze", "savings")).toBe("savings");
+  });
+
+  it("is the turns where the product has no Savings view of its own", () => {
+    expect(body(standalone, "analyze", "savings")).toBe("turns");
+    expect(body(FALLBACK_FEATURES, "analyze", "savings")).toBe("turns");
+  });
+
+  it("is always the turns in Learn", () => {
+    for (const view of ["turns", "session-audit", "rollup", "dashboard", "savings"] as const) {
+      expect(body(extension, "learn", view)).toBe("turns");
+    }
   });
 });
 
