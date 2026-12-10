@@ -1,0 +1,160 @@
+// SPDX-FileCopyrightText: 2026 Raul Kivi
+// SPDX-License-Identifier: MIT
+import type { ColumnsLayout } from "../columns-over-time/layout.js";
+import { columnsOverTimeSummary, type ColumnsOverTimeModel } from "../columns-over-time/model.js";
+import type { ValueFormatter } from "../table/chart-table.js";
+import { toTable } from "../table/to-table.js";
+import { UNKNOWN_TEXT } from "../value/words.js";
+
+// Rules D1 to D7 of the renderer contract (docs/plans/ledger-v2/charts-core.md
+// §5), checked over a rendered DOM. The core has no DOM, so the DOM is typed
+// by the few members the rules read: a browser Element satisfies it, a test
+// environment (jsdom) supplies the Element, and this file imports nothing
+// but the core's own modules. Paint is never checked.
+//
+// The hooks a renderer writes (the contract's only claim on the markup):
+//   [data-chart]         the chart's root, with aria-label (the name) and optional aria-description
+//   [data-compact]       on the root of a compact chart, whose gap markers carry no visible label
+//   [data-unknown]       one per gap marker: itself or a rect inside it has x, y, width, height
+//   [data-partial=key]   one per partial slot
+//   [data-bar=key]       a drawn bar; never for an unknown slot
+//   [data-number]        every number the chart writes (a tick, a value)
+//   a button named "View as table", which swaps the chart for a table
+
+export interface ContractElement {
+  readonly textContent: string | null;
+  getAttribute(name: string): string | null;
+  querySelectorAll(selectors: string): ArrayLike<ContractElement>;
+}
+
+export interface RenderedChart {
+  // Contains the chart, the "View as table" button and, once shown, the table.
+  readonly root: ContractElement;
+  // Where the layout's origin sits in the renderer's coordinates: its margins.
+  readonly origin: { readonly x: number; readonly y: number };
+  // Presses "View as table" and returns when the table is in the DOM.
+  showTable(): void | Promise<void>;
+}
+
+export interface ColumnsRendererContract {
+  readonly model: ColumnsOverTimeModel;
+  readonly layout: ColumnsLayout;
+  readonly format: ValueFormatter;
+  // Renders the model with this layout and formatter, and returns the DOM.
+  readonly render: (input: { model: ColumnsOverTimeModel; layout: ColumnsLayout; format: ValueFormatter }) => RenderedChart;
+}
+
+const TOLERANCE = 0.01;
+const TABLE_BUTTON = "View as table";
+
+const all = (root: ContractElement, selector: string): ContractElement[] => Array.from(root.querySelectorAll(selector));
+const text = (element: ContractElement) => (element.textContent ?? "").replace(/\s+/g, " ").trim();
+const number = (element: ContractElement, name: string) => Number(element.getAttribute(name) ?? 0);
+
+function boxOf(element: ContractElement): { x: number; y: number; width: number; height: number } | null {
+  const holder = element.getAttribute("width") === null ? all(element, "rect")[0] : element;
+  if (holder === undefined) return null;
+  return { x: number(holder, "x"), y: number(holder, "y"), width: number(holder, "width"), height: number(holder, "height") };
+}
+
+function checkDrawing(chart: RenderedChart, { model, layout, format }: ColumnsRendererContract, violations: string[]): void {
+  const { root, origin } = chart;
+  const markers = all(root, "[data-unknown]");
+
+  // D1: one [data-unknown] per gap marker, its box the marker's rect plus the margins.
+  if (markers.length !== layout.gaps.length) {
+    violations.push(`D1: ${markers.length} [data-unknown] elements for ${layout.gaps.length} gap markers`);
+  } else {
+    layout.gaps.forEach((gap, index) => {
+      const box = boxOf(markers[index]!);
+      const want = { x: gap.rect.x + origin.x, y: gap.rect.y + origin.y, width: gap.rect.width, height: gap.rect.height };
+      const off = box === null || (Object.keys(want) as (keyof typeof want)[]).some((key) => Math.abs(box[key] - want[key]) > TOLERANCE);
+      if (off) violations.push(`D1: gap marker ${gap.from}-${gap.to} should sit at ${JSON.stringify(want)}, found ${JSON.stringify(box)}`);
+    });
+  }
+
+  // D2: the word "unknown" for every gap marker, written in it unless the chart is compact.
+  const compact = all(root, "[data-chart]").some((chartRoot) => chartRoot.getAttribute("data-compact") !== null);
+  markers.forEach((marker, index) => {
+    if (!compact && !text(marker).includes(UNKNOWN_TEXT)) violations.push(`D2: gap marker ${index} does not say "${UNKNOWN_TEXT}"`);
+  });
+
+  // D3: one [data-partial] per partial slot.
+  const partialKeys = layout.slots.flatMap((slot) => (slot.kind === "partial" ? [slot.key] : []));
+  const found = all(root, "[data-partial]").map((element) => element.getAttribute("data-partial"));
+  if (found.length !== partialKeys.length || partialKeys.some((key) => !found.includes(key))) {
+    violations.push(`D3: [data-partial] on [${found.join(", ")}], partial slots are [${partialKeys.join(", ")}]`);
+  }
+
+  // D4: no bar for an unknown slot.
+  const unknownKeys = new Set(layout.slots.flatMap((slot) => (slot.kind === "unknown" ? [slot.key] : [])));
+  for (const bar of all(root, "[data-bar]")) {
+    const key = bar.getAttribute("data-bar") ?? "";
+    if (unknownKeys.has(key)) violations.push(`D4: a bar is drawn for unknown slot ${key}`);
+  }
+
+  // D5: an accessible name, which says how many periods are unknown.
+  const named = all(root, "[data-chart]")[0];
+  const name = named?.getAttribute("aria-label")?.trim() ?? "";
+  if (name === "") {
+    violations.push("D5: the chart has no accessible name");
+  } else {
+    const unknownCount = columnsOverTimeSummary(model).unknownCount;
+    const said = `${name} ${named?.getAttribute("aria-description") ?? ""}`;
+    if (unknownCount > 0 && !(said.includes(UNKNOWN_TEXT) && new RegExp(`(^|\\D)${unknownCount}(\\D|$)`).test(said))) {
+      violations.push(`D5: the name "${name}" does not say that ${unknownCount} periods are ${UNKNOWN_TEXT}`);
+    }
+  }
+
+  // D7: every number written is the formatter's output for a figure of the layout, and every tick is written.
+  const figures = [
+    ...layout.ticks.map((tick) => tick.value),
+    ...layout.referenceLines.map((line) => line.value),
+    ...layout.slots.flatMap((slot) => (slot.kind === "unknown" ? [] : [slot.value])),
+  ];
+  const allowed = new Set(figures.map((value) => format(value)));
+  const written = all(root, "[data-number]").map(text);
+  for (const item of written) {
+    if (!allowed.has(item)) violations.push(`D7: "${item}" is not the formatter's output for a value of the layout`);
+  }
+  for (const tick of layout.ticks) {
+    if (!written.includes(format(tick.value))) violations.push(`D7: the tick ${tick.value} is not written as "${format(tick.value)}"`);
+  }
+}
+
+async function checkTable(chart: RenderedChart, { model, format }: ColumnsRendererContract, violations: string[]): Promise<void> {
+  const { root } = chart;
+  // D6: a "View as table" control that shows the model's table.
+  if (!all(root, "button").some((button) => text(button) === TABLE_BUTTON)) {
+    violations.push(`D6: no "${TABLE_BUTTON}" button`);
+    return;
+  }
+  await chart.showTable();
+  const tables = all(root, "table");
+  if (tables.length !== 1) {
+    violations.push(`D6: ${tables.length} tables after "${TABLE_BUTTON}", expected 1`);
+    return;
+  }
+  const table = tables[0]!;
+  const want = toTable(model, format);
+  const caption = all(table, "caption")[0];
+  if (caption === undefined || text(caption) !== want.caption) violations.push(`D6: the table's caption is "${caption === undefined ? "" : text(caption)}", not "${want.caption}"`);
+  const headers = all(table, "thead th").map(text);
+  const wantHeaders = [want.rowHeader, ...want.columns];
+  if (headers.join("\n") !== wantHeaders.join("\n")) violations.push(`D6: the table's headers are [${headers.join(", ")}], not [${wantHeaders.join(", ")}]`);
+  const rows = all(table, "tbody tr, tfoot tr").map((row) => all(row, "th, td").map(text));
+  const wantRows = [...want.rows, ...(want.footer === undefined ? [] : [want.footer])].map((row) => [row.header, ...row.cells.map((cell) => cell.text)]);
+  if (rows.length !== wantRows.length || rows.some((row, index) => row.join("\n") !== wantRows[index]!.join("\n"))) {
+    violations.push(`D6: the table's rows differ: found ${JSON.stringify(rows)}, expected ${JSON.stringify(wantRows)}`);
+  }
+}
+
+// Renders the contract's model through the renderer and returns every
+// violation of D1 to D7, one line each starting with the rule's number.
+export async function checkColumnsRenderer(contract: ColumnsRendererContract): Promise<string[]> {
+  const violations: string[] = [];
+  const chart = contract.render({ model: contract.model, layout: contract.layout, format: contract.format });
+  checkDrawing(chart, contract, violations);
+  await checkTable(chart, contract, violations);
+  return violations;
+}

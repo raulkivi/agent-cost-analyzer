@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
+import { columnsOverTime, fromCoverage, type ColumnsOverTimeModel } from "@agent-cost-analyzer/charts-core";
 import {
   costFigureFor,
   isFailedStatus,
@@ -116,6 +117,23 @@ export function aiCreditsByDay(
   return [...groupBy(turns, (turn) => dateOf.get(turn.sessionKey))]
     .map(([date, dayTurns]) => ({ date, ...sumWithCoverage(dayTurns, (turn) => turn.aiCredits) }))
     .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// The days as a columns-over-time model: a day with no known figure is an
+// unknown period (a gap labeled "unknown"), never left out and never 0; a
+// partly known day keeps its coverage (a remainder marker). The days are
+// those with turns; idle days stay off the axis (charts-core.md §8, decision 3).
+export function aiCreditsByDayModel(days: readonly ({ date: string } & Coverage)[]): ColumnsOverTimeModel {
+  return columnsOverTime({
+    title: "AI Credits by day",
+    unit: "AI_CREDITS",
+    periodLabel: "Day",
+    valueLabel: "AI Credits",
+    columns: days.map((day) => ({
+      period: { key: day.date, label: day.date.slice(5) },
+      datum: fromCoverage({ value: day.known > 0 ? day.total : null, known: day.known, total: day.count, reason: "No AI Credits recorded for these turns" }),
+    })),
+  });
 }
 
 export const TOKEN_KINDS = ["uncachedInput", "cacheWrite", "cacheRead", "reasoning", "output"] as const;
