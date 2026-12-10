@@ -4,10 +4,10 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { formatAmount, formatTick } from "../lib/cost/cost-format.js";
 import { SeriesPalette } from "../lib/cost/series-colors.js";
-import { chartLines, groupPriceMarkers } from "../lib/cost/series-model.js";
+import { chartLines, groupPriceMarkers, type ChartLine } from "../lib/cost/series-model.js";
 import { PRICE_MARKER, sampleCostSeries } from "../test-support/cost-fixture.js";
-import { costColumnsModel } from "../lib/cost/cost-time-model.js";
-import { CostColumnsChart, CostTimeChart, labelPositions } from "./CostTimeChart.js";
+import { costColumnsModel, costLinesModel, costLooks } from "../lib/cost/cost-time-model.js";
+import { CostColumnsChart, CostLinesChart, labelPositions } from "./CostTimeChart.js";
 
 const palette = new SeriesPalette(["portal", "billing", "tools"]);
 const series = sampleCostSeries();
@@ -16,10 +16,10 @@ const markers = groupPriceMarkers([PRICE_MARKER, { ...PRICE_MARKER, channel: "an
 const format = (value: number) => formatAmount(value, "AI_CREDITS");
 const tick = (value: number) => formatTick(value, "AI_CREDITS");
 
-function renderChart(props: Partial<Parameters<typeof CostTimeChart>[0]> = {}) {
-  return render(
-    <CostTimeChart ariaLabel="Cost over time by project" lines={lines} bucket="week" format={format} formatTick={tick} unitLabel="AI Credits" markers={markers} {...props} />,
-  );
+function renderChart(props: { lines?: ChartLine[]; emptyText?: string } = {}) {
+  const shown = props.lines ?? lines;
+  const model = costLinesModel({ title: "Cost over time by project", lines: shown, bucket: "week", unit: "AI_CREDITS", unitLabel: "AI Credits", markers });
+  return render(<CostLinesChart model={model} format={format} formatTick={tick} looks={costLooks(shown)} markers={markers} {...(props.emptyText === undefined ? {} : { emptyText: props.emptyText })} />);
 }
 
 describe("CostTimeChart (plan §11.2)", () => {
@@ -52,9 +52,11 @@ describe("CostTimeChart (plan §11.2)", () => {
       "Billing service (AI Credits)",
       "Internal tools (AI Credits)",
       "Coverage",
+      // Ledger v2 4.3b: the chart core's table (charts-core.md §4) gives the reason for an unknown figure in a Note column.
+      "Note",
     ]);
     const gapRow = within(table).getByRole("row", { name: /Week of Sep 21, 2026/ });
-    expect(within(gapRow).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["39.00", "23.00", "unknown", "24 of 36 turns known"]);
+    expect(within(gapRow).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["39.00", "23.00", "unknown", "24 of 36 turns known", "Internal tools (AI Credits): no known cost for these turns"]);
     const first = within(table).getByRole("row", { name: /Week of Aug 3, 2026/ });
     expect(within(first).getAllByRole("cell")[0]).toHaveTextContent("38.00");
     expect(within(table).getByRole("row", { name: /Price change Oct 7, 2026/ })).toHaveTextContent(/claude-sonnet-5.5.*\$0.20.*\$0.10/);
@@ -140,9 +142,8 @@ describe("CostTimeChart (plan §11.2)", () => {
         confidence: "inferred",
       },
     ]);
-    const { container } = render(
-      <CostTimeChart ariaLabel="Cost" lines={lines} bucket="week" format={String} formatTick={String} unitLabel="AI Credits" markers={observed} />,
-    );
+    const model = costLinesModel({ title: "Cost", lines, bucket: "week", unit: "AI_CREDITS", unitLabel: "AI Credits", markers: observed });
+    const { container } = render(<CostLinesChart model={model} format={String} looks={costLooks(lines)} markers={observed} />);
     expect(container.querySelector("[data-marker='2026-10-05']")).toHaveClass("cost-marker-line-observed");
     const tag = screen.getByRole("button", { name: "Observed · gpt-5.5 +12%" });
     expect(tag).toHaveAccessibleDescription(/Observed on Oct 5, 2026: gpt-5\.5 on GitHub Copilot billed 12% above the price book.*Inferred, not documented/);

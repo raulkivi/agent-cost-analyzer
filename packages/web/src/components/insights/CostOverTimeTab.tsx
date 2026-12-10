@@ -5,7 +5,7 @@ import type { CostBasisChoice, CostSeries } from "@agent-cost-analyzer/domain";
 import { isAbortError } from "../../api-client/abort.js";
 import { fetchCostTimeSeries, type CostSeriesQuery } from "../../api-client/cost-analysis.js";
 import { costChartTable, CostColumnsChart, CostLinesChart, CostTimeChart } from "../../charts/CostTimeChart.js";
-import { costColumnsModel, costRunningTotalModel } from "../../lib/cost/cost-time-model.js";
+import { costColumnsModel, costLinesModel, costLooks, costRunningTotalModel } from "../../lib/cost/cost-time-model.js";
 import { ViewAsTable } from "../../charts/ViewAsTable.js";
 import { conversionNote, coverageNote, coverageRatio, formatAmount, formatChange, formatPercent, formatTick, unitLabel } from "../../lib/cost/cost-format.js";
 import { seriesScope, type ScopePlaceholders } from "../../lib/cost/cost-scope.js";
@@ -281,7 +281,7 @@ function CostChartCard({ series, lines, groupBy, filters, basis, scale, onScale 
             </div>
           </ViewAsTable>
         ) : (
-          <CostTimeChart ariaLabel={ariaLabel} lines={lines} bucket={bucket} format={format} formatTick={tick} unitLabel={unitLabel(unit)} markers={markers} />
+          <CostLinesChart model={costLinesModel({ title: ariaLabel, lines, bucket, unit, unitLabel: unitLabel(unit), markers })} format={format} formatTick={tick} looks={costLooks(lines)} markers={markers} />
         )}
         <p className="text-muted cost-footnote">
           {[

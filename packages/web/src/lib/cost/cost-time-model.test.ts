@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { PRICE_MARKER, sampleCostSeries } from "../../test-support/cost-fixture.js";
 import { SeriesPalette } from "./series-colors.js";
 import { chartLines, groupPriceMarkers, type ChartPoint } from "./series-model.js";
-import { costColumnsModel, costRunningTotalModel, pointDatum } from "./cost-time-model.js";
+import { costColumnsModel, costLinesModel, costRunningTotalModel, pointDatum } from "./cost-time-model.js";
 
 // The cost-over-time charts (W15 to W19) as chart-core models, built from
 // the series model's points: the missing-data rules are the core's.
@@ -63,5 +63,28 @@ describe("costRunningTotalModel (W16)", () => {
     const last = data.at(-1)!;
     expect(last.kind === "unknown" ? null : last.value).toBeCloseTo(knownSum, 9);
     expect(model.series[0]!.label).toBe("Internal tools");
+  });
+});
+
+describe("costLinesModel (W17)", () => {
+  const model = costLinesModel({ title: "Cost over time by project", lines, bucket: "week", unit: "AI_CREDITS", unitLabel: "AI Credits", markers: groupPriceMarkers([PRICE_MARKER]) })!;
+
+  it("is null when there is nothing to draw", () => {
+    expect(costLinesModel({ title: "T", lines: [], bucket: "week", unit: "AI_CREDITS", unitLabel: "AI Credits" })).toBeNull();
+  });
+
+  it("has a series per line, headed in the table with the unit, and one coverage per bucket", () => {
+    expect(model.series.map((series) => [series.key, series.label])).toEqual([
+      ["portal", "Customer portal (AI Credits)"],
+      ["billing", "Billing service (AI Credits)"],
+      ["tools", "Internal tools (AI Credits)"],
+    ]);
+    expect(model.coverageBy).toBe("period");
+    expect(model.markers.map((marker) => marker.key)).toEqual(["marker-2026-10-07-claude-sonnet-5.5"]);
+  });
+
+  it("leaves a bucket unknown only in the series that has no known cost there", () => {
+    const gap = lines[2]!.points.findIndex((item) => item.value === null);
+    expect(model.series.map((series) => series.data[gap]!.kind)).toEqual(["known", "known", "unknown"]);
   });
 });

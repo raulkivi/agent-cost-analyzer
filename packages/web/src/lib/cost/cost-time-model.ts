@@ -129,3 +129,28 @@ export function costRunningTotalModel(input: { title: string; line: ChartLine; b
     series: [{ key: line.key ?? "none", label: line.label, data: runningTotal(line.points.map(pointDatum)) }],
   });
 }
+
+// W17 (and W18's small multiples): a series per line, its price changes, and
+// one coverage per bucket in the table, summed over the lines (a turn is in
+// one group). The table heads each line's column with the unit. Null when
+// there is nothing to draw: no line, or no bucket.
+export function costLinesModel(input: { title: string; lines: readonly ChartLine[]; bucket: CostBucket; unit: ChartUnit; unitLabel: string; markers?: readonly PriceMarkerGroup[] }): LinesModel | null {
+  const points = input.lines[0]?.points ?? [];
+  if (points.length === 0) return null;
+  const { markers, notes } = costMarkers(input.markers ?? [], points);
+  return lines({
+    title: input.title,
+    unit: input.unit,
+    periodLabel: periodLabelOf(input.bucket),
+    periods: costPeriods(points, input.bucket),
+    series: input.lines.map((line) => ({ key: line.key ?? "none", label: `${line.label} (${input.unitLabel})`, data: line.points.map(pointDatum) })),
+    markers,
+    notes,
+    coverageBy: "period",
+  });
+}
+
+// The look of each line, by the key its series has in the model.
+export function costLooks(lines: readonly ChartLine[]): Record<string, { label: string; color: string; dash: string }> {
+  return Object.fromEntries(lines.map((line) => [line.key ?? "none", { label: line.label, color: line.style.color, dash: line.style.dash }]));
+}

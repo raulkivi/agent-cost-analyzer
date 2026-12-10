@@ -608,7 +608,7 @@ export interface CostTooltipContent {
 
 // The word "unknown" over each run of unknown periods, kept inside the plot,
 // and the run's dashed band. `data-gap` names the run's first period.
-function CostGaps({ gaps, left, top, plotWidth, inLane = false }: { gaps: readonly GapMarker[]; left: number; top: number; plotWidth: number; inLane?: boolean }) {
+function CostGaps({ gaps, left, top, plotWidth, inLane = false, colorOf }: { gaps: readonly GapMarker[]; left: number; top: number; plotWidth: number; inLane?: boolean; colorOf?: (gap: GapMarker) => string | undefined }) {
   const wordWidth = UNKNOWN_TEXT.length * TAG_CHAR_WIDTH;
   return (
     <>
@@ -617,7 +617,8 @@ function CostGaps({ gaps, left, top, plotWidth, inLane = false }: { gaps: readon
         const x = Math.min(Math.max(center, left + wordWidth / 2), left + plotWidth - wordWidth / 2);
         return (
           <g key={`${"series" in gap ? String(gap.series) : ""}${gap.keys[0]}`} data-unknown="" data-gap={gap.keys[0]}>
-            <rect x={left + gap.rect.x} y={top + gap.rect.y} width={gap.rect.width} height={gap.rect.height} className="cost-gap-band" />
+            {/* In a lane of its own the band takes its series' color, so it reads as that series' gap. */}
+            <rect x={left + gap.rect.x} y={top + gap.rect.y} width={gap.rect.width} height={gap.rect.height} className="cost-gap-band" style={colorOf?.(gap) === undefined ? undefined : { stroke: colorOf(gap) }} />
             {/* Above the plot, as today; in a lane of its own (several series), at the lane's top inside it. */}
             <text x={x} y={inLane ? top + gap.rect.y + 11 : top + gap.rect.y - 6} textAnchor="middle" className="chart-axis-text">
               {gap.label}
@@ -933,7 +934,8 @@ export function costLinesGeometry(model: LinesModel, measuredWidth: number | und
 }
 
 interface CostLinesChartProps {
-  model: LinesModel;
+  // Null when there is nothing to draw.
+  model: LinesModel | null;
   format: ValueFormatter;
   formatTick?: ValueFormatter;
   // Each series' name and paint, by its key.
@@ -952,7 +954,7 @@ const lookOf = (looks: Readonly<Record<string, CostSeriesLook>>, key: string, la
 
 export function CostLinesChart({ model, format, formatTick = format, looks, markers = [], compact = false, directLabels, minTop, emptyText }: CostLinesChartProps) {
   const [measure, measured] = useContainerWidth<HTMLDivElement>();
-  if (model.periods.length === 0) return <p className="text-muted chart-empty">{emptyText ?? "No data."}</p>;
+  if (model === null || model.periods.length === 0) return <p className="text-muted chart-empty">{emptyText ?? "No data."}</p>;
   const geometry = costLinesGeometry(model, measured, { compact, ...(directLabels === undefined ? {} : { directLabels }), ...(minTop === undefined ? {} : { minTop }) });
   const { width, height, margin, frame } = geometry;
   const layout = layoutLines(model, frame);
@@ -1006,7 +1008,14 @@ export function CostLinesChart({ model, format, formatTick = format, looks, mark
           {label.label}
         </text>
       ))}
-      <CostGaps gaps={layout.gaps} left={left} top={top} plotWidth={frame.width} inLane={several} />
+      <CostGaps
+        gaps={layout.gaps}
+        left={left}
+        top={top}
+        plotWidth={frame.width}
+        inLane={several}
+        {...(several ? { colorOf: (gap: GapMarker) => ("series" in gap ? lookOf(looks, String(gap.series), String(gap.series)).color : undefined) } : {})}
+      />
       {layout.series.map((series) => {
         const look = lookOf(looks, series.key, series.label);
         return (
