@@ -65,7 +65,7 @@ Confirmed: **step-by-step PRs**, with aliases so nothing breaks in between. Each
 4. **Replace literals.**
    *Test:* a lint rule (stylelint `color-no-hex` plus `function-disallowed-list: color-mix`) fails on component CSS. stylelint is not installed today, so this step adds it as a development dependency.
    *Change:* move `#b02a2a`, the list-box grays and the `color-mix` tints to roles. Delete the `html[data-color-mode="dark"] .stat-tile-value--alert…` overrides.
-   *Visible changes found in step 3 (the owner needs to look at each):* the old names below differ from the role the plan maps them to in at least one mode, so step 3 left them as literals. Moving them to the role changes what a user sees, in the cells marked with an arrow.
+   *Visible changes found in step 3 (the owner approves each before merge):* the old names below differ from the role the plan maps them to in at least one mode, so step 3 left them as literals. Moving them to the role changes what a user sees, in the cells marked with an arrow.
 
    | Old name | Role | Light | Dark |
    |---|---|---|---|
@@ -80,10 +80,19 @@ Confirmed: **step-by-step PRs**, with aliases so nothing breaks in between. Each
    | `--color-diverging-increase` (step 8) | `--color-cost-up` | `#e34948` → `#b86b52` | `#e34948` → `#dc6443` |
    | `--color-diverging-decrease` (step 8) | `--color-cost-down` | `#1c5cab` → `#1f4e85` | `#3987e5` → `#9cc8f0` |
 
-   The same-name tokens differ too, and `theme.css` still wins them: `--color-status-success` (light `#2f7fb0` → `#0f6b5f`, dark `#5d9fd6` → `#4fc4b0`), `--color-status-error` (light `#d6453d` → `#c93a52`, dark `#e8704f` → `#f0708a`), `--color-status-denied` (dark `#9085e9` → `#a78bfa`) and `--color-series-6` (dark `#008300` → `#2f9a2f`); `--font-mono` (Commit Mono → IBM Plex Mono, step 6); `--radius-sm` and `--radius-md` (0 in the app against 2px and 4px in `tokens.json`). The status colors are the teal and crimson switch the plan lists as unowned. The ramp steps with no role (`neutral-200` to `neutral-600`, `neutral-800`, `neutral-900`, `accent-200` to `accent-500`, `accent-2-200` to `accent-2-900` except `-600`) stay literals until the components that use them move to roles.
+   The same-name tokens differ too, and `theme.css` won them until this step: `--color-status-success` (light `#2f7fb0` → `#0f6b5f`, dark `#5d9fd6` → `#4fc4b0`), `--color-status-error` (light `#d6453d` → `#c93a52`, dark `#e8704f` → `#f0708a`), `--color-status-denied` (dark `#9085e9` → `#a78bfa`) and `--color-series-6` (dark `#008300` → `#2f9a2f`); `--font-mono` and `--radius-sm` and `--radius-md` also differed (Commit Mono and 0 in the app against IBM Plex Mono, 2px and 4px in `tokens.json`); the owner decided on 2026-12-10 that the app keeps its own values, so `tokens.json` now carries them and the difference is gone. The status colors are the teal and crimson switch the plan lists as unowned. The ramp steps with no role (`neutral-200` to `neutral-600`, `neutral-800`, `neutral-900`, `accent-200` to `accent-500`, `accent-2-200` to `accent-2-900` except `-600`) stay literals until the components that use them move to roles.
+
+   *Color move (prepared 2026-12-10, not merged):* the owner decided that the colors move to the Ledger values all together, in one pull request, after seeing before and after screenshots. This part replaces the literals with role aliases for the eight pairs above and the same-name status colors; the lint rule, stylelint and the hard-coded hex colors in component CSS are still open. In `theme.css`, the eight old names are `var(--role)` aliases in the flat alias rule, and their literals and the status and series literals (`--color-status-success` and `--color-status-error` in both modes, `--color-status-denied` and `--color-series-6` in dark) are gone from the mode blocks, so `tokens.css` supplies those values. `--color-diverging-increase` and `--color-diverging-decrease` stay literals until step 8. `theme-roles.test.ts` pins the moved pairs and the status colors, and `theme-color-mode.test.ts` and `theme-contrast.test.ts` read `tokens.css` too, because an alias resolves through it. The standalone dark series 6 is now `#2f9a2f`.
+   *Screenshots:* before and after full-page screenshots of ten screens in light and dark (dashboard overview, cost over time, compare, session turns, turn inspector, tool audit, settings, savings, system prompt inspector, Learn start) with side-by-side sheets and a table of every changed token are the owner's review material. The owner approves them before the pull request merges, and step 4 is ticked in the Task ratings table only when it merges.
+   *No-attribute check:* with no `data-color-mode` attribute (the VS Code webview, the MCP Apps views), every custom property resolves as before: 2,796 values compared in Chromium across eight host cases, none differ.
+   *Computed-style snapshot:* regenerated. Only color properties changed (border, background, text, outline and fill colors); no font, size, radius or shadow value changed.
 5. **Adapters.**
    *Test:* an adapter-completeness test (every role mapped) and the MCP and VS Code contrast tests against the recorded host snapshots in `docs/plans/mcp-apps-spike-results/`.
    *Change:* rewrite `theme-vscode.css` and `theme-mcp-host.css` to map roles, and drop `brand.css`'s duplicated ramp.
+5a. **Paper and High contrast in the standalone app.**
+   *Decision (owner, 2026-12-10):* the standalone app keeps Commit Mono and square corners, so `tokens.json` now carries the app's `font-mono` (Commit Mono) and `radius-sm` and `radius-md` (0) until step 6 decides the type. This step is numbered 5a so the existing step numbers stay valid.
+   *Test:* the theme setting offers Auto, Light, Dark, Paper and High contrast, sets `html[data-color-mode]` to `paper` or `contrast`, and Auto resolves to High contrast under `prefers-contrast: more`; the computed-style spec and the contrast tests cover both new modes.
+   *Change:* the theme setting and its pre-paint script in the standalone app learn the two new modes, and `theme.css` aliases follow `tokens.css` in them.
 6. **Type.**
    *Test:* `a11y.test.tsx` asserts no computed font-size under 11px, and that `.stat-tile-value` and `td.num` have `tabular-nums`.
    *Change:* swap the `@fontsource` imports in `fonts.ts` for Plex Sans and Mono, set `--font-body` to sans, and use mono only for `.mono`, code and payload.
@@ -116,6 +125,7 @@ Each migration step has a complexity rating and the model that suits it, by the 
 | 3 | Role aliases with a computed-style snapshot of the five key screens | medium | Sonnet | [x] |
 | 4 | Replace literals; add stylelint and its two rules | medium | Sonnet | [ ] |
 | 5 | Rewrite the VS Code and MCP host adapters to map roles; adapter-completeness test | high | Opus | [ ] |
+| 5a | Paper and High contrast themes in the standalone app's theme setting | medium | Sonnet | [ ] |
 | 6 | Type: IBM Plex Sans and Mono, minimum size, tabular figures | medium | Sonnet | [ ] |
 | 7 | Port the component styles from `bundle.css`, one component group per pull request | medium | Sonnet | [ ] |
 | 8 | Cost colors on the waterfall and deltas | low | Haiku | [ ] |

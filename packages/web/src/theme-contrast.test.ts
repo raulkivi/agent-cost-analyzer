@@ -298,11 +298,15 @@ describe("categorical series palette (cost-by-repository-and-project.md §11.7)"
   // The ledger's light mode sits on parchment (#ebe7e4), darker than the
   // Industry ground; the light steps still reach 3:1 there (lowest: red,
   // 3.2:1), so it pins them too. Its dark mode reuses the dark steps.
+  // Step 4 of the Ledger v2 migration moved the ledger's dark green (slot 6)
+  // to the tokens.json value, #2f9a2f, which is lighter than the Industry
+  // dark green and reaches 3:1 on the ledger canvas with more margin.
   const LEDGER_LIGHT = LIGHT;
+  const LEDGER_DARK = DARK.map((step, index) => (index === 5 ? "#2f9a2f" : step));
   const SERIES_THEMES: { theme: Theme; steps: string[]; light: boolean; dashed: boolean }[] = [
     { theme: "standalone", steps: LIGHT, light: true, dashed: false },
     { theme: "standalone-light", steps: LEDGER_LIGHT, light: true, dashed: false },
-    { theme: "standalone-dark", steps: DARK, light: false, dashed: false },
+    { theme: "standalone-dark", steps: LEDGER_DARK, light: false, dashed: false },
     { theme: "vscode-light-modern", steps: LIGHT, light: true, dashed: false },
     { theme: "vscode-dark-modern", steps: DARK, light: false, dashed: false },
     { theme: "vscode-high-contrast", steps: DARK, light: false, dashed: true },
