@@ -1325,19 +1325,82 @@ type ContentPlaceholder = {
 
 type MessageContentPart = { kind: "text"; text: string } | ContentPlaceholder;
 
+// Ledger v2 task 6.3: one round's model request. The turn's own figures
+// (OwnTurnUsage), plus pi's reported cost.
+type RoundUsage = OwnTurnUsage & { reportedCostUsd?: TokenCount };
+
 interface TurnInspectorDetail {
   turnIndex: number;
   userMessage: MessageContentPart[];
   rounds: {
     request: { index: number; addedMessages: MessageContentPart[]; toolCalls: { name: string; args: MessageContentPart[]; result: MessageContentPart[] }[] };
     response: { index: number; response: MessageContentPart[]; reasoning?: MessageContentPart[] };
+    usage?: RoundUsage; // every provider sets it; optional so older payloads parse
   }[];
+  unavailableReason?: string;
+  // Model calls the turn counts that no round shows.
+  usageOutsideRounds?: { records: number; reason: string; usage: RoundUsage };
+  // Added by the API: per TokenCount figure of RoundUsage (extendedCacheWrite and
+  // reportedCostUsd only when a round records them), the known rounds' sum and how many know it.
+  roundUsageTotals?: Record<string, { value: number | null; knownRounds: number; rounds: number; estimated?: true }>;
 }
 ```
 
 `rounds: []` is a valid, non-error value (the turn genuinely made no model
 request), distinct from `readTurnDetail` returning `null` (the session or
 turn index doesn't exist at all) — see §6.2.4.
+
+**Per-round usage (Ledger v2 task 6.3).** A round is one model request of
+the turn. Its `usage` holds that request's figures, in the same value types
+as the turn's own usage. A figure the log keeps only per turn is unknown
+with a reason, never 0 and never a split of the turn's figure (constraint
+6). The rule every provider keeps, tested by the provider contract
+(`expectRoundUsageToSumToTurn`): for each figure, the rounds plus
+`usageOutsideRounds` sum to the turn's own figure when every part knows it.
+The turn's own figure is `usage.ownUsage` when subagent runs are folded into
+the turn, and `usage` otherwise, because a run is no round of the main agent.
+When some rounds are unknown, the known rounds stay within the turn, and
+`roundUsageTotals` says how many rounds know each figure (`knownRounds` of
+`rounds`, as `knownTurns` of `turns` elsewhere). Token figures sum exactly;
+AI Credits and reported cost sum within floating-point rounding. Rounds are
+not priced: the priced basis stays per turn.
+
+![5. Turn inspector usage per round](diagrams/5-turn-inspector-round-usage.drawio.svg)
+
+<!-- mermaid-source: diagrams/5-turn-inspector-round-usage.drawio.svg
+```mermaid
+classDiagram
+  class TurnInspectorDetail {
+    turnIndex
+    unavailableReason?
+  }
+  class Round {
+    request
+    response
+  }
+  class RoundUsage {
+    TokenCount figures
+    model
+  }
+  class UsageOutsideRounds {
+    records
+    reason
+  }
+  class RoundUsageTotals {
+    value or null
+    knownRounds of rounds
+  }
+  class TurnOwnUsage {
+    ownUsage, else usage
+  }
+  TurnInspectorDetail "1" *-- "0..*" Round : rounds, request order
+  Round "1" *-- "0..1" RoundUsage : usage
+  TurnInspectorDetail "1" *-- "0..1" UsageOutsideRounds : calls no round shows
+  UsageOutsideRounds "1" *-- "1" RoundUsage : usage
+  TurnInspectorDetail "1" *-- "0..1" RoundUsageTotals : added by the API
+  RoundUsage ..> TurnOwnUsage : rounds plus outside sum to
+```
+-->
 
 Note this is the same reasoning as the "AI Credits split" in vision §6 — each
 `TokenCount` slot maps 1:1 onto a term in that section's AI Credits formula.
@@ -2510,6 +2573,27 @@ registry uses) run through `build-content-parts.ts` — bypassing the
 `MitmExchangeDecoder` registry entirely, since decoders normalize usage by
 discarding message content, which is exactly what this feature needs back.
 
+**Per-round usage (Ledger v2 task 6.3).** Each provider fills a round's
+`usage` from the record of that model request, and shows usage the turn
+counts that no round shows in `usageOutsideRounds` (§5):
+
+| Provider | A round is | Per-round figures | Outside the rounds |
+|---|---|---|---|
+| VS Code Copilot Chat (classic) | An `llm_request` span answered by an `agent_response` | Uncached input, cache read, output and AI Credits from the span (the wide read keeps its usage attrs); cache writes and reasoning from `agent-traces.db` by `responseId`, unknown without it | `llm_request` spans with no `agent_response` after them (a helper agent's request, or a cut-off one) |
+| VS Code Agent Host | An `assistant.turn_start` slice of the main agent | The `session.usage_record` in the slice, trusted only when the turn's records add up to `session.db`'s totals (the rule the turn's cache writes and reasoning follow); otherwise unknown with that reason. AI Credits are unknown: `session.db` records them per turn | Subagent calls and records before the first round |
+| Claude Code | A `message.id` group of assistant lines | The message's `usage`, read once; a synthetic round keeps the zeros the CLI wrote and the turn skips it | None |
+| pi | An `AssistantMessage` | Its `usage`, with `cost.total` as `reportedCostUsd` | Tool-result, `usage`, compaction and branch-summary entries, and entries before the first user message |
+| mitmproxy | The HAR entry | The decoded exchange, as the turn | None |
+
+`roundUsageTotals` is added by `SessionsRouter.getTurnDetail`, the same for
+every provider. The MCP `get_turn` tool reads the same detail and returns
+`roundUsage`: each round's figures as numbers (null when unknown, with
+`unavailableReasons`), at most 100 rounds with `truncated`, the totals and
+`outsideRounds`. Learn mode has no turn inspector. Turn detail is read on
+demand and never cached, so the session cache (§6.2.7) is unchanged. The web
+turn inspector and the chat views have no place for per-round figures yet,
+so they show none; phase 5 owns that visual change.
+
 **API/frontend**: `GET /api/sessions/:id/turns/:turnIndex` (§8) validates
 `turnIndex` as a non-negative integer (400 otherwise), calls the active
 provider's `readTurnDetail`, and maps `null` to 404. `components/TurnInspector`
@@ -3468,7 +3552,7 @@ themselves.
 | `GET /api/sessions` | `Session[]` summaries from the active log provider; the endpoint and response shape do not vary by provider |
 | `GET /api/sessions/:id` | Full enriched `Session` from the active provider (mode=`analyze`), including `usageDataAvailable` |
 | `GET /api/sessions/:id/system-prompt` | Raw `text/plain` of the session's captured base system prompt (Phase 6 addendum); 404 if no system-prompt artifact was captured |
-| `GET /api/sessions/:id/turns/:turnIndex` | `TurnInspectorDetail` — one turn's actual LLM request/response round-trip(s), scoped to only the content that turn added (Phase 9.5, §6.2.4); used for on-demand deep dives, avoiding sending every turn's full detail up front. 404 if the session or turn index doesn't exist; 400 for a non-numeric/negative `turnIndex` |
+| `GET /api/sessions/:id/turns/:turnIndex` | `TurnInspectorDetail`: one turn's actual LLM request/response round-trip(s), scoped to only the content that turn added (Phase 9.5, §6.2.4); used for on-demand deep dives, avoiding sending every turn's full detail up front. Each round carries its `usage`, the turn may carry `usageOutsideRounds`, and the response adds `roundUsageTotals` unless the rounds are unknown as a whole (Ledger v2 task 6.3, §5). 404 if the session or turn index doesn't exist; 400 for a non-numeric/negative `turnIndex` |
 | `GET /api/sessions/:id/audit` | `SessionAudit` (Phase 9.10, [tool-call-audit.md](https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/tool-call-audit.md)): per-status totals, failure rate over known outcomes (`null` when none known), by-tool/program/category breakdowns, per-turn outcome counts, every classified call (each with `origin`), retry groups, failure-recovery cost, outcome coverage, and, when a subagent run exists, `byOrigin` and the `subagentRuns` table (step 10.20). Optional `?provider=<id>` audits a provider other than the active one (400 if unknown); 404 for an unknown session |
 | `GET /api/sessions/:id/tool-calls` | `{ total, calls: AuditedToolCall[] }`: one session's classified tool calls, filtered by `status`/`category`/`kind` (comma-separated enum lists), `origin` (`main`, `subagent`), `runId`, `tool`, `program`, `turn`, paged by `offset`/`limit`, optional `provider`. 400 on an invalid value |
 | `GET /api/sessions/:id/replay?model&pricing&provider` | `SessionReplay` (Phase 14 step 14.5, §6.5): the session replayed on `model` (a vendor profile's model id, at most 100 characters; log spellings resolve), per turn and in total beside the measured figures, with coverage, the self-check and the assumptions, always `simulated: true`. `pricing` is `session-channel` (default), `copilot` or `api` (D2); optional `provider`. 400 for a bad query or a model no vendor profile lists; 404 for an unknown session or one that can't be replayed, with the reason. Webview RPC `getSessionReplay` in the extension (D5); also MCP `replay_session` |

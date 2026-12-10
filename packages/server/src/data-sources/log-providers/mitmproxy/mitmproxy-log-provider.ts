@@ -3,7 +3,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import type { Session, TokenCount, Turn, TurnInspectorDetail, TurnUsage } from "@agent-cost-analyzer/domain";
-import { unavailableTokenCount, unknownWorkspace } from "@agent-cost-analyzer/domain";
+import { roundUsageOfRequest, unavailableTokenCount, unknownWorkspace } from "@agent-cost-analyzer/domain";
 import type { LogProvider, LogProviderAvailability } from "../log-provider.js";
 import { buildContentPart } from "../build-content-parts.js";
 import { harEntryToRawExchange, readHarFile, type HarEntry } from "./har.js";
@@ -205,6 +205,8 @@ export class MitmproxyLogProvider implements LogProvider {
     }
 
     const exchange = harEntryToRawExchange(entry);
+    // The turn is this one request, so its round's usage is the turn's (task 6.3).
+    const usage = roundUsageOfRequest(decodeExchange(exchange, this.options.decoders ?? []).usage);
     return {
       turnIndex,
       userMessage: [],
@@ -219,6 +221,7 @@ export class MitmproxyLogProvider implements LogProvider {
             index: 0,
             response: [buildContentPart(exchange.responseBody)],
           },
+          usage,
         },
       ],
     };

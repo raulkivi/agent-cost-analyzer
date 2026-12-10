@@ -27,7 +27,11 @@ import {
   type AgentHostTurnContent,
 } from "./agent-host-turn-content-builder.js";
 import { buildAgentHostTurnInspector } from "./agent-host-turn-inspector-builder.js";
-import { buildAgentHostTurnTokenDetail, type AgentHostTurnTokenDetail } from "./agent-host-turn-token-detail-builder.js";
+import {
+  AGENT_HOST_FIELD_NOT_RECORDED_REASON,
+  buildAgentHostTurnTokenDetail,
+  type AgentHostTurnTokenDetail,
+} from "./agent-host-turn-token-detail-builder.js";
 import { segmentCopilotTurns, TURN_EVENT_NOT_FOUND_REASON, type SegmentedTurn } from "./copilot-turn-segmenter.js";
 import { buildAnalyzeExplanation, fallbackSessionTitle, UNKNOWN_MODEL } from "./session-enricher.js";
 
@@ -38,7 +42,8 @@ import { buildAnalyzeExplanation, fallbackSessionTitle, UNKNOWN_MODEL } from "./
 // Pure: the readers in data-sources/agent-host/ do the I/O.
 
 // Tool and vision only: cache write and reasoning come from the event log.
-export const AGENT_HOST_FIELD_NOT_RECORDED_REASON = "VS Code's Agent Host doesn't record this token count.";
+// Kept beside the usage records' rules, which the inspector's rounds share.
+export { AGENT_HOST_FIELD_NOT_RECORDED_REASON };
 export const AGENT_HOST_TURN_TOKENS_UNAVAILABLE_REASON =
   "VS Code's Agent Host recorded no token totals for this turn.";
 export const AGENT_HOST_TURN_COST_UNAVAILABLE_REASON =
@@ -311,7 +316,9 @@ export function buildAgentHostSessionSummary(input: AgentHostSessionInput): Sess
 // One turn's inspector rounds, by its session.db index (the caller checks
 // the index exists). Unknown rounds are never an empty list that reads as
 // "no requests" (constraint 6): they carry the reason instead.
-export function buildAgentHostTurnDetail(turnIndex: number, eventLog: AgentHostEventLog): TurnInspectorDetail {
+// `rows` are session.db's turns: their totals decide whether the event log's
+// usage records, and so the rounds' usage, can be trusted (task 6.3).
+export function buildAgentHostTurnDetail(turnIndex: number, eventLog: AgentHostEventLog, rows: readonly AgentHostTurnRow[] = []): TurnInspectorDetail {
   const unavailable = (reason: string): TurnInspectorDetail => ({ turnIndex, userMessage: [], rounds: [], unavailableReason: reason });
   if (eventLog.status !== "read") {
     return unavailable(eventLog.reason);
@@ -320,5 +327,9 @@ export function buildAgentHostTurnDetail(turnIndex: number, eventLog: AgentHostE
   if (!turn) {
     return unavailable(TURN_EVENT_NOT_FOUND_REASON);
   }
-  return turn.matched ? buildAgentHostTurnInspector(turnIndex, turn) : unavailable(turn.reason);
+  if (!turn.matched) {
+    return unavailable(turn.reason);
+  }
+  const totals = rows.find((row) => row.turnId === turn.turnId)?.usage?.tokens ?? null;
+  return buildAgentHostTurnInspector(turnIndex, turn, totals);
 }

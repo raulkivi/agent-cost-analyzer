@@ -7,6 +7,7 @@ import {
   type InsightsDataset,
   type ProductProfile,
   type Session,
+  summarizeRoundUsage,
   type TurnInspectorDetail,
 } from "@agent-cost-analyzer/domain";
 import { FakeProvider, sampleSessions } from "../../test-support/audit-fakes.js";
@@ -188,8 +189,10 @@ describe("ApiService", () => {
     it("returns the turn's detail for a numeric or numeric-string index", async () => {
       const { service } = build();
 
-      await expect(service.getTurnDetail("old", 0)).resolves.toEqual(detail);
-      await expect(service.getTurnDetail("old", "0")).resolves.toEqual(detail);
+      // The router adds the rounds' usage totals (Ledger v2 task 6.3).
+      const expected = { ...detail, roundUsageTotals: summarizeRoundUsage(detail.rounds.map((round) => round.usage)) };
+      await expect(service.getTurnDetail("old", 0)).resolves.toEqual(expected);
+      await expect(service.getTurnDetail("old", "0")).resolves.toEqual(expected);
     });
 
     it.each([["not-a-number"], ["-1"], [-1], [1.5], [""]])("rejects turn index %j with BadRequestError", async (turnIndex) => {

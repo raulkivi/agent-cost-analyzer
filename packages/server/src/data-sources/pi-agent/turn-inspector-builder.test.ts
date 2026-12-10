@@ -5,6 +5,7 @@ import { latestContextEdits } from "./context-edits.js";
 import type { PiRawEntry } from "./pi-jsonl-reader.js";
 import type { PiTurnGroup } from "./turn-grouper.js";
 import { buildTurnInspectorDetail } from "./turn-inspector-builder.js";
+import { extractTurnUsage } from "./usage-extractor.js";
 
 function userMessage(id: string, content: unknown = "hello"): PiRawEntry {
   return { type: "message", id, message: { role: "user", content } };
@@ -132,5 +133,84 @@ describe("buildTurnInspectorDetail", () => {
       expect(detail.rounds[2].request.addedMessages).toEqual([{ kind: "text", text: "Summary of the work so far" }]);
       expect(JSON.stringify(detail.rounds.map((r) => r.request))).not.toMatch(/targetId|firstKeptEntryId/);
     });
+  });
+});
+
+// Ledger v2 task 6.3: each round's usage is its AssistantMessage's; usage pi
+// logs on other entries is shown as usage outside the rounds.
+describe("buildTurnInspectorDetail per-round usage", () => {
+  const usage = (input: number, output: number, extra: Record<string, unknown> = {}) => ({
+    input,
+    output,
+    cacheRead: 5,
+    cacheWrite: 7,
+    cacheWrite1h: 0,
+    reasoning: 1,
+    cost: { total: 0.25 },
+    ...extra,
+  });
+  function usedAssistant(id: string, model: string, used: Record<string, unknown> | undefined): PiRawEntry {
+    return { type: "message", id, message: { role: "assistant", model, content: [{ type: "text", text: id }], usage: used } };
+  }
+
+  it("gives each round its assistant message's figures and pi's own cost", () => {
+    const g = group([userMessage("u1"), usedAssistant("a1", "m-a", usage(100, 10)), usedAssistant("a2", "m-b", usage(200, 20))]);
+
+    const [first, second] = buildTurnInspectorDetail(0, g).rounds.map((round) => round.usage!);
+
+    expect(first).toMatchObject({
+      uncachedInput: { known: true, value: 100 },
+      cacheRead: { known: true, value: 5 },
+      cacheWrite: { known: true, value: 7 },
+      extendedCacheWrite: { known: true, value: 0 },
+      reasoning: { known: true, value: 1 },
+      output: { known: true, value: 10 },
+      reportedCostUsd: { known: true, value: 0.25 },
+      model: "m-a",
+    });
+    expect(first.costAiCredits.known).toBe(false);
+    expect(second.output).toEqual({ known: true, value: 20 });
+    expect(second.model).toBe("m-b");
+  });
+
+  it("makes a round whose message has no usage unknown with a reason, never 0", () => {
+    const g = group([userMessage("u1"), usedAssistant("a1", "m-a", undefined)]);
+
+    const round = buildTurnInspectorDetail(0, g).rounds[0].usage!;
+
+    expect(round.output).toEqual({ known: false, reason: expect.stringContaining("did not include a numeric usage figure") });
+    expect(round.reportedCostUsd?.known).toBe(false);
+  });
+
+  it("shows usage on entries that are no round (tool result, usage entry, summary, leading entries) outside the rounds, so rounds plus it make the turn", () => {
+    const g: PiTurnGroup = {
+      userMessageEntry: userMessage("u1"),
+      precedingEntries: [{ type: "usage", id: "w0", kind: "cache_warm", model: "m-a", usage: usage(0, 0, { reasoning: undefined }) }],
+      entries: [
+        userMessage("u1"),
+        usedAssistant("a1", "m-a", usage(100, 10)),
+        { type: "message", id: "t1", message: { role: "toolResult", toolCallId: "c1", toolName: "task", content: [], isError: false, usage: usage(30, 3) } },
+        { type: "compaction", id: "c1", summary: "short", usage: usage(40, 4) },
+        usedAssistant("a2", "m-a", usage(200, 20)),
+      ],
+    };
+
+    const detail = buildTurnInspectorDetail(0, g);
+    const turn = extractTurnUsage(g);
+
+    expect(detail.usageOutsideRounds).toMatchObject({ records: 3, usage: { uncachedInput: { known: true, value: 70 }, output: { known: true, value: 7 } } });
+    expect(detail.usageOutsideRounds!.reason).toMatch(/tool result/);
+    for (const figure of ["uncachedInput", "cacheRead", "cacheWrite", "output", "reasoning", "extendedCacheWrite"] as const) {
+      const parts = [...detail.rounds.map((round) => round.usage![figure]!), detail.usageOutsideRounds!.usage[figure]!];
+      const sum = parts.reduce((total, part) => total + (part.known ? part.value : Number.NaN), 0);
+      expect(turn[figure]).toEqual({ known: true, value: sum });
+    }
+    expect(detail.usageOutsideRounds!.usage.reportedCostUsd).toEqual({ known: true, value: 0.75 });
+  });
+
+  it("has no usage outside the rounds when only assistant messages carry usage", () => {
+    const g = group([userMessage("u1"), usedAssistant("a1", "m-a", usage(1, 1))]);
+
+    expect(buildTurnInspectorDetail(0, g).usageOutsideRounds).toBeUndefined();
   });
 });

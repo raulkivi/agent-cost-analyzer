@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- The MCP tool `get_turn` gives a turn's usage per round, one round per model request: tokens, and AI Credits where Copilot Chat's debug log records them per request. A figure the log keeps only per turn, such as an Agent Host turn's AI Credits, is unknown with a reason, never 0. Requests the turn counts that no round shows (a helper agent's request, a subagent's calls) are listed apart, so the rounds plus them add up to the turn's own figures.
+
 ### Changed
 - The Savings view's filters (window, prices, include simulated) are kept when the panel is hidden and shown again.
 - The All sessions view's date range (7, 30 or 90 days, or all time) is kept when the panel is hidden and shown again.

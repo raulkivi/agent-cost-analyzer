@@ -391,7 +391,9 @@ export class VscodeLogProvider implements LogProvider, SystemPromptTextReader, R
         return turnIndex < sessionRow.turn_count ? { turnIndex, userMessage: [], rounds: [] } : null;
       }
 
-      return buildTurnInspectorDetail(turnIndex, result.turnEnvelopes, result.previousInputMessagesLength);
+      // The detail read's agent-traces.db join, as readSession's, for each round's cache writes and reasoning.
+      const agentTraceUsage = loadAgentTraceUsageForResponseIds(this.options.agentTracesDbPath, collectResponseIds(result.turnEnvelopes));
+      return buildTurnInspectorDetail(turnIndex, result.turnEnvelopes, result.previousInputMessagesLength, agentTraceUsage);
     } finally {
       db.close();
     }

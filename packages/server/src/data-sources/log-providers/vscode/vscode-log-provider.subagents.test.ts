@@ -20,6 +20,7 @@ import {
 import { NESTED_SUBAGENTS_REASON } from "../../jsonl/subagent-run-usage.js";
 import { AI_CREDITS_NOT_AVAILABLE_REASON } from "../../jsonl/session-usage-spans.js";
 import { VscodeLogProvider } from "./vscode-log-provider.js";
+import { expectProviderRoundUsageToSumToTurns } from "../../../test-support/round-usage-invariant.js";
 
 // Step 10.19 SA9: the classic reader folds subagent runs into the list and the
 // detail through one reader, so both report the same session.
@@ -210,6 +211,26 @@ describe("VscodeLogProvider: classic subagent runs in the list and in the detail
       expect(detail.turns[1].usage.cacheWrite.known).toBe(false);
       // The list neither opens agent-traces.db nor knows more AI Credits or tokens.
       expect(listed.costAiCredits).toEqual(detail.costAiCredits);
+    });
+
+    // Ledger v2 task 6.3: the runs are no round of the main agent, so the
+    // rounds sum to the turn's own figures, cache writes included.
+    it("gives each round its cache writes and sums the rounds to ownUsage, not to the total with the run", async () => {
+      seedSubagentFixtureSession(dbPath, debugLogsDir, "run-and-search");
+      agentTracesDbPath = writeAgentTraces([
+        ["resp-main-1", 100, 10],
+        ["resp-main-2", 200, 20],
+        ["resp-call_fixturerun1", 7, 1],
+      ]);
+
+      const detail = (await provider().readSession("run-and-search"))!;
+      const inspector = (await provider().readTurnDetail("run-and-search", 0))!;
+
+      expect(inspector.rounds.map((round) => round.usage!.cacheWrite)).toEqual([{ known: true, value: 100 }]);
+      expect(detail.turns[0].usage.ownUsage?.cacheWrite).toEqual({ known: true, value: 100 });
+      expect(inspector.rounds[0].usage!.costAiCredits).toEqual(detail.turns[0].usage.ownUsage?.costAiCredits);
+      expect(detail.turns[0].usage.costAiCredits).not.toEqual(detail.turns[0].usage.ownUsage?.costAiCredits);
+      expect(await expectProviderRoundUsageToSumToTurns(provider())).toBeGreaterThan(0);
     });
 
     it("leaves a run's cacheWrite unknown in the detail when no agent-traces.db is configured", async () => {

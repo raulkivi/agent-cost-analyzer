@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { unavailableTokenCount } from "@agent-cost-analyzer/domain";
-import type { TurnUsage } from "@agent-cost-analyzer/domain";
-import { modelOf, sumRoundUsage } from "./round-usage.js";
-import { groupTurnRequestRounds } from "./round-grouper.js";
+import type { RoundUsage, TurnUsage } from "@agent-cost-analyzer/domain";
+import { modelOf, sumRoundUsage, usageOfRound } from "./round-usage.js";
+import { groupTurnRequestRounds, type ClaudeCodeRound } from "./round-grouper.js";
 import type { ClaudeCodeTurnGroup } from "./turn-grouper.js";
 
 const NO_AI_CREDITS_REASON =
@@ -40,5 +40,24 @@ export function extractTurnUsage(group: ClaudeCodeTurnGroup): TurnUsage {
     model,
     roundsCount: rounds.length,
     extendedCacheWrite: sums.extendedCacheWrite,
+  };
+}
+
+// Ledger v2 task 6.3: one round's usage for the turn inspector, the same
+// figures extractTurnUsage adds up. A synthetic round keeps the figures the
+// CLI wrote for it (all 0 in real captures); the turn skips it.
+export function extractRoundUsage(round: ClaudeCodeRound): RoundUsage {
+  const figures = usageOfRound(round);
+  return {
+    uncachedInput: figures.uncachedInput,
+    cacheWrite: figures.cacheWrite,
+    cacheRead: figures.cacheRead,
+    tool: unavailableTokenCount(NO_TOOL_VISION_SEPARATION_REASON),
+    vision: unavailableTokenCount(NO_TOOL_VISION_SEPARATION_REASON),
+    reasoning: figures.reasoning,
+    output: figures.output,
+    costAiCredits: unavailableTokenCount(NO_AI_CREDITS_REASON),
+    model: modelOf(round) ?? "unknown",
+    extendedCacheWrite: figures.extendedCacheWrite,
   };
 }

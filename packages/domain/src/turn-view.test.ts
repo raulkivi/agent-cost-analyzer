@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
+import { summarizeRoundUsage } from "./round-usage.js";
 import { turnViewSchema } from "./turn-view.js";
 
 const usage = {
@@ -62,5 +63,49 @@ describe("turnViewSchema", () => {
       toolCallsUnavailableReason: "no calls",
     };
     expect(turnViewSchema.parse(view)).toEqual(view);
+  });
+  // Ledger v2 task 6.3: per-round usage, compact as the other MCP figures (null is unknown, never 0).
+  describe("roundUsage", () => {
+    const base = {
+      sessionId: "s1",
+      turnIndex: 0,
+      turnCount: 1,
+      model: "m",
+      userMessage: "",
+      userMessageTruncated: false,
+      assistantResponse: "",
+      assistantResponseTruncated: false,
+      explanation: "",
+      usage,
+      cost,
+      preferredCost,
+      toolCalls: [],
+    };
+    const figures = { uncachedInput: 10, cacheWrite: null, cacheRead: 90, reasoning: null, output: 5, aiCredits: null, estimated: false };
+
+    it("accepts the rounds' figures, their totals, the usage outside the rounds and the unknown figures' reasons", () => {
+      const view = {
+        ...base,
+        roundUsage: {
+          rounds: [{ index: 0, model: "m", ...figures }],
+          totalRounds: 1,
+          truncated: false,
+          totals: summarizeRoundUsage([]),
+          outsideRounds: { records: 1, reason: "a helper agent's request", model: "m", ...figures, reportedCostUsd: 0.5 },
+          unavailableReasons: ["not recorded"],
+        },
+      };
+      expect(turnViewSchema.parse(view)).toEqual(view);
+    });
+
+    it("accepts the reason per-round usage is unknown", () => {
+      const view = { ...base, roundUsageUnavailableReason: "the event log is missing" };
+      expect(turnViewSchema.parse(view)).toEqual(view);
+    });
+
+    it("rejects a negative round figure", () => {
+      const view = { ...base, roundUsage: { rounds: [{ index: 0, model: "m", ...figures, output: -1 }], totalRounds: 1, truncated: false, totals: summarizeRoundUsage([]), unavailableReasons: [] } };
+      expect(() => turnViewSchema.parse(view)).toThrow();
+    });
   });
 });

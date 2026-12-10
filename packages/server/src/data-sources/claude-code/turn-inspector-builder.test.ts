@@ -1,7 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { ClaudeCodeRawEntry } from "./claude-code-jsonl-reader.js";
+import { SYNTHETIC_MODEL } from "./round-grouper.js";
+import { extractTurnUsage } from "./usage-extractor.js";
 import type { ClaudeCodeTurnGroup } from "./turn-grouper.js";
 import { buildTurnInspectorDetail } from "./turn-inspector-builder.js";
 
@@ -116,5 +119,93 @@ describe("buildTurnInspectorDetail", () => {
     const detail = buildTurnInspectorDetail(0, g);
 
     expect(detail.rounds[0].request.addedMessages).toEqual([{ kind: "text", text: "attached file contents" }]);
+  });
+});
+
+// Ledger v2 task 6.3: each round's usage is its message's own usage object.
+describe("buildTurnInspectorDetail per-round usage", () => {
+  function usedBlock(uuid: string, messageId: string, usage: Record<string, unknown>, model = "claude-x"): ClaudeCodeRawEntry {
+    return { type: "assistant", uuid, message: { id: messageId, role: "assistant", model, content: [{ type: "text", text: uuid }], usage } };
+  }
+  const usageOf = (input: number, output: number) => ({
+    input_tokens: input,
+    cache_creation_input_tokens: 10,
+    cache_read_input_tokens: 100,
+    output_tokens: output,
+    output_tokens_details: { thinking_tokens: 2 },
+    cache_creation: { ephemeral_1h_input_tokens: 4 },
+  });
+
+  it("reads each round's figures once, from the usage its content-block entries repeat", () => {
+    const g = group([
+      userText("u1"),
+      usedBlock("a1", "m1", usageOf(5, 7)),
+      usedBlock("a2", "m1", usageOf(5, 7)),
+      usedBlock("a3", "m2", usageOf(6, 9), "claude-y"),
+    ]);
+
+    const [first, second] = buildTurnInspectorDetail(0, g).rounds.map((round) => round.usage!);
+
+    expect(first.uncachedInput).toEqual({ known: true, value: 5 });
+    expect(first.cacheWrite).toEqual({ known: true, value: 10 });
+    expect(first.cacheRead).toEqual({ known: true, value: 100 });
+    expect(first.output).toEqual({ known: true, value: 7 });
+    expect(first.reasoning).toEqual({ known: true, value: 2 });
+    expect(first.extendedCacheWrite).toEqual({ known: true, value: 4 });
+    expect(first.costAiCredits.known).toBe(false);
+    expect(first.model).toBe("claude-x");
+    expect(second.output).toEqual({ known: true, value: 9 });
+    expect(second.model).toBe("claude-y");
+  });
+
+  it("makes a figure the message doesn't record unknown with a reason, never 0", () => {
+    const g = group([userText("u1"), usedBlock("a1", "m1", { input_tokens: 5 })]);
+
+    const usage = buildTurnInspectorDetail(0, g).rounds[0].usage!;
+
+    expect(usage.output).toEqual({ known: false, reason: expect.stringContaining("did not include a numeric usage figure") });
+    expect(usage.uncachedInput).toEqual({ known: true, value: 5 });
+  });
+
+  it("shows a synthetic round with the figures the CLI wrote for it, so the turn, which skips it, still adds up", () => {
+    const zero = { input_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 0 };
+    const g = group([userText("u1"), usedBlock("a1", "m1", usageOf(5, 7)), usedBlock("a2", "m2", zero, SYNTHETIC_MODEL)]);
+
+    const rounds = buildTurnInspectorDetail(0, g).rounds;
+
+    expect(rounds[1].usage!.model).toBe(SYNTHETIC_MODEL);
+    expect(rounds[1].usage!.output).toEqual({ known: true, value: 0 });
+    expect(rounds[0].usage!.output.known && rounds[0].usage!.output.value).toBe(extractTurnUsage(g).output.known && 7);
+  });
+
+  it("rounds sum to the turn's usage figure by figure (property)", () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.tuple(fc.nat(10_000), fc.nat(10_000), fc.nat(10_000), fc.nat(10_000), fc.nat(500)), { minLength: 1, maxLength: 12 }),
+        (figures) => {
+          const entries: ClaudeCodeRawEntry[] = [userText("u1")];
+          figures.forEach(([input, write, read, output, thinking], index) =>
+            entries.push(
+              usedBlock(`a${index}`, `m${index}`, {
+                input_tokens: input,
+                cache_creation_input_tokens: write,
+                cache_read_input_tokens: read,
+                output_tokens: output,
+                output_tokens_details: { thinking_tokens: thinking },
+              }),
+            ),
+          );
+          const g = group(entries);
+          const turn = extractTurnUsage(g);
+          const rounds = buildTurnInspectorDetail(0, g).rounds.map((round) => round.usage!);
+          for (const figure of ["uncachedInput", "cacheWrite", "cacheRead", "output", "reasoning", "extendedCacheWrite"] as const) {
+            const sum = rounds.reduce((total, usage) => total + (usage[figure]!.known ? (usage[figure] as { value: number }).value : Number.NaN), 0);
+            const target = turn[figure]!;
+            if (target.known) expect(sum).toBe(target.value);
+            else expect(rounds.some((usage) => !usage[figure]!.known)).toBe(true);
+          }
+        },
+      ),
+    );
   });
 });

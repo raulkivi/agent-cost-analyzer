@@ -1,7 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { MessageContentPart, TurnInspectorDetail } from "@agent-cost-analyzer/domain";
+import { addRoundUsages, type MessageContentPart, type TurnInspectorDetail, type UsageOutsideRounds } from "@agent-cost-analyzer/domain";
+import type { AgentTraceUsage } from "../../agent-traces/agent-traces-reader.js";
+import { extractLlmRequestUsage } from "../../jsonl/llm-request-extractor.js";
 import type { JsonlEnvelope } from "../../jsonl/main-jsonl-reader.js";
+import { requestRoundUsage } from "../../jsonl/session-usage-spans.js";
 import { buildContentPart } from "../build-content-parts.js";
 
 type Round = TurnInspectorDetail["rounds"][number];
@@ -77,22 +80,43 @@ function buildToolCallPart(envelope: JsonlEnvelope): Round["request"]["toolCalls
   };
 }
 
+export const REQUESTS_OUTSIDE_ROUNDS_REASON =
+  "Copilot Chat's debug log has llm_request spans in this turn with no agent_response after them (a helper agent's request, such as the todo list or the conversation summary, or one that was cut off). The turn counts them; no round shows them.";
+
+// The spans no round shows, with the usage the turn counts for them (an
+// unreadable span counts for neither); undefined when there are none.
+function usageOutsideRounds(
+  unpaired: JsonlEnvelope[],
+  agentTraceUsage: ReadonlyMap<string, AgentTraceUsage>,
+): UsageOutsideRounds | undefined {
+  const usages = unpaired
+    .map(extractLlmRequestUsage)
+    .filter((usage) => usage !== null)
+    .map((usage) => requestRoundUsage(usage, agentTraceUsage));
+  return usages.length === 0 ? undefined : { records: usages.length, reason: REQUESTS_OUTSIDE_ROUNDS_REASON, usage: addRoundUsages(usages) };
+}
+
 // envelopes -> TurnInspectorDetail: splits the span into rounds at each
 // llm_request/agent_response pair; tool calls
 // between one agent_response and the next llm_request belong to the round
-// that follows, matching the log's own ordering.
+// that follows, matching the log's own ordering. Each round's usage is its
+// llm_request span's (task 6.3); a span no response follows is no round, and
+// its usage is shown outside the rounds. `agentTraceUsage` is agent-traces.db's
+// cache writes and reasoning by response id (Phase 8.5), empty without it.
 export function buildTurnInspectorDetail(
   turnIndex: number,
   turnEnvelopes: JsonlEnvelope[],
   previousInputMessagesLength: number,
+  agentTraceUsage: ReadonlyMap<string, AgentTraceUsage> = new Map(),
 ): TurnInspectorDetail {
   const first = turnEnvelopes[0];
   const userMessage =
     first?.type === "user_message" ? partsOrEmpty(first.attrs?.content) : [];
 
   const rounds: Round[] = [];
+  const unpaired: JsonlEnvelope[] = [];
   let pendingToolCalls: RequestRound["toolCalls"] = [];
-  let pendingRequest: RequestRound | null = null;
+  let pendingRequest: { round: RequestRound; span: JsonlEnvelope } | null = null;
   let prevLength = previousInputMessagesLength;
   let roundIndex = 0;
 
@@ -103,14 +127,20 @@ export function buildTurnInspectorDetail(
     }
 
     if (envelope.type === "llm_request") {
+      if (pendingRequest) {
+        unpaired.push(pendingRequest.span);
+      }
       const rawInputMessages = envelope.attrs?.inputMessages;
       const messages = parseMessageArray(rawInputMessages);
       pendingRequest = {
-        index: roundIndex,
-        addedMessages: messages
-          ? messages.slice(prevLength).flatMap(messageToContentParts)
-          : partsOrEmpty(rawInputMessages),
-        toolCalls: pendingToolCalls,
+        round: {
+          index: roundIndex,
+          addedMessages: messages
+            ? messages.slice(prevLength).flatMap(messageToContentParts)
+            : partsOrEmpty(rawInputMessages),
+          toolCalls: pendingToolCalls,
+        },
+        span: envelope,
       };
       pendingToolCalls = [];
       if (messages) {
@@ -126,11 +156,19 @@ export function buildTurnInspectorDetail(
         response: responseContentParts(envelope.attrs?.response),
         ...(reasoning !== undefined ? { reasoning: partsOrEmpty(reasoning) } : {}),
       };
-      rounds.push({ request: pendingRequest, response });
+      rounds.push({
+        request: pendingRequest.round,
+        response,
+        usage: requestRoundUsage(extractLlmRequestUsage(pendingRequest.span), agentTraceUsage),
+      });
       pendingRequest = null;
       roundIndex += 1;
     }
   }
+  if (pendingRequest) {
+    unpaired.push(pendingRequest.span);
+  }
 
-  return { turnIndex, userMessage, rounds };
+  const outside = usageOutsideRounds(unpaired, agentTraceUsage);
+  return { turnIndex, userMessage, rounds, ...(outside ? { usageOutsideRounds: outside } : {}) };
 }

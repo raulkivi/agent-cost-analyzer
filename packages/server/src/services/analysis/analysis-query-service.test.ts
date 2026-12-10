@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
-import type { InsightsDataset, Session } from "@agent-cost-analyzer/domain";
+import type { InsightsDataset, RoundUsage, Session, TurnInspectorDetail } from "@agent-cost-analyzer/domain";
 import type { SessionRangeFilter } from "../tool-audit/audit-query-service.js";
 import { FakeProvider, lookup, sampleSessions, session } from "../../test-support/audit-fakes.js";
 import { AnalysisQueryService, type InsightsSource } from "./analysis-query-service.js";
@@ -81,6 +81,51 @@ describe("AnalysisQueryService", () => {
     expect(found.status === "ok" && found.view.turnIndex).toBe(1);
     expect(await analysis.getTurn("missing", 0)).toEqual({ status: "unknown-session" });
     expect(await analysis.getTurn("new", 9)).toEqual({ status: "unknown-turn", turnCount: 2 });
+  });
+
+  // Ledger v2 task 6.3: get_turn carries the turn's per-round usage.
+  describe("per-round usage in a turn", () => {
+    const usage: RoundUsage = {
+      uncachedInput: { known: true, value: 1 },
+      cacheWrite: { known: true, value: 0 },
+      cacheRead: { known: true, value: 0 },
+      tool: { known: false, reason: "no split" },
+      vision: { known: false, reason: "no split" },
+      reasoning: { known: false, reason: "no reasoning logged" },
+      output: { known: true, value: 1 },
+      costAiCredits: { known: false, reason: "no AI Credits" },
+      model: "m",
+    };
+    const withDetail = (readTurnDetail: () => Promise<TurnInspectorDetail | null>) =>
+      new AnalysisQueryService(lookup(Object.assign(new FakeProvider("fake", sampleSessions), { readTurnDetail })), insightsSource());
+
+    it("adds each round's figures from the provider's turn detail", async () => {
+      const detail: TurnInspectorDetail = {
+        turnIndex: 1,
+        userMessage: [],
+        rounds: [{ request: { index: 0, addedMessages: [], toolCalls: [] }, response: { index: 0, response: [] }, usage }],
+      };
+
+      const found = await withDetail(async () => detail).getTurn("new", 1);
+
+      expect(found.status === "ok" && found.view.roundUsage?.rounds).toEqual([
+        { index: 0, model: "m", uncachedInput: 1, cacheWrite: 0, cacheRead: 0, reasoning: null, output: 1, aiCredits: null, estimated: false },
+      ]);
+      expect(found.status === "ok" && found.view.roundUsage?.totals.output).toEqual({ value: 1, knownRounds: 1, rounds: 1 });
+    });
+
+    it("says why the rounds are unknown when the provider can't read them, or fails reading them", async () => {
+      const unknown = await withDetail(async () => ({ turnIndex: 1, userMessage: [], rounds: [], unavailableReason: "log missing" })).getTurn("new", 1);
+      const failed = await withDetail(async () => {
+        throw new Error("disk error");
+      }).getTurn("new", 1);
+      const absent = await withDetail(async () => null).getTurn("new", 1);
+
+      expect(unknown.status === "ok" && unknown.view.roundUsageUnavailableReason).toBe("log missing");
+      expect(failed.status === "ok" && failed.view.roundUsageUnavailableReason).toMatch(/could not be read/);
+      expect(absent.status === "ok" && absent.view.roundUsageUnavailableReason).toMatch(/could not be read/);
+      expect(failed.status === "ok" && failed.view.roundUsage).toBeUndefined();
+    });
   });
 
   describe("activity, judged by the injected clock (docs/plans/mcp-apps.md §4.7)", () => {

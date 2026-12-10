@@ -5,6 +5,7 @@ import { buildContentPart } from "../log-providers/build-content-parts.js";
 import type { ClaudeCodeRawEntry } from "./claude-code-jsonl-reader.js";
 import { findToolResultFor, groupTurnEntriesByRound } from "./round-grouper.js";
 import type { ClaudeCodeTurnGroup } from "./turn-grouper.js";
+import { extractRoundUsage } from "./usage-extractor.js";
 
 function messageOf(entry: ClaudeCodeRawEntry): Record<string, unknown> | null {
   return typeof entry.message === "object" && entry.message !== null
@@ -142,6 +143,7 @@ export function buildTurnInspectorDetail(
           ? { reasoning: thinkingBlocks.map((block) => buildContentPart(blockText(block))) }
           : {}),
       },
+      usage: extractRoundUsage(round),
     };
   });
 

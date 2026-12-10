@@ -64,4 +64,12 @@ describe("the standalone MCP server's tool list (SDK 2 migration contract)", () 
     expect(text("replay_session")).toMatch(/subagentRuns.*main agent/s);
     expect(text("replay_session")).toMatch(/off the active branch.*not counted/s);
   });
+
+  // Ledger v2 task 6.3: get_turn's per-round usage, in its description and its output schema.
+  it("describes get_turn's usage per round and lists it in the output schema", async () => {
+    const { tools } = (await surfaceOf()) as { tools: { name: string; description: string; outputSchema?: unknown }[] };
+    const getTurn = tools.find((entry) => entry.name === "get_turn");
+    expect(getTurn?.description).toMatch(/`roundUsage`.*per round.*`outsideRounds`.*own figures/s);
+    expect(JSON.stringify(getTurn?.outputSchema)).toContain('"roundUsage"');
+  });
 });

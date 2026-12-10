@@ -56,8 +56,10 @@ describe("readMainJsonlEnvelopesForTurn", () => {
     expect(agentResponse?.attrs?.reasoning).toBeDefined();
     expect(toolCall?.attrs?.args).toBeDefined();
     expect(toolCall?.attrs?.result).toBeDefined();
-    // Narrow-only fields (usage extraction) are not part of this path.
-    expect(llmRequest?.attrs?.inputTokens).toBeUndefined();
+    // Ledger v2 task 6.3: the request's own usage, for its round.
+    expect(llmRequest?.attrs?.inputTokens).toBeTypeOf("number");
+    // Other narrow-only fields (subagent links, prompt files) are still not part of this path.
+    expect(llmRequest?.attrs?.debugName).toBeUndefined();
   });
 
   it("returns previousInputMessagesLength 0 for the first turn (no predecessor)", async () => {

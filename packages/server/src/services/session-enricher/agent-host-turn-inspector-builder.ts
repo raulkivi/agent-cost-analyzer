@@ -1,15 +1,25 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { MessageContentPart, TurnInspectorDetail } from "@agent-cost-analyzer/domain";
+import { unavailableTokenCount } from "@agent-cost-analyzer/domain";
+import type { MessageContentPart, RoundUsage, TokenCount, TurnInspectorDetail, UsageOutsideRounds } from "@agent-cost-analyzer/domain";
+import type { AgentHostTurnTokens } from "../../data-sources/agent-host/agent-session-store.js";
 import type { CopilotEvent } from "../../data-sources/agent-host/copilot-event.js";
 import { buildContentPart } from "../../data-sources/log-providers/build-content-parts.js";
+import { readCopilotCallUsage, type CopilotCallUsage } from "./agent-host-call-usage.js";
+import {
+  AGENT_HOST_FIELD_NOT_RECORDED_REASON,
+  AGENT_HOST_REASONING_NOT_REPORTED_REASON,
+  buildAgentHostTurnTokenDetail,
+  judgeAgentHostUsageRecords,
+} from "./agent-host-turn-token-detail-builder.js";
 import { isSubagentEvent, type MatchedTurn } from "./copilot-turn-segmenter.js";
 
 // Turn inspector rounds for one VS Code Agent Host turn, from the Copilot CLI
 // event log (vscode-extension.md step 10.14, architecture.md §6.2.2.2). Pure:
-// the segmenter already cut the turn. The domain's inspector shape has no
-// usage field, so per-round tokens aren't carried here (they stay from
-// session.db).
+// the segmenter already cut the turn. Each round's usage (Ledger v2 task 6.3)
+// is the session.usage_record in its slice, trusted only when the turn's
+// records add up to session.db's totals, the rule the turn's own cache-write
+// and reasoning figures follow.
 
 export const NO_TOOL_RESULT_TEXT = "No result recorded for this call in this turn.";
 
@@ -137,7 +147,80 @@ function responseParts(messages: CopilotEvent[]): { response: MessageContentPart
   return { response, reasoning };
 }
 
-export function buildAgentHostTurnInspector(turnIndex: number, turn: MatchedTurn): TurnInspectorDetail {
+export const AGENT_HOST_ROUND_AI_CREDITS_REASON =
+  "VS Code's Agent Host AI Credits come from its session database, which records them per turn, not per model call.";
+export const AGENT_HOST_SUBAGENT_CALLS_REASON =
+  "Model calls in this turn that no round of the main agent shows: a subagent's calls, or a call logged before the first round. The turn's totals from VS Code's session database count them.";
+export const AGENT_HOST_ROUND_RECORD_MISSING_REASON =
+  "The Copilot CLI event log has no usage record for this round's model call.";
+
+// How a turn's records may be read: unknown with a reason, or known with the
+// turn's cache-write figure, which decides whether writes leave uncached input.
+interface RecordPolicy {
+  unknownReason: string | null;
+  turnCacheWrite: TokenCount;
+}
+
+function recordPolicy(turn: MatchedTurn, totals: AgentHostTurnTokens | null): RecordPolicy {
+  const verdict = judgeAgentHostUsageRecords(turn.events, totals);
+  return {
+    unknownReason: verdict.covered ? null : verdict.reason,
+    turnCacheWrite: buildAgentHostTurnTokenDetail(turn.events, totals).cacheWrite,
+  };
+}
+
+function sumOf(values: readonly number[]): number {
+  return values.reduce((total, value) => total + value, 0);
+}
+
+function recordModel(events: readonly CopilotEvent[]): string | null {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const model = (events[i]!.data.usage as { model?: unknown } | undefined)?.model;
+    if (typeof model === "string" && model !== "") return model;
+  }
+  return null;
+}
+
+function usageOfRecords(records: readonly CopilotEvent[], policy: RecordPolicy, fallbackModel: string): RoundUsage {
+  const model = recordModel(records) ?? fallbackModel;
+  const notRecorded = unavailableTokenCount(AGENT_HOST_FIELD_NOT_RECORDED_REASON);
+  const costAiCredits = unavailableTokenCount(AGENT_HOST_ROUND_AI_CREDITS_REASON);
+  const calls = records.map(readCopilotCallUsage).filter((call): call is CopilotCallUsage => call !== null);
+  const reason = policy.unknownReason ?? (calls.length === 0 ? AGENT_HOST_ROUND_RECORD_MISSING_REASON : null);
+  if (reason !== null) {
+    const unknown = unavailableTokenCount(reason);
+    return { uncachedInput: unknown, cacheWrite: unknown, cacheRead: unknown, tool: notRecorded, vision: notRecorded, reasoning: unknown, output: unknown, costAiCredits, model };
+  }
+  const input = sumOf(calls.map((call) => call.inputTokens));
+  const cacheRead = sumOf(calls.map((call) => call.cacheReadTokens));
+  // The turn's cache writes are known only when every record reports them.
+  const cacheWrite = policy.turnCacheWrite.known ? sumOf(calls.map((call) => call.cacheWriteTokens ?? 0)) : null;
+  const reasoning = calls.every((call) => call.reasoningTokens !== null) ? sumOf(calls.map((call) => call.reasoningTokens ?? 0)) : null;
+  return {
+    // As for the turn: input includes cache reads and, when known, cache writes.
+    uncachedInput: { known: true, value: Math.max(input - cacheRead - (cacheWrite ?? 0), 0) },
+    cacheWrite: cacheWrite === null ? policy.turnCacheWrite : { known: true, value: cacheWrite },
+    cacheRead: { known: true, value: cacheRead },
+    tool: notRecorded,
+    vision: notRecorded,
+    reasoning: reasoning === null ? unavailableTokenCount(AGENT_HOST_REASONING_NOT_REPORTED_REASON) : { known: true, value: reasoning },
+    output: { known: true, value: sumOf(calls.map((call) => call.outputTokens)) },
+    costAiCredits,
+    model,
+  };
+}
+
+function isUsageRecord(event: CopilotEvent): boolean {
+  return event.type === "session.usage_record";
+}
+
+function messageModel(slice: readonly CopilotEvent[]): string {
+  const model = slice.find((event) => event.type === "assistant.message" && typeof event.data.model === "string")?.data.model;
+  return typeof model === "string" ? model : "unknown";
+}
+
+// `totals` are session.db's for the turn; null when it has none.
+export function buildAgentHostTurnInspector(turnIndex: number, turn: MatchedTurn, totals: AgentHostTurnTokens | null = null): TurnInspectorDetail {
   const mainEvents = turn.events.filter((event) => !isSubagentEvent(event));
   const starts = mainEvents.flatMap((e, i) => (e.type === "assistant.turn_start" ? [i] : []));
   const preRound = mainEvents.slice(0, starts[0] ?? mainEvents.length);
@@ -153,6 +236,7 @@ export function buildAgentHostTurnInspector(turnIndex: number, turn: MatchedTurn
   }
 
   const slices = starts.map((from, i) => mainEvents.slice(from, starts[i + 1] ?? mainEvents.length));
+  const policy = recordPolicy(turn, totals);
   const rounds = slices.map((slice, index) => {
     const parts = responseParts(slice.filter((e) => e.type === "assistant.message"));
     return {
@@ -166,8 +250,15 @@ export function buildAgentHostTurnInspector(turnIndex: number, turn: MatchedTurn
         response: parts.response,
         ...(parts.reasoning.length > 0 ? { reasoning: parts.reasoning } : {}),
       },
+      usage: usageOfRecords(slice.filter(isUsageRecord), policy, messageModel(slice)),
     };
   });
 
-  return { turnIndex, userMessage, rounds };
+  const inRounds = new Set(slices.flatMap((slice) => slice.filter(isUsageRecord)));
+  const outside = turn.events.filter((event) => isUsageRecord(event) && !inRounds.has(event));
+  const usageOutsideRounds: UsageOutsideRounds | undefined =
+    outside.length === 0
+      ? undefined
+      : { records: outside.length, reason: AGENT_HOST_SUBAGENT_CALLS_REASON, usage: usageOfRecords(outside, policy, "unknown") };
+  return { turnIndex, userMessage, rounds, ...(usageOutsideRounds ? { usageOutsideRounds } : {}) };
 }
