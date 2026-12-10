@@ -45,16 +45,15 @@ import { ProductRouter, type HealthStatus } from "./product/product-router.js";
 import { ESTIMATES_UNAVAILABLE_MESSAGE, EstimatesRouter } from "./estimates/estimates-router.js";
 import { STATEMENTS_UNAVAILABLE_MESSAGE, StatementsRouter } from "./statements/statements-router.js";
 import { ReplayRouter, SESSION_REPLAY_UNAVAILABLE_MESSAGE } from "./replay/replay-router.js";
+import { SAVINGS_REPORT_UNAVAILABLE_MESSAGE, SavingsRouter } from "./savings/savings-router.js";
 import { SettingsRouter, type ConfigStatusCheck } from "./settings/settings-router.js";
 import { SessionsRouter } from "./sessions/sessions-router.js";
 import type { StatementQueries } from "../billing/statement-service.js";
 import type { EstimateQueries } from "../billing/estimate-service.js";
 import type { PriceBookReader } from "../pricing/price-book.js";
 import type { CostAnalysisQueries } from "../cost-analysis/cost-analysis-service.js";
-import { parseSavingsQuery } from "../savings/savings-query-params.js";
 import type { SessionCostSources } from "../analysis/analysis-query-service.js";
 import type { SavingsQueries } from "../savings/savings-service.js";
-import { InvalidSavingsWindowError } from "../savings/savings-window.js";
 import type { SessionReplayQueries } from "../session-replay/session-replay-service.js";
 import { parseCostCompareQuery, parseCostSeriesQuery, parseCostVarianceQuery, parsePriceChangesQuery, parseProjectCostQuery } from "../cost-analysis/cost-query-params.js";
 
@@ -70,10 +69,6 @@ export interface ApiProviderRegistry {
 // Phase 15 step 15.7: cost over time and compare. Optional like the price
 // book: the extension has none yet and answers 404.
 export const COST_ANALYSIS_UNAVAILABLE_MESSAGE = "Cost analyses are not available in this product.";
-
-// Phase 16 SR12: the savings report. Optional like the replay: a product
-// without a price book can't price a counterfactual and answers 404.
-export const SAVINGS_REPORT_UNAVAILABLE_MESSAGE = "The savings report is not available in this product.";
 
 export interface ApiServiceDeps {
   registry: ApiProviderRegistry;
@@ -111,6 +106,7 @@ export { PROJECTS_UNAVAILABLE_MESSAGE } from "./projects/projects-router.js";
 export { ESTIMATES_UNAVAILABLE_MESSAGE } from "./estimates/estimates-router.js";
 export { STATEMENTS_UNAVAILABLE_MESSAGE } from "./statements/statements-router.js";
 export { SESSION_REPLAY_UNAVAILABLE_MESSAGE } from "./replay/replay-router.js";
+export { SAVINGS_REPORT_UNAVAILABLE_MESSAGE } from "./savings/savings-router.js";
 export type { ConfigStatusCheck } from "./settings/settings-router.js";
 export type { ApiProjects } from "./projects/projects-router.js";
 export type { ApiAuditQueries } from "./audit/audit-router.js";
@@ -141,6 +137,7 @@ export class ApiService {
   private readonly projects?: ProjectsRouter;
   private readonly settings: SettingsRouter;
   private readonly estimates?: EstimatesRouter;
+  private readonly savings?: SavingsRouter;
   private readonly replay?: ReplayRouter;
   private readonly statements?: StatementsRouter;
 
@@ -157,6 +154,7 @@ export class ApiService {
     this.estimates = deps.estimates ? new EstimatesRouter(deps.estimates) : undefined;
     this.statements = deps.statements ? new StatementsRouter(deps.statements) : undefined;
     this.replay = deps.sessionReplay ? new ReplayRouter(deps.sessionReplay) : undefined;
+    this.savings = deps.savingsReport ? new SavingsRouter(deps.savingsReport) : undefined;
     this.settings = new SettingsRouter({ settings: deps.settings, checkConfig: deps.checkConfig, projects: deps.projects?.catalog });
   }
 
@@ -318,27 +316,9 @@ export class ApiService {
     return requireFeature(this.replay, SESSION_REPLAY_UNAVAILABLE_MESSAGE).compareSessionReplay(sessionId, query);
   }
 
-  // Phase 16 SR12 (plan §5.3): GET /api/savings?since&until&provider&pricing&includeSimulated.
-  // `signal` is the caller's cancellation (a disconnected client, the
-  // webview's cancel): the report stops reading sessions and rejects with its
-  // reason, which is passed on as it is, not worded as a failure.
+  // Savings report (savings/savings-router.ts).
   async getSavingsReport(query: ApiQuery = {}, signal?: AbortSignal): Promise<SavingsReport> {
-    const savings = this.deps.savingsReport;
-    if (!savings) throw new NotFoundError(SAVINGS_REPORT_UNAVAILABLE_MESSAGE);
-    const parsed = parseSavingsQuery(query);
-    if (!parsed.ok) throw new BadRequestError(parsed.error);
-    const { since, until, providerId, pricing, includeSimulated } = parsed.value;
-    try {
-      return await savings.report(
-        { ...(providerId !== undefined ? { providerId } : {}), ...(since !== undefined ? { since } : {}), ...(until !== undefined ? { until } : {}) },
-        { ...(pricing !== undefined ? { pricing } : {}), includeSimulated },
-        signal,
-      );
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      if (error instanceof InvalidSavingsWindowError) throw new BadRequestError(error.message);
-      throw providerFailure("savings report", error);
-    }
+    return requireFeature(this.savings, SAVINGS_REPORT_UNAVAILABLE_MESSAGE).getSavingsReport(query, signal);
   }
 
   // Step 15.10 (plan §11.4): the Project tab's breakdown, as get_project_cost.

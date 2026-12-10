@@ -369,6 +369,11 @@ and the RPC dispatcher stay as they are.
   answers 404 through `requireFeature`. A bad query, a model no vendor lists
   and too many compared models answer 400; an unknown session or one that
   cannot be replayed answers 404.
+- `services/api/savings/` is a split of task 6.1b. `SavingsRouter` builds the
+  savings report through `SavingsQueries` for a date window, provider and
+  pricing mode, and passes the caller's abort signal on. It is optional: a
+  product without a savings service answers 404 through `requireFeature`. A
+  bad query or window answers 400; an abort is rethrown as it is.
 - The other features are still methods of `ApiService` until task 6.1b moves
   them, one pull request each.
 - `services/api/api-structure.test.ts` enforces the pattern from file text.
