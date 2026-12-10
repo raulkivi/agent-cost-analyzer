@@ -1,13 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { useState } from "react";
-import { AdviceExportDialog } from "./components/AdviceExportDialog.js";
-import { AdviceExportTriggerBar } from "./components/AdviceExportTriggerBar.js";
 import { AppHeader } from "./components/AppHeader.js";
 import { ConnectAgent } from "./components/mcp-setup/ConnectAgent.js";
-import { SessionList } from "./components/SessionList.js";
-import { AsyncView } from "./components/ui/AsyncView.js";
-import { Blueprint } from "./components/ui/Blueprint.js";
 import { getHostCapabilities } from "./host/current-host-capabilities.js";
 import { performanceMarks as pagePerformanceMarks, type PerformanceMarks } from "./lib/performance-marks.js";
 import { useContainerWidth } from "./lib/use-container-width.js";
@@ -22,11 +17,11 @@ import { useSimulationModel, useVendorComparison } from "./features/learn-simula
 import { isSimulatedScenario, useSessionTurnsView } from "./features/session-turns/index.js";
 import { useReplay } from "./features/replay/index.js";
 import { ConfigBanner, SettingsAllowance, useSettings } from "./features/settings/index.js";
-import { EMPTY_STATES } from "./shell/empty-states.js";
-import { adviceSessionsOf, useAdviceSelection } from "./shell/use-advice-selection.js";
+import { useAdviceSelection } from "./shell/use-advice-selection.js";
 import { useHostEvents } from "./shell/use-host-events.js";
 import { CenterColumn } from "./shell/CenterColumn.js";
-import { gridColumns, shellLayoutFor } from "./shell/shell-layout.js";
+import { shellLayoutFor } from "./shell/shell-layout.js";
+import { ShellBody } from "./shell/ShellBody.js";
 import { ShellPane } from "./shell/ShellPane.js";
 import { usePerformanceMark } from "./shell/use-performance-mark.js";
 import { useShellBootstrap } from "./shell/use-shell-bootstrap.js";
@@ -115,17 +110,11 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
 
   const inspectorShown = session !== null && inspector !== "none";
   const frame = shellLayoutFor({ features, mode, centerView, width: containerWidth });
-  const { layout, listColumn, fullWidthView, hideRightColumn } = frame;
-  const { load: listLoad, retry: retryList } = lists.forMode(mode);
-  const listForMode = listLoad.status === "ready" ? listLoad.items : [];
-  const listLoaded = listLoad.status === "ready";
+  const { layout } = frame;
+  const list = lists.forMode(mode);
 
   // After the commit that put the first session or scenario list on screen.
-  usePerformanceMark(performanceMarks, "data-ready", listLoaded);
-  // The dashboard reads every provider, so an empty active provider must
-  // not hide it.
-  const showEmptyState = listLoaded && listForMode.length === 0 && !fullWidthView;
-  const adviceSessions = adviceSessionsOf(listForMode, advice.selected, session);
+  usePerformanceMark(performanceMarks, "data-ready", list.load.status === "ready");
 
   // The header's choice: the route names the provider (a push), and the
   // server switches to it, as it always did, even to the one already active.
@@ -176,89 +165,28 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
 
       <Inspectors session={session} onOpenPromptInEditor={handleOpenPromptInEditor} />
 
-      {/* Kept (hidden) while an inspector is open, so the control that opened
-          it is still there to take focus back when it closes (§3.5). */}
-      <div hidden={inspectorShown}>
-        {showEmptyState ? (
-          <div className="empty-state-wrap">
-            <Blueprint className="empty-state-card">
-              <AsyncView
-                status="empty"
-                loadingText=""
-                empty={{
-                  title: EMPTY_STATES[mode].title,
-                  body: EMPTY_STATES[mode].body,
-                  action:
-                    mode === "analyze"
-                      ? {
-                          label: features.crossProviderInsights
-                            ? "Open the dashboard across all providers"
-                            : "Open the dashboard",
-                          onClick: () => nav.setCenterView("dashboard"),
-                        }
-                      : undefined,
-                }}
-              />
-            </Blueprint>
-          </div>
-        ) : (
-          <div className="app-grid" style={{ gridTemplateColumns: gridColumns(layout, listColumn) }}>
-            {listColumn && (
-            <div className="list-column" style={fullWidthView ? { display: "none" } : undefined}>
-              <AsyncView
-                status={listLoad.status}
-                loadingText={mode === "learn" ? "Loading scenarios…" : "Loading sessions…"}
-                readyText={`${listForMode.length} ${mode === "learn" ? "scenarios" : "sessions"} loaded.`}
-                skeleton="list"
-                error={
-                  listLoad.status === "error"
-                    ? {
-                        title: mode === "learn" ? "Couldn't load the Learn scenarios" : "Couldn't load the session list",
-                        details: listLoad.message,
-                        onRetry: retryList,
-                      }
-                    : undefined
-                }
-              >
-                <SessionList
-                  mode={mode}
-                  sessions={listForMode}
-                  selectedSessionId={session?.id ?? null}
-                  onSelect={(picked) => nav.openListItem(picked.id)}
-                  adviceSelection={advice.selected}
-                  onToggleAdvice={advice.toggle}
-                />
-              </AsyncView>
-              <AdviceExportTriggerBar count={adviceSessions.length} onExport={advice.openDialog} />
-            </div>
-            )}
-            {/* Outside the list: the sidebar's "Copy advice bundle" opens it
-                too, when there is no list column. */}
-            <AdviceExportDialog
-              sessions={adviceSessions}
-              open={advice.dialogOpen}
-              onClose={advice.closeDialog}
-              copyToClipboard={host.copyToClipboard}
-              productName={productProfile?.displayName}
-            />
-
-            <CenterColumn
-              shell={shell}
-              frame={frame}
-              open={routeSession}
-              turnsView={turnsView}
-              pane={rightColumn}
-              replay={replay}
-              simulation={simulation}
-              simulated={sessionIsSimulated}
-            />
-
-            {layout === "wide" && (
-              <div style={hideRightColumn ? { display: "none" } : undefined}>{rightColumn}</div>
-            )}
-          </div>
-        )}
-      </div>
+      <ShellBody
+        shell={shell}
+        frame={frame}
+        hidden={inspectorShown}
+        list={list}
+        session={session}
+        advice={advice}
+        copyToClipboard={host.copyToClipboard}
+        center={
+          <CenterColumn
+            shell={shell}
+            frame={frame}
+            open={routeSession}
+            turnsView={turnsView}
+            pane={rightColumn}
+            replay={replay}
+            simulation={simulation}
+            simulated={sessionIsSimulated}
+          />
+        }
+        pane={rightColumn}
+      />
     </main>
   );
   // Features reach the route through this provider, never the source itself.
