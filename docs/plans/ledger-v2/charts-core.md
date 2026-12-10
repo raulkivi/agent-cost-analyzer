@@ -101,7 +101,7 @@ The table lists every chart in the register with how today's code draws it. File
 
 | ID | Geometry | Data shape today | Scale, ticks and layout today | Missing data today | Table today | Duplicate |
 | --- | --- | --- | --- | --- | --- | --- |
-| W01 | line, sparkline | `Turn[]` | `AiCreditsSparkline.tsx:51-61` d3 linear, no ticks | text "AI Credits: unavailable" unless every turn is known (`App.tsx:793-797`) | yes | C01 shows the same data as columns |
+| W01 | line, sparkline | `Turn[]` | `AiCreditsSparkline.tsx:51-61` d3 linear, no ticks | text "AI Credits: unavailable" unless every turn is known (`App.tsx:793-797`) | yes | C01 shows the same data as columns Implemented in 4.3a; its table also gains a Note column with each unknown turn's reason (§4 puts a reason in Note), and the header's test now looks for "any turn known" instead of "every turn known". |
 | W02 | stacked columns | `{key, label, counts}` | `StackedColumns.tsx:63-69` d3 nice, `ticks(4)` integers only, fixed 28 step | unknown outcome is a segment | yes | |
 | W03 | horizontal bars, stacked | `{key, label, values}` | `HorizontalBars.tsx:34-35` max of totals, widths in percent | panel hidden without subagent runs | yes | |
 | W04 | horizontal bars | as W03 | as W03 | empty text | yes | |
@@ -126,7 +126,7 @@ The table lists every chart in the register with how today's code draws it. File
 | W23 | horizontal bars | tokens per type | as W03 | unknown counts summed as 0 (`ProjectTab.tsx:183`) | yes | |
 | W24 | waterfall | `WaterfallStep[]` | `Waterfall.tsx:32-39` own linear map, no ticks | no chart without priced turns; note lists unexplained turns | yes | wrapped by the chat view's cost-change waterfall |
 | W25 | range bar | p50, p90 | `EstimatePanel.tsx:85-95` percent of a max | reason text instead of a range | no | chat estimate `RangeBar` (`estimate/range-bar.ts`, not in the register) |
-| W26 | horizontal bars, reference | `{value \| null}` per model | `ReplayCompareBars.tsx:31-39` own `niceScale` (1, 2, 5 steps) | the word unknown and its reason | yes | chat `replay/CompareRows.tsx` (not in the register) |
+| W26 | horizontal bars, reference | `{value \| null}` per model | `ReplayCompareBars.tsx:31-39` own `niceScale` (1, 2, 5 steps) | the word unknown and its reason | yes | chat `replay/CompareRows.tsx` (not in the register) Implemented in 4.3a with one addition: the number of ticks asked of the shared spec is five, or fewer (2 to 4) when the plot is too narrow for their labels, so a narrow chart keeps the old 0 to 15 look (seven labels of a top of 11.69 ran into each other at about 130 px). The measured line is `data-reference`; an unknown measured total is no line and a table note. |
 | W27 | icicle | prompt tree | d3-hierarchy sums, flex rows | malformed prompts flagged | yes | |
 | W28 | meter | month-to-date and allowance | `AllowanceMeter.tsx` percent | "at least" open end, hatched and dashed | no | |
 | W29 | range input, not a chart | turn index | native input | not applicable | no | |
@@ -265,6 +265,15 @@ Output per series: `runs: { from, to, points: { index, x, y, kind: "known" | "pa
 - A running total (W16) is built with `sumOf` over the prefix, so every point after an unknown period is partial.
 - A sparkline (W01) is the same model with a frame of no axes and no labels.
 
+Implemented in task 4.3a (`src/lines/`) for the sparkline (W01), as specified, with these differences:
+
+- The input has `periods` (a `Period[]`, as in §3.1) next to `series`, and each series' `data` has one datum per period. Values are 0 or more. `valueLabel`, `markers`, `totalsRow` and running totals are not built yet: W15 to W19 (task 4.3b) need them.
+- `layoutLines(model, frame)` returns per series `points` (one per period, with an `id` of `series:period`; an unknown point has no `x` and no `y`), `runs` (`from`, `to`, `points`, and `dot` for a run of one) and `last` (the last drawn point, or null). `gaps` is one list on the layout, each marker carrying its `series`, not a list per series. A gap marker runs from half a step before its first unknown point to half a step after its last, clipped to the plot, and spans the plot's height; the per-series band of W17 is 4.3b's.
+- x is placed from edge to edge (the first period at 0, the last at the plot's width, a lone period in the middle), as the sparkline does; band centers are 4.3b's.
+- The frame is `width`, `height`, `yAxis` (`"none"`, `"nice"` or `"data"`; default `"nice"`), `tickCount` and `minTop`. A partial point is drawn at its known value, with no room reserved for its marker.
+- The table has a row per period and a cell per series, with the Coverage and Note columns of §4 (in a chart of several series each note and coverage text says its series).
+- The contract: `checkLinesLayout` runs L1 to L7 (L6 is the runs: maximal, in order, a dot for a run of one; L7 is the reference lines) and `checkLinesRenderer` runs D1 to D8. A point's `[data-partial]` and `[data-bar]` key is its `id`. A compact line (the sparkline, `data-compact`) writes no numbers and puts `unknown` in the marker's title and the chart's name ("AI Credits sparkline, 2 turns unknown").
+
 ### 3.4 Bars (task 4.3a)
 
 Input: `title`, `unit`, `categoryLabel`, `series` (one, or stacked parts), `rows: { key, label, parts }[]` in the caller's rank order, `referenceLines`.
@@ -278,6 +287,7 @@ Implemented in task 4.3a (`src/bars/`), as specified, with these additions:
 - `axis` is `"data"` (ticks at 0 and the largest figure), `"nice"` (round ticks, as §3.1) or `"none"` (no ticks, for bars that write their figure at the tip). `minTop` makes the domain span at least that much (today's bars never span less than 1); `domainTop` fixes it (a share on a 0 to 100 scale).
 - A partly known row's remainder is a fixed-width marker (`capWidth`, default 4 units) after the bar's end, and when any row is partly known that much of the plot is kept free, so the longest bar is slightly shorter. An unknown row's gap is a fixed-width marker (`gapWidth`, default 8 units) at the row's start. Each unknown row has its own gap marker and says "unknown" itself: rows are separate lines, so the columns' run-merging does not apply.
 - The contract: `checkBarsLayout` runs L1 to L6 (L3 now says the remainder is after the bar, not above it) and `checkBarsRenderer` runs D1 to D7. An HTML renderer carries a gap marker's layout box in `data-box="x y width height"` in the layout's units, because it has no SVG `rect` to read.
+- Reference lines (W26): the model, layout (`referenceLines` with their `x`) and table (one annotation row each) were built with the model; task 4.3a adds their contract. L7 says the layout has the model's lines, once each in the model's order and inside the plot. D8 says the DOM has one `[data-reference="key"]` per line, and D6 now compares the table's annotation rows (header, then text) after its rows. `contractReferenceBarsModel()` is the fixture: one series, whole, partly known and unknown rows, and a line the axis has to span. The replay renderer asks for `tickCount: 5`, or fewer when its plot is narrow (§7, W26), through `replayTickCount`.
 
 ### 3.5 Waterfall (task 4.3b)
 
@@ -342,6 +352,8 @@ Rules over the layout (pure, run once per model in charts-core):
 | L3 | Every partial slot has a remainder rect inside the plot, above its bar. |
 | L4 | No number in a layout is NaN or infinite. |
 | L5 | `toTable(model).rows` has the slots' keys in the slots' order, and each value cell's state is the slot's kind. |
+| L6 | (added in 4.3a) Stacked parts: a segment for each drawn part and none for an unknown part, in series order, inside the bar. For lines: the runs are the maximal sequences of points that are not unknown, in order, a dot for a run of one. |
+| L7 | (added in 4.3a) The layout has the model's reference lines, once each, in order, inside the plot. |
 
 Rules over the rendered DOM (run per renderer with the same fixture of known, partial, unknown and idle periods):
 
@@ -354,10 +366,13 @@ Rules over the rendered DOM (run per renderer with the same fixture of known, pa
 | D5 | The chart has an accessible name, and when `unknownCount` > 0 the name or description says how many periods are unknown. |
 | D6 | A "View as table" control exists (subject to §8 decision 2) and shows a table whose caption is the model's title and whose cells equal `toTable(model)`'s texts. |
 | D7 | Every number written in the chart (ticks, values) is the formatter's output for a value in the layout. |
+| D8 | (added in 4.3a) One `[data-reference="key"]` per reference line; the table also has one row per annotation (reference lines, markers, notes) after its rows, so D6 compares them too. |
 
 Paint is not checked: hatch, dashed outline, colors and patterns are free.
 
 **Where it lives (task 4.2).** The sub-path export `@agent-cost-analyzer/charts-core/testing` (`src/testing/`), never the main entry. `checkColumnsLayout(model, layout)` returns the violations of L1 to L5. `checkColumnsRenderer({ model, layout, format, render })` returns those of D1 to D7: `render` returns the rendered `root`, the layout's `origin` in the renderer's coordinates (its margins) and `showTable()`, which presses "View as table". Both return strings that start with the rule's number, and assert nothing, so a test says `expect(violations).toEqual([])`. The DOM is typed structurally (`querySelectorAll`, `getAttribute`, `textContent`), so the core has no DOM, no React and no test framework, and `web` and `mcp-apps` tests call the same function. `contractColumnsModel()` and `contractFormat` are the standard fixture (known, partly known, unknown and idle periods, a run of two adjacent unknown periods, an unknown first and last period) and a formatter whose output no renderer writes by accident.
+
+Task 4.3a extends the contract to the other families: `checkBarsLayout`, `checkLinesLayout`, `checkBarsRenderer` and `checkLinesRenderer` run the same rules (L1 to L7, D1 to D8) over their models, with `contractStackedModel`, `contractBarsModel`, `contractReferenceBarsModel` and `contractLinesModel` as fixtures. An HTML renderer carries a gap marker's layout box in `data-box="x y width height"`. A compact chart (`data-compact`) needs no visible `unknown` word in a gap marker, and a line's `[data-partial]` and `[data-bar]` key is its point's `series:period` id.
 
 The markup hooks the DOM rules read: `[data-chart]` on the chart's root with `aria-label` as its name (D5; the name says how many periods are unknown, in words like "10 days unknown"); `[data-compact]` on the root of a compact chart, whose gap markers need no visible word (D2); `[data-unknown]` per gap marker, itself or a `rect` inside it carrying the box (D1, D2); `[data-partial="key"]` per partial slot (D3); `[data-bar="key"]` per drawn bar (D4); `[data-number]` on every number written (D7, which also requires every layout tick to be written). D6 compares the shown table's caption, headers and every `tbody` and `tfoot` row with `toTable`, and needs a button named "View as table" in the root. The first renderer under the contract is `TrendColumns` (W10); `web` keeps one wrong toy renderer per rule (`renderer-contract.toys.test.tsx`).
 
@@ -607,5 +622,5 @@ Charts outside the register that the same tasks should move, so no chart keeps i
 1. **Paint of an unknown gap.** The plan says hatched; the design system says a dashed `color-cost-unknown` outline. Options: hatched fill only; dashed outline only; a hatched fill inside a dashed outline. Recommendation: hatched fill inside a dashed outline, both in `color-cost-unknown`, which satisfies both documents and does not rest on color. Meanwhile: the core and the contract test are paint-neutral (§5), and ported renderers keep today's hatch.
 2. **"View as table" on charts whose words carry every figure.** The plan wants a table on every chart; the register says no for W25, W28, C07 and C08 because their text carries the figures. Options: add the toggle everywhere; add it everywhere except those four. Recommendation: the core produces a table for every model, and those four renderers omit the toggle. Meanwhile: the contract test's rule D6 skips the four charts.
 3. **Idle days on W10.** Today W10 lists only days with turns, so its axis skips idle days. Options: keep skipping them; fill every day of the selection as 0. Recommendation: fill them, as W15 and the chat views do, so spacing on the axis is time. Meanwhile: 4.3a keeps today's days and adds unknown days only.
-4. **One tick policy.** The spec makes d3's algorithm the only one, which changes W26's and the chat estimate's axes (§7). Options: accept; keep `niceScale` for W26 as a second policy. Recommendation: accept one policy. Meanwhile: 4.1b implements d3's algorithm only.
+4. **One tick policy.** The spec makes d3's algorithm the only one, which changes W26's and the chat estimate's axes (§7). Options: accept; keep `niceScale` for W26 as a second policy. Recommendation: accept one policy. Meanwhile: 4.1b implements d3's algorithm only. Applied in 4.3a: W26 now takes the core's ticks and its own `niceScale` is deleted; the only addition is the narrow-chart tick count noted in §7.
 5. **Chat axes.** The chat charts label 0 and the data maximum (`yAxis: "data"`); the web charts use round ticks. Options: keep both; move the chat views to round ticks. Recommendation: keep both for now, so 4.4 changes no axis. Meanwhile: the layout offers both.

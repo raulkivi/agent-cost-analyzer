@@ -207,7 +207,9 @@ three entries that each name one import: the `charts/Waterfall` specifier
 those two need. Any other import of `web` from `mcp-apps` fails the test.
 
 `charts-core` (§4.6) depends on `domain` only. `web` imports it, from the first
-port of Ledger v2 phase 4 task 4.3a (the dashboard's daily columns chart).
+port of Ledger v2 phase 4 task 4.3a (the dashboard's daily columns chart); after
+4.3a the simple web charts (columns, stacked columns, bars, the sparkline and
+the replay comparison bars) render through it.
 `mcp-apps` may import it and does from task 4.4, so the diagram has no arrow
 from `mcp-apps` yet.
 
@@ -746,36 +748,82 @@ design is [plans/ledger-v2/charts-core.md](plans/ledger-v2/charts-core.md).
     totals, maxima, the words for missing data, and `alignToPeriods`, which
     makes a caller say whether a period with no entry is idle (a known 0) or
     unknown;
-  - one chart model, columns over time (`src/columns-over-time/`): the model,
-    its layout in abstract plot units (bars, a remainder marker on a partly
-    known period, a labeled gap for an unknown one, ticks, axis labels,
-    reference lines and markers), its table twin and the inputs of its
-    accessible name;
+  - three chart models, each with a model, a pure layout in abstract plot
+    units and a table twin:
+    - columns over time (`src/columns-over-time/`): bars, a remainder marker
+      on a partly known period, a labeled gap for an unknown one, ticks, axis
+      labels, reference lines and markers, and the inputs of its accessible
+      name. It also stacks: a column has `parts`, one per series, and the
+      layout adds a segment per drawn part, so an unknown part draws no
+      segment and the column gets a remainder marker;
+    - bars (`src/bars/`): horizontal rows in the caller's order, one series
+      or stacked parts, a fixed-width remainder marker at a partly known
+      row's end, a fixed-width gap marker for an unknown row, `data`, `nice`
+      or no ticks, and reference lines that the axis spans;
+    - lines (`src/lines/`): one to eight series over the same periods, drawn
+      as runs (a maximal sequence of points that are not unknown; a run of
+      one is a dot), a gap marker per run of unknown points of a series, a
+      hollow marker on a partial point, the last drawn point for a direct
+      label, and reference lines. The sparkline is this model in a frame with
+      no axes (`yAxis: "none"`);
   - the table type and `toTable` (`src/table/`);
   - the scale kit (`src/scale/`): the `ScaleKit` interface in `contract.ts`
     and its implementation, the bounds-checked `ticks`, `linear`, `band` and
     `labels` modules composed in `scale-kit.ts`, which is the default of every
     layout; `periods.ts` guards the date range before `domain` buckets it.
-- **Consumers:** `web`, whose `TrendColumns` (the dashboard's AI Credits by
-  day, register id W10) is a thin renderer over `layoutColumnsOverTime` and
-  `toTable`, and declares the dependency in its `package.json`. Tasks 4.3 and
-  4.4 move the other web and chat-view charts onto it one at a time.
-- **Renderer contract (task 4.2):** the sub-path export
+- **Consumers:** `web` declares the dependency in its `package.json`. These
+  web renderers are thin: they take a model the caller built with the core's
+  constructors, call the layout and `toTable`, and only paint.
+  - columns over time: `TrendColumns` (the dashboard's AI Credits by day, W10)
+    and `StackedColumns` (tool-call outcomes per turn and per day, W02 and
+    W06);
+  - bars: `HorizontalBars` (the audit, dashboard, compare and project bars,
+    W03 to W05, W07 to W09, W11 to W14 and W20 to W23) and the replay
+    comparison bars `ReplayCompareBars` (W26, with its reference line);
+  - lines: the session header's `AiCreditsSparkline` (W01).
+
+  The charts still on their own code (the time chart, the waterfall, the
+  prompt icicle, the range charts, the partition and the chat views) move
+  with tasks 4.3b and 4.4. After task 4.3a `web` imports `d3-scale` only in
+  `CostTimeChart` and `d3-hierarchy` only in `PromptCompositionIcicle`; the
+  `d3-shape` dependency is gone.
+- **Renderer contract (task 4.2 and 4.3a):** the sub-path export
   `@agent-cost-analyzer/charts-core/testing` (`src/testing/`) holds the rules
-  of [charts-core.md](plans/ledger-v2/charts-core.md) §5. `checkColumnsLayout`
-  runs L1 to L5 over a model and its layout. `checkColumnsRenderer` runs D1
-  to D7 over a rendered DOM: the caller passes a render function, the model,
-  its layout and a formatter, and gets the violations back as strings. The
-  DOM is typed structurally (a browser `Element` fits), the checks assert
-  nothing and import no test framework, so `web` and `mcp-apps` tests call the
-  same function without one importing the other and without a DOM or a React
-  dependency in the core. The main entry never re-exports it, and the guard
-  test pins that. `contractColumnsModel` is the standard fixture: known,
-  partly known, unknown and idle periods, a run of two adjacent unknown
-  periods, and an unknown first and last period. A renderer exposes the hooks
-  the contract reads (`data-chart`, `data-unknown`, `data-partial`,
-  `data-bar`, `data-number`); `web`'s `renderer-contract.toys.test.tsx` keeps
-  one deliberately wrong renderer per rule to prove each rule fails.
+  of [charts-core.md](plans/ledger-v2/charts-core.md) §5, one pair of checks per
+  model family.
+  - Over a layout (L1 to L7): `checkColumnsLayout`, `checkBarsLayout` and
+    `checkLinesLayout` check that an unknown datum is an unknown slot or point
+    with no bar and no position, that each is in exactly one gap marker
+    labeled `unknown`, that a partial one has its remainder inside the plot,
+    that no number is NaN or infinite, that the table has the slots' keys in
+    order with each cell stating its slot's kind, that stacked parts have a
+    segment each (L6; for lines L6 is the runs: maximal, in order, a dot for
+    a run of one) and that reference lines are in the layout inside the plot
+    (L7).
+  - Over a rendered DOM (D1 to D8): `checkColumnsRenderer`,
+    `checkBarsRenderer` and `checkLinesRenderer` take a render function, the
+    model, its layout and a formatter, and return the violations as strings.
+    They check the gap marker per unknown, the word `unknown`, a
+    `data-partial` per partial slot, no bar for an unknown slot, an accessible
+    name that says how many are unknown, a "View as table" control whose
+    table (rows, footer and one row per annotation) equals `toTable`, every
+    number written as the formatter's output and every tick written, and a
+    `data-reference` per reference line (D8).
+  - The DOM is typed structurally (a browser `Element` fits), the checks
+    assert nothing and import no test framework, so `web` and `mcp-apps` tests
+    call the same functions without one importing the other and without a DOM
+    or a React dependency in the core. The main entry never re-exports them,
+    and the guard test pins that.
+  - The fixtures are `contractColumnsModel`, `contractStackedModel`,
+    `contractBarsModel`, `contractReferenceBarsModel` and `contractLinesModel`:
+    known, partly known, unknown and idle figures, a run of two adjacent
+    unknowns, an unknown first and last item, and for lines a dot.
+  - A renderer exposes the hooks the contract reads (`data-chart`,
+    `data-compact`, `data-unknown`, `data-partial`, `data-bar`, `data-number`,
+    `data-reference`); an HTML renderer carries a gap marker's box in
+    `data-box`. `web`'s `renderer-contract.toys.test.tsx` keeps one
+    deliberately wrong toy renderer per rule and family to prove each rule
+    fails.
 - **Constraint:** it depends on `domain` only, with no peer dependency. Its
   TypeScript `lib` has no `DOM`, so a use of `document` or `window` fails to
   compile. It formats no number: callers pass `ui-kit`'s formatter as a
@@ -788,8 +836,9 @@ design is [plans/ledger-v2/charts-core.md](plans/ledger-v2/charts-core.md).
   `document`, `window` or `globalThis`. The `exports` list is now `.` and
   `./testing`; the main entry must not import the testing folder, and the
   testing files import only relative modules.
-- **Planned:** the stacked, lines, bars, waterfall, partition, range and
-  timeline models as their charts move (4.3, 4.4).
+- **Planned:** the waterfall, partition, range and timeline models, and the
+  lines' markers, running totals and shared-scale small multiples, as their
+  charts move (4.3b, 4.4).
 
 ## 5. Domain model
 
@@ -3979,10 +4028,11 @@ module should be justified against these before being added:
   graph. The same rule holds between packages: `scripts/package-boundaries.test.mjs`
   limits each package to the edges of §4.0, and the guard tests of `ui-kit`
   and `charts-core` pin their exports and their imports (§4.5, §4.6). Chart
-  renderers meet one contract: `charts-core/testing`'s `checkColumnsRenderer`
-  fails a renderer that skips the gap for an unknown period, draws a bar for
-  it, omits the table twin, lacks an accessible name or formats a number
-  itself (§4.6).
+  renderers meet one contract: `charts-core/testing`'s `checkColumnsRenderer`,
+  `checkBarsRenderer` and `checkLinesRenderer` fail a renderer that skips the
+  gap for an unknown period, draws a bar for it, omits the table twin, lacks
+  an accessible name, formats a number itself or omits a reference line
+  (§4.6).
 - **Dependency Inversion** — `server` and `web` both depend on the `domain`
   package's types/schemas as the shared abstraction; neither depends on the
   other's implementation. This is the concrete mechanism behind constraint
