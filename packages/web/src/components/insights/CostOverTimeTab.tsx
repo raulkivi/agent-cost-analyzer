@@ -4,13 +4,13 @@ import { useCallback, useMemo, useState } from "react";
 import type { CostBasisChoice, CostSeries } from "@agent-cost-analyzer/domain";
 import { isAbortError } from "../../api-client/abort.js";
 import { fetchCostTimeSeries, type CostSeriesQuery } from "../../api-client/cost-analysis.js";
-import { costChartTable, CostTimeChart } from "../../charts/CostTimeChart.js";
-import { ViewAsTable } from "../../charts/ViewAsTable.js";
+import { CostColumnsChart, CostLinesChart, CostSmallMultiples } from "../../charts/CostTimeChart.js";
+import { costColumnsModel, costLinesModel, costLooks, costRunningTotalModel, costSmallMultiplesModel } from "../../lib/cost/cost-time-model.js";
 import { conversionNote, coverageNote, coverageRatio, formatAmount, formatChange, formatPercent, formatTick, unitLabel } from "../../lib/cost/cost-format.js";
 import { seriesScope, type ScopePlaceholders } from "../../lib/cost/cost-scope.js";
 import { previousRange, rangeFor } from "../../lib/cost/date-ranges.js";
 import { SeriesPalette } from "../../lib/cost/series-colors.js";
-import { chartLines, costKpis, groupPriceMarkers, observedMarkerGroups, nativeCurrencies, runningTotalLine, type ChartLine } from "../../lib/cost/series-model.js";
+import { chartLines, costKpis, groupPriceMarkers, observedMarkerGroups, nativeCurrencies, type ChartLine } from "../../lib/cost/series-model.js";
 import { useCancellableLoad } from "../../lib/use-cancellable-load.js";
 import { AsyncView, cancelledEmptyState } from "../ui/AsyncView.js";
 import { Blueprint } from "../ui/Blueprint.js";
@@ -218,7 +218,7 @@ function CostChartCard({ series, lines, groupBy, filters, basis, scale, onScale 
   const kicker = costKicker(["Cost over time", BUCKET_ADVERB[bucket], unitLabel(unit), PRICING_LABEL[filters.pricing], `${basis} basis`]);
   const conversion = conversionNote(nativeCurrencies(lines), unit);
   const many = lines.length > MAX_LINES;
-  const shared = Math.max(0, ...lines.flatMap((line) => line.points.map((point) => point.value ?? 0)));
+  const multiples = many ? costSmallMultiplesModel({ title: ariaLabel, lines, bucket, unit, unitLabel: unitLabel(unit), markers, panelTitle: (line) => `${line.label}, ${BUCKET_ADVERB[bucket]}, ${unitLabel(unit)}` }) : null;
 
   return (
     <Blueprint className="audit-section">
@@ -236,47 +236,28 @@ function CostChartCard({ series, lines, groupBy, filters, basis, scale, onScale 
         </div>
         {lines.length === 1 ? (
           <>
-            <CostTimeChart ariaLabel={ariaLabel} lines={lines} bucket={bucket} format={format} formatTick={tick} unitLabel={unitLabel(unit)} markers={markers} mode="columns" />
+            <CostColumnsChart
+              model={costColumnsModel({ title: ariaLabel, line: lines[0]!, bucket, unit, unitLabel: unitLabel(unit), markers })}
+              format={format}
+              formatTick={tick}
+              series={{ label: lines[0]!.label, color: lines[0]!.style.color }}
+              markers={markers}
+            />
             <div className="cost-running-total">
               <div className="card-kicker">Running total {"·"} a separate chart, never a second axis</div>
-              <CostTimeChart
-                ariaLabel={`Running total of known cost, ${title}, ${unitLabel(unit)}`}
-                lines={[runningTotalLine(lines[0]!)]}
-                bucket={bucket}
+              <CostLinesChart
+                model={costRunningTotalModel({ title: `Running total of known cost, ${title}, ${unitLabel(unit)}`, line: lines[0]!, bucket, unit })}
                 format={format}
                 formatTick={tick}
-                unitLabel={unitLabel(unit)}
+                looks={{ [lines[0]!.key ?? "none"]: { label: lines[0]!.label, color: lines[0]!.style.color, dash: lines[0]!.style.dash } }}
                 directLabels
               />
             </div>
           </>
         ) : many ? (
-          <ViewAsTable table={costChartTable({ ariaLabel, lines, bucket, format, unitLabel: unitLabel(unit), markers })}>
-            <div className="cost-small-multiples">
-              {lines.map((line) => (
-                <section key={line.key ?? "none"} role="region" aria-label={`Small multiple: ${line.label}`} className="cost-small-multiple">
-                  <h5 className="cost-small-multiple-title">
-                    <span className="chart-legend-swatch" style={{ background: line.style.color }} aria-hidden="true" />
-                    <span className="truncate">{line.label}</span>
-                    <span className="text-muted cost-small-multiple-total">{format(line.total ?? 0)}</span>
-                  </h5>
-                  <CostTimeChart
-                    ariaLabel={`${line.label}, ${BUCKET_ADVERB[bucket]}, ${unitLabel(unit)}`}
-                    lines={[line]}
-                    bucket={bucket}
-                    format={format}
-                    formatTick={tick}
-                    unitLabel={unitLabel(unit)}
-                    markers={markers}
-                    yMax={scale === "shared" ? shared : undefined}
-                    compact
-                  />
-                </section>
-              ))}
-            </div>
-          </ViewAsTable>
+          <CostSmallMultiples lines={lines} model={multiples} format={format} formatTick={tick} markers={markers} sharedScale={scale === "shared"} />
         ) : (
-          <CostTimeChart ariaLabel={ariaLabel} lines={lines} bucket={bucket} format={format} formatTick={tick} unitLabel={unitLabel(unit)} markers={markers} />
+          <CostLinesChart model={costLinesModel({ title: ariaLabel, lines, bucket, unit, unitLabel: unitLabel(unit), markers })} format={format} formatTick={tick} looks={costLooks(lines)} markers={markers} />
         )}
         <p className="text-muted cost-footnote">
           {[

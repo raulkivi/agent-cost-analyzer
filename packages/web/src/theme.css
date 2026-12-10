@@ -720,6 +720,8 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .waterfall-none { fill: var(--color-text-muted); }
 .waterfall-value { fill: var(--color-text); font-size: 12px; font-variant-numeric: tabular-nums; }
 .waterfall-name { fill: var(--color-text-muted); font-size: 11px; }
+/* Ledger v2 4.3b: a partly known total's "more, amount unknown" cap. */
+.waterfall-remainder { stroke: var(--color-series-1); stroke-width: 1; }
 /* Step 15.10: the Project tab's cards and stacked sub-charts. */
 .cost-project-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
 .cost-chart-stack { display: grid; gap: 24px; }

@@ -71,11 +71,12 @@ export async function expectCostOverTimeTable(user: User): Promise<void> {
   await user.click(screen.getByRole("button", { name: "View as table" }));
 
   const table = screen.getByRole("table", { name: /Cost over time/ });
-  expect(tableHeaders(table)).toEqual(["Week", "Customer portal (AI Credits)", "Billing service (AI Credits)", "Internal tools (AI Credits)", "Coverage"]);
+  // Ledger v2 4.3b: the chart core's table (charts-core.md §4) gives the reason for an unknown figure in a Note column.
+  expect(tableHeaders(table)).toEqual(["Week", "Customer portal (AI Credits)", "Billing service (AI Credits)", "Internal tools (AI Credits)", "Coverage", "Note"]);
   const rows = chartTableRows(table);
   expect(rows).toHaveLength(15);
-  expect(rows[0]).toEqual(["Week of Aug 3, 2026", "38.00", "22.00", "10.00", "all 36 turns known"]);
-  expect(rows[7]).toEqual(["Week of Sep 21, 2026", "39.00", "23.00", "unknown", "24 of 36 turns known"]);
+  expect(rows[0]).toEqual(["Week of Aug 3, 2026", "38.00", "22.00", "10.00", "all 36 turns known", ""]);
+  expect(rows[7]).toEqual(["Week of Sep 21, 2026", "39.00", "23.00", "unknown", "24 of 36 turns known", "Internal tools (AI Credits): no known cost for these turns"]);
   expect(screen.getByText(/Price change Oct 7, 2026/)).toBeInTheDocument();
 }
 

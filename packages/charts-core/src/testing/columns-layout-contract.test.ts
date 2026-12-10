@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { layoutColumnsOverTime, type ColumnsFrame, type ColumnsLayout, type ColumnSlot } from "../columns-over-time/layout.js";
 import { daysModel } from "../columns-over-time/fixtures.js";
 import { checkColumnsLayout } from "./columns-layout-contract.js";
-import { contractColumnsModel, contractStackedModel } from "./fixtures.js";
+import { contractColumnsModel, contractMarkedColumnsModel, contractStackedModel } from "./fixtures.js";
 
 const FRAME: ColumnsFrame = { width: 900, height: 86, yAxis: "nice" };
 const model = contractColumnsModel();
@@ -142,5 +142,26 @@ describe("checkColumnsLayout on stacked columns", () => {
     if (slot.kind !== "partial") throw new Error("fixture changed");
     const broken = withSlot(layout, 6, { ...slot, segments: slot.segments!.map((segment) => ({ ...segment, kind: "known" as const })) });
     expect(checkColumnsLayout(stacked, broken)[0]).toContain("L6: 2026-10-07 should have segments [success:known, error:partial]");
+  });
+});
+
+// Price and event markers (task 4.3b, W15): L9 says the layout has the
+// model's markers once each, in the model's order and inside the plot.
+describe("checkColumnsLayout on markers", () => {
+  const marked = contractMarkedColumnsModel();
+  const layout = layoutColumnsOverTime(marked, FRAME);
+
+  it("passes the marked fixture, a marker on each edge of the axis included", () => {
+    expect(layout.markers.map((marker) => marker.key)).toEqual(["start", "price", "end"]);
+    expect(checkColumnsLayout(marked, layout)).toEqual([]);
+  });
+
+  it("L9: a marker missing from the layout", () => {
+    expect(checkColumnsLayout(marked, { ...layout, markers: layout.markers.slice(1) })).toEqual(["L9: marker start is not in the layout"]);
+  });
+
+  it("L9: a marker outside the plot", () => {
+    const broken = { ...layout, markers: layout.markers.map((marker) => (marker.key === "price" ? { ...marker, x: layout.width + 5 } : marker)) };
+    expect(checkColumnsLayout(marked, broken)).toEqual(["L9: marker price is outside the plot"]);
   });
 });
