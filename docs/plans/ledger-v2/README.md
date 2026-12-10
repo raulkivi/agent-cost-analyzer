@@ -1,6 +1,6 @@
 # Ledger v2 hand-off: design system and architecture change
 
-**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Prepared 9 December 2026 for `raulkivi/agent-cost-analyzer`, from the code at commit `fde5fe8` (6 December 2026).
 
@@ -13,6 +13,7 @@ This folder holds everything needed to implement two accepted proposals: the Led
 | `README.md` | This brief | Order of work, process, prompts, open questions |
 | `architecture-plan.md` | Target architecture and the eight-phase plan | The source of truth for phases 0 to 7 |
 | `route-grammar.md` | The route type, the URL grammar, fallbacks and the exact spec for the route module | The source of truth for phase 2 |
+| `session-cache.md` | A profile of the server calls, the session cache design and the exact spec for its pure module | The source of truth for phase 6 step 2 (tasks 6.2a and 6.2b) |
 | `architecture-diagram.png` | Target package dependencies | Read with the plan |
 | `design-system/README.md` | Ledger brand book: principles, color, type, spacing, hosts, inspectors | Design rules |
 | `design-system/migration.md` | Audit of today's styles, decisions, 16 migration steps, open items | Phase 5, step by step |
