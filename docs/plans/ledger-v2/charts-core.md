@@ -248,6 +248,18 @@ Implemented in task 4.4 as thin renderers over §3.1 in `packages/mcp-apps/src/v
 - C05 gains `outcomes` on a day point of the view model (known and total calls) so a day with some outcomes unknown is partial, and a listed day with no calls is a known 0. C04's money views gain `coverage` (known and total turns) for the partial cap's "n of m turns known".
 - The contract test is `src/views/charts/columns-chart.contract.test.tsx`: L1 to L5 and D1 to D8 with the table twin, for each chart's own view box.
 
+### 3.3a Chat replay chart (task 4.4: C06)
+
+Implemented in task 4.4 as a thin renderer over §3.3 in `packages/mcp-apps/src/views/charts/lines-chart.tsx` (`LinesChart`) and `views/replay/ReplayChart.tsx`, with no change to charts-core:
+
+- The model has two series, `measured` and `simulated`, over the turns. A turn not replayed is an unknown simulated datum whose reason is "not replayed: <reason>"; a turn with no measured figure is an unknown measured datum.
+- The renderer paints the layout (ticks, runs, gap markers, last points) and calls the core's `scaleKit.thinLabels` for the turn labels; the component holds no scale, tick, label-thinning or missing-data rule, and `selectLabelIndices` is gone.
+- The core makes gap markers per series. The band for turns not replayed therefore no longer spans both series, and a turn whose measured figure is unknown gets a band of its own: the fixture's turn 5 now has one, where today's chart only broke the line. The band covers the plot (it no longer reaches 8 units above it).
+- The table is the core's table of the model with one extra column, `Cache` (each replayed turn's cache outcome), added by `replayTable` after the core's own columns. This deviates from the contract's D6, which compares the headers and rows with the core's table exactly: the core has no per-row free text, so the column cannot come from it without changing the core's rules. The contract test therefore runs the table twin over the core's table alone (`TwinChart`) and the Cache column is tested in `chart-model.test.ts`. The old `TurnTable` is deleted.
+- The axis ticks use the money formatter and the table the figures' own text (`replayFormat`), so a tick at a value a turn also has is not given that turn's text.
+- The legend's hatched swatch now reads "unknown, for example not replayed". The chart's name adds "n figures unknown" so D5 holds.
+- The contract test is `views/replay/ReplayChart.contract.test.tsx`: L1 to L5 and D1 to D8 over a replay with turns not replayed and unknown figures, and over the lines fixture.
+
 ### 3.2 Stacked parts (task 4.3a)
 
 `columnsOverTime` gains a second column form, `{ period, parts: StackPart[] }`, next to `{ period, datum }`. The series order is fixed by a `series: { key, label }[]` list on the model.

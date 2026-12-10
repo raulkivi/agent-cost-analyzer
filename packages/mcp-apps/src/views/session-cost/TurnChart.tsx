@@ -23,19 +23,6 @@ const PLOT_TOP = 10 + MARKER * 2;
 // wide, and 48 leaves a gap at every width.
 export const MIN_LABEL_SPACING = 48;
 
-// Which columns get a turn-number label: every Nth, so labels never crowd,
-// plus the first and last so the reader can see the range. A pick that would
-// land within N of the last is dropped in favour of the last.
-export function selectLabelIndices(count: number, step: number, minSpacing: number): number[] {
-  if (count <= 0) return [];
-  const stride = Math.max(1, Math.ceil(minSpacing / step));
-  const last = count - 1;
-  const picked: number[] = [];
-  for (let index = 0; index + stride <= last; index += stride) picked.push(index);
-  picked.push(last);
-  return picked;
-}
-
 // The chart's accessible name (A14): role="img" hides each column's <title>
 // from assistive tech, so the name says what a sighted reader takes from the
 // chart: its size, its peak and how much of it is unknown.

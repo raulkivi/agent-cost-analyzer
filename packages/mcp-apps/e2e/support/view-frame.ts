@@ -452,9 +452,9 @@ export class ReplayView {
     return this.chart().locator(series === "measured" ? '[data-series="measured"] circle' : '[data-series="simulated"] path');
   }
 
-  // The hatched bands over turns not replayed.
+  // The hatched bands over the turns with no figure in a series: not replayed (simulated) or not measured.
   gaps(): Locator {
-    return this.chart().locator("[data-gap]");
+    return this.chart().locator("[data-unknown]");
   }
 
   // The words drawn in the chart itself: the direct labels.
@@ -467,7 +467,7 @@ export class ReplayView {
   }
 
   table(): Locator {
-    return this.content.getByRole("table", { name: "Per-turn credits, measured and simulated" });
+    return this.content.getByRole("table", { name: /AI Credits per turn|USD per turn/ });
   }
 
   notReplayed(): Locator {

@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The chat views' per-turn chart (session cost), daily AI Credits chart (cost rollup) and cost per period chart (cost over time) now write "unknown" above each run of unknown turns, days or periods, and each has a "View as table" button with a table of the same figures.
 - The cost per period chart in the chat view now keeps the top 12 units of its plot free for the hatched cap of a partly known period, so its bars are slightly shorter when a period is partly known, and its table says how many turns are known.
 - The failed calls per day chart in the chat view now draws a day with some tool-call outcomes unknown as partly known (a hatched cap on its bar, "n of m calls known" in its table) and reads a listed day with no tool calls as 0 instead of unknown. Its table is now the chart core's, with unknown days reading "unknown" and their reason.
+- The replay chart in the chat view (per-turn credits, measured and simulated) now writes "unknown" above each run of turns with no figure, with a band per line: a turn whose measured figure is unknown gets one too, not only the turns not replayed. Its "View as table" now shows the chart's table with "unknown" for a missing figure, a Note column with the reason, and the Cache column.
 
 ## [1.0.0] - 2026-11-17
 

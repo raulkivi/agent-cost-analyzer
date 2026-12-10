@@ -474,7 +474,7 @@ describe("semantics axe does not check, U12", () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-controls");
     expect(document.getElementById(toggle.getAttribute("aria-controls")!)).toContainElement(screen.getByRole("table"));
-    expect(screen.getByRole("region", { name: "Per-turn credits, scrollable" })).toHaveAttribute("tabindex", "0");
+    expect(screen.getByRole("region", { name: "AI Credits per turn, scrollable" })).toHaveAttribute("tabindex", "0");
   });
 
   it("the waiting state announces itself", () => {

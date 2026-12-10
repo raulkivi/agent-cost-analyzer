@@ -68,7 +68,6 @@
 .rp-label--measured { fill: var(--color-accent-text); }
 .rp-label--simulated { fill: var(--color-text); }
 .rp-table-toggle { margin-left: auto; }
-.rp-cache { overflow-wrap: anywhere; }
 
 .rp-empty { padding: 8px 10px; font-size: 12px; border: 1px solid var(--color-divider); border-radius: var(--radius-sm); background: var(--color-surface); overflow-wrap: anywhere; }
 .rp-reasons { margin: 0; padding-left: 18px; font-size: 12px; overflow-wrap: anywhere; }

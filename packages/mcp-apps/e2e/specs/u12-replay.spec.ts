@@ -202,8 +202,9 @@ inEachClaudeSet(() => {
     expect(await fill("simulated")).not.toBe(await fill("measured"));
     await expect(u12.chartLabels().filter({ hasText: /^Measured$/ })).toHaveCount(1);
     await expect(u12.chartLabels().filter({ hasText: /^Simulated$/ })).toHaveCount(1);
-    await expect(u12.gaps()).toHaveCount(1);
-    await expect(u12.gaps().locator("title")).toHaveText("Turns 2 and 3: not replayed, no request trace for the turn");
+    // A band per series and run (charts-core.md §7, C06 and the task's decision b): the measured figure of turn 5 is unknown too.
+    await expect(u12.gaps()).toHaveCount(2);
+    await expect(u12.gaps().locator("title")).toHaveText(["Turn 5: measured unknown, A request in this turn has no cost figures", "Turns 2 and 3: not replayed, no request trace for the turn"]);
     expect(await view.axeViolations()).toEqual([]);
   });
 
@@ -213,7 +214,7 @@ inEachClaudeSet(() => {
 
     await u12.tableToggle().click();
     await expect(u12.table().getByRole("row")).toHaveCount(7);
-    await expect(u12.table().getByRole("row").nth(3)).toContainText("Unknown");
+    await expect(u12.table().getByRole("row").nth(3)).toContainText("unknown");
     await expect(u12.table().getByRole("row").nth(3)).toContainText("not replayed: no request trace for the turn");
     await u12.assumptions().locator("summary").click();
     await expect(u12.assumptions()).toContainText("Same conversation");
