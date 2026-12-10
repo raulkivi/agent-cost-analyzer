@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { columnsOverTime, type ColumnsOverTimeModel } from "../columns-over-time/model.js";
 import { known, partial, unknown, type Datum } from "../value/datum.js";
+import type { StackPart } from "../value/stack.js";
 
 // The standard fixture of the renderer contract: every kind of period once
 // or more, an unknown first period and last period, a run of two adjacent
@@ -31,3 +32,40 @@ export function contractColumnsModel(): ColumnsOverTimeModel {
 // Not a plain `toFixed`: a renderer that formats a number itself writes
 // something else, and rule D7 sees it.
 export const contractFormat = (value: number): string => `${value.toFixed(2)} cr`;
+
+// The stacked columns' fixture: whole columns, a column with an unknown part
+// (partial), a partly known part, a column of zeros, a column with no known
+// part (a gap) and a run of two of them, first and last included.
+const STACK_SERIES = [
+  { key: "success", label: "Succeeded" },
+  { key: "error", label: "Failed" },
+  { key: "unknown", label: "Unknown" },
+] as const;
+const parts = (success: Datum, error: Datum, other: Datum): StackPart[] => [
+  { series: "success", datum: success },
+  { series: "error", datum: error },
+  { series: "unknown", datum: other },
+];
+const NOTHING = unknown("No outcome recorded");
+const STACKED: readonly (readonly [string, StackPart[]])[] = [
+  ["2026-10-01", parts(NOTHING, NOTHING, NOTHING)],
+  ["2026-10-02", parts(known(5), known(2), known(1))],
+  ["2026-10-03", parts(known(4), NOTHING, known(1))],
+  ["2026-10-04", parts(known(0), known(0), known(0))],
+  ["2026-10-05", parts(NOTHING, NOTHING, NOTHING)],
+  ["2026-10-06", parts(NOTHING, NOTHING, NOTHING)],
+  ["2026-10-07", parts(known(3), partial(2, { coverage: { known: 2, total: 3 } }), known(0))],
+  ["2026-10-08", parts(NOTHING, NOTHING, NOTHING)],
+];
+
+export function contractStackedModel(): ColumnsOverTimeModel {
+  return columnsOverTime({
+    title: "Tool-call outcomes per day",
+    unit: "count",
+    periodLabel: "Day",
+    valueLabel: "Tool calls",
+    coverageNoun: "call",
+    series: STACK_SERIES,
+    columns: STACKED.map(([key, columnParts]) => ({ period: { key, label: key.slice(5) }, parts: columnParts })),
+  });
+}

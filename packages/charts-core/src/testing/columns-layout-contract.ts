@@ -72,9 +72,31 @@ export function checkColumnsLayout(model: ColumnsOverTimeModel, layout: ColumnsL
     violations.push(`L5: table rows [${rows.map((row) => row.key).join(", ")}] differ from slots [${slotKeys.join(", ")}]`);
   } else {
     rows.forEach((row, index) => {
-      const state = row.cells[0]?.state;
+      // A stacked row's first cell is one part; its own state is the whole's.
+      const state = row.state ?? row.cells[0]?.state;
       if (state !== layout.slots[index]!.kind) violations.push(`L5: the value cell of ${row.key} is ${String(state)}, its slot ${layout.slots[index]!.kind}`);
     });
   }
+
+  // L6 (stacked columns): a segment for each drawn part and for no other, in
+  // the series order, inside the bar. An unknown part never has one.
+  if (model.series.length > 0) checkSegments(model, layout, violations);
   return violations;
+}
+
+function checkSegments(model: ColumnsOverTimeModel, layout: ColumnsLayout, violations: string[]): void {
+  model.columns.forEach(({ period, parts }, index) => {
+    const slot = layout.slots[index];
+    if (slot === undefined || slot.kind === "unknown" || parts === undefined) return;
+    const want = model.series.flatMap(({ key }) => {
+      const datum = parts.find((part) => part.series === key)?.datum;
+      return datum === undefined || datum.kind === "unknown" || datum.value === 0 ? [] : [`${key}:${datum.kind}`];
+    });
+    const got = (slot.segments ?? []).map((segment) => `${segment.series}:${segment.kind}`);
+    if (want.join(",") !== got.join(",")) violations.push(`L6: ${period.key} should have segments [${want.join(", ")}], has [${got.join(", ")}]`);
+    for (const { series, rect } of slot.segments ?? []) {
+      const inside = rect.x >= slot.bar.x - TOLERANCE && rect.x + rect.width <= slot.bar.x + slot.bar.width + TOLERANCE && rect.y >= slot.bar.y - TOLERANCE && rect.y + rect.height <= slot.bar.y + slot.bar.height + TOLERANCE;
+      if (!inside) violations.push(`L6: the ${series} segment of ${period.key} leaves its bar`);
+    }
+  });
 }

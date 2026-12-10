@@ -5,6 +5,7 @@ import type { AuditedToolCall, FailureCategory, SessionAudit, ToolCallStatus } f
 import { fetchSessionAudit } from "../api-client/audit.js";
 import { HorizontalBars } from "../charts/HorizontalBars.js";
 import { StackedColumns } from "../charts/StackedColumns.js";
+import { outcomeColumnsModel } from "../lib/outcome-columns-model.js";
 import {
   CATEGORY_LABELS,
   STATUS_META,
@@ -226,13 +227,16 @@ function SessionAuditBody({
       <Blueprint className="audit-section">
         <div className="card-kicker">Tool-call outcomes per turn</div>
         <StackedColumns
-          ariaLabel="Tool-call outcomes per turn"
-          axisLabel="Turn"
-          columns={data.perTurn.map((row) => ({
-            key: String(positionFor(row.turnIndex)),
-            label: String(row.turnIndex),
-            counts: { success: row.succeeded, error: row.failed, interrupted: row.interrupted, denied: row.denied, unknown: row.unknown },
-          }))}
+          model={outcomeColumnsModel({
+            title: "Tool-call outcomes per turn",
+            periodLabel: "Turn",
+            columns: data.perTurn.map((row) => ({
+              key: String(positionFor(row.turnIndex)),
+              label: String(row.turnIndex),
+              counts: { success: row.succeeded, error: row.failed, interrupted: row.interrupted, denied: row.denied, unknown: row.unknown },
+            })),
+          })}
+          format={String}
           selectedKey={String(selectedTurnIndex)}
           onSelect={(key) => onSelectTurn(Number(key))}
           emptyText="This session has no turns."

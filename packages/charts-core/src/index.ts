@@ -26,14 +26,18 @@ export {
 } from "./value/datum.js";
 export { coverageText, PARTLY_KNOWN_TEXT, UNKNOWN_TEXT } from "./value/words.js";
 export { alignToPeriods, type AbsentRule, type AlignedDatum, type Period } from "./value/align.js";
+export type { StackPart, StackSeries } from "./value/stack.js";
 export {
   columnsOverTime,
   columnsOverTimeSummary,
+  type ChartNote,
   type ColumnMarker,
   type ColumnsOverTimeInput,
   type ColumnsOverTimeModel,
   type ColumnsOverTimeSummary,
+  type ModelColumn,
   type ReferenceLine,
+  type StackedPeriod,
 } from "./columns-over-time/model.js";
 export {
   layoutColumnsOverTime,
@@ -44,6 +48,7 @@ export {
   type KnownSlot,
   type PartialSlot,
   type Rect,
+  type Segment,
   type UnknownSlot,
 } from "./columns-over-time/layout.js";
 export { columnsOverTimeTable } from "./columns-over-time/table.js";

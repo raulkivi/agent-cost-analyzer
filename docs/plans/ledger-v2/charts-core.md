@@ -145,7 +145,7 @@ The smallest set of core models that covers all 37:
 
 | Model | Charts | Status |
 | --- | --- | --- |
-| `columns-over-time` (one series, or stacked parts) | W02, W06, W10, W15, W18 (columns), C01, C03, C04, C05 | one series implemented in 4.1a; stacked parts in 4.3a |
+| `columns-over-time` (one series, or stacked parts) | W02, W06, W10, W15, W18 (columns), C01, C03, C04, C05 | one series implemented in 4.1a; stacked parts in 4.3a (implemented) |
 | `lines` | W01, W16, W17, W18 (lines), W19, C06 | 4.3a (sparkline), 4.3b |
 | `bars` (horizontal, one series or stacked, optional reference line) | W03 to W05, W07 to W09, W11 to W14, W20 to W23, W26 | 4.3a |
 | `waterfall` | W24 | 4.3b |
@@ -244,6 +244,14 @@ The inputs of an accessible name: `columnsOverTimeSummary(model)` returns `count
 - Every segment after the first is shortened by the renderer's gap (2 units today), as `StackedColumns` does.
 - A count unit (`"count"`) keeps integer ticks only, as `StackedColumns.tsx:67` does today.
 - The table has one column per series plus "Total", and a cell per part with the words of §4.
+
+Implemented in task 4.3a (W02, W06), as specified, with these additions:
+
+- The model keeps `series` and, per column, `parts` next to the total `datum`; the layout adds `segments` (one per drawn part, with its rect and kind) to a known or partial slot. The renderer's 2-unit gap between segments stays the renderer's.
+- The "Total" column is optional (`totalColumn`, default false) so a port that has no total today keeps its table; the row's `state` (a new optional field of `TableRow`) is the whole figure's kind, because the first cell is only one part. Contract rule L5 reads it, and a new rule L6 checks the segments: one per drawn part and none for an unknown part, in series order, inside the bar.
+- A part may be known, partial or unknown, but every series has exactly one part per column; a part the source lacks is written `unknown`, never left out.
+- `notes` (a list of key, header and text) puts a statement about what the chart leaves out (W06's calls with no time) after the reference lines and markers in the table's annotations.
+- The count-unit rule applies to every columns chart whose unit is `"count"`, not only stacked ones.
 
 ### 3.3 Lines (tasks 4.3a and 4.3b)
 

@@ -5,6 +5,7 @@ import type { AuditRollup } from "@agent-cost-analyzer/domain";
 import { fetchAuditRollup, type RollupQuery } from "../api-client/audit.js";
 import { HorizontalBars } from "../charts/HorizontalBars.js";
 import { StackedColumns } from "../charts/StackedColumns.js";
+import { outcomeColumnsModel } from "../lib/outcome-columns-model.js";
 import { CATEGORY_LABELS, STATUS_META, failedCountOf, formatCompact, formatFailureRate } from "../lib/audit-format.js";
 import { agentHostRollupNotIncluded } from "../lib/agent-host-unavailable.js";
 import { useCancellableLoad } from "../lib/use-cancellable-load.js";
@@ -121,6 +122,10 @@ function partialNote(rollup: AuditRollup): string | undefined {
 function RollupBody({ rollup, onOpenSession }: { rollup: AuditRollup; onOpenSession: (id: string) => void }) {
   const failed = failedCountOf(rollup.totals);
   const { byOrigin } = rollup;
+  // The rollup's total counts every call; the days only those with a time.
+  const untimedCalls = rollup.totals.toolCalls - rollup.daily.reduce((sum, day) => sum + day.toolCalls, 0);
+  const untimedText = `${untimedCalls} ${untimedCalls === 1 ? "tool call has" : "tool calls have"} no time, so ${untimedCalls === 1 ? "it is" : "they are"} not on any day above.`;
+  const untimedNotes = untimedCalls > 0 ? [{ key: "untimed", header: "Calls with no time", text: untimedText }] : [];
   const worstProgram = [...rollup.byShellProgram].sort((a, b) => b.failed - a.failed)[0];
 
   return (
@@ -185,14 +190,20 @@ function RollupBody({ rollup, onOpenSession }: { rollup: AuditRollup; onOpenSess
       <Blueprint className="audit-section">
         <div className="card-kicker">Tool-call outcomes per day</div>
         <StackedColumns
-          ariaLabel="Tool-call outcomes per day"
-          axisLabel="Day"
-          columns={rollup.daily.map((day) => ({
-            key: day.date,
-            label: day.date.slice(5),
-            counts: { success: day.succeeded, error: day.failed, interrupted: day.interrupted, denied: day.denied, unknown: day.unknown },
-          }))}
+          model={outcomeColumnsModel({
+            title: "Tool-call outcomes per day",
+            periodLabel: "Day",
+            columns: rollup.daily.map((day) => ({
+              key: day.date,
+              label: day.date.slice(5),
+              counts: { success: day.succeeded, error: day.failed, interrupted: day.interrupted, denied: day.denied, unknown: day.unknown },
+            })),
+            // Calls with no time cannot sit on a day: they stay off the axis, but are counted.
+            notes: untimedNotes,
+          })}
+          format={String}
           emptyText="No timestamped tool calls in this range."
+          note={untimedCalls > 0 && <p className="text-muted audit-untimed-note" style={{ margin: 0, fontSize: 13 }}>{untimedText}</p>}
         />
       </Blueprint>
 

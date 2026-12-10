@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Dashboard's range, cost basis, list box selections and the Cost over time and Compare filters are kept when the panel is hidden and shown again, and **Back** returns to the previous Dashboard tab with them.
 - The panel reopens on the view it showed when you hid it: the same session, turn, right-hand tab, Tool audit, All sessions or Dashboard tab, or Learn scenario. Before, it started in Learn every time. A new panel still starts in Learn. **Open Learn Mode** now switches a panel showing Analyze to Learn, and leaves a panel that is already in Learn as it is, and opening a session or scenario from the side bar or the Command Palette always shows that session or scenario, whatever the panel showed before. The header has a **Back** button that returns to the previous view; it is disabled at the first view, including right after the panel is shown again. There is no Forward button.
 - The Dashboard's AI Credits by day chart now shows a day whose turns have no known AI Credits as a gap labeled "unknown" instead of leaving it out, and marks a partly known day with a hatched remainder on top of its bar. Its table's Note column is now Coverage ("all 2 turns known" for a complete day), and an unknown day's reason moves to a Note column.
+- The All sessions view's tool-call outcomes per day chart now says how many tool calls have no time and so are not on any day, in a note under the chart and in its table. Before, they were left out without a word.
 
 ## [1.0.0] - 2026-11-17
 

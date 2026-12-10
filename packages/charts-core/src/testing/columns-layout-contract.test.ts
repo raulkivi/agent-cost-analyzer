@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { layoutColumnsOverTime, type ColumnsFrame, type ColumnsLayout, type ColumnSlot } from "../columns-over-time/layout.js";
 import { daysModel } from "../columns-over-time/fixtures.js";
 import { checkColumnsLayout } from "./columns-layout-contract.js";
-import { contractColumnsModel } from "./fixtures.js";
+import { contractColumnsModel, contractStackedModel } from "./fixtures.js";
 
 const FRAME: ColumnsFrame = { width: 900, height: 86, yAxis: "nice" };
 const model = contractColumnsModel();
@@ -103,5 +103,44 @@ describe("checkColumnsLayout fires on a broken layout", () => {
     const asPartial: ColumnSlot = { ...rest, kind: "partial", bar, remainder: { x: bar.x, y: Math.max(0, bar.y - 8), width: bar.width, height: Math.min(8, bar.y) }, value, estimated, simulated };
     void idle;
     expect(checkColumnsLayout(model, withSlot(real, 1, asPartial))).toEqual(["L5: the value cell of 2026-10-02 is known, its slot partial"]);
+  });
+});
+
+describe("checkColumnsLayout on stacked columns", () => {
+  const stacked = contractStackedModel();
+  const frame = { width: 224, height: 136, minStep: 28, bar: { fraction: 1, inset: 8, max: 20 } };
+  const layout = layoutColumnsOverTime(stacked, frame);
+
+  it("passes the stacked fixture, which has an unknown part, a partial part and a run of gaps", () => {
+    expect(checkColumnsLayout(stacked, layout)).toEqual([]);
+    expect(layout.slots.map((slot) => slot.kind)).toEqual(["unknown", "known", "partial", "known", "unknown", "unknown", "partial", "unknown"]);
+  });
+
+  it("L5: a stacked row states its whole figure's kind, not its first part's", () => {
+    // Column 2026-10-03 is partial while its first part, 4, is known.
+    expect(checkColumnsLayout(stacked, layout).filter((line) => line.startsWith("L5"))).toEqual([]);
+  });
+
+  it("L6: a segment for an unknown part", () => {
+    const slot = layout.slots[2]!;
+    if (slot.kind !== "partial") throw new Error("fixture changed");
+    const extra = { series: "error", kind: "known" as const, value: 1, rect: slot.bar };
+    const broken = withSlot(layout, 2, { ...slot, segments: [...slot.segments!, extra] });
+    expect(checkColumnsLayout(stacked, broken)[0]).toBe("L6: 2026-10-03 should have segments [success:known, unknown:known], has [success:known, unknown:known, error:known]");
+  });
+
+  it("L6: a segment that leaves its bar", () => {
+    const slot = layout.slots[1]!;
+    if (slot.kind !== "known") throw new Error("fixture changed");
+    const [first, ...rest] = slot.segments!;
+    const broken = withSlot(layout, 1, { ...slot, segments: [{ ...first!, rect: { ...first!.rect, y: first!.rect.y + 50 } }, ...rest] });
+    expect(checkColumnsLayout(stacked, broken)).toEqual(["L6: the success segment of 2026-10-02 leaves its bar"]);
+  });
+
+  it("L6: a part of the wrong kind", () => {
+    const slot = layout.slots[6]!;
+    if (slot.kind !== "partial") throw new Error("fixture changed");
+    const broken = withSlot(layout, 6, { ...slot, segments: slot.segments!.map((segment) => ({ ...segment, kind: "known" as const })) });
+    expect(checkColumnsLayout(stacked, broken)[0]).toContain("L6: 2026-10-07 should have segments [success:known, error:partial]");
   });
 });

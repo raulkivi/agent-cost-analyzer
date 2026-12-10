@@ -3,7 +3,7 @@
 import { fireEvent, render } from "@testing-library/react";
 import { useState } from "react";
 import { layoutColumnsOverTime, toTable, type ColumnsLayout, type ColumnsOverTimeModel, type ValueFormatter } from "@agent-cost-analyzer/charts-core";
-import { checkColumnsRenderer, contractColumnsModel, contractFormat } from "@agent-cost-analyzer/charts-core/testing";
+import { checkColumnsRenderer, contractColumnsModel, contractFormat, contractStackedModel } from "@agent-cost-analyzer/charts-core/testing";
 import { describe, expect, it } from "vitest";
 
 // The contract has teeth: a minimal correct renderer passes it, and each
@@ -75,8 +75,7 @@ function ToyColumns({ model, layout, format, fault }: { model: ColumnsOverTimeMo
   );
 }
 
-async function violationsOf(fault?: Fault): Promise<string[]> {
-  const model = contractColumnsModel();
+async function violationsOf(fault?: Fault, model: ColumnsOverTimeModel = contractColumnsModel()): Promise<string[]> {
   const layout = layoutColumnsOverTime(model, { width: 600, height: 86 });
   return checkColumnsRenderer({
     model,
@@ -97,25 +96,40 @@ async function violationsOf(fault?: Fault): Promise<string[]> {
 
 const rulesOf = (violations: string[]) => [...new Set(violations.map((line) => line.slice(0, 2)))];
 
+const FAULTS: [string, Fault, string][] = [
+  ["skips the gap of an unknown run", "skipsGap", "D1"],
+  ["draws a gap box in the wrong place", "misplacedGap", "D1"],
+  ["draws a gap without the word unknown", "noWord", "D2"],
+  ["draws no remainder marker for a partly known period", "noRemainder", "D3"],
+  ["draws a bar for an unknown period", "barForUnknown", "D4"],
+  ["names the chart without saying how many periods are unknown", "wrongName", "D5"],
+  ["offers no table", "noTable", "D6"],
+  ["shows a table that writes an unknown figure as 0.00", "wrongTable", "D6"],
+  ["captions the table with another name", "wrongCaption", "D6"],
+  ["formats a tick itself", "formatsItself", "D7"],
+];
+
 describe("the renderer contract on toy renderers", () => {
   it("passes a minimal correct renderer", async () => {
     expect(await violationsOf()).toEqual([]);
   });
 
-  it.each<[string, Fault, string]>([
-    ["skips the gap of an unknown run", "skipsGap", "D1"],
-    ["draws a gap box in the wrong place", "misplacedGap", "D1"],
-    ["draws a gap without the word unknown", "noWord", "D2"],
-    ["draws no remainder marker for a partly known period", "noRemainder", "D3"],
-    ["draws a bar for an unknown period", "barForUnknown", "D4"],
-    ["names the chart without saying how many periods are unknown", "wrongName", "D5"],
-    ["offers no table", "noTable", "D6"],
-    ["shows a table that writes an unknown figure as 0.00", "wrongTable", "D6"],
-    ["captions the table with another name", "wrongCaption", "D6"],
-    ["formats a tick itself", "formatsItself", "D7"],
-  ])("fails the matching rule when a renderer %s", async (_what, fault, rule) => {
+  it.each(FAULTS)("fails the matching rule when a renderer %s", async (_what, fault, rule) => {
     const violations = await violationsOf(fault);
     expect(rulesOf(violations)).toEqual([rule]);
     expect(violations.length).toBeGreaterThan(0);
+  });
+});
+
+// Stacked columns meet the same rules D1 to D7: a toy that paints the whole
+// stack as one bar passes, and each fault fires on the stacked fixture too.
+describe("the renderer contract on toy renderers of stacked columns", () => {
+  it("passes a minimal correct renderer", async () => {
+    expect(await violationsOf(undefined, contractStackedModel())).toEqual([]);
+  });
+
+  it.each(FAULTS)("fails the matching rule when a renderer %s", async (_what, fault, rule) => {
+    const violations = await violationsOf(fault, contractStackedModel());
+    expect(rulesOf(violations)).toEqual([rule]);
   });
 });

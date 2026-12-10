@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { AlignedDatum } from "../value/align.js";
+import type { AlignedDatum, Period } from "../value/align.js";
 import { drawnValue, isIdle, MAX_ABS_VALUE, type ChartUnit } from "../value/datum.js";
+import { checkSeries, stackTotal, type StackPart, type StackSeries } from "../value/stack.js";
 
 // Columns over time (docs/plans/ledger-v2/charts-core.md §3.1): one measure
 // per period as columns from a zero baseline, each period known, partly
@@ -28,6 +29,26 @@ export interface ColumnMarker {
   readonly kind: string;
 }
 
+// The second column form (§3.2): a period split into the chart's series.
+export interface StackedPeriod {
+  readonly period: Period;
+  readonly parts: readonly StackPart[];
+}
+
+// A column as the model keeps it: its figure (for a stacked column, the total
+// of its parts) and, when stacked, the parts.
+export interface ModelColumn extends AlignedDatum {
+  readonly parts?: readonly StackPart[];
+}
+
+// A statement about what the chart leaves out, said once under the table
+// ("12 calls have no time and are not on the axis").
+export interface ChartNote {
+  readonly key: string;
+  readonly header: string;
+  readonly text: string;
+}
+
 export interface ColumnsOverTimeInput {
   // Names the chart and captions its table.
   readonly title: string;
@@ -38,11 +59,18 @@ export interface ColumnsOverTimeInput {
   readonly valueLabel: string;
   // What coverage counts; "turn" by default.
   readonly coverageNoun?: string;
-  readonly columns: readonly AlignedDatum[];
+  // All of one form: `{ period, datum }`, or `{ period, parts }` with `series`.
+  readonly columns: readonly (AlignedDatum | StackedPeriod)[];
+  // The stack order, bottom first. Present exactly when the columns have parts.
+  readonly series?: readonly StackSeries[];
   readonly referenceLines?: readonly ReferenceLine[];
   readonly markers?: readonly ColumnMarker[];
+  // After the markers in the table's annotations.
+  readonly notes?: readonly ChartNote[];
   // Add a totals footer to the table.
   readonly totalsRow?: boolean;
+  // Add a "Total" column to a stacked chart's table; default false.
+  readonly totalColumn?: boolean;
 }
 
 export interface ColumnsOverTimeModel {
@@ -52,10 +80,14 @@ export interface ColumnsOverTimeModel {
   readonly periodLabel: string;
   readonly valueLabel: string;
   readonly coverageNoun: string;
-  readonly columns: readonly AlignedDatum[];
+  readonly columns: readonly ModelColumn[];
+  // Empty for a chart of one series; otherwise every column has parts.
+  readonly series: readonly StackSeries[];
   readonly referenceLines: readonly ReferenceLine[];
   readonly markers: readonly ColumnMarker[];
+  readonly notes: readonly ChartNote[];
   readonly totalsRow: boolean;
+  readonly totalColumn: boolean;
 }
 
 // More columns than any axis can show legibly, even scrolled.
@@ -84,7 +116,14 @@ export function columnsOverTime(input: ColumnsOverTimeInput): ColumnsOverTimeMod
     input.columns.map(({ period }) => period.key),
     "period",
   );
-  for (const { period, datum } of input.columns) {
+  const series = input.series ?? [];
+  const stacked = input.columns.filter((column) => "parts" in column).length;
+  if (stacked > 0 && stacked !== input.columns.length) throw new RangeError("every column has parts, or none does");
+  if (stacked === 0 && input.columns.length > 0 && series.length > 0) throw new RangeError("series without stacked columns");
+  checkSeries(series);
+  if (stacked > 0 && series.length === 0) throw new RangeError("stacked columns need series");
+  const columns = input.columns.map((column): ModelColumn => ("parts" in column ? { period: column.period, datum: stackTotal(series, column.parts), parts: column.parts } : column));
+  for (const { period, datum } of columns) {
     const value = drawnValue(datum);
     if (value !== null && value < 0) throw new RangeError(`period ${period.key}: columns grow from a zero baseline, got ${value}`);
   }
@@ -108,6 +147,12 @@ export function columnsOverTime(input: ColumnsOverTimeInput): ColumnsOverTimeMod
       throw new RangeError(`marker ${marker.key} must sit from 0 to ${input.columns.length}, got ${marker.position}`);
     }
   }
+  const notes = input.notes ?? [];
+  checkUniqueKeys(
+    [...referenceLines, ...markers, ...notes].map((item) => item.key),
+    "annotation",
+  );
+  for (const note of notes) checkText(note.text, `note ${note.key}`);
   return {
     kind: "columns-over-time",
     title: input.title,
@@ -115,10 +160,13 @@ export function columnsOverTime(input: ColumnsOverTimeInput): ColumnsOverTimeMod
     periodLabel: input.periodLabel,
     valueLabel: input.valueLabel,
     coverageNoun,
-    columns: input.columns,
+    columns,
+    series,
     referenceLines,
     markers,
+    notes,
     totalsRow: input.totalsRow === true,
+    totalColumn: input.totalColumn === true,
   };
 }
 

@@ -46,9 +46,22 @@ interface SlotBase {
   readonly band: Rect;
 }
 
+// One series' part of a stacked column: the rectangle between the running
+// total of the parts below it and its own top. The renderer's gap between
+// segments (2 units today) is the renderer's to take off.
+export interface Segment {
+  readonly series: string;
+  readonly kind: "known" | "partial";
+  readonly value: number;
+  readonly rect: Rect;
+}
+
 export interface KnownSlot extends SlotBase {
   readonly kind: "known";
   readonly bar: Rect;
+  // Only on a stacked column: the drawn parts in series order. An unknown
+  // part and a part of 0 have no segment.
+  readonly segments?: readonly Segment[];
   readonly value: number;
   // A known 0 over no items.
   readonly idle: boolean;
@@ -60,6 +73,7 @@ export interface PartialSlot extends SlotBase {
   readonly kind: "partial";
   // The known part, from the baseline.
   readonly bar: Rect;
+  readonly segments?: readonly Segment[];
   // The unknown rest: a fixed-height marker on top of the bar. Its size says
   // "more, amount unknown", never how much more.
   readonly remainder: Rect;
@@ -156,7 +170,9 @@ export function layoutColumnsOverTime(model: ColumnsOverTimeModel, frame: Column
   const span = usable ?? 1;
   const nice = frame.yAxis !== "data";
   const domain: [number, number] = nice ? kit.niceDomain(0, span) : [0, span];
-  const tickValues = nice ? kit.ticks(domain[0], domain[1], frame.tickCount ?? 4) : usable === null ? [0] : [0, usable];
+  const rawTicks = nice ? kit.ticks(domain[0], domain[1], frame.tickCount ?? 4) : usable === null ? [0] : [0, usable];
+  // A count is whole: the in-between ticks of a small axis (0.2, 0.4) are not.
+  const tickValues = model.unit === "count" ? rawTicks.filter(Number.isInteger) : rawTicks;
 
   const reserve = data.some((datum) => datum.kind === "partial") ? capHeight : 0;
   const y = kit.linearScale(domain, [height, reserve]);
@@ -177,7 +193,21 @@ export function layoutColumnsOverTime(model: ColumnsOverTimeModel, frame: Column
     return { x: place.x, y: height - barHeight, width: place.width, height: barHeight };
   };
 
-  const slots = model.columns.map(({ period, datum }, index): ColumnSlot => {
+  const segmentsOf = (parts: NonNullable<ColumnsOverTimeModel["columns"][number]["parts"]>, bar: Rect): Segment[] => {
+    const segments: Segment[] = [];
+    let running = 0;
+    for (const { key: series } of model.series) {
+      const part = parts.find((candidate) => candidate.series === series)!.datum;
+      if (part.kind === "unknown" || part.value === 0) continue;
+      const top = y.map(running + part.value);
+      const bottom = y.map(running);
+      running += part.value;
+      segments.push({ series, kind: part.kind, value: part.value, rect: { x: bar.x, y: top, width: bar.width, height: bottom - top } });
+    }
+    return segments;
+  };
+
+  const slots = model.columns.map(({ period, datum, parts }, index): ColumnSlot => {
     const band = { x: bands.bands[index]!.x, y: 0, width: bands.step, height };
     const base = { key: period.key, index, band };
     const coverage = datum.coverage === undefined ? {} : { coverage: datum.coverage };
@@ -186,10 +216,11 @@ export function layoutColumnsOverTime(model: ColumnsOverTimeModel, frame: Column
     }
     const bar = barRect(index, datum.value);
     const flags = { estimated: datum.estimated, simulated: datum.simulated };
+    const stack = parts === undefined ? {} : { segments: segmentsOf(parts, bar) };
     if (datum.kind === "partial") {
-      return { kind: "partial", ...base, bar, remainder: { x: bar.x, y: Math.max(0, bar.y - capHeight), width: bar.width, height: Math.min(capHeight, bar.y) }, value: datum.value, ...coverage, ...flags };
+      return { kind: "partial", ...base, bar, ...stack, remainder: { x: bar.x, y: Math.max(0, bar.y - capHeight), width: bar.width, height: Math.min(capHeight, bar.y) }, value: datum.value, ...coverage, ...flags };
     }
-    return { kind: "known", ...base, bar, value: datum.value, idle: isIdle(datum), ...flags };
+    return { kind: "known", ...base, bar, ...stack, value: datum.value, idle: isIdle(datum), ...flags };
   });
 
   return {
