@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { useEffect, useRef, useState } from "react";
-import { selectSessionPayloadSchema, type Session } from "@agent-cost-analyzer/domain";
-import { onHostEvent } from "./api-client/host-events.js";
+import { useState } from "react";
 import { AdviceExportDialog } from "./components/AdviceExportDialog.js";
 import { AdviceExportTriggerBar } from "./components/AdviceExportTriggerBar.js";
 import { AppHeader } from "./components/AppHeader.js";
@@ -30,6 +28,8 @@ import { SavingsFeature } from "./features/savings/index.js";
 import { Dashboard } from "./features/dashboard/index.js";
 import { ConfigBanner, SettingsAllowance, useSettings } from "./features/settings/index.js";
 import { EMPTY_STATES } from "./shell/empty-states.js";
+import { adviceSessionsOf, useAdviceSelection } from "./shell/use-advice-selection.js";
+import { useHostEvents } from "./shell/use-host-events.js";
 import { centerColumnStyle, gridColumns, shellLayoutFor } from "./shell/shell-layout.js";
 import { usePerformanceMark } from "./shell/use-performance-mark.js";
 import { useShellBootstrap } from "./shell/use-shell-bootstrap.js";
@@ -50,8 +50,7 @@ interface AppProps {
 
 export function App({ performanceMarks = pagePerformanceMarks, routeSource, lastRouteStorage, backControl = false }: AppProps = {}) {
   const [fetchError, setFetchError] = useState<string | null>(null);
-  const [adviceSelection, setAdviceSelection] = useState<Set<string>>(new Set());
-  const [adviceDialogOpen, setAdviceDialogOpen] = useState(false);
+  const advice = useAdviceSelection();
   // §3.5 Layout: by the panel's own width, not the window's.
   const [containerRef, containerWidth] = useContainerWidth<HTMLElement>();
   // The turns view's columns and details drawer, kept while other views show.
@@ -67,18 +66,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
 
   const lists = useShellLists(activeProviderId);
 
-  // The extension's sidebar picked a session (D10, the selectSession event):
-  // handled like a click in the session list. The subscription is made once;
-  // it calls whichever handler the latest render built.
-  const selectSessionFromHost = useRef<(payload: unknown) => void>(() => undefined);
-  // The "Open Learn mode" command (openLearn event): the same, for Learn.
-  const openLearnFromHost = useRef<() => void>(() => undefined);
-  useEffect(() => {
-    selectSessionFromHost.current = handleSelectSessionEvent;
-    openLearnFromHost.current = handleOpenLearnEvent;
-  });
-  useEffect(() => onHostEvent("selectSession", (payload) => selectSessionFromHost.current(payload)), []);
-  useEffect(() => onHostEvent("openLearn", () => openLearnFromHost.current()), []);
+  useHostEvents({ currentRoute, mode, leaveMode, changeMode: handleModeChange, exportAdvice: advice.exportOne, selectSession: nav.selectSession });
 
   const host = getHostCapabilities();
   // The config banner, the retention threshold and the color theme.
@@ -155,13 +143,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   // The dashboard reads every provider, so an empty active provider must
   // not hide it.
   const showEmptyState = listLoaded && listForMode.length === 0 && !fullWidthView;
-  // Use the fully-fetched session (with turns/systemPrompt/toolInventory) in
-  // place of its lightweight list summary when it's the currently open one —
-  // fetchSessions() only returns per-session summaries, so the advice bundle
-  // would otherwise report an empty turn history for Analyze-mode sessions.
-  const adviceSessions = listForMode
-    .filter((candidate) => adviceSelection.has(candidate.id))
-    .map((candidate) => (session?.id === candidate.id ? session : candidate));
+  const adviceSessions = adviceSessionsOf(listForMode, advice.selected, session);
 
   // The header's choice: the route names the provider (a push), and the
   // server switches to it, as it always did, even to the one already active.
@@ -172,50 +154,13 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
 
   // Transient state that belongs to the old mode.
   function leaveMode(): void {
-    setAdviceSelection(new Set());
-    setAdviceDialogOpen(false);
+    advice.clear();
     turnsView.closeDetails();
   }
 
   function handleModeChange(next: Mode): void {
     leaveMode();
     nav.setMode(next);
-  }
-
-  function handleToggleAdvice(picked: Session): void {
-    setAdviceSelection((current) => {
-      const next = new Set(current);
-      if (next.has(picked.id)) {
-        next.delete(picked.id);
-      } else {
-        next.add(picked.id);
-      }
-      return next;
-    });
-  }
-
-  // A page that restores its last route no longer starts in Learn, so the
-  // command goes there through the route from any Analyze view. In Learn
-  // (the list or a scenario) it leaves everything as it is: no entry, and
-  // nothing closed. The route is read from the source, not from this render,
-  // so an event between a render and its effects sees the newest one.
-  function handleOpenLearnEvent(): void {
-    const kind = currentRoute().kind;
-    if (kind === "learn" || kind === "scenario") return;
-    handleModeChange("learn");
-  }
-
-  function handleSelectSessionEvent(payload: unknown): void {
-    const parsed = selectSessionPayloadSchema.safeParse(payload);
-    if (!parsed.success) {
-      return;
-    }
-    if ((parsed.data.mode ?? "analyze") !== mode) leaveMode();
-    if (parsed.data.adviceDialog && parsed.data.mode !== "learn") {
-      setAdviceSelection(new Set([parsed.data.sessionId]));
-      setAdviceDialogOpen(true);
-    }
-    nav.selectSession(parsed.data);
   }
 
   // The right column (session turns' pane): beside the table at wide widths;
@@ -308,19 +253,19 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
                   sessions={listForMode}
                   selectedSessionId={session?.id ?? null}
                   onSelect={(picked) => nav.openListItem(picked.id)}
-                  adviceSelection={adviceSelection}
-                  onToggleAdvice={handleToggleAdvice}
+                  adviceSelection={advice.selected}
+                  onToggleAdvice={advice.toggle}
                 />
               </AsyncView>
-              <AdviceExportTriggerBar count={adviceSessions.length} onExport={() => setAdviceDialogOpen(true)} />
+              <AdviceExportTriggerBar count={adviceSessions.length} onExport={advice.openDialog} />
             </div>
             )}
             {/* Outside the list: the sidebar's "Copy advice bundle" opens it
                 too, when there is no list column. */}
             <AdviceExportDialog
               sessions={adviceSessions}
-              open={adviceDialogOpen}
-              onClose={() => setAdviceDialogOpen(false)}
+              open={advice.dialogOpen}
+              onClose={advice.closeDialog}
               copyToClipboard={host.copyToClipboard}
               productName={productProfile?.displayName}
             />
