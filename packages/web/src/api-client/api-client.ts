@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { Session } from "@agent-cost-analyzer/domain";
+import type { Session, SessionAudit } from "@agent-cost-analyzer/domain";
+import { fetchSessionAudit } from "./audit.js";
 import { getApiTransport } from "./current-transport.js";
 import { fetchSession } from "./sessions.js";
 import type { ApiTransport } from "./transport.js";
@@ -19,7 +20,12 @@ export interface SessionApi {
   getScenario(id: string, modelId?: string): Promise<Session>;
 }
 
-export type ApiClient = SessionApi;
+// The tool-call audit of one session (features/session-tool-audit).
+export interface AuditApi {
+  getSessionAudit(sessionId: string, signal?: AbortSignal): Promise<SessionAudit>;
+}
+
+export type ApiClient = SessionApi & AuditApi;
 
 // The client over one transport: the in-memory one in feature tests.
 export function createApiClient(transport: ApiTransport): ApiClient {
@@ -36,5 +42,6 @@ function clientOver(transport: () => ApiTransport): ApiClient {
   return {
     getSession: (id) => fetchSession(id, transport()),
     getScenario: (id, modelId) => fetchScenario(id, modelId, transport()),
+    getSessionAudit: (sessionId, signal) => fetchSessionAudit(sessionId, signal, transport()),
   };
 }

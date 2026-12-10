@@ -37,7 +37,6 @@ import { ReplaySummaryStrip } from "./components/replay/ReplaySummaryStrip.js";
 import { ReplayTurnNote } from "./components/replay/ReplayTurnNote.js";
 import { InsightsDashboard } from "./components/insights/InsightsDashboard.js";
 import { SavingsTab } from "./components/savings/SavingsTab.js";
-import { SessionAuditPanel } from "./components/SessionAuditPanel.js";
 import { ConfigWarningBanner } from "./components/ConfigWarningBanner.js";
 import { SessionList } from "./components/SessionList.js";
 import { SystemPromptInspector } from "./components/SystemPromptInspector.js";
@@ -68,6 +67,7 @@ import { useAnalyzeReplay } from "./state/use-analyze-replay.js";
 import { useExtraVendorModels } from "./state/use-extra-vendor-models.js";
 import { useScenarioComparison } from "./state/use-scenario-comparison.js";
 import { isSimulatedScenario, SessionPane, SessionTurns, useSessionTurnsView } from "./features/session-turns/index.js";
+import { SessionToolAudit } from "./features/session-tool-audit/index.js";
 
 // Analyze-mode center views: the existing turns table, one session's
 // tool-call audit, the cross-session audit (Phase 9.10), or the
@@ -668,19 +668,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
               ) : mode === "analyze" && centerView === "rollup" ? (
                 <AuditRollupPanel onOpenSession={nav.openSessionAudit} key={activeProviderId} />
               ) : mode === "analyze" && centerView === "session-audit" ? (
-                session ? (
-                  <SessionAuditPanel
-                    sessionId={session.id}
-                    selectedTurnIndex={selectedTurnIndex}
-                    onSelectTurn={nav.selectTurn}
-                    onInspectTurn={(turn) => nav.openInspector("turn", turn)}
-                    onShowAllSessions={() => nav.setCenterView("rollup")}
-                  />
-                ) : (
-                  <p className="text-muted text-sm">
-                    Select a session to audit its tool calls.
-                  </p>
-                )
+                <SessionToolAudit open={routeSession} onShowAllSessions={() => nav.setCenterView("rollup")} />
               ) : (
                 <SessionTurns
                   open={routeSession}
