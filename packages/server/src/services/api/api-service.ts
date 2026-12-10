@@ -27,14 +27,12 @@ import type {
   VendorProfileSummary,
 } from "@agent-cost-analyzer/domain";
 import type { MonthlyAllowanceAnswer } from "@agent-cost-analyzer/domain";
-import { z } from "zod";
 import type { MonthlyAllowanceQueries } from "../monthly-allowance/monthly-allowance-service.js";
 import type { AppSettingsStore } from "../../data-sources/log-providers/app-settings.js";
 import { ProjectsFileRejectedError, type ProjectCatalog } from "../cost-attribution/project-catalog.js";
 import { buildProjectsFileWarning } from "../cost-attribution/projects-file-warning.js";
 import type { LearnScenarioCatalog } from "../learn-simulation/learn-scenario-catalog.js";
 import type { LogProvider } from "../../data-sources/log-providers/log-provider.js";
-import { isoDateBoundSchema } from "../tool-audit/audit-query-params.js";
 import { BadRequestError, ConflictError, NotFoundError } from "./api-errors.js";
 import { providerFailure, requireFeature } from "./api-failures.js";
 import type { ApiQuery } from "./api-query.js";
@@ -43,6 +41,7 @@ import { AuditRouter, type ApiAuditQueries } from "./audit/audit-router.js";
 import { InsightsRouter, type ApiInsights } from "./insights/insights-router.js";
 import { LearnRouter, type ApiLearnSimulation } from "./learn/learn-router.js";
 import { LogProvidersRouter } from "./log-providers/log-providers-router.js";
+import { PRICE_BOOK_UNAVAILABLE_MESSAGE, PriceBookRouter } from "./price-book/price-book-router.js";
 import { ProductRouter, type HealthStatus } from "./product/product-router.js";
 import { SessionsRouter } from "./sessions/sessions-router.js";
 import { StatementAlreadyIssuedError } from "../../data-sources/statements/file-statement-store.js";
@@ -86,16 +85,6 @@ export interface ApiProjects {
 }
 
 export const PROJECTS_UNAVAILABLE_MESSAGE = "Projects are not available in this product.";
-
-// Phase 15 step 15.5: the price book. Optional like projects: the extension
-// has none yet and answers 404.
-export const PRICE_BOOK_UNAVAILABLE_MESSAGE = "The price book is not available in this product.";
-
-const priceBookQuerySchema = z.object({
-  channel: z.string().min(1).optional(),
-  model: z.string().min(1).optional(),
-  at: isoDateBoundSchema.optional(),
-});
 
 // Phase 15 step 15.7: cost over time and compare. Optional like the price
 // book: the extension has none yet and answers 404.
@@ -141,6 +130,7 @@ export interface ApiServiceDeps {
 // keep working.
 export type { ApiQuery } from "./api-query.js";
 export { MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE } from "./allowance/allowance-router.js";
+export { PRICE_BOOK_UNAVAILABLE_MESSAGE } from "./price-book/price-book-router.js";
 export type { ApiAuditQueries } from "./audit/audit-router.js";
 export type { ApiInsights } from "./insights/insights-router.js";
 export type { ApiLearnSimulation } from "./learn/learn-router.js";
@@ -165,6 +155,7 @@ export class ApiService {
   private readonly audit: AuditRouter;
   private readonly insights: InsightsRouter;
   private readonly allowance?: AllowanceRouter;
+  private readonly priceBook?: PriceBookRouter;
 
   constructor(private readonly deps: ApiServiceDeps) {
     this.sessions = new SessionsRouter({ registry: deps.registry, sessionPricing: deps.sessionPricing });
@@ -174,6 +165,7 @@ export class ApiService {
     this.audit = new AuditRouter(deps.auditQueries);
     this.insights = new InsightsRouter(deps.insights);
     this.allowance = deps.monthlyAllowance ? new AllowanceRouter(deps.monthlyAllowance) : undefined;
+    this.priceBook = deps.priceBook ? new PriceBookRouter(deps.priceBook) : undefined;
   }
 
   async getHealth(): Promise<HealthStatus> {
@@ -219,15 +211,9 @@ export class ApiService {
     return this.requireProjects().repositories.getRepositoryList();
   }
 
-  // GET /api/price-book?channel&model&at (plan §10): the same listing the
-  // get_price_book MCP tool returns.
+  // Price book (price-book/price-book-router.ts).
   async getPriceBook(query: ApiQuery): Promise<PriceBookListing> {
-    if (!this.deps.priceBook) throw new NotFoundError(PRICE_BOOK_UNAVAILABLE_MESSAGE);
-    const parsed = priceBookQuerySchema.safeParse(query);
-    if (!parsed.success) {
-      throw new BadRequestError(parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; "));
-    }
-    return this.deps.priceBook.list(parsed.data);
+    return requireFeature(this.priceBook, PRICE_BOOK_UNAVAILABLE_MESSAGE).getPriceBook(query);
   }
 
   async setRetentionThreshold(value: unknown): Promise<ConfigStatus> {
