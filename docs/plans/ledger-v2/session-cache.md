@@ -656,18 +656,20 @@ The test files may add cases, but every row above must be present.
 
 ## 10. Owner decisions
 
-1. **Do the phase 6 targets apply to the first call after start, or to repeat calls?**
+1. **Decided by the owner on 2026-12-10: the targets are enforced on repeat calls and only reported for first calls.** Do the phase 6 targets apply to the first call after start, or to repeat calls?
    - Options: (a) warm only, cold reported; (b) cold, which needs §7's candidates beyond the cache; (c) the current targets on warm, plus cold targets reported only.
    - Recommendation: (c). The cache meets every target warm, and no cache meets them cold.
    - Meanwhile the design assumes (c).
+   - Decision: the targets (sessions list 1 s, each dashboard call 2 s, session detail 100 ms at 2000 sessions on CI) are enforced on repeat calls and only reported for first calls. The enforcement itself is a separate change and is not implemented yet.
 2. **Memory budget for the detail tier.**
    - Options: standalone 128 MiB, 512 MiB or 1 GiB of source bytes; extension 64 MiB or 128 MiB.
    - Recommendation: 512 MiB and 2,000 entries standalone, 128 MiB and 500 entries in the extension: about 100 MB and 25 MB of heap on real logs.
    - Meanwhile the design assumes the recommendation.
-3. **How the cache is turned off.** The plan's risk table says "Turn the cache off behind a setting".
+3. **Decided by the owner on 2026-12-10: the cache stays on by default, and `AGENT_COST_ANALYZER_SESSION_CACHE=off` is the only off switch, with no setting in the UI.** How the cache is turned off. The plan's risk table says "Turn the cache off behind a setting".
    - Options: (a) an environment variable and a composition option, no user interface; (b) a setting in the app's `settings.json` and a VS Code setting; (c) no switch.
    - Recommendation: (a), with (b) only if a user ever needs it.
    - Meanwhile the design assumes (a).
+   - Decision: option (a) without a composition option beyond the environment variable. No setting is added to the app or to VS Code.
 4. **May log files under a size cap be read whole?** `architecture-reference.md` §11.1 says logs are streamed, never fully buffered. Whole-file reads split lines 6 times faster on the fixture.
    - Options: keep streaming; read whole under a cap such as 8 MiB; raise the stream's chunk size only.
    - Recommendation: decide with cold-start work after 6.2b, measured on real logs.

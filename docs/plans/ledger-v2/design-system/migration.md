@@ -126,7 +126,7 @@ Each migration step has a complexity rating and the model that suits it, by the 
 | 13 | Tag-to-category mapping as a pure function, from a given table (the mapping module `lib/prompt-categories.ts` is done; switching the inspector's colors to it is open and visible) | low | setup8 | [ ] |
 | 14 | Part sizes: estimates, totals and shares over the prompt tree | low | setup8 | [x] |
 | 15 | `PromptPart` and `CompositionBar` | medium | Sonnet | [ ] |
-| 16 | Per-round usage in the turn inspector. The same work as phase 6 step 3 (server payload done in phase 6 step 3; the `.round-usage` display beside the round switch is open) | high | Opus | [ ] |
+| 16 | Per-round usage in the turn inspector. The same work as phase 6 step 3 (server payload done in phase 6 step 3; the `.round-usage` display beside the round switch is open; decided by the owner on 2026-12-10: token counts and AI Credits per round where the log records them, "per-round usage unknown" otherwise, no priced cost per round) | high | Opus | [ ] |
 
 ## Answered in the interview
 
@@ -164,7 +164,7 @@ The maintainer accepted the turn inspector and system prompt inspector mockups. 
 13. **Tag-to-category mapping.**
    *Test:* `system-prompt-menu.test.ts` asserts every known tag maps to one of the ten categories, an unknown tag maps to `other`, and a subpart returns its top-level ancestor's category.
    *Change:* replace `CATEGORICAL_PALETTE` cycling and `tintForDepth` in `lib/system-prompt-menu.ts` with the mapping and the `color-prompt-*` tokens. Remove `assignTextColors`: text is no longer tinted.
-   *Done (mapping only):* `packages/web/src/lib/prompt-categories.ts` holds the ten categories and the tag table: the mockup's tags plus the owner's `skills`, `memory` and `agents` categories (tags `skills`, `skill`; `memoryInstructions`, `memoryGuidelines`, `memoryScopes`; `agents`, `agent`). Matching is exact and case-sensitive, and a subpart takes its top-level ancestor's category. Tags the mockup does not place fall into Other; the owner decides where the remaining real tags (notebook and others) belong.
+   *Done (mapping only):* `packages/web/src/lib/prompt-categories.ts` holds the ten categories and the tag table: the mockup's tags plus the owner's `skills`, `memory` and `agents` categories (tags `skills`, `skill`; `memoryInstructions`, `memoryGuidelines`, `memoryScopes`; `agents`, `agent`). Matching is exact and case-sensitive, and a subpart takes its top-level ancestor's category. The owner placed seven more tags on 2026-12-10: `notebookInstructions`, `parallelizationStrategy` and `semantic_search_requirements` in Tools; `fileLinkification` and `communicationExamples` in Response style; `operationalSafety` in Identity and policy; `attachment` in Workspace context. Tags the table does not list fall into Other. Nothing remains undecided from the repository's sample prompt except generic subpart tags (`file`, `name`, `description`, `instruction`), which inherit their top-level ancestor's category.
 14. **Part sizes.**
    *Test:* for a fixture prompt, each part's estimate plus its children's equals the parent's total, top-level totals equal the prompt's, and shares sum to 100.0%.
    *Change:* derive estimated tokens from text length per node (labeled as an estimate), with total and own for parents.
@@ -175,6 +175,7 @@ The maintainer accepted the turn inspector and system prompt inspector mockups. 
 16. **Per-round usage in the turn inspector.**
    *Test:* the turn inspector builders (`turn-inspector-builder.test.ts`, `agent-host-turn-inspector-builder.test.ts`) return usage per round, and the rounds sum to the turn's figures.
    *Change:* add usage to each round in the server payload and show it as `.round-usage` beside the round switch. Where a source has no per-round usage, show "per-round usage unknown", not zeros.
+   *Decided by the owner on 2026-12-10:* the inspector shows token counts per round and AI Credits per round where the log records them (Copilot Agent Host sessions), "per-round usage unknown" where a source has none, and no priced cost per round.
 
 ## Still open
 

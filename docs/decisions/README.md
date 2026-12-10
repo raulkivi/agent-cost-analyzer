@@ -16,3 +16,4 @@ Each file here records one architecture decision of the Ledger v2 plan, numbered
 | [0008](0008-short-overview-with-decision-records.md) | Short overview with decision records | Accepted (partly implemented) |
 | [0009](0009-ledger-design-tokens.md) | Ledger design tokens | Accepted (partly implemented) |
 | [0010](0010-architecture-overview-and-reference.md) | Architecture overview and reference | Accepted (partly implemented) |
+| [0011](0011-locale-numbers-and-analyse-label.md) | Locale-following numbers and the "Analyse" label | Accepted (no code change) | <!-- codespell:ignore analyse -->
