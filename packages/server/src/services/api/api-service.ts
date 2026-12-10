@@ -34,13 +34,13 @@ import { ProjectsFileRejectedError, type ProjectCatalog } from "../cost-attribut
 import { buildProjectsFileWarning } from "../cost-attribution/projects-file-warning.js";
 import type { LearnScenarioCatalog } from "../learn-simulation/learn-scenario-catalog.js";
 import type { LogProvider } from "../../data-sources/log-providers/log-provider.js";
-import { UnknownLogProviderIdError } from "../../data-sources/log-providers/registry.js";
 import { ScenarioNotFoundError, UnknownModelError } from "../learn-simulation/learn-simulation-service.js";
 import type { SessionRangeFilter, ToolCallFilter } from "../tool-audit/audit-query-service.js";
 import { isoDateBoundSchema, parseSessionRangeQuery, parseToolCallFilterQuery } from "../tool-audit/audit-query-params.js";
 import { BadRequestError, ConflictError, NotFoundError } from "./api-errors.js";
 import { loadFailure, providerFailure } from "./api-failures.js";
 import type { ApiQuery } from "./api-query.js";
+import { LogProvidersRouter } from "./log-providers/log-providers-router.js";
 import { ProductRouter, type HealthStatus } from "./product/product-router.js";
 import { SessionsRouter } from "./sessions/sessions-router.js";
 import { StatementAlreadyIssuedError } from "../../data-sources/statements/file-statement-store.js";
@@ -208,10 +208,12 @@ function simulate<T>(run: () => T): T {
 // delegates; api-structure.test.ts guards that.
 export class ApiService {
   private readonly sessions: SessionsRouter;
+  private readonly logProviders: LogProvidersRouter;
   private readonly product: ProductRouter;
 
   constructor(private readonly deps: ApiServiceDeps) {
     this.sessions = new SessionsRouter({ registry: deps.registry, sessionPricing: deps.sessionPricing });
+    this.logProviders = new LogProvidersRouter(deps.registry);
     this.product = new ProductRouter({ appVersion: deps.appVersion, productProfile: deps.productProfile });
   }
 
@@ -303,23 +305,12 @@ export class ApiService {
     return simulate(() => this.deps.learnSimulation.listVendorProfiles());
   }
 
-  async getLogProviderStatus(): Promise<LogProviderStatus> {
-    return this.deps.registry.getStatus();
+  getLogProviderStatus(): Promise<LogProviderStatus> {
+    return this.logProviders.getLogProviderStatus();
   }
 
-  async setActiveLogProvider(id: unknown): Promise<LogProviderStatus> {
-    if (typeof id !== "string" || id.length === 0) {
-      throw new BadRequestError('Request body must include a string "id".');
-    }
-    try {
-      this.deps.registry.setActive(id);
-    } catch (error) {
-      if (error instanceof UnknownLogProviderIdError) {
-        throw new BadRequestError(error.message);
-      }
-      throw error;
-    }
-    return this.deps.registry.getStatus();
+  setActiveLogProvider(id: unknown): Promise<LogProviderStatus> {
+    return this.logProviders.setActiveLogProvider(id);
   }
 
   // Sessions (sessions/sessions-router.ts).

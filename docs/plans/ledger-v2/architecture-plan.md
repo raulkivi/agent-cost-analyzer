@@ -270,7 +270,7 @@ The router pattern from 6.1a: each feature is a transport-neutral class in `pack
 | Step | Content | Complexity | Model | Done |
 | --- | --- | --- | --- | --- |
 | 6.1a | Split the first router out of `api-service.ts` and set the pattern | high | Opus | [x] |
-| 6.1b-01 | Split the `log-providers` router | low | Sonnet | [ ] |
+| 6.1b-01 | Split the `log-providers` router | low | Sonnet | [x] |
 | 6.1b-02 | Split the `product` router | low | Sonnet | [x] |
 | 6.1b-03 | Split the `learn` router | low | Sonnet | [ ] |
 | 6.1b-04 | Split the `audit` router | low | Sonnet | [ ] |

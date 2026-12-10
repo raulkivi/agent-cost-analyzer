@@ -761,7 +761,7 @@ gantt
 
     section Phase 6 server
     6.1a Sessions router and the pattern, high, Opus (100%) :done, lv61a, 2026-12-10, 1d
-    6.1b-01 log-providers router, low, Sonnet (0%) :lv61b01, after lv61a, 1d
+    6.1b-01 log-providers router, low, Sonnet (100%) :done, lv61b01, after lv61a, 1d
     6.1b-02 product router, low, Sonnet (100%) :done, lv61b02, after lv61a, 1d
     6.1b-03 learn router, low, Sonnet (0%) :lv61b03, after lv61a, 1d
     6.1b-04 audit router, low, Sonnet (0%) :lv61b04, after lv61a, 1d
