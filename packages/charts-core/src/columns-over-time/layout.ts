@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import type { ScaleKit } from "../scale/contract.js";
-import { provisionalScaleKit } from "../scale/provisional.js";
+import { scaleKit } from "../scale/scale-kit.js";
 import { isIdle, maxOf, type Coverage } from "../value/datum.js";
 import { UNKNOWN_TEXT } from "../value/words.js";
 import type { ColumnsOverTimeModel } from "./model.js";
@@ -139,7 +139,7 @@ function checkFrame(frame: ColumnsFrame): void {
   checkRange(frame.labels?.maxLabels, "labels.maxLabels", 1, MAX_EXTENT, { integer: true });
 }
 
-export function layoutColumnsOverTime(model: ColumnsOverTimeModel, frame: ColumnsFrame, kit: ScaleKit = provisionalScaleKit): ColumnsLayout {
+export function layoutColumnsOverTime(model: ColumnsOverTimeModel, frame: ColumnsFrame, kit: ScaleKit = scaleKit): ColumnsLayout {
   checkFrame(frame);
   const { height } = frame;
   const capHeight = frame.capHeight ?? 8;

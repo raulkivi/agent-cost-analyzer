@@ -199,7 +199,7 @@ export interface ColumnsFrame {
   readonly minBarHeight?: number; // a value above 0 is never shorter, default 1
   readonly labels?: { width?: number; maxLabels?: number; keepLast?: boolean };
 }
-export function layoutColumnsOverTime(model, frame, kit = provisionalScaleKit): ColumnsLayout;
+export function layoutColumnsOverTime(model, frame, kit = scaleKit): ColumnsLayout;
 
 export type ColumnSlot =
   | { kind: "known"; key; index; band: Rect; bar: Rect; value; idle: boolean; estimated; simulated }
@@ -348,7 +348,7 @@ This section is the complete brief for the local model. It needs nothing else.
 Split it into two runs of the local model, each about three files:
 
 - **4.1b-1:** `src/scale/ticks.ts` and `src/scale/linear.ts`, with tests.
-- **4.1b-2:** `src/scale/band.ts`, `src/scale/labels.ts` and `src/scale/periods.ts`, with tests. A Claude model then adds `src/scale/scale-kit.ts`, makes it the default kit in `layout.ts` and deletes `src/scale/provisional.ts`.
+- **4.1b-2:** `src/scale/band.ts`, `src/scale/labels.ts` and `src/scale/periods.ts`, with tests. Task 4.1c, by a Claude model, added `src/scale/scale-kit.ts`, made it the default kit in `layout.ts` and deleted `src/scale/provisional.ts`.
 
 Project rules for the brief: TypeScript, ES modules with `.js` import suffixes, double quotes, semicolons, two-space indent. Each file starts with the two lines `// SPDX-FileCopyrightText: 2026 Raul Kivi` and `// SPDX-License-Identifier: MIT`. Tests use vitest (`import { describe, expect, it } from "vitest"`). No dependency other than `@agent-cost-analyzer/domain` (`periods.ts` only). Write the algorithm from this description; do not copy library source.
 

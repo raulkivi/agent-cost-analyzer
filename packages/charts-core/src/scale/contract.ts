@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 // The scale and tick functions the chart layouts depend on (dependency
-// inversion). Task 4.1b implements them as pure, bounds-checked modules to
-// the exact spec in docs/plans/ledger-v2/charts-core.md §6; until then the
-// layouts use the small defaults in ./provisional.ts.
+// inversion). The pure, bounds-checked modules of docs/plans/ledger-v2/
+// charts-core.md §6 implement them; ./scale-kit.ts composes those into the
+// default kit.
 
 export interface LinearScale {
   readonly domain: readonly [number, number];

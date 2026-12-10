@@ -50,3 +50,5 @@ export { columnsOverTimeTable } from "./columns-over-time/table.js";
 export { toTable, type ChartModel } from "./table/to-table.js";
 export type { CellState, ChartTable, TableAnnotation, TableCell, TableRow, ValueFormatter } from "./table/chart-table.js";
 export type { BandLayout, BandOptions, LabelOptions, LinearScale, ScaleKit, Span } from "./scale/contract.js";
+export { scaleKit } from "./scale/scale-kit.js";
+export { periodsBetween, type BucketSize } from "./scale/periods.js";

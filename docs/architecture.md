@@ -207,8 +207,7 @@ those two need. Any other import of `web` from `mcp-apps` fails the test.
 
 `charts-core` (§4.6) depends on `domain` only. No package imports it yet:
 `web` and `mcp-apps` may, and do from Ledger v2 phase 4 task 4.3. The diagram
-does not draw `charts-core` yet; the Mermaid source above has its node and its
-arrow to `domain`.
+draws its node and its arrow to `domain`, and no arrow into it.
 
 `cli` to `server` is a judged edge, not a failure: `cli` declares `server` as
 a dev dependency because the CLI bundles the server into `dist/cli.js` at
@@ -582,8 +581,10 @@ design is [plans/ledger-v2/charts-core.md](plans/ledger-v2/charts-core.md).
     reference lines and markers), its table twin and the inputs of its
     accessible name;
   - the table type and `toTable` (`src/table/`);
-  - the scale interface (`src/scale/contract.ts`) and a small provisional
-    implementation that task 4.1b replaces.
+  - the scale kit (`src/scale/`): the `ScaleKit` interface in `contract.ts`
+    and its implementation, the bounds-checked `ticks`, `linear`, `band` and
+    `labels` modules composed in `scale-kit.ts`, which is the default of every
+    layout; `periods.ts` guards the date range before `domain` buckets it.
 - **Consumers:** none yet. Phase 4 tasks 4.3 and 4.4 move the web and chat-view
   charts onto it one at a time.
 - **Constraint:** it depends on `domain` only, with no peer dependency. Its
@@ -596,7 +597,7 @@ design is [plans/ledger-v2/charts-core.md](plans/ledger-v2/charts-core.md).
   file imports anything but `domain` (tests may also import `vitest`,
   `fast-check` and `node:`), imports a stylesheet, is a `.tsx` file, or names
   `document`, `window` or `globalThis`.
-- **Planned:** exact scales and ticks (task 4.1b), the renderer contract test
+- **Planned:** the renderer contract test
   (4.2), the stacked, lines, bars, waterfall, partition, range and timeline
   models as their charts move (4.3, 4.4).
 

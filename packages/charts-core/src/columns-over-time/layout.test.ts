@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
 import type { ScaleKit } from "../scale/contract.js";
-import { provisionalScaleKit } from "../scale/provisional.js";
+import { scaleKit } from "../scale/scale-kit.js";
 import { known, partial, unknown } from "../value/datum.js";
 import { DAYS, daysModel } from "./fixtures.js";
 import { layoutColumnsOverTime, type ColumnsFrame } from "./layout.js";
@@ -162,7 +162,7 @@ describe("layoutColumnsOverTime: axis, scrolling, reference lines and markers", 
 
   it("takes its nice domain and ticks from the scale kit it is given", () => {
     const kit: ScaleKit = {
-      ...provisionalScaleKit,
+      ...scaleKit,
       niceDomain: () => [0, 8],
       ticks: () => [0, 4, 8],
     };
