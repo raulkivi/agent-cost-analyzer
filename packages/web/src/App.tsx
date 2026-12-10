@@ -1,16 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { useEffect, useRef, useState } from "react";
-import {
-  selectSessionPayloadSchema,
-  type ProductProfile,
-  type Session,
-  type VendorProfileSummary,
-} from "@agent-cost-analyzer/domain";
+import { selectSessionPayloadSchema, type Session } from "@agent-cost-analyzer/domain";
 import { onHostEvent } from "./api-client/host-events.js";
-import { fetchHealth, type HealthResponse } from "./api-client/health.js";
-import { fetchProductProfile } from "./api-client/product-profile.js";
-import { fetchVendorProfiles } from "./api-client/vendor-simulation.js";
 import { AdviceExportDialog } from "./components/AdviceExportDialog.js";
 import { AdviceExportTriggerBar } from "./components/AdviceExportTriggerBar.js";
 import { AppHeader } from "./components/AppHeader.js";
@@ -22,16 +14,10 @@ import { SegmentedControl } from "./components/ui/SegmentedControl.js";
 import { getHostCapabilities } from "./host/current-host-capabilities.js";
 import { performanceMarks as pagePerformanceMarks, type PerformanceMarks } from "./lib/performance-marks.js";
 import { useContainerWidth } from "./lib/use-container-width.js";
-import { MemoryRouteSource } from "./routes/memory-route-source.js";
-import { parseRoute, routeCapabilitiesFor } from "./routes/route.js";
 import type { RouteSource } from "./routes/route-source.js";
 import { RouteProvider } from "./routes/route-context.js";
 import type { CenterView, Mode } from "./routes/shell-view.js";
-import { providerReady, useProviderRoute } from "./routes/use-provider-route.js";
-import { useRoute } from "./routes/use-route.js";
-import { useRouteNotice } from "./routes/use-route-notice.js";
-import { useShellNavigation } from "./routes/use-shell-navigation.js";
-import { useLogProviders } from "./state/use-log-providers.js";
+import { providerReady } from "./routes/use-provider-route.js";
 import { useRouteSession } from "./state/use-route-session.js";
 import type { ViewStateStorage } from "./state/view-state-storage.js";
 import { AllSessionsRollup } from "./features/all-sessions-rollup/index.js";
@@ -44,9 +30,9 @@ import { SavingsFeature } from "./features/savings/index.js";
 import { Dashboard } from "./features/dashboard/index.js";
 import { ConfigBanner, SettingsAllowance, useSettings } from "./features/settings/index.js";
 import { EMPTY_STATES } from "./shell/empty-states.js";
-import { FALLBACK_FEATURES } from "./shell/fallback-features.js";
 import { centerColumnStyle, gridColumns, shellLayoutFor } from "./shell/shell-layout.js";
 import { usePerformanceMark } from "./shell/use-performance-mark.js";
+import { useShellBootstrap } from "./shell/use-shell-bootstrap.js";
 import { useShellLists } from "./shell/use-shell-lists.js";
 
 interface AppProps {
@@ -63,65 +49,21 @@ interface AppProps {
 }
 
 export function App({ performanceMarks = pagePerformanceMarks, routeSource, lastRouteStorage, backControl = false }: AppProps = {}) {
-  const [health, setHealth] = useState<HealthResponse | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [adviceSelection, setAdviceSelection] = useState<Set<string>>(new Set());
   const [adviceDialogOpen, setAdviceDialogOpen] = useState(false);
-  // The vendor profiles behind Learn's model picker and the replay's: fetched
-  // here because both features share them.
-  const [vendorProfiles, setVendorProfiles] = useState<VendorProfileSummary[]>([]);
-  const [productProfile, setProductProfile] = useState<ProductProfile | null>(null);
-  // Whether the profile has resolved or failed: until then the header holds
-  // its brand area (no product's wordmark or provider select can flash).
-  const [profileSettled, setProfileSettled] = useState(false);
   // §3.5 Layout: by the panel's own width, not the window's.
   const [containerRef, containerWidth] = useContainerWidth<HTMLElement>();
   // The turns view's columns and details drawer, kept while other views show.
   const turnsView = useSessionTurnsView();
-
-  // The profile's flags and the host's capabilities become plain props:
-  // each component only gets the callback or flag it needs (ISP), and an
-  // affordance shows only when the product offers it and the host can do it.
-  const features = productProfile?.features ?? FALLBACK_FEATURES;
-  // The view state is the route's (task 2.2): mode, provider, session or
-  // scenario, view, turn, inspector, pane and the dashboard's state.
-  const [source] = useState(() => routeSource ?? new MemoryRouteSource());
-  const route = useRoute(source, { capabilities: profileSettled ? routeCapabilitiesFor(features) : null, lastRoute: lastRouteStorage });
-  const { notice, notify } = useRouteNotice(route.hash);
-  const logProviders = useLogProviders(setFetchError);
-  useProviderRoute({ control: route, providers: logProviders, notice: notify });
-  const nav = useShellNavigation(route, logProviders.activeProviderId);
+  const { route, currentRoute, nav, notice, notify, logProviders, productProfile, profileSettled, features, health, vendorProfiles } = useShellBootstrap({
+    performanceMarks,
+    routeSource,
+    lastRouteStorage,
+    onError: setFetchError,
+  });
   const { mode, centerView, inspector } = nav.view;
   const { providers, activeProviderId } = logProviders;
-
-  useEffect(() => {
-    performanceMarks.mark("first-render");
-  }, [performanceMarks]);
-
-  // Once at startup. A failure is not an error the user can act on (e.g. an
-  // older server without GET /api/product): the fallback features apply.
-  useEffect(() => {
-    fetchProductProfile()
-      .then(setProductProfile)
-      .catch(() => undefined)
-      .finally(() => setProfileSettled(true));
-  }, []);
-
-  const simulationEnabled = features.vendorSimulation;
-  // Step 14.7: Analyze's Replay on picker lists the same vendor profiles.
-  const sessionReplayEnabled = features.sessionReplay;
-  useEffect(() => {
-    if (!simulationEnabled && !sessionReplayEnabled) return;
-    fetchVendorProfiles()
-      .then(setVendorProfiles)
-      .catch((error: Error) => setFetchError(error.message));
-  }, [simulationEnabled, sessionReplayEnabled]);
-
-  useEffect(() => {
-    fetchHealth()
-      .then(setHealth)
-      .catch((error: Error) => setFetchError(error.message));
-  }, []);
 
   const lists = useShellLists(activeProviderId);
 
@@ -158,7 +100,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   // Step 13.7: the model Learn replays its scenarios on, which decides which
   // copy of the open scenario is loaded.
   const simulation = useSimulationModel({
-    enabled: simulationEnabled,
+    enabled: features.vendorSimulation,
     profiles: vendorProfiles,
     sessions: lists.sessions,
   });
@@ -176,7 +118,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
 
   // Step 13.8: the same scenario on each vendor's models.
   const vendors = useVendorComparison({
-    enabled: simulationEnabled,
+    enabled: features.vendorSimulation,
     scenarioId: sessionIsSimulated && session !== null ? session.id : null,
     profiles: vendorProfiles,
   });
@@ -258,7 +200,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   // nothing closed. The route is read from the source, not from this render,
   // so an event between a render and its effects sees the newest one.
   function handleOpenLearnEvent(): void {
-    const kind = parseRoute(source.current()).kind;
+    const kind = currentRoute().kind;
     if (kind === "learn" || kind === "scenario") return;
     handleModeChange("learn");
   }
