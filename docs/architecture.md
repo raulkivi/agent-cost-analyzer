@@ -761,8 +761,7 @@ directly.
   into `src/tokens/tokens.css`, which is committed and exported as
   `./tokens.css` and `./tokens.json`. `npm run tokens:build` rewrites the file
   and `npm run tokens:check` exits 1 naming it when it is out of date; a unit
-  test makes the same comparison in `npm test`. `src/tokens/tokens-contrast.test.ts` checks the contrast and color-meaning rules for all four themes from `tokens.json`. Nothing imports the file yet:
-  `web`'s `theme.css` still defines the tokens the app uses.
+  test makes the same comparison in `npm test`. `src/tokens/tokens-contrast.test.ts` checks the contrast and color-meaning rules for all four themes from `tokens.json`. Step 3 loads the file in the standalone app only: `web`'s `main.tsx` imports it before `theme.css`, so `theme.css` wins every name the two share and no computed style changes. Four old color names are aliases of roles in one rule of `theme.css`; the pairs that differ stay literals until step 4. `web/e2e/specs/computed-styles.spec.ts` pins the computed styles of five screens in light and dark against `web/e2e/snapshots/computed-styles.json`. The MCP Apps views and the extension do not load the file.
 - **Planned:** the styles that use the tokens move here later in phase 5, and the
   charts go to a separate charts-core package in phase 4
   ([plan](plans/ledger-v2/architecture-plan.md)).

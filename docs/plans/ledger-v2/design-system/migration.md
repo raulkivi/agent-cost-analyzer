@@ -50,11 +50,37 @@ Confirmed: **step-by-step PRs**, with aliases so nothing breaks in between. Each
 2. **Contrast as a unit test.**
    *Test (done):* a new `tokens-contrast.test.ts` in `packages/ui-kit/src/tokens/` reads the pairs from `tokens.json` (fallback and aliases resolved per theme) and ports every check of `docs/plans/ledger-v2/tools/contrast.py`, in all four themes. These pairs already pass in this system. `web`'s and `mcp-apps`' `theme-contrast.test.ts` parse `theme.css` and host snapshots and stay as they are.
 3. **Role aliases (no visual change).**
-   *Test:* a snapshot of computed styles for the five key screens stays unchanged.
-   *Change:* define the old names as aliases of roles in `theme.css` (`--color-accent-100: var(--color-accent-tint)`, `--color-neutral-100: var(--color-surface-sunken)`…).
+   *Test (done):* a snapshot of computed styles for the five key screens stays unchanged. `packages/web/e2e/specs/computed-styles.spec.ts` collects, for every element under `<body>`, the computed `color`, `background-color`, the four `border-*-color`, `outline-color`, `fill`, `stroke`, `font-family`, `font-size`, `border-radius` and `box-shadow`, on five screens (dashboard overview, session turns with the scrubber, turn inspector with the payload viewer, session tool audit, settings dialog) in the light and dark Playwright projects, and compares them with `packages/web/e2e/snapshots/computed-styles.json`. A difference fails the test and names the element and the property. It runs in the normal e2e job (about 9 s). It reads `packages/web/dist`, so build first. After an intended visual change, regenerate with `npm run build --workspace=packages/web` and `UPDATE_STYLE_SNAPSHOT=1 npm run test:e2e --workspace=packages/web -- specs/computed-styles.spec.ts`, then review the diff.
+   *Change (done):* `theme.css` defines an old name as `var(--role)` only where the role equals the old value in light and in dark, the two color modes the app has today. Four pairs qualify, computed from `theme.css` and `tokens.json` and pinned in `packages/web/src/theme-roles.test.ts`:
+
+   | Old name | Role | Light | Dark |
+   |---|---|---|---|
+   | `--color-neutral-700` | `--color-text-muted` | `#5c5752` | `#9fa4ab` |
+   | `--color-accent-100` | `--color-accent-tint` | `#dde3ea` | `#243246` |
+   | `--color-accent-600` | `--color-accent` | `#5b7698` | `#6a9fcc` |
+   | `--color-accent-2-100` | `--color-rust-tint` | `#f0ddd5` | `#3a2a27` |
+
+   One flat rule for both modes, after the two mode blocks, holds the four aliases, and the old literals are gone from the mode blocks. The plan's own example `--color-neutral-100: var(--color-surface-sunken)` is not equal in dark (`#252f3d` against `#10161e`), so it is not aliased; the pairs that differ are listed under step 4. Only `--color-accent-100` was an equal example.
+   *Mechanism:* `packages/web/src/main.tsx` imports the generated `tokens.css` before `theme.css`, so at equal specificity `theme.css` wins every name both files declare. Seven names differ between the files (`--color-status-success` and `--color-status-error` in both modes, `--color-status-denied` and `--color-series-6` in dark, `--font-mono`, `--radius-sm` and `--radius-md`), and each keeps today's value in the app; step 4 and the later steps retire them one by one. `tokens.css` adds 49 custom properties that nothing reads. One of them, `--color-border`, was read by `.projects-rates` as `var(--color-border, rgba(127, 127, 127, 0.3))` and always took the fallback, so that rule is now the literal fallback. `theme-roles.test.ts` fails if any source uses a name only `tokens.css` defines. The MCP Apps views and the extension do not load `tokens.css`, and the `:root` Industry set is untouched; the aliases sit under `html[data-color-mode]`, which only the standalone app sets. `theme-contrast.test.ts` reads `tokens.css` first, as the app loads it. The bundle's CSS grows from 75.47 kB to 82.11 kB (gzip 13.44 kB to 14.53 kB) because `tokens.css` carries all four themes.
 4. **Replace literals.**
    *Test:* a lint rule (stylelint `color-no-hex` plus `function-disallowed-list: color-mix`) fails on component CSS. stylelint is not installed today, so this step adds it as a development dependency.
    *Change:* move `#b02a2a`, the list-box grays and the `color-mix` tints to roles. Delete the `html[data-color-mode="dark"] .stat-tile-value--alert…` overrides.
+   *Visible changes found in step 3 (the owner needs to look at each):* the old names below differ from the role the plan maps them to in at least one mode, so step 3 left them as literals. Moving them to the role changes what a user sees, in the cells marked with an arrow.
+
+   | Old name | Role | Light | Dark |
+   |---|---|---|---|
+   | `--color-accent-2` | `--color-rust` | `#b86b52` (same) | `#e8704f` → `#dc6443` |
+   | `--color-accent-2-600` | `--color-rust-text` | `#9b5641` → `#8f4f3b` | `#ec8a6e` (same) |
+   | `--color-control-border` | `--color-border-strong` | `#7d766f` (same) | `#6b737e` → `#7d8590` |
+   | `--color-neutral-100` | `--color-surface-sunken` | `#e2ddd9` (same) | `#252f3d` → `#10161e` |
+   | `--color-accent-700` | `--color-accent-text` | `#4b607c` (same) | `#8ab4da` → `#7aaad4` |
+   | `--color-accent-800` | `--color-accent-fill-hover` | `#34445a` (same) | `#b3cde6` → `#8ab4da` |
+   | `--color-accent-900` | `--color-accent-fill-active` | `#26313f` (same) | `#d4e3f1` → `#b3cde6` |
+   | `--color-divider` | `--color-border` | 40% mix of `#8b847d` → `#cfc8c2` | 50% mix of `#495059` → `#323b47` |
+   | `--color-diverging-increase` (step 8) | `--color-cost-up` | `#e34948` → `#b86b52` | `#e34948` → `#dc6443` |
+   | `--color-diverging-decrease` (step 8) | `--color-cost-down` | `#1c5cab` → `#1f4e85` | `#3987e5` → `#9cc8f0` |
+
+   The same-name tokens differ too, and `theme.css` still wins them: `--color-status-success` (light `#2f7fb0` → `#0f6b5f`, dark `#5d9fd6` → `#4fc4b0`), `--color-status-error` (light `#d6453d` → `#c93a52`, dark `#e8704f` → `#f0708a`), `--color-status-denied` (dark `#9085e9` → `#a78bfa`) and `--color-series-6` (dark `#008300` → `#2f9a2f`); `--font-mono` (Commit Mono → IBM Plex Mono, step 6); `--radius-sm` and `--radius-md` (0 in the app against 2px and 4px in `tokens.json`). The status colors are the teal and crimson switch the plan lists as unowned. The ramp steps with no role (`neutral-200` to `neutral-600`, `neutral-800`, `neutral-900`, `accent-200` to `accent-500`, `accent-2-200` to `accent-2-900` except `-600`) stay literals until the components that use them move to roles.
 5. **Adapters.**
    *Test:* an adapter-completeness test (every role mapped) and the MCP and VS Code contrast tests against the recorded host snapshots in `docs/plans/mcp-apps-spike-results/`.
    *Change:* rewrite `theme-vscode.css` and `theme-mcp-host.css` to map roles, and drop `brand.css`'s duplicated ramp.
@@ -87,7 +113,7 @@ Each migration step has a complexity rating and the model that suits it, by the 
 | 1a | Emitter from `tokens.json` to `tokens.css` as a pure function | low | setup8 | [x] |
 | 1b | `tokens.json` in `ui-kit`, `tokens.test.ts`, the build step | medium | Sonnet | [x] |
 | 2 | Contrast and color-meaning tests read from `tokens.json`, ported from `tools/contrast.py`, four themes | medium | Sonnet | [x] |
-| 3 | Role aliases with a computed-style snapshot of the five key screens | medium | Sonnet | [ ] |
+| 3 | Role aliases with a computed-style snapshot of the five key screens | medium | Sonnet | [x] |
 | 4 | Replace literals; add stylelint and its two rules | medium | Sonnet | [ ] |
 | 5 | Rewrite the VS Code and MCP host adapters to map roles; adapter-completeness test | high | Opus | [ ] |
 | 6 | Type: IBM Plex Sans and Mono, minimum size, tabular figures | medium | Sonnet | [ ] |
@@ -100,7 +126,7 @@ Each migration step has a complexity rating and the model that suits it, by the 
 | 13 | Tag-to-category mapping as a pure function, from a given table | low | setup8 | [ ] |
 | 14 | Part sizes: estimates, totals and shares over the prompt tree | low | setup8 | [ ] |
 | 15 | `PromptPart` and `CompositionBar` | medium | Sonnet | [ ] |
-| 16 | Per-round usage in the turn inspector. The same work as phase 6 step 3 | high | Opus | [x] |
+| 16 | Per-round usage in the turn inspector. The same work as phase 6 step 3 (server payload done in phase 6 step 3; the `.round-usage` display beside the round switch is open) | high | Opus | [ ] |
 
 ## Answered in the interview
 

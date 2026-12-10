@@ -43,6 +43,9 @@ function parseRules(css: string): Rule[] {
 
 const standaloneRules = parseRules(readFileSync(path.join(srcDir, "theme.css"), "utf-8"));
 const vscodeRules = parseRules(readFileSync(path.join(srcDir, "theme-vscode.css"), "utf-8"));
+// The app loads the generated roles before theme.css (main.tsx), so a role
+// that theme.css aliases an old name to resolves here too.
+const roleRules = parseRules(readFileSync(path.join(srcDir, "../../ui-kit/src/tokens/tokens.css"), "utf-8"));
 
 type Theme =
   | "standalone"
@@ -154,7 +157,7 @@ function tokens(theme: Theme): Record<string, string> {
   const root = Object.fromEntries(standaloneRules.find((rule) => rule.selectors.includes(":root"))!.declarations);
   const scope = colorModeScope(theme);
   if (scope) {
-    const mode = standaloneRules.filter((rule) => rule.selectors.includes(scope)).flatMap((rule) => [...rule.declarations]);
+    const mode = [...roleRules, ...standaloneRules].filter((rule) => rule.selectors.includes(scope)).flatMap((rule) => [...rule.declarations]);
     return { ...root, ...Object.fromEntries(mode) };
   }
   const bodyClass = bodyClassOf(theme);

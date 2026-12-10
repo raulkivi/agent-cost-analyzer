@@ -152,21 +152,17 @@ html[data-color-mode="light"] {
   --color-neutral-400: #aaa39c;
   --color-neutral-500: #8b847d;
   --color-neutral-600: #716a64;
-  --color-neutral-700: #5c5752;
   --color-neutral-800: #45413d;
   --color-neutral-900: #2e2b29;
 
-  --color-accent-100: #dde3ea;
   --color-accent-200: #c9d3de;
   --color-accent-300: #aebdcc;
   --color-accent-400: #8fa3b8;
   --color-accent-500: #6f87a1;
-  --color-accent-600: #5b7698;
   --color-accent-700: #4b607c;
   --color-accent-800: #34445a;
   --color-accent-900: #26313f;
 
-  --color-accent-2-100: #f0ddd5;
   --color-accent-2-200: #e5c3b6;
   --color-accent-2-300: #d6a491;
   --color-accent-2-400: #c7856e;
@@ -230,21 +226,17 @@ html[data-color-mode="dark"] {
   --color-neutral-400: #4f5865;
   --color-neutral-500: #6b737e;
   --color-neutral-600: #858c95;
-  --color-neutral-700: #9fa4ab;
   --color-neutral-800: #c9cdd1;
   --color-neutral-900: #0b0f14;
 
-  --color-accent-100: #243246;
   --color-accent-200: #2b3d55;
   --color-accent-300: #36506e;
   --color-accent-400: #4a6d91;
   --color-accent-500: #5d88b3;
-  --color-accent-600: #6a9fcc;
   --color-accent-700: #8ab4da;
   --color-accent-800: #b3cde6;
   --color-accent-900: #d4e3f1;
 
-  --color-accent-2-100: #3a2a27;
   --color-accent-2-200: #4e332c;
   --color-accent-2-300: #6b3f32;
   --color-accent-2-400: #a4533b;
@@ -286,6 +278,20 @@ html[data-color-mode="dark"] {
   --shadow-sm: none;
   --shadow-md: none;
   --shadow-lg: none;
+}
+
+/* Role aliases (Ledger v2 phase 5, step 3): the old ramp names that equal a
+   role from tokens.css in both modes, so the names now follow the role.
+   The other old names stay literals above: they differ from their role in
+   at least one mode, and aliasing them would change what a user sees (step 4
+   lists them). Step 12 removes this rule once nothing uses the old names.
+   Keep it top-level and flat: the contrast harness reads flat rules only. */
+html[data-color-mode="light"],
+html[data-color-mode="dark"] {
+  --color-neutral-700: var(--color-text-muted);
+  --color-accent-100: var(--color-accent-tint);
+  --color-accent-600: var(--color-accent);
+  --color-accent-2-100: var(--color-rust-tint);
 }
 
 /* Colours theme.css hard-codes for a light page (the alert red, the
@@ -733,7 +739,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .projects-card { display: flex; flex-direction: column; gap: 12px; }
 .projects-fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
 .projects-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 8px 0; }
-.projects-rates { border: 1px solid var(--color-border, rgba(127, 127, 127, 0.3)); padding: 8px 12px; min-width: 0; }
+.projects-rates { border: 1px solid rgba(127, 127, 127, 0.3); padding: 8px 12px; min-width: 0; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .field-error { color: var(--color-text); font-weight: 600; font-size: 12px; }
 .field-error::before { content: "✕ "; }
