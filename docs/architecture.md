@@ -348,6 +348,11 @@ and the RPC dispatcher stay as they are.
   is optional: a product without projects answers 404 through
   `requireFeature`. A rejected file answers 400 with the problems beside the
   error.
+- `services/api/settings/` is a split of task 6.1b. `SettingsRouter` checks
+  the config status against the stored retention threshold and saves a new
+  threshold (a positive integer, else 400). It reads the projects file through
+  a `Pick<ProjectCatalog, "load">` and `buildProjectsFileWarning`, not through
+  the projects router.
 - The other features are still methods of `ApiService` until task 6.1b moves
   them, one pull request each.
 - `services/api/api-structure.test.ts` enforces the pattern from file text.

@@ -29,7 +29,6 @@ import type {
 import type { MonthlyAllowanceAnswer } from "@agent-cost-analyzer/domain";
 import type { MonthlyAllowanceQueries } from "../monthly-allowance/monthly-allowance-service.js";
 import type { AppSettingsStore } from "../../data-sources/log-providers/app-settings.js";
-import { buildProjectsFileWarning } from "../cost-attribution/projects-file-warning.js";
 import type { LearnScenarioCatalog } from "../learn-simulation/learn-scenario-catalog.js";
 import type { LogProvider } from "../../data-sources/log-providers/log-provider.js";
 import { BadRequestError, ConflictError, NotFoundError } from "./api-errors.js";
@@ -43,6 +42,7 @@ import { PROJECTS_UNAVAILABLE_MESSAGE, ProjectsRouter, type ApiProjects } from "
 import { LogProvidersRouter } from "./log-providers/log-providers-router.js";
 import { PRICE_BOOK_UNAVAILABLE_MESSAGE, PriceBookRouter } from "./price-book/price-book-router.js";
 import { ProductRouter, type HealthStatus } from "./product/product-router.js";
+import { SettingsRouter, type ConfigStatusCheck } from "./settings/settings-router.js";
 import { SessionsRouter } from "./sessions/sessions-router.js";
 import { StatementAlreadyIssuedError } from "../../data-sources/statements/file-statement-store.js";
 import {
@@ -72,10 +72,6 @@ export interface ApiProviderRegistry {
   setActive(providerId: string): void;
   getStatus(): Promise<LogProviderStatus>;
 }
-
-// Checks the editor's settings against the given retention threshold
-// (undefined: the check's own default).
-export type ConfigStatusCheck = (minRetainedSessionLogsThreshold: number | undefined) => ConfigStatus;
 
 // Phase 15 step 15.7: cost over time and compare. Optional like the price
 // book: the extension has none yet and answers 404.
@@ -123,6 +119,7 @@ export type { ApiQuery } from "./api-query.js";
 export { MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE } from "./allowance/allowance-router.js";
 export { PRICE_BOOK_UNAVAILABLE_MESSAGE } from "./price-book/price-book-router.js";
 export { PROJECTS_UNAVAILABLE_MESSAGE } from "./projects/projects-router.js";
+export type { ConfigStatusCheck } from "./settings/settings-router.js";
 export type { ApiProjects } from "./projects/projects-router.js";
 export type { ApiAuditQueries } from "./audit/audit-router.js";
 export type { ApiInsights } from "./insights/insights-router.js";
@@ -150,6 +147,7 @@ export class ApiService {
   private readonly allowance?: AllowanceRouter;
   private readonly priceBook?: PriceBookRouter;
   private readonly projects?: ProjectsRouter;
+  private readonly settings: SettingsRouter;
 
   constructor(private readonly deps: ApiServiceDeps) {
     this.sessions = new SessionsRouter({ registry: deps.registry, sessionPricing: deps.sessionPricing });
@@ -161,6 +159,7 @@ export class ApiService {
     this.allowance = deps.monthlyAllowance ? new AllowanceRouter(deps.monthlyAllowance) : undefined;
     this.priceBook = deps.priceBook ? new PriceBookRouter(deps.priceBook) : undefined;
     this.projects = deps.projects ? new ProjectsRouter(deps.projects) : undefined;
+    this.settings = new SettingsRouter({ settings: deps.settings, checkConfig: deps.checkConfig, projects: deps.projects?.catalog });
   }
 
   async getHealth(): Promise<HealthStatus> {
@@ -171,10 +170,9 @@ export class ApiService {
     return this.product.getProductProfile();
   }
 
+  // Settings (settings/settings-router.ts).
   async getConfigStatus(): Promise<ConfigStatus> {
-    const status = this.deps.checkConfig(this.deps.settings.readMinRetainedSessionLogsThreshold());
-    const projectsWarning = this.deps.projects ? buildProjectsFileWarning(this.deps.projects.catalog.load()) : null;
-    return projectsWarning ? { ...status, warnings: [...status.warnings, projectsWarning] } : status;
+    return this.settings.getConfigStatus();
   }
 
   // Projects (projects/projects-router.ts).
@@ -196,11 +194,7 @@ export class ApiService {
   }
 
   async setRetentionThreshold(value: unknown): Promise<ConfigStatus> {
-    if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
-      throw new BadRequestError('Request body must include a positive integer "value".');
-    }
-    this.deps.settings.writeMinRetainedSessionLogsThreshold(value);
-    return this.getConfigStatus();
+    return this.settings.setRetentionThreshold(value);
   }
 
   // Learn (learn/learn-router.ts).
