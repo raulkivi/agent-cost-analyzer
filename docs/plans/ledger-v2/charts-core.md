@@ -526,7 +526,7 @@ export type BucketSize = "day" | "week" | "month";
 export function periodsBetween(since: string, until: string, bucket: BucketSize): { period: string; start: string; end: string }[];
 ```
 
-Bounds, in order: `since` and `until` match `/^\d{4}-\d{2}-\d{2}$/` and are real calendar dates (a `Date.UTC` round trip returns the same string), with years from 1970 to 9999; `since <= until`; the days from `since` to `until`, inclusive, number at most 3,660; `bucket` is one of the three sizes. Anything else throws `RangeError` before any bucket is built.
+Bounds, in order: `since` and `until` match `/^\d{4}-\d{2}-\d{2}$/` and are real calendar dates (a `Date.UTC` round trip returns the same string), with years from 1970 to 9998 (a bucket that ends in year 10000 would break the string order of dates in the domain); `since <= until`; the days from `since` to `until`, inclusive, number at most 3,660; `bucket` is one of the three sizes. Anything else throws `RangeError` before any bucket is built.
 
 Rules: return `bucketsBetween(since, until, bucket)` from `@agent-cost-analyzer/domain` unchanged. Weeks are ISO weeks, Monday to Sunday, in UTC.
 
