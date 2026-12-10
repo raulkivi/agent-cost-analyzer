@@ -88,6 +88,8 @@ process.env.COPILOT_HOME = fixture.copilotHome;
 // Under xvfb there is no window manager, so Chromium may treat the window as
 // occluded and stop producing frames.
 const CHROMIUM_FLAGS = {
+  // VS Code and its webviews follow the system locale; pin it so figures read the same on every machine.
+  locale: "en",
   "disable-renderer-backgrounding": true,
   "disable-backgrounding-occluded-windows": true,
   "disable-features": "CalculateNativeWinOcclusion",

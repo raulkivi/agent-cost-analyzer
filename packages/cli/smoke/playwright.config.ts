@@ -19,6 +19,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   reporter: [["list"]],
   use: {
+    locale: "en-US",
     browserName: "chromium",
     headless: true,
     baseURL: process.env.AGENT_COST_ANALYZER_SMOKE_URL,
