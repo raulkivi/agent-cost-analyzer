@@ -34,11 +34,12 @@ import { ProjectsFileRejectedError, type ProjectCatalog } from "../cost-attribut
 import { buildProjectsFileWarning } from "../cost-attribution/projects-file-warning.js";
 import type { LearnScenarioCatalog } from "../learn-simulation/learn-scenario-catalog.js";
 import type { LogProvider } from "../../data-sources/log-providers/log-provider.js";
-import type { SessionRangeFilter, ToolCallFilter } from "../tool-audit/audit-query-service.js";
-import { isoDateBoundSchema, parseSessionRangeQuery, parseToolCallFilterQuery } from "../tool-audit/audit-query-params.js";
+import type { SessionRangeFilter } from "../tool-audit/audit-query-service.js";
+import { isoDateBoundSchema, parseSessionRangeQuery } from "../tool-audit/audit-query-params.js";
 import { BadRequestError, ConflictError, NotFoundError } from "./api-errors.js";
 import { providerFailure } from "./api-failures.js";
 import type { ApiQuery } from "./api-query.js";
+import { AuditRouter, type ApiAuditQueries } from "./audit/audit-router.js";
 import { LearnRouter, type ApiLearnSimulation } from "./learn/learn-router.js";
 import { LogProvidersRouter } from "./log-providers/log-providers-router.js";
 import { ProductRouter, type HealthStatus } from "./product/product-router.js";
@@ -70,16 +71,6 @@ export interface ApiProviderRegistry {
   getActiveProvider(): LogProvider;
   setActive(providerId: string): void;
   getStatus(): Promise<LogProviderStatus>;
-}
-
-export interface ApiAuditQueries {
-  getSessionAudit(sessionId: string, providerId?: string): Promise<SessionAudit | null>;
-  listToolCalls(
-    sessionId: string,
-    filter: ToolCallFilter,
-    providerId?: string,
-  ): Promise<{ total: number; calls: AuditedToolCall[] } | null>;
-  getRollup(filter: SessionRangeFilter): Promise<AuditRollup>;
 }
 
 export interface ApiInsights {
@@ -156,13 +147,10 @@ export interface ApiServiceDeps {
 // Kept here too, so the transports and tests that import it from this file
 // keep working.
 export type { ApiQuery } from "./api-query.js";
+export type { ApiAuditQueries } from "./audit/audit-router.js";
 export type { ApiLearnSimulation } from "./learn/learn-router.js";
 
 export type { HealthStatus } from "./product/product-router.js";
-
-function providerParam(query: ApiQuery): string | undefined {
-  return typeof query.provider === "string" && query.provider.length > 0 ? query.provider : undefined;
-}
 
 // Transport-neutral implementation of the REST surface (vscode-extension.md
 // D2, G1): the Express routes in app.ts and the extension's message
@@ -179,12 +167,14 @@ export class ApiService {
   private readonly learn: LearnRouter;
   private readonly logProviders: LogProvidersRouter;
   private readonly product: ProductRouter;
+  private readonly audit: AuditRouter;
 
   constructor(private readonly deps: ApiServiceDeps) {
     this.sessions = new SessionsRouter({ registry: deps.registry, sessionPricing: deps.sessionPricing });
     this.learn = new LearnRouter({ learnScenarios: deps.learnScenarios, learnSimulation: deps.learnSimulation });
     this.logProviders = new LogProvidersRouter(deps.registry);
     this.product = new ProductRouter({ appVersion: deps.appVersion, productProfile: deps.productProfile });
+    this.audit = new AuditRouter(deps.auditQueries);
   }
 
   async getHealth(): Promise<HealthStatus> {
@@ -295,52 +285,20 @@ export class ApiService {
     return this.sessions.getSystemPromptText(sessionId);
   }
 
-  // Tool-call audit (Phase 9.10, https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/tool-call-audit.md) through the
-  // same AuditQueryService the MCP server uses. An optional ?provider=
-  // audits a provider other than the UI's active one.
+  // Tool-call audit (audit/audit-router.ts).
   async getSessionAudit(sessionId: string, query: ApiQuery = {}): Promise<SessionAudit> {
-    let audit: SessionAudit | null;
-    try {
-      audit = await this.deps.auditQueries.getSessionAudit(sessionId, providerParam(query));
-    } catch (error) {
-      throw providerFailure(`audit for session "${sessionId}"`, error);
-    }
-    if (!audit) {
-      throw new NotFoundError(`Unknown session id "${sessionId}"`);
-    }
-    return audit;
+    return this.audit.getSessionAudit(sessionId, query);
   }
 
   async listToolCalls(
     sessionId: string,
     query: ApiQuery = {},
   ): Promise<{ total: number; calls: AuditedToolCall[] }> {
-    const filter = parseToolCallFilterQuery(query);
-    if (!filter.ok) {
-      throw new BadRequestError(filter.error);
-    }
-    let result: { total: number; calls: AuditedToolCall[] } | null;
-    try {
-      result = await this.deps.auditQueries.listToolCalls(sessionId, filter.value, providerParam(query));
-    } catch (error) {
-      throw providerFailure(`tool calls for session "${sessionId}"`, error);
-    }
-    if (!result) {
-      throw new NotFoundError(`Unknown session id "${sessionId}"`);
-    }
-    return result;
+    return this.audit.listToolCalls(sessionId, query);
   }
 
   async getAuditRollup(query: ApiQuery = {}): Promise<AuditRollup> {
-    const range = parseSessionRangeQuery(query);
-    if (!range.ok) {
-      throw new BadRequestError(range.error);
-    }
-    try {
-      return await this.deps.auditQueries.getRollup(range.value);
-    } catch (error) {
-      throw providerFailure("audit rollup", error);
-    }
+    return this.audit.getAuditRollup(query);
   }
 
   // Insights dashboard (Phase 9.11, https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/insights-dashboard.md): one

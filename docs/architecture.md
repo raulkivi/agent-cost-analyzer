@@ -327,6 +327,10 @@ and the RPC dispatcher stay as they are.
 - `services/api/product/` is a split of task 6.1b. `ProductRouter`
   answers the health probe with the app version and returns the product
   profile.
+- `services/api/audit/` is a split of task 6.1b. `AuditRouter` reads the
+  tool-call audit through `ApiAuditQueries`: one session's audit, its tool
+  calls with a filter and the audit rollup. An optional `?provider=` picks a
+  provider other than the active one; an unknown id answers 400.
 - The other features are still methods of `ApiService` until task 6.1b moves
   them, one pull request each.
 - `services/api/api-structure.test.ts` enforces the pattern from file text.
