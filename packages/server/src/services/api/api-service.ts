@@ -35,12 +35,15 @@ import { buildProjectsFileWarning } from "../cost-attribution/projects-file-warn
 import type { LearnScenarioCatalog } from "../learn-simulation/learn-scenario-catalog.js";
 import type { LogProvider } from "../../data-sources/log-providers/log-provider.js";
 import { UnknownLogProviderIdError } from "../../data-sources/log-providers/registry.js";
+import { ScenarioNotFoundError, UnknownModelError } from "../learn-simulation/learn-simulation-service.js";
 import type { SessionRangeFilter, ToolCallFilter } from "../tool-audit/audit-query-service.js";
 import { isoDateBoundSchema, parseSessionRangeQuery, parseToolCallFilterQuery } from "../tool-audit/audit-query-params.js";
 import { BadRequestError, ConflictError, NotFoundError } from "./api-errors.js";
 import { providerFailure } from "./api-failures.js";
 import type { ApiQuery } from "./api-query.js";
 import { LearnRouter, type ApiLearnSimulation } from "./learn/learn-router.js";
+import { LogProvidersRouter } from "./log-providers/log-providers-router.js";
+import { ProductRouter, type HealthStatus } from "./product/product-router.js";
 import { SessionsRouter } from "./sessions/sessions-router.js";
 import { StatementAlreadyIssuedError } from "../../data-sources/statements/file-statement-store.js";
 import {
@@ -157,10 +160,7 @@ export interface ApiServiceDeps {
 export type { ApiQuery } from "./api-query.js";
 export type { ApiLearnSimulation } from "./learn/learn-router.js";
 
-export interface HealthStatus {
-  status: "ok";
-  version: string;
-}
+export type { HealthStatus } from "./product/product-router.js";
 
 function providerParam(query: ApiQuery): string | undefined {
   return typeof query.provider === "string" && query.provider.length > 0 ? query.provider : undefined;
@@ -179,18 +179,22 @@ function providerParam(query: ApiQuery): string | undefined {
 export class ApiService {
   private readonly sessions: SessionsRouter;
   private readonly learn: LearnRouter;
+  private readonly logProviders: LogProvidersRouter;
+  private readonly product: ProductRouter;
 
   constructor(private readonly deps: ApiServiceDeps) {
     this.sessions = new SessionsRouter({ registry: deps.registry, sessionPricing: deps.sessionPricing });
     this.learn = new LearnRouter({ learnScenarios: deps.learnScenarios, learnSimulation: deps.learnSimulation });
+    this.logProviders = new LogProvidersRouter(deps.registry);
+    this.product = new ProductRouter({ appVersion: deps.appVersion, productProfile: deps.productProfile });
   }
 
   async getHealth(): Promise<HealthStatus> {
-    return { status: "ok", version: this.deps.appVersion };
+    return this.product.getHealth();
   }
 
   async getProductProfile(): Promise<ProductProfile> {
-    return this.deps.productProfile;
+    return this.product.getProductProfile();
   }
 
   async getConfigStatus(): Promise<ConfigStatus> {
@@ -268,23 +272,12 @@ export class ApiService {
     return this.learn.listVendorProfiles();
   }
 
-  async getLogProviderStatus(): Promise<LogProviderStatus> {
-    return this.deps.registry.getStatus();
+  getLogProviderStatus(): Promise<LogProviderStatus> {
+    return this.logProviders.getLogProviderStatus();
   }
 
-  async setActiveLogProvider(id: unknown): Promise<LogProviderStatus> {
-    if (typeof id !== "string" || id.length === 0) {
-      throw new BadRequestError('Request body must include a string "id".');
-    }
-    try {
-      this.deps.registry.setActive(id);
-    } catch (error) {
-      if (error instanceof UnknownLogProviderIdError) {
-        throw new BadRequestError(error.message);
-      }
-      throw error;
-    }
-    return this.deps.registry.getStatus();
+  setActiveLogProvider(id: unknown): Promise<LogProviderStatus> {
+    return this.logProviders.setActiveLogProvider(id);
   }
 
   // Sessions (sessions/sessions-router.ts).
