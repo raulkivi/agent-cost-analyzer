@@ -395,6 +395,7 @@ The URL is the source of truth for what the web shell shows.
 - In the URL today: mode, log provider, Learn scenario with its turn and pane, Analyze view (Turns, Tool audit, All sessions, Dashboard, Savings, Projects editor), open session, selected turn, inspector, right pane, and the dashboard tab.
 - `wiredRoute` is the one place that lists what the shell wires. It drops the dashboard range, basis, selections and tab filters, the savings filters, the rollup range and the replay options, which phase 3 adds as it extracts each feature. Until then the URL is written without them.
 - `useRoute` is the only writer. A route equal to the current hash is never written, so one user action makes at most one history entry, and a correction cannot bounce.
+- A correction or normalization computed for an older render is dropped when a click has already moved the route. The newer route's render runs the fallbacks again.
 - Corrections always replace: host normalization once the product profile has settled, and the semantic fallbacks (unknown log source, session not found, turn past the end, unknown scenario).
 - A route naming another log source switches the server's active provider first, then loads its session. Each fetch belongs to one route, so a slower earlier answer never replaces a newer one.
 - Loaded data (lists, the open session) and stored preferences stay out of the URL. The open session is loaded for the route and cached by provider and id.

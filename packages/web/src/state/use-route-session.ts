@@ -27,7 +27,8 @@ export interface RouteSessionOptions {
   scenarios: readonly Session[] | null;
   // Learn's vendor simulation: the scenario is replayed on this model.
   simulationModelId: string | undefined;
-  // Semantic fallbacks (route-grammar.md §4.2): a replace of the URL.
+  // Semantic fallbacks (route-grammar.md §4.2): a replace of the URL. It is
+  // dropped when a newer route has come, so the fallbacks run per route.
   correct(next: Route): void;
   notice(text: string): void;
   onError(message: string): void;
@@ -91,7 +92,7 @@ export function useRouteSession(options: RouteSessionOptions): RouteSession {
 
   useEffect(() => {
     if (scenarioId !== null && scenarios && !listed) latest.current.correct({ kind: "learn" });
-  }, [scenarioId, scenarios, listed]);
+  }, [route, scenarioId, scenarios, listed]);
 
   useEffect(() => {
     if (!listed || simulationModelId === undefined) return;
@@ -129,7 +130,7 @@ export function useRouteSession(options: RouteSessionOptions): RouteSession {
     const now = latest.current.route;
     if (now.kind === "session") latest.current.correct({ ...now, turn: 0, inspector: "none" });
     else if (now.kind === "scenario") latest.current.correct({ ...now, turn: 0 });
-  }, [turn, turnCount]);
+  }, [route, turn, turnCount]);
 
   // Vendors on a scenario that turned out not to be simulated (§4.2).
   const settledScenario = simulated !== null && listed !== undefined && simulated.id === listed.id && simulated.modelId === simulationModelId;
@@ -138,7 +139,7 @@ export function useRouteSession(options: RouteSessionOptions): RouteSession {
   useEffect(() => {
     const now = latest.current.route;
     if (vendorsWithoutSimulation && now.kind === "scenario") latest.current.correct({ ...now, pane: "explanation" });
-  }, [vendorsWithoutSimulation]);
+  }, [route, vendorsWithoutSimulation]);
 
   return { session, load, retry: () => setAttempt((current) => current + 1) };
 }

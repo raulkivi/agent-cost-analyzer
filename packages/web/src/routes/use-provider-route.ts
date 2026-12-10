@@ -19,7 +19,7 @@ export function providerReady(route: Route, providers: LogProviders): boolean {
 }
 
 interface ProviderRouteOptions {
-  control: Pick<RouteControl, "hash" | "route" | "correct">;
+  control: Pick<RouteControl, "hash" | "route" | "correct" | "isCurrent">;
   providers: LogProviders & { choose(id: string): void };
   notice(text: string): void;
 }
@@ -31,7 +31,7 @@ interface ProviderRouteOptions {
 // was known named the default provider only as a placeholder, so it adopts
 // the active one instead of switching the server.
 export function useProviderRoute({ control, providers, notice }: ProviderRouteOptions): void {
-  const { hash, route, correct } = control;
+  const { hash, route, correct, isCurrent } = control;
   // The provider the address named at start: only that one is the user's.
   const startProvider = useRef(routeProvider(parseRoute(hash)));
   const seenReady = useRef(false);
@@ -39,7 +39,8 @@ export function useProviderRoute({ control, providers, notice }: ProviderRouteOp
   const { status, activeProviderId, pendingProviderId, failedProviderId, providers: list, choose } = providers;
 
   useEffect(() => {
-    if (status !== "ready") return;
+    // An older render's run waits for the newer route's, which follows.
+    if (status !== "ready" || !isCurrent()) return;
     const firstReady = !seenReady.current;
     seenReady.current = true;
     if (wanted === undefined || (route.kind !== "analyze" && route.kind !== "session" && route.kind !== "rollup")) return;
@@ -57,7 +58,6 @@ export function useProviderRoute({ control, providers, notice }: ProviderRouteOp
     } else {
       choose(wanted);
     }
-    // Runs per change of the route's provider or the server's answer; the
-    // route itself is read at that moment.
-  }, [status, wanted, activeProviderId, pendingProviderId, failedProviderId, list]);
+    // Runs per route and per answer of the server.
+  }, [hash, status, wanted, activeProviderId, pendingProviderId, failedProviderId, list]);
 }

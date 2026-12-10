@@ -19,7 +19,11 @@ export interface RouteControl {
   // when the shell pushed this entry from `parent`, else a replace with it.
   leaveTo(parent: Route): void;
   // A semantic fallback (§4.2): always a replace, normalized for the host.
+  // Dropped when the source has moved past the latest render's route.
   correct(next: Route): void;
+  // Whether the source still holds the latest render's route: false in an
+  // effect of an older render that runs after a click has moved it.
+  isCurrent(): boolean;
 }
 
 export interface UseRouteOptions {
@@ -33,13 +37,19 @@ export interface UseRouteOptions {
 // The one place where the route source and the shell meet. Every write goes
 // through navigate, and every correction of the URL happens in the effect
 // below, so no change can bounce: a route equal to the current hash is never
-// written, and normalizing a normalized route changes nothing.
+// written, and normalizing a normalized route changes nothing. Neither the
+// effect nor correct writes over a route that is newer than their render.
 export function useRoute(source: RouteSource, { capabilities, lastRoute }: UseRouteOptions): RouteControl {
   useState(() => lastRoute && restoreLastRoute(source, lastRoute));
   const subscribe = useCallback((listener: () => void) => source.subscribe(listener), [source]);
   const hash = useSyncExternalStore(subscribe, () => source.current());
   const route = useMemo(() => wiredRoute(parseRoute(hash)), [hash]);
   const lastPush = useRef<{ from: string; to: string } | null>(null);
+  // The hash the latest render showed. React runs a render's effects before
+  // it renders a newer update, so an effect can run after a click has already
+  // moved the source: what it computed from its render's route is stale then.
+  const renderedHash = useRef(hash);
+  renderedHash.current = hash;
 
   const capabilitiesRef = useRef(capabilities);
   capabilitiesRef.current = capabilities;
@@ -69,15 +79,23 @@ export function useRoute(source: RouteSource, { capabilities, lastRoute }: UseRo
     [source, canonical, navigate],
   );
 
-  const correct = useCallback((next: Route) => navigate(next, "replace"), [navigate]);
+  // A stale correction is dropped; the render of the newer route runs the
+  // effects again, which correct it if it needs it.
+  const isCurrent = useCallback(() => source.current() === renderedHash.current, [source]);
+  const correct = useCallback(
+    (next: Route) => {
+      if (isCurrent()) navigate(next, "replace");
+    },
+    [isCurrent, navigate],
+  );
 
   const capabilitiesKey = capabilities ? JSON.stringify(capabilities) : null;
   useEffect(() => {
-    if (!capabilitiesRef.current) return;
+    if (!capabilitiesRef.current || source.current() !== hash) return;
     const target = canonical(route);
     if (target !== hash) source.replace(target);
     else if (lastRoute) rememberRoute(lastRoute, target);
   }, [hash, route, capabilitiesKey, canonical, source, lastRoute]);
 
-  return { hash, route, navigate, leaveTo, correct };
+  return { hash, route, navigate, leaveTo, correct, isCurrent };
 }

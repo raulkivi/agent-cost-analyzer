@@ -3,7 +3,7 @@
 // Ledger v2 task 2.2: the shell reads and writes the route (route-grammar.md
 // §4.2, §7). Each test drives the whole App over the real HttpTransport and a
 // fake fetch, with an in-memory route source whose history it can inspect.
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProductProfile, Session, StatementAnswer } from "@agent-cost-analyzer/domain";
@@ -428,6 +428,49 @@ describe("App routes", () => {
       expect(errors).not.toHaveBeenCalled();
       errors.mockRestore();
     });
+  });
+
+  // A startup fetch that answers just before a click: React runs the effects
+  // of the render it caused only after the click's update (CI's slow runner
+  // hit this with the product profile). What the click shows must not depend
+  // on which answer came last.
+  describe("a click as a startup fetch answers", () => {
+    const STARTUP = ["GET /api/product", "GET /api/log-providers", "GET /api/health", "GET /api/config/status", "GET /api/learn/scenarios", "GET /api/sessions"];
+    const ACTIONS = [
+      { name: "Analyze", from: "", ready: "Analyze", click: "Analyze", shows: "Turns", url: "#/analyze" },
+      { name: "Dashboard", from: "#/analyze", ready: "Dashboard", click: "Dashboard", shows: "Dashboard", url: "#/analyze/dashboard" },
+      { name: "Learn", from: "#/analyze", ready: "Learn", click: "Learn", shows: "Learn", url: "#/learn" },
+    ];
+    for (const held of STARTUP) {
+      for (const action of ACTIONS) {
+        it(`${action.name} shows at once when ${held} answers just before the click`, async () => {
+          let release: () => void = () => undefined;
+          const gate = new Promise<void>((resolve) => (release = resolve));
+          const { source, container } = renderRouted({ hash: action.from, gate: (request) => (request === held ? gate : undefined) });
+          await screen.findByLabelText(action.ready);
+          // Click on the answer's first DOM change (a microtask after its
+          // commit, before its effects), or soon after if it changes nothing.
+          const actEnvironment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+          actEnvironment.IS_REACT_ACT_ENVIRONMENT = false;
+          await new Promise<void>((resolve) => {
+            const click = () => {
+              observer.disconnect();
+              clearTimeout(timer);
+              fireEvent.click(screen.getByLabelText(action.click));
+              resolve();
+            };
+            const observer = new MutationObserver(click);
+            const timer = setTimeout(click, 200);
+            observer.observe(container, { subtree: true, childList: true, attributes: true, characterData: true });
+            release();
+          });
+          actEnvironment.IS_REACT_ACT_ENVIRONMENT = true;
+          expect(screen.getByLabelText(action.shows)).toBeChecked();
+          await canonical(source, action.url);
+          expect(screen.getByLabelText(action.shows)).toBeChecked();
+        });
+      }
+    }
   });
 
   describe("Learn", () => {

@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { act, renderHook } from "@testing-library/react";
+import { useEffect, useLayoutEffect } from "react";
+import { act, render, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { memoryViewStateStorage } from "../state/view-state-storage.js";
 import { LAST_ROUTE_KEY } from "./last-route.js";
 import { MemoryRouteSource } from "./memory-route-source.js";
-import { parseRoute, routeCapabilitiesFor, type RouteCapabilities } from "./route.js";
+import { parseRoute, routeCapabilitiesFor, type Route, type RouteCapabilities } from "./route.js";
 import { useRoute } from "./use-route.js";
 
 const STANDALONE = routeCapabilitiesFor({ costAnalysis: true, projectsAndBilling: true, savingsReport: true, sessionReplay: true, vendorSimulation: true });
@@ -103,5 +104,43 @@ describe("useRoute", () => {
     const { source, hook } = setup("#/analyze/session/s1", EXTENSION);
     act(() => hook.result.current.correct(parseRoute("#/analyze/projects")));
     expect(source.entries).toEqual(["#/analyze/dashboard"]);
+  });
+
+  // React runs a render's passive effects before it renders the next update,
+  // so a click that lands between a commit and its effects (the product
+  // profile answering just as the user clicks) is handled before them. A
+  // layout effect stands in for that click here: it runs at the same point.
+  describe("an effect of an older render that runs after a push", () => {
+    it("does not normalize the pushed route away", () => {
+      const source = new MemoryRouteSource("");
+      function Shell({ capabilities }: { capabilities: RouteCapabilities | null }) {
+        useRoute(source, { capabilities });
+        useLayoutEffect(() => {
+          if (capabilities) source.push("#/analyze");
+        }, [capabilities]);
+        return null;
+      }
+      const view = render(<Shell capabilities={null} />);
+      view.rerender(<Shell capabilities={STANDALONE} />);
+      expect(source.entries).toEqual(["", "#/analyze"]);
+    });
+
+    it("drops a correction computed for the route it replaced", () => {
+      const source = new MemoryRouteSource("#/analyze");
+      function Shell({ fallback }: { fallback: Route | null }) {
+        const control = useRoute(source, { capabilities: STANDALONE });
+        useLayoutEffect(() => {
+          if (fallback) source.push("#/analyze/rollup");
+        }, [fallback]);
+        // A fallback for the route this render shows, as the shell's are.
+        useEffect(() => {
+          if (fallback && control.hash === "#/analyze") control.correct(fallback);
+        }, [fallback, control]);
+        return null;
+      }
+      const view = render(<Shell fallback={null} />);
+      view.rerender(<Shell fallback={parseRoute("#/learn")} />);
+      expect(source.entries).toEqual(["#/analyze", "#/analyze/rollup"]);
+    });
   });
 });
