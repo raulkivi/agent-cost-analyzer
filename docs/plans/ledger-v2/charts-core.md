@@ -276,7 +276,14 @@ Implemented in task 4.3a (`src/lines/`) for the sparkline (W01), as specified, w
 - The table has a row per period and a cell per series, with the Coverage and Note columns of §4 (in a chart of several series each note and coverage text says its series).
 - The contract: `checkLinesLayout` runs L1 to L7 (L6 is the runs: maximal, in order, a dot for a run of one; L7 is the reference lines) and `checkLinesRenderer` runs D1 to D8. A point's `[data-partial]` and `[data-bar]` key is its `id`. A compact line (the sparkline, `data-compact`) writes no numbers and puts `unknown` in the marker's title and the chart's name ("AI Credits sparkline, 2 turns unknown").
 
-### 3.4 Bars (task 4.3a)
+#Implemented in task 4.3b for the cost-over-time lines (W16 to W19), with these additions:
+
+- `runningTotal(data)` gives the running total W16 draws: `sumOf` over each prefix, so an unknown period stays unknown (a gap; it is never added as 0) and every later total, and every total after a partly known period, is partial. Its coverage is the turns known so far.
+- The input has `markers` (as §3.1's, with rule L9 and D9) and `coverageBy`: `"series"` (default, each series' coverage in the Coverage cell) or `"period"` (one coverage per period, summed over the series, for series that split the same turns, as the cost chart's table and tooltip say today). Markers follow the reference lines in the table's annotations.
+- The frame has `x: "band"` (each period at its band's center, as the columns sit; the default `"edge"` keeps the sparkline), `gapLanes` (each series' gaps in a lane of its own, an equal share of the plot's height in series order: W17's per-series gap, so runs of two series never draw over each other) and `labels` (the columns' label thinning). The layout adds `xs` (every period's x, for the crosshair), `markers` and `axisLabels`.
+- In edge mode a marker's position `index + 0.5` is that period's point.
+
+### 3.4 Bars (task 4.3a) (task 4.3a)
 
 Input: `title`, `unit`, `categoryLabel`, `series` (one, or stacked parts), `rows: { key, label, parts }[]` in the caller's rank order, `referenceLines`.
 

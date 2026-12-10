@@ -43,6 +43,7 @@ const RUNTIME_EXPORTS = [
   "maxOf",
   "partial",
   "periodsBetween",
+  "runningTotal",
   "PARTLY_KNOWN_TEXT",
   "scaleKit",
   "sumOf",

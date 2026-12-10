@@ -107,19 +107,6 @@ export function costKpis(lines: readonly ChartLine[], summary: CostSeries | unde
   return { total, coverage, previous, change, activeDays, perActiveDay, userPriceVersionIds };
 }
 
-// The running total of the known amounts, as its own small chart (never a
-// second axis): a gap adds nothing and the line holds level.
-export function runningTotalLine(line: ChartLine): ChartLine {
-  let running = 0;
-  return {
-    ...line,
-    points: line.points.map((point) => {
-      running += point.value ?? 0;
-      return { ...point, value: running, partial: false };
-    }),
-  };
-}
-
 // §8.2: each line indexed to its first bucket with a known, non-zero cost
 // (= 100), so a large and a small project share one axis.
 export function indexedLines(lines: readonly ChartLine[]): ChartLine[] {

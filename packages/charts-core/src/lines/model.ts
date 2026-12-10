@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { ChartNote, ReferenceLine } from "../columns-over-time/model.js";
-import { drawnValue, MAX_ABS_VALUE, type ChartUnit, type Datum } from "../value/datum.js";
+import type { ChartNote, ColumnMarker, ReferenceLine } from "../columns-over-time/model.js";
+import { drawnValue, MAX_ABS_VALUE, sumOf, type ChartUnit, type Datum } from "../value/datum.js";
 import type { Period } from "../value/align.js";
 import { summarize, type ChartSummary } from "../value/summary.js";
 
@@ -27,8 +27,15 @@ export interface LinesInput {
   readonly periods: readonly Period[];
   readonly series: readonly LineSeriesInput[];
   readonly referenceLines?: readonly ReferenceLine[];
-  // After the reference lines in the table's annotations.
+  // Price changes or events on the axis, as the columns have them (§3.1):
+  // 0 is the first period's left edge, the period count the last one's right.
+  readonly markers?: readonly ColumnMarker[];
+  // After the reference lines and markers in the table's annotations.
   readonly notes?: readonly ChartNote[];
+  // "series" (default): the table's Coverage says each series' own. "period":
+  // one coverage per period, summed over the series, for series that split
+  // the same items (a turn is in one project).
+  readonly coverageBy?: "series" | "period";
 }
 
 export interface LinesModel {
@@ -40,7 +47,9 @@ export interface LinesModel {
   readonly periods: readonly Period[];
   readonly series: readonly LineSeriesInput[];
   readonly referenceLines: readonly ReferenceLine[];
+  readonly markers: readonly ColumnMarker[];
   readonly notes: readonly ChartNote[];
+  readonly coverageBy: "series" | "period";
 }
 
 export const MAX_PERIODS = 10_000;
@@ -84,10 +93,30 @@ export function lines(input: LinesInput): LinesModel {
       throw new RangeError(`reference line ${line.key} must be a finite value from 0 to ${MAX_ABS_VALUE}, got ${line.value}`);
     }
   }
+  const markers = input.markers ?? [];
+  for (const marker of markers) {
+    if (!Number.isFinite(marker.position) || marker.position < 0 || marker.position > input.periods.length) {
+      throw new RangeError(`marker ${marker.key} must sit from 0 to ${input.periods.length}, got ${marker.position}`);
+    }
+    checkText(marker.label, `marker ${marker.key} label`);
+  }
   const notes = input.notes ?? [];
-  checkUnique([...referenceLines, ...notes].map((item) => item.key), "annotation");
+  checkUnique([...referenceLines, ...markers, ...notes].map((item) => item.key), "annotation");
   for (const note of notes) checkText(note.text, `note ${note.key}`);
-  return { kind: "lines", title: input.title, unit: input.unit, periodLabel: input.periodLabel, coverageNoun, periods: input.periods, series: input.series, referenceLines, notes };
+  return { kind: "lines", title: input.title, unit: input.unit, periodLabel: input.periodLabel, coverageNoun, periods: input.periods, series: input.series, referenceLines, markers, notes, coverageBy: input.coverageBy ?? "series" };
+}
+
+// A running total (W16, charts-core.md §3.3): the sum of every period so far,
+// with the rules of sumOf. An unknown period stays unknown, a gap in the
+// line, and every total after it, or after a partly known period, is a lower
+// bound: partial. Nothing unknown is ever added as 0.
+export function runningTotal(data: readonly Datum[]): Datum[] {
+  let total: Datum | null = null;
+  return data.map((datum) => {
+    // sumOf over the previous total and this period is sumOf over the prefix.
+    total = total === null ? datum : sumOf([total, datum]);
+    return datum.kind === "unknown" ? datum : total;
+  });
 }
 
 export type LinesSummary = ChartSummary;

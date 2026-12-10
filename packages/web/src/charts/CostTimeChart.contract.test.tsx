@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { fireEvent, render } from "@testing-library/react";
-import { layoutColumnsOverTime, type ColumnsOverTimeModel } from "@agent-cost-analyzer/charts-core";
-import { checkColumnsRenderer, contractColumnsModel, contractFormat, contractMarkedColumnsModel } from "@agent-cost-analyzer/charts-core/testing";
+import { layoutColumnsOverTime, layoutLines, lines, type ColumnsOverTimeModel, type LinesModel } from "@agent-cost-analyzer/charts-core";
+import { checkColumnsRenderer, checkLinesRenderer, contractColumnsModel, contractFormat, contractLinesModel, contractMarkedColumnsModel } from "@agent-cost-analyzer/charts-core/testing";
 import { describe, expect, it } from "vitest";
-import { costColumnsGeometry, CostColumnsChart } from "./CostTimeChart.js";
+import { costColumnsGeometry, CostColumnsChart, costLinesGeometry, CostLinesChart } from "./CostTimeChart.js";
 
 // The renderer contract (charts-core.md §5) for the cost-over-time charts.
 // jsdom measures no width, so the chart lays out at its fallback width.
@@ -40,5 +40,52 @@ describe("CostColumnsChart (W15) under the renderer contract", () => {
   it("fires D9 when a marker is not drawn", async () => {
     const dropMarker = (root: HTMLElement) => root.querySelector("[data-marker]")!.remove();
     expect(await columnsViolations(contractMarkedColumnsModel(), dropMarker)).toEqual(["D9: 2 [data-marker] elements for 3 markers"]);
+  });
+});
+
+// W16 to W19: lines, one series or several, with markers and a reference line.
+const LOOKS = { a: { label: "Customer portal", color: "var(--color-series-1)" }, b: { label: "Billing", color: "var(--color-series-2)" } };
+
+async function linesViolations(model: LinesModel, options: { compact?: boolean; directLabels?: boolean } = {}): Promise<string[]> {
+  const geometry = costLinesGeometry(model, undefined, options);
+  return checkLinesRenderer({
+    model,
+    layout: layoutLines(model, geometry.frame),
+    format: contractFormat,
+    render: ({ model: drawn, format }) => {
+      const { container } = render(<CostLinesChart model={drawn} format={format} looks={LOOKS} {...options} />);
+      return { root: container, origin: { x: geometry.margin.left, y: geometry.margin.top }, showTable: showTable(container) };
+    },
+  });
+}
+
+// Two series over the lines fixture's periods, with a marker and a reference line.
+function costLines(): LinesModel {
+  const base = contractLinesModel();
+  const first = base.series[0]!;
+  return lines({
+    title: "Cost over time, 2 projects",
+    unit: base.unit,
+    periodLabel: "Week",
+    periods: base.periods,
+    series: [
+      { key: "a", label: "Customer portal", data: first.data },
+      { key: "b", label: "Billing", data: [...first.data].reverse() },
+    ],
+    referenceLines: [{ key: "base", value: 3, label: "Base period" }],
+    markers: [{ key: "marker-x", position: 1.5, label: "Price change", description: "cheaper", kind: "documented" }],
+    coverageBy: "period",
+  });
+}
+
+describe("CostLinesChart (W16 to W19) under the renderer contract", () => {
+  it("meets the rules for the lines fixture as one series with a direct label (W16)", async () => {
+    const base = contractLinesModel();
+    const model = lines({ title: base.title, unit: base.unit, periodLabel: "Week", periods: base.periods, series: [{ ...base.series[0]!, key: "a" }] });
+    expect(await linesViolations(model, { directLabels: true })).toEqual([]);
+  });
+
+  it("meets the rules for two series with a marker and a reference line (W17, W19)", async () => {
+    expect(await linesViolations(costLines())).toEqual([]);
   });
 });

@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { scaleLinear } from "d3-scale";
-import { columnsOverTimeSummary, coverageText, layoutColumnsOverTime, toTable, UNKNOWN_TEXT, type ColumnsFrame, type ColumnsOverTimeModel, type GapMarker, type ValueFormatter } from "@agent-cost-analyzer/charts-core";
+import { columnsOverTimeSummary, coverageText, layoutColumnsOverTime, layoutLines, linesSummary, sumOf, toTable, UNKNOWN_TEXT, type ColumnsFrame, type ColumnsOverTimeModel, type GapMarker, type LinesFrame, type LinesModel, type ValueFormatter } from "@agent-cost-analyzer/charts-core";
 import { channelLabel, type CostBucket } from "@agent-cost-analyzer/domain";
 import { coverageNote, formatUnitPrice } from "../lib/cost/cost-format.js";
 import { changeSentence, channelsOf, markerKey, observedSentence, tokenTypeLabel } from "../lib/cost/cost-time-model.js";
@@ -545,6 +545,7 @@ function PriceMarkerTooltip({ id, group, left, top }: { id: string; group: Price
 // crosshair, tooltip and keyboard.
 
 const CHART_HEIGHT = 240;
+const COMPACT_HEIGHT = 120;
 // The partly known cap's height, kept free at the top of the plot.
 const CAP_HEIGHT = 8;
 const COLUMN_MAX = 24;
@@ -607,7 +608,7 @@ export interface CostTooltipContent {
 
 // The word "unknown" over each run of unknown periods, kept inside the plot,
 // and the run's dashed band. `data-gap` names the run's first period.
-function CostGaps({ gaps, left, top, plotWidth }: { gaps: readonly GapMarker[]; left: number; top: number; plotWidth: number }) {
+function CostGaps({ gaps, left, top, plotWidth, inLane = false }: { gaps: readonly GapMarker[]; left: number; top: number; plotWidth: number; inLane?: boolean }) {
   const wordWidth = UNKNOWN_TEXT.length * TAG_CHAR_WIDTH;
   return (
     <>
@@ -617,7 +618,8 @@ function CostGaps({ gaps, left, top, plotWidth }: { gaps: readonly GapMarker[]; 
         return (
           <g key={`${"series" in gap ? String(gap.series) : ""}${gap.keys[0]}`} data-unknown="" data-gap={gap.keys[0]}>
             <rect x={left + gap.rect.x} y={top + gap.rect.y} width={gap.rect.width} height={gap.rect.height} className="cost-gap-band" />
-            <text x={x} y={top + gap.rect.y - 6} textAnchor="middle" className="chart-axis-text">
+            {/* Above the plot, as today; in a lane of its own (several series), at the lane's top inside it. */}
+            <text x={x} y={inLane ? top + gap.rect.y + 11 : top + gap.rect.y - 6} textAnchor="middle" className="chart-axis-text">
               {gap.label}
             </text>
           </g>
@@ -902,6 +904,160 @@ export function CostColumnsChart({ model, format, formatTick = format, series, m
           ),
         )}
       </CostChartShell>
+    </ViewAsTable>
+  );
+}
+
+// W16 to W19: lines over the same periods, at band centers so they line up
+// with the columns; each series' gaps in a lane of its own when there are
+// several; round ticks, or two in a compact small multiple.
+export function costLinesGeometry(model: LinesModel, measuredWidth: number | undefined, options: { compact?: boolean; directLabels?: boolean; minTop?: number } = {}) {
+  const compact = options.compact === true;
+  const width = chartWidth(measuredWidth);
+  const count = model.series.length;
+  const directLabels = (options.directLabels ?? (count >= 2 && count <= 4)) && !compact && width >= 480;
+  const margin = costMargin({ compact, directLabels });
+  const height = compact ? COMPACT_HEIGHT : CHART_HEIGHT;
+  const plotWidth = plotWidthOf(width, margin);
+  const frame: LinesFrame = {
+    width: plotWidth,
+    height: height - margin.top - margin.bottom,
+    yAxis: "nice",
+    tickCount: compact ? 2 : 4,
+    x: "band",
+    gapLanes: count > 1,
+    labels: { maxLabels: maxLabelsOf(plotWidth, compact) },
+    ...(options.minTop === undefined ? {} : { minTop: options.minTop }),
+  };
+  return { width, height, margin, frame, directLabels };
+}
+
+interface CostLinesChartProps {
+  model: LinesModel;
+  format: ValueFormatter;
+  formatTick?: ValueFormatter;
+  // Each series' name and paint, by its key.
+  looks: Readonly<Record<string, CostSeriesLook>>;
+  markers?: readonly PriceMarkerGroup[];
+  // A small multiple: shorter, two ticks, no tags, no table of its own.
+  compact?: boolean;
+  // Default: with two to four series.
+  directLabels?: boolean;
+  // The scale spans at least this (the small multiples' shared scale).
+  minTop?: number;
+  emptyText?: string;
+}
+
+const lookOf = (looks: Readonly<Record<string, CostSeriesLook>>, key: string, label: string): CostSeriesLook => looks[key] ?? { label, color: "var(--color-series-1)" };
+
+export function CostLinesChart({ model, format, formatTick = format, looks, markers = [], compact = false, directLabels, minTop, emptyText }: CostLinesChartProps) {
+  const [measure, measured] = useContainerWidth<HTMLDivElement>();
+  if (model.periods.length === 0) return <p className="text-muted chart-empty">{emptyText ?? "No data."}</p>;
+  const geometry = costLinesGeometry(model, measured, { compact, ...(directLabels === undefined ? {} : { directLabels }), ...(minTop === undefined ? {} : { minTop }) });
+  const { width, height, margin, frame } = geometry;
+  const layout = layoutLines(model, frame);
+  const { left, top } = margin;
+  const plotBottom = height - margin.bottom;
+  const several = model.series.length > 1;
+  const { unknownCount } = linesSummary(model);
+  const xOf = (index: number) => left + layout.xs[index]!;
+  const noun = several ? "value" : model.periodLabel.toLowerCase();
+  const description = unknownCount === 0 ? undefined : `${unknownCount} ${unknownCount === 1 ? noun : `${noun}s`} ${UNKNOWN_TEXT}`;
+
+  const tooltip = (index: number): CostTooltipContent => {
+    const period = model.periods[index]!;
+    const data = model.series.map((series) => ({ series, datum: series.data[index]! }));
+    const coverage = sumOf(data.map(({ datum }) => datum)).coverage;
+    return {
+      title: period.longLabel ?? period.label,
+      rows: data.map(({ series, datum }) => ({ key: series.key, label: lookOf(looks, series.key, series.label).label, color: lookOf(looks, series.key, series.label).color, value: datum.kind === "unknown" ? UNKNOWN_TEXT : format(datum.value) })),
+      coverage: coverage === undefined ? "" : coverageText(coverage, model.coverageNoun),
+      notes: several
+        ? data.flatMap(({ series, datum }) => (datum.coverage !== undefined && datum.coverage.known < datum.coverage.total ? [`${lookOf(looks, series.key, series.label).label}: ${coverageText(datum.coverage, model.coverageNoun)}`] : []))
+        : [],
+    };
+  };
+
+  const endYs = layout.series.map((series) => (series.last === null ? plotBottom : top + series.last.y));
+  const labelYs = labelPositions(endYs, top + 6, plotBottom - 6);
+  const legend = several ? <ChartLegend items={model.series.map((series) => ({ id: series.key, label: lookOf(looks, series.key, series.label).label, color: lookOf(looks, series.key, series.label).color }))} /> : undefined;
+
+  const chart = (
+    <CostChartShell
+      measure={measure}
+      width={width}
+      height={height}
+      margin={margin}
+      compact={compact}
+      kind={layout.kind}
+      name={plotName(model.title, model.periodLabel)}
+      {...(description === undefined ? {} : { description })}
+      count={model.periods.length}
+      xOf={xOf}
+      markers={placeMarkers(layout.markers, compact ? [] : markers, left)}
+      tooltip={tooltip}
+    >
+      <CostTicks ticks={layout.ticks} margin={margin} plotWidth={frame.width} formatTick={formatTick} />
+      {layout.referenceLines.map((line) => (
+        <line key={line.key} data-reference={line.key} x1={left} x2={left + frame.width} y1={top + line.y} y2={top + line.y} className="chart-baseline" />
+      ))}
+      {layout.axisLabels.map((label) => (
+        <text key={label.key} x={left + label.x} y={plotBottom + 15} textAnchor="middle" className="chart-axis-text">
+          {label.label}
+        </text>
+      ))}
+      <CostGaps gaps={layout.gaps} left={left} top={top} plotWidth={frame.width} inLane={several} />
+      {layout.series.map((series) => {
+        const look = lookOf(looks, series.key, series.label);
+        return (
+          <g key={series.key} data-line={series.key}>
+            {series.runs.map((run) =>
+              run.dot ? (
+                <circle key={run.from} cx={left + run.points[0]!.x} cy={top + run.points[0]!.y} r={3} fill={look.color} />
+              ) : (
+                <path
+                  key={run.from}
+                  d={run.points.map((point, position) => `${position === 0 ? "M" : "L"}${(left + point.x).toFixed(1)},${(top + point.y).toFixed(1)}`).join(" ")}
+                  fill="none"
+                  stroke={look.color}
+                  strokeWidth={2}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  style={{ strokeDasharray: look.dash }}
+                />
+              ),
+            )}
+            {series.points.map((point) =>
+              point.kind === "partial" ? <circle key={point.id} data-partial={point.id} cx={left + point.x} cy={top + point.y} r={4} className="cost-partial-point" stroke={look.color} /> : null,
+            )}
+            {series.last !== null && <circle cx={left + series.last.x} cy={top + series.last.y} r={4} fill={look.color} className="cost-end-dot" />}
+          </g>
+        );
+      })}
+      {geometry.directLabels &&
+        layout.series.map((series, index) => (
+          <g key={series.key} data-direct-label>
+            <text x={left + frame.width + 10} y={labelYs[index]} className="cost-direct-label">
+              {truncate(lookOf(looks, series.key, series.label).label, 18)}
+            </text>
+            {series.last === null ? (
+              <text x={left + frame.width + 10} y={labelYs[index]! + 13} className="cost-direct-value">
+                {UNKNOWN_TEXT}
+              </text>
+            ) : (
+              <text x={left + frame.width + 10} y={labelYs[index]! + 13} className="cost-direct-value" data-number="">
+                {format(series.last.value)}
+              </text>
+            )}
+          </g>
+        ))}
+    </CostChartShell>
+  );
+
+  if (compact) return chart;
+  return (
+    <ViewAsTable table={chartTableProps(toTable(model, format))} legend={legend}>
+      {chart}
     </ViewAsTable>
   );
 }

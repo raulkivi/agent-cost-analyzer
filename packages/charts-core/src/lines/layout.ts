@@ -9,7 +9,7 @@ import type { LinesModel } from "./model.js";
 
 // The geometry of a lines chart in abstract plot units: origin at the plot's
 // top left, y growing downward. The first period sits on the left edge and
-// the last on the right, as a sparkline's do. A renderer adds its margins,
+// the last on the right, as a sparkline's do, or each at its band's center. A renderer adds its margins,
 // paints and text; it computes no scale and no missing-data rule of its own
 // (docs/plans/ledger-v2/charts-core.md §3.3).
 
@@ -24,6 +24,15 @@ export interface LinesFrame {
   readonly tickCount?: number;
   // The domain spans at least this.
   readonly minTop?: number;
+  // "edge" (default): the first period on the left edge, the last on the
+  // right, as a sparkline. "band": each period at its band's center, as
+  // columns sit, so lines and columns over the same periods line up.
+  readonly x?: "edge" | "band";
+  // Each series' gaps in a lane of their own, an equal share of the plot's
+  // height in series order, so runs of two series never draw over each other.
+  readonly gapLanes?: boolean;
+  // Which periods get an axis label, as the columns' frame says (§3.1).
+  readonly labels?: { readonly width?: number; readonly maxLabels?: number; readonly keepLast?: boolean };
 }
 
 interface PointBase {
@@ -87,6 +96,13 @@ export interface LinesLayout {
   // One per run of adjacent unknown points of a series, series by series.
   readonly gaps: readonly LineGapMarker[];
   readonly referenceLines: readonly { readonly key: string; readonly label: string; readonly value: number; readonly y: number }[];
+  // At `position × step` from the left in "band" mode; in "edge" mode a
+  // period's center (index + 0.5) is its point, clamped to the plot.
+  readonly markers: readonly { readonly key: string; readonly kind: string; readonly label: string; readonly x: number }[];
+  // Every period's x, drawn or not: where a crosshair or tooltip sits.
+  readonly xs: readonly number[];
+  // The periods that get a label, at their points' x.
+  readonly axisLabels: readonly { readonly index: number; readonly key: string; readonly label: string; readonly x: number }[];
 }
 
 const MAX_EXTENT = 1e6;
@@ -115,9 +131,15 @@ export function layoutLines(model: LinesModel, frame: LinesFrame, kit: ScaleKit 
   checkFrame(frame);
   const { width, height } = frame;
   const count = model.periods.length;
-  // One step between neighbors; a lone period takes the whole width and sits in the middle.
-  const step = count > 1 ? width / (count - 1) : width;
-  const xOf = (index: number) => (count > 1 ? index * step : width / 2);
+  const band = frame.x === "band";
+  // One step between neighbors; a lone period takes the whole width and sits
+  // in the middle. In band mode a step is a band's width.
+  const step = band ? width / Math.max(1, count) : count > 1 ? width / (count - 1) : width;
+  const xOf = (index: number) => (band ? (index + 0.5) * step : count > 1 ? index * step : width / 2);
+  // A marker's position counts periods from the axis' left edge, so a period's
+  // center is at index + 0.5: in "edge" mode that is the period's point.
+  const markerX = (position: number) => (band ? position * step : count > 1 ? Math.min(width, Math.max(0, (position - 0.5) * step)) : width / 2);
+  const laneHeight = frame.gapLanes === true ? height / model.series.length : height;
 
   // Unknown points take no part in the axis; reference lines do, so they stay on it.
   const dataMax = maxOf(model.series.flatMap((series) => series.data));
@@ -133,7 +155,7 @@ export function layoutLines(model: LinesModel, frame: LinesFrame, kit: ScaleKit 
   const y = kit.linearScale(domain, [height, 0]);
 
   const gaps: LineGapMarker[] = [];
-  const series = model.series.map(({ key: seriesKey, label, data }): SeriesLayout => {
+  const series = model.series.map(({ key: seriesKey, label, data }, seriesIndex): SeriesLayout => {
     const points = data.map((datum, index): LinePoint => {
       const base = { id: `${seriesKey}:${model.periods[index]!.key}`, key: model.periods[index]!.key, index };
       const coverage = datum.coverage === undefined ? {} : { coverage: datum.coverage };
@@ -154,7 +176,7 @@ export function layoutLines(model: LinesModel, frame: LinesFrame, kit: ScaleKit 
         // From half a step before the first unknown point to half a step after the last.
         const left = Math.max(0, xOf(first.index) - step / 2);
         const right = Math.min(width, xOf(last.index) + step / 2);
-        gaps.push({ series: seriesKey, from: first.index, to: last.index, keys: unknownRun.map((point) => point.key), rect: { x: left, y: 0, width: right - left, height }, label: UNKNOWN_TEXT });
+        gaps.push({ series: seriesKey, from: first.index, to: last.index, keys: unknownRun.map((point) => point.key), rect: { x: left, y: frame.gapLanes === true ? seriesIndex * laneHeight : 0, width: right - left, height: laneHeight }, label: UNKNOWN_TEXT });
       }
       unknownRun = [];
     };
@@ -183,5 +205,13 @@ export function layoutLines(model: LinesModel, frame: LinesFrame, kit: ScaleKit 
     series,
     gaps,
     referenceLines: model.referenceLines.map((line) => ({ key: line.key, label: line.label, value: line.value, y: y.map(line.value) })),
+    markers: model.markers.map((marker) => ({ key: marker.key, kind: marker.kind, label: marker.label, x: markerX(marker.position) })),
+    xs: model.periods.map((_, index) => xOf(index)),
+    axisLabels:
+      count === 0
+        ? []
+        : kit
+            .thinLabels({ count, step: width / count, labelWidth: frame.labels?.width ?? 0, ...(frame.labels?.maxLabels === undefined ? {} : { maxLabels: frame.labels.maxLabels }), keepLast: frame.labels?.keepLast ?? false })
+            .map((index) => ({ index, key: model.periods[index]!.key, label: model.periods[index]!.label, x: xOf(index) })),
   };
 }

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { columnsOverTime, known, partial, unknown, type ChartNote, type ChartUnit, type ColumnMarker, type ColumnsOverTimeModel, type Datum, type Period } from "@agent-cost-analyzer/charts-core";
+import { columnsOverTime, known, lines, partial, runningTotal, unknown, type ChartNote, type ChartUnit, type LinesModel, type ColumnMarker, type ColumnsOverTimeModel, type Datum, type Period } from "@agent-cost-analyzer/charts-core";
 import { channelLabel, type CostBucket, type PriceChangeMarker, type PriceTokenType } from "@agent-cost-analyzer/domain";
 import { formatUnitPrice } from "./cost-format.js";
 import { bucketLongLabel, longDate } from "./date-ranges.js";
@@ -113,5 +113,19 @@ export function costColumnsModel(input: { title: string; line: ChartLine; bucket
     columns: line.points.map((point, index) => ({ period: periods[index]!, datum: pointDatum(point) })),
     markers,
     notes,
+  });
+}
+
+// W16: the running total of the known cost, as its own small chart (never a
+// second axis). An unknown bucket is a gap, and from there on every total is
+// a lower bound (the core's running total): nothing unknown is added as 0.
+export function costRunningTotalModel(input: { title: string; line: ChartLine; bucket: CostBucket; unit: ChartUnit }): LinesModel {
+  const { line, bucket } = input;
+  return lines({
+    title: input.title,
+    unit: input.unit,
+    periodLabel: periodLabelOf(bucket),
+    periods: costPeriods(line.points, bucket),
+    series: [{ key: line.key ?? "none", label: line.label, data: runningTotal(line.points.map(pointDatum)) }],
   });
 }

@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { COST_FIXTURE_RANGE, costTotal, sampleCostSeries, THREE_PROJECTS } from "../../test-support/cost-fixture.js";
 import { userPricedSeries } from "../../test-support/cost-fixture.js";
-import { chartLines, costKpis, groupPriceMarkers, indexedLines, nativeCurrencies, runningTotalLine } from "./series-model.js";
+import { chartLines, costKpis, groupPriceMarkers, indexedLines, nativeCurrencies } from "./series-model.js";
 import { SeriesPalette, seriesStyle } from "./series-colors.js";
 
 const palette = new SeriesPalette(["portal", "billing", "tools"]);
@@ -93,15 +93,6 @@ describe("costKpis (plan §11.2 KPI tiles)", () => {
     const kpis = costKpis(lines, summary, { since: "2026-11-02", until: "2026-11-02" }, { palette, unit: "AI_CREDITS" });
     expect(kpis.previous).toBeNull();
     expect(kpis.change).toBeNull();
-  });
-});
-
-describe("runningTotalLine", () => {
-  it("adds up the known amounts bucket by bucket, holding level over a gap", () => {
-    const tools = chartLines(sampleCostSeries(), { palette, unit: "AI_CREDITS" })[2]!;
-    const running = runningTotalLine(tools);
-    expect(running.points[1]!.value).toBeCloseTo(22);
-    expect(running.points[7]!.value).toBeCloseTo(running.points[6]!.value!);
   });
 });
 

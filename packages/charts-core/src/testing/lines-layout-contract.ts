@@ -4,7 +4,7 @@ import type { LinesLayout, LineRun } from "../lines/layout.js";
 import type { LinesModel } from "../lines/model.js";
 import { toTable } from "../table/to-table.js";
 import { UNKNOWN_TEXT } from "../value/words.js";
-import { checkReferenceLines, numbersIn } from "./columns-layout-contract.js";
+import { checkMarkers, checkReferenceLines, numbersIn } from "./columns-layout-contract.js";
 
 // Rules L1 to L7 of the renderer contract (docs/plans/ledger-v2/charts-core.md
 // §5) for the lines, over a model and its layout. Pure: it returns the
@@ -97,6 +97,7 @@ export function checkLinesLayout(model: LinesModel, layout: LinesLayout): string
   }
 
   violations.push(...checkReferenceLines(model, layout, layout.height));
+  violations.push(...checkMarkers(model, layout));
   return violations;
 }
 

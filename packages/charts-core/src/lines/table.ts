@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { noteOf, valueCell } from "../table/cells.js";
 import type { ChartTable, TableCell, TableRow, ValueFormatter } from "../table/chart-table.js";
+import { sumOf } from "../value/datum.js";
 import { coverageText } from "../value/words.js";
 import type { LinesModel } from "./model.js";
 
@@ -15,13 +16,21 @@ export function linesTable(model: LinesModel, format: ValueFormatter): ChartTabl
   const several = model.series.length > 1;
   const at = (index: number) => model.series.map((series) => ({ series, datum: series.data[index]! }));
   const withCoverage = model.series.some((series) => series.data.some((datum) => datum.coverage !== undefined));
+  // The series' coverage added up: a period's turns, however many series split them.
+  const periodCoverage = (index: number): string => {
+    const coverage = sumOf(at(index).map(({ datum }) => datum)).coverage;
+    return coverage === undefined ? "" : coverageText(coverage, model.coverageNoun);
+  };
   const noteText = (index: number) =>
     at(index)
       .flatMap(({ series, datum }) => (noteOf(datum) === "" ? [] : [several ? `${series.label}: ${noteOf(datum)}` : noteOf(datum)]))
       .join("; ");
   const withNote = model.periods.some((_, index) => noteText(index) !== "");
   const coverageCell = (index: number): TableCell => ({
-    text: at(index)
+    text:
+      model.coverageBy === "period"
+        ? periodCoverage(index)
+        : at(index)
       .flatMap(({ series, datum }) => (datum.coverage === undefined ? [] : [several ? `${series.label}: ${coverageText(datum.coverage, model.coverageNoun)}` : coverageText(datum.coverage, model.coverageNoun)]))
       .join("; "),
     state: "note",
@@ -38,6 +47,11 @@ export function linesTable(model: LinesModel, format: ValueFormatter): ChartTabl
     rowHeader: model.periodLabel,
     columns: [...model.series.map((series) => series.label), ...(withCoverage ? [COVERAGE_HEADER] : []), ...(withNote ? [NOTE_HEADER] : [])],
     rows,
-    annotations: [...model.referenceLines.map((line) => ({ key: line.key, header: line.label, text: format(line.value) })), ...model.notes.map((note) => ({ key: note.key, header: note.header, text: note.text }))],
+    // Reference lines first, then markers left to right along the axis, then the notes.
+    annotations: [
+      ...model.referenceLines.map((line) => ({ key: line.key, header: line.label, text: format(line.value) })),
+      ...[...model.markers].sort((a, b) => a.position - b.position).map((marker) => ({ key: marker.key, header: marker.label, text: marker.description })),
+      ...model.notes.map((note) => ({ key: note.key, header: note.header, text: note.text })),
+    ],
   };
 }

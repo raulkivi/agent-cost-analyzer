@@ -4,14 +4,14 @@ import { useCallback, useMemo, useState } from "react";
 import type { CostBasisChoice, CostSeries } from "@agent-cost-analyzer/domain";
 import { isAbortError } from "../../api-client/abort.js";
 import { fetchCostTimeSeries, type CostSeriesQuery } from "../../api-client/cost-analysis.js";
-import { costChartTable, CostColumnsChart, CostTimeChart } from "../../charts/CostTimeChart.js";
-import { costColumnsModel } from "../../lib/cost/cost-time-model.js";
+import { costChartTable, CostColumnsChart, CostLinesChart, CostTimeChart } from "../../charts/CostTimeChart.js";
+import { costColumnsModel, costRunningTotalModel } from "../../lib/cost/cost-time-model.js";
 import { ViewAsTable } from "../../charts/ViewAsTable.js";
 import { conversionNote, coverageNote, coverageRatio, formatAmount, formatChange, formatPercent, formatTick, unitLabel } from "../../lib/cost/cost-format.js";
 import { seriesScope, type ScopePlaceholders } from "../../lib/cost/cost-scope.js";
 import { previousRange, rangeFor } from "../../lib/cost/date-ranges.js";
 import { SeriesPalette } from "../../lib/cost/series-colors.js";
-import { chartLines, costKpis, groupPriceMarkers, observedMarkerGroups, nativeCurrencies, runningTotalLine, type ChartLine } from "../../lib/cost/series-model.js";
+import { chartLines, costKpis, groupPriceMarkers, observedMarkerGroups, nativeCurrencies, type ChartLine } from "../../lib/cost/series-model.js";
 import { useCancellableLoad } from "../../lib/use-cancellable-load.js";
 import { AsyncView, cancelledEmptyState } from "../ui/AsyncView.js";
 import { Blueprint } from "../ui/Blueprint.js";
@@ -246,13 +246,11 @@ function CostChartCard({ series, lines, groupBy, filters, basis, scale, onScale 
             />
             <div className="cost-running-total">
               <div className="card-kicker">Running total {"·"} a separate chart, never a second axis</div>
-              <CostTimeChart
-                ariaLabel={`Running total of known cost, ${title}, ${unitLabel(unit)}`}
-                lines={[runningTotalLine(lines[0]!)]}
-                bucket={bucket}
+              <CostLinesChart
+                model={costRunningTotalModel({ title: `Running total of known cost, ${title}, ${unitLabel(unit)}`, line: lines[0]!, bucket, unit })}
                 format={format}
                 formatTick={tick}
-                unitLabel={unitLabel(unit)}
+                looks={{ [lines[0]!.key ?? "none"]: { label: lines[0]!.label, color: lines[0]!.style.color, dash: lines[0]!.style.dash } }}
                 directLabels
               />
             </div>

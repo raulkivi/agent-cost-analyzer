@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { checkLinesLayout } from "../testing/lines-layout-contract.js";
 import { known, partial, unknown, type Datum } from "../value/datum.js";
 import { layoutLines, type LinesFrame } from "./layout.js";
-import { lines } from "./model.js";
+import { lines, runningTotal } from "./model.js";
 import { linesTable } from "./table.js";
 
 // Small on purpose: every property runs 100 samples and CI is three times
@@ -22,6 +22,8 @@ const frame: fc.Arbitrary<LinesFrame> = fc.record({
   height: fc.double({ min: 1, max: 500, noNaN: true }),
   yAxis: fc.constantFrom("none" as const, "nice" as const, "data" as const),
   minTop: fc.double({ min: 0, max: 5, noNaN: true }),
+  x: fc.constantFrom("edge" as const, "band" as const),
+  gapLanes: fc.boolean(),
 });
 
 // Two series over the same periods: the second is the first's tail repeated.
@@ -86,6 +88,22 @@ describe("lines: invariants", () => {
         const table = linesTable(model, String);
         expect(table.rows.map((row) => row.key)).toEqual(model.periods.map((period) => period.key));
         for (const row of table.rows) expect(row.cells).toHaveLength(table.columns.length);
+      }),
+    );
+  });
+
+  it("keeps a running total that never guesses: unknown where the period is, a lower bound after any gap", () => {
+    fc.assert(
+      fc.property(series, (data) => {
+        const totals = runningTotal(data);
+        let broken = false;
+        data.forEach((datum, index) => {
+          const total = totals[index]!;
+          if (datum.kind === "unknown") expect(total.kind).toBe("unknown");
+          else if (broken || datum.kind === "partial") expect(total.kind).not.toBe("known");
+          else expect(total.kind).toBe("known");
+          if (datum.kind !== "known") broken = true;
+        });
       }),
     );
   });

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { PRICE_MARKER, sampleCostSeries } from "../../test-support/cost-fixture.js";
 import { SeriesPalette } from "./series-colors.js";
 import { chartLines, groupPriceMarkers, type ChartPoint } from "./series-model.js";
-import { costColumnsModel, pointDatum } from "./cost-time-model.js";
+import { costColumnsModel, costRunningTotalModel, pointDatum } from "./cost-time-model.js";
 
 // The cost-over-time charts (W15 to W19) as chart-core models, built from
 // the series model's points: the missing-data rules are the core's.
@@ -46,5 +46,22 @@ describe("costColumnsModel (W15)", () => {
     const outside = costColumnsModel({ title: "T", line: tools, bucket: "week", unit: "AI_CREDITS", unitLabel: "AI Credits", markers: groupPriceMarkers([{ ...PRICE_MARKER, date: "2027-03-01" }]) });
     expect(outside.markers).toEqual([]);
     expect(outside.notes.map((note) => note.header)).toEqual(["Price change Mar 1, 2027"]);
+  });
+});
+
+describe("costRunningTotalModel (W16)", () => {
+  it("adds up the known cost; an unknown bucket is a gap and every later total is a lower bound", () => {
+    const tools = lines.find((line) => line.key === "tools")!;
+    const model = costRunningTotalModel({ title: "Running total of known cost", line: tools, bucket: "week", unit: "AI_CREDITS" });
+    const data = model.series[0]!.data;
+    const gap = tools.points.findIndex((item) => item.value === null);
+    expect(gap).toBeGreaterThan(0);
+    expect(data[gap - 1]!.kind).toBe("known");
+    expect(data[gap]!.kind).toBe("unknown");
+    expect(data.slice(gap + 1).every((datum) => datum.kind === "partial")).toBe(true);
+    const knownSum = tools.points.reduce((sum, item) => sum + (item.value ?? 0), 0);
+    const last = data.at(-1)!;
+    expect(last.kind === "unknown" ? null : last.value).toBeCloseTo(knownSum, 9);
+    expect(model.series[0]!.label).toBe("Internal tools");
   });
 });
