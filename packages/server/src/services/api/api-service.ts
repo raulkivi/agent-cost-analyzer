@@ -34,12 +34,12 @@ import { ProjectsFileRejectedError, type ProjectCatalog } from "../cost-attribut
 import { buildProjectsFileWarning } from "../cost-attribution/projects-file-warning.js";
 import type { LearnScenarioCatalog } from "../learn-simulation/learn-scenario-catalog.js";
 import type { LogProvider } from "../../data-sources/log-providers/log-provider.js";
-import type { SessionRangeFilter } from "../tool-audit/audit-query-service.js";
-import { isoDateBoundSchema, parseSessionRangeQuery } from "../tool-audit/audit-query-params.js";
+import { isoDateBoundSchema } from "../tool-audit/audit-query-params.js";
 import { BadRequestError, ConflictError, NotFoundError } from "./api-errors.js";
 import { providerFailure } from "./api-failures.js";
 import type { ApiQuery } from "./api-query.js";
 import { AuditRouter, type ApiAuditQueries } from "./audit/audit-router.js";
+import { InsightsRouter, type ApiInsights } from "./insights/insights-router.js";
 import { LearnRouter, type ApiLearnSimulation } from "./learn/learn-router.js";
 import { LogProvidersRouter } from "./log-providers/log-providers-router.js";
 import { ProductRouter, type HealthStatus } from "./product/product-router.js";
@@ -71,10 +71,6 @@ export interface ApiProviderRegistry {
   getActiveProvider(): LogProvider;
   setActive(providerId: string): void;
   getStatus(): Promise<LogProviderStatus>;
-}
-
-export interface ApiInsights {
-  getDataset(filter: SessionRangeFilter): Promise<InsightsDataset>;
 }
 
 // Checks the editor's settings against the given retention threshold
@@ -148,6 +144,7 @@ export interface ApiServiceDeps {
 // keep working.
 export type { ApiQuery } from "./api-query.js";
 export type { ApiAuditQueries } from "./audit/audit-router.js";
+export type { ApiInsights } from "./insights/insights-router.js";
 export type { ApiLearnSimulation } from "./learn/learn-router.js";
 
 export type { HealthStatus } from "./product/product-router.js";
@@ -168,6 +165,7 @@ export class ApiService {
   private readonly logProviders: LogProvidersRouter;
   private readonly product: ProductRouter;
   private readonly audit: AuditRouter;
+  private readonly insights: InsightsRouter;
 
   constructor(private readonly deps: ApiServiceDeps) {
     this.sessions = new SessionsRouter({ registry: deps.registry, sessionPricing: deps.sessionPricing });
@@ -175,6 +173,7 @@ export class ApiService {
     this.logProviders = new LogProvidersRouter(deps.registry);
     this.product = new ProductRouter({ appVersion: deps.appVersion, productProfile: deps.productProfile });
     this.audit = new AuditRouter(deps.auditQueries);
+    this.insights = new InsightsRouter(deps.insights);
   }
 
   async getHealth(): Promise<HealthStatus> {
@@ -301,19 +300,9 @@ export class ApiService {
     return this.audit.getAuditRollup(query);
   }
 
-  // Insights dashboard (Phase 9.11, https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/insights-dashboard.md): one
-  // flat, redacted dataset across every registered provider (not just the
-  // active one) plus findings. `limit` is per provider.
+  // Insights dashboard (insights/insights-router.ts).
   async getInsights(query: ApiQuery = {}): Promise<InsightsDataset> {
-    const range = parseSessionRangeQuery(query);
-    if (!range.ok) {
-      throw new BadRequestError(range.error);
-    }
-    try {
-      return await this.deps.insights.getDataset(range.value);
-    } catch (error) {
-      throw providerFailure("insights", error);
-    }
+    return this.insights.getInsights(query);
   }
 
   // Phase 15 step 15.7 (plan §10): GET /api/cost/timeseries and

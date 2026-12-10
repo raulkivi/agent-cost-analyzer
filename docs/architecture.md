@@ -331,6 +331,9 @@ and the RPC dispatcher stay as they are.
   tool-call audit through `ApiAuditQueries`: one session's audit, its tool
   calls with a filter and the audit rollup. An optional `?provider=` picks a
   provider other than the active one; an unknown id answers 400.
+- `services/api/insights/` is a split of task 6.1b. `InsightsRouter` reads the
+  insights dataset through `ApiInsights`: one flat, redacted dataset across
+  every registered provider for a date range.
 - The other features are still methods of `ApiService` until task 6.1b moves
   them, one pull request each.
 - `services/api/api-structure.test.ts` enforces the pattern from file text.
