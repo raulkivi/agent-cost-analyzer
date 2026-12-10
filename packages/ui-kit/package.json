@@ -14,11 +14,15 @@
     "./ui/SegmentedControl": "./src/components/ui/SegmentedControl.tsx",
     "./lib/savings/savings-view": "./src/lib/savings/savings-view.ts",
     "./lib/subagent-priced": "./src/lib/subagent-priced.ts",
-    "./lib/contrast": "./src/lib/contrast.ts"
+    "./lib/contrast": "./src/lib/contrast.ts",
+    "./tokens.css": "./src/tokens/tokens.css",
+    "./tokens.json": "./src/tokens/tokens.json"
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "tokens:build": "node scripts/build-tokens.mts",
+    "tokens:check": "node scripts/build-tokens.mts --check"
   },
   "dependencies": {
     "@agent-cost-analyzer/domain": "*"
