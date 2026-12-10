@@ -204,9 +204,10 @@ inEachClaudeSet(() => {
     await expect(view.content.getByRole("button", { name: /session|Fix flaky|Add retry/i })).toHaveCount(0);
     expect(await view.axeViolations()).toEqual([]);
 
-    // The per-day figures as text (A32): View as table, Unknown written, never 0.
+    // The per-day figures as text (A32): View as table, unknown written, never 0. The core's table
+    // adds the Coverage and Note columns (charts-core.md §7, C05: "n of m calls known", the "unknown" label).
     await u4.viewPerDayAsTable().click();
-    await expect(u4.perDayRows()).toHaveText(["DayFailed calls", "Oct 199", "Oct 20Unknown", "Oct 2118"]);
+    await expect(u4.perDayRows()).toHaveText(["DayFailed callsCoverageNote", "Oct 19999 of 100 calls known", "Oct 20unknownno call that day has a known outcome", "Oct 211878 of 80 calls known"]);
     expect(await view.axeViolations()).toEqual([]);
     expect(host.calls.filter((call) => call.method === "tools/call")).toEqual([]);
     expect(modelTurnsIn(host.calls)).toEqual([]);

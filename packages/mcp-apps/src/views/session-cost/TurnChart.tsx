@@ -98,6 +98,8 @@ export function TurnChart({ chart }: { chart: TurnChartModel }) {
   if (points.length === 0) return <p className="text-muted chart-empty">No turns.</p>;
   const model = turnModel(chart);
   const format = formatFromTexts([[0, "0"], ...points.flatMap((point) => (point.value === null ? [] : [[point.value, point.text] as const])), ...(chart.maxValue === null ? [] : [[chart.maxValue, chart.maxText ?? ""] as const])]);
+  // The core asks for 0 and the maximum; a turn at the same value would otherwise lend its own text.
+  const tickFormat = formatFromTexts([[0, "0"], ...(chart.maxValue === null ? [] : [[chart.maxValue, chart.maxText ?? ""] as const])]);
   const slotTitle = (slot: ColumnSlot, index: number) => {
     const point = points[index]!;
     const label = `Turn ${point.turnIndex}`;
@@ -106,7 +108,7 @@ export function TurnChart({ chart }: { chart: TurnChartModel }) {
   };
   return (
     <TwinChart model={model} format={format}>
-      <ColumnsChart model={model} format={format} spec={TURN_SPEC} name={describeTurnChart(chart)} slotTitle={slotTitle} marks={eventMarks} />
+      <ColumnsChart model={model} format={format} tickFormat={tickFormat} spec={TURN_SPEC} name={describeTurnChart(chart)} slotTitle={slotTitle} marks={eventMarks} />
     </TwinChart>
   );
 }

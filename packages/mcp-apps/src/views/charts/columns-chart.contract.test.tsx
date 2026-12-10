@@ -70,4 +70,13 @@ describe("the chat columns charts under the renderer contract", () => {
     });
     expect(violations).toEqual([]);
   });
+
+  it("writes the columns' tooltips in the periods' order, an unknown period where it sits", () => {
+    const model = contractColumnsModel();
+    const spec = DAILY_SPEC;
+    const titles = (container: HTMLElement) => Array.from(container.querySelectorAll("title")).map((node) => node.textContent);
+    const { container } = render(<ColumnsChart model={model} format={contractFormat} spec={spec} name="chart" slotTitle={(_slot, index) => `period ${index}`} />);
+    const order = titles(container).map((title) => Number(title!.replace("period ", "")));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
 });

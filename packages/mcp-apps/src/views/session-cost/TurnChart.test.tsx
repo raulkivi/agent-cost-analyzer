@@ -93,3 +93,14 @@ describe("TurnChart measure", () => {
     expect(getByText("5.3 M", { selector: "text" })).toBeInTheDocument();
   });
 });
+
+describe("TurnChart value axis", () => {
+  const ticks = (container: HTMLElement) => [...container.querySelectorAll("text[data-number]")].map((node) => node.textContent);
+
+  it("writes the axis ticks from the measure's own tick text, not from a turn's text, when a turn is exactly 0", () => {
+    // A zero turn's own text ("0.00") must not leak onto the "0" tick.
+    const chart: TurnChartModel = { ...chartOf(3), points: [point(0, 0), point(1, 2), point(2, 3)] };
+    const { container } = render(<TurnChart chart={chart} />);
+    expect(ticks(container)).toEqual(["0", "3"]);
+  });
+});

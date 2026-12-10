@@ -44,6 +44,9 @@ export interface MarkContext {
 interface ColumnsChartProps {
   model: ColumnsOverTimeModel;
   format: ValueFormatter;
+  // The axis ticks' text, when it must not follow the bars' own texts (a lookup
+  // of those answers a tick at the same value with that bar's text).
+  tickFormat?: ValueFormatter;
   spec: ColumnsSpec;
   // The accessible name: role="img" hides the titles, so it carries the figures.
   name: string;
@@ -53,7 +56,7 @@ interface ColumnsChartProps {
   marks?: (context: MarkContext) => ReactNode;
 }
 
-export function ColumnsChart({ model, format, spec, name, slotTitle, marks }: ColumnsChartProps) {
+export function ColumnsChart({ model, format, tickFormat = format, spec, name, slotTitle, marks }: ColumnsChartProps) {
   const hatchId = `hatch-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const layout = columnsLayoutFor(model, spec);
   const { left, top, base } = spec;
@@ -68,7 +71,7 @@ export function ColumnsChart({ model, format, spec, name, slotTitle, marks }: Co
       <line x1={left} x2={spec.width - RIGHT} y1={base} y2={base} stroke="var(--color-border-tertiary, var(--color-divider))" />
       {layout.ticks.map((tick) => (
         <text key={tick.value} data-number="" x={left - spec.tickGap} y={at(top + tick.y + 3)} textAnchor="end" className="view-chart-axis">
-          {format(tick.value)}
+          {tickFormat(tick.value)}
         </text>
       ))}
       {layout.axisLabels.map((label) => (
@@ -76,25 +79,30 @@ export function ColumnsChart({ model, format, spec, name, slotTitle, marks }: Co
           {label.label}
         </text>
       ))}
-      {layout.gaps.map((gap) => (
-        // The marker's own rect is the run's box; the hatched bars inside it are each period's gap.
-        <g key={gap.keys[0]} data-unknown="">
-          <rect x={at(left + gap.rect.x)} y={at(top + gap.rect.y)} width={at(gap.rect.width)} height={at(gap.rect.height)} fill="none" />
-          {layout.slots.map((slot, index) =>
-            slot.kind === "unknown" && gap.keys.includes(slot.key) ? (
-              <rect key={slot.key} x={at(left + slot.gap.x)} y={at(top + slot.gap.y)} width={at(slot.gap.width)} height={at(slot.gap.height)} fill={`url(#${hatchId})`}>
-                <title>{slotTitle(slot, index)}</title>
-              </rect>
-            ) : null,
-          )}
-          <text x={at(left + gap.rect.x + gap.rect.width / 2)} y={at(top - 2)} textAnchor="middle" className="view-chart-axis">
-            {UNKNOWN_TEXT}
-          </text>
-        </g>
-      ))}
       {layout.slots.map((slot, index) => {
+        // The tooltips follow the periods' order, so a gap is drawn where its first period sits.
+        if (slot.kind === "unknown") {
+          const gap = layout.gaps.find((candidate) => candidate.keys[0] === slot.key);
+          if (gap === undefined) return null;
+          return (
+            // The marker's own rect is the run's box; the hatched bars inside it are each period's gap.
+            <g key={gap.keys[0]} data-unknown="">
+              <rect x={at(left + gap.rect.x)} y={at(top + gap.rect.y)} width={at(gap.rect.width)} height={at(gap.rect.height)} fill="none" />
+              {layout.slots.map((inRun, inRunIndex) =>
+                inRun.kind === "unknown" && gap.keys.includes(inRun.key) ? (
+                  <rect key={inRun.key} x={at(left + inRun.gap.x)} y={at(top + inRun.gap.y)} width={at(inRun.gap.width)} height={at(inRun.gap.height)} fill={`url(#${hatchId})`}>
+                    <title>{slotTitle(inRun, inRunIndex)}</title>
+                  </rect>
+                ) : null,
+              )}
+              <text x={at(left + gap.rect.x + gap.rect.width / 2)} y={at(top - 2)} textAnchor="middle" className="view-chart-axis">
+                {UNKNOWN_TEXT}
+              </text>
+            </g>
+          );
+        }
         // An idle period (nothing ran) has nothing to draw; a chart that says so does it in its marks.
-        if (slot.kind === "unknown" || (slot.kind === "known" && slot.idle)) return null;
+        if (slot.kind === "known" && slot.idle) return null;
         const stub = spec.zeroStub && slot.bar.height === 0;
         const height = stub ? 1 : slot.bar.height;
         return (
