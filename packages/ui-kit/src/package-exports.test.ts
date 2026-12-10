@@ -25,6 +25,8 @@ const REQUIRED: string[] = [
   "./lib/savings/savings-view",
   "./lib/subagent-priced",
   "./lib/contrast",
+  "./tokens.css",
+  "./tokens.json",
 ];
 
 // Anything outside ui-kit itself, domain and react is a layering break: the

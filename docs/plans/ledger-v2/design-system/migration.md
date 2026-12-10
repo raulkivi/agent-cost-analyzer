@@ -1,8 +1,8 @@
 # Why a new system, and how to migrate
 
-**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
-This section is the recommendation itself: what the audit of `raulkivi/agent-cost-analyzer` found, what Ledger v2 decides and why, and a step-by-step migration in which every step starts with a failing test.
+This section is the recommendation itself: what the audit of `raulkivi/agent-cost-analyzer` found, what Ledger v2 decides and why, and a step-by-step migration (steps 1 to 12, then the inspector steps 13 to 16) in which every step starts with a failing test.
 
 ## What the audit found
 
@@ -45,10 +45,10 @@ What is already good and is **kept**: the contrast discipline (`theme-contrast.t
 Confirmed: **step-by-step PRs**, with aliases so nothing breaks in between. Each step lands as its own PR. The test is written first and fails, then the change makes it pass.
 
 1. **Token source of truth.**
-   *Test:* `tokens.test.ts` parses `tokens.json` and asserts that every role exists in light and dark and that there is no `color-mix` or `var()` in values.
-   *Change:* add `tokens.json` (this system's file) to `packages/ui-kit`, which phase 1 of the architecture plan creates, and a tiny build step that emits `tokens.css`.
+   *Test:* `tokens.test.ts` parses `tokens.json` and asserts that the base theme (light) has a value for every token, that the tokens falling back to light in another theme are an explicit pinned list (21 today, so a new gap fails), that `var(` and `color-mix(` appear nowhere in the file, and that every `{alias}` target exists and is not itself an alias (the emitter turns an alias into `var()` in the CSS). It also checks the four themes, that the emitter accepts the file, and that the committed `tokens.css` is up to date.
+   *Change:* `tokens.json` moves to `packages/ui-kit/src/tokens/` (the single source; `design-system/tokens.css` stays only for the component previews), and `npm run tokens:build` writes `tokens.css` there through the emitter. `npm run tokens:check` exits 1 and names the file when it is out of date. Nothing imports `tokens.css` yet; step 3 does.
 2. **Contrast as a unit test.**
-   *Test:* extend `theme-contrast.test.ts` to read pairs from `tokens.json`: text roles 4.5:1 and marks 3:1 on `bg`, `surface` and `surface-sunken`, in both themes. These pairs already pass in this system.
+   *Test (done):* a new `tokens-contrast.test.ts` in `packages/ui-kit/src/tokens/` reads the pairs from `tokens.json` (fallback and aliases resolved per theme) and ports every check of `docs/plans/ledger-v2/tools/contrast.py`, in all four themes. These pairs already pass in this system. `web`'s and `mcp-apps`' `theme-contrast.test.ts` parse `theme.css` and host snapshots and stay as they are.
 3. **Role aliases (no visual change).**
    *Test:* a snapshot of computed styles for the five key screens stays unchanged.
    *Change:* define the old names as aliases of roles in `theme.css` (`--color-accent-100: var(--color-accent-tint)`, `--color-neutral-100: var(--color-surface-sunken)`…).
@@ -82,25 +82,25 @@ Confirmed: **step-by-step PRs**, with aliases so nothing breaks in between. Each
 
 Each migration step has a complexity rating and the model that suits it, by the rule in `architecture-plan.md` ("Task breakdown: complexity and model"). Where a step has a small pure part with an exact specification, that part is listed for the local model setup8. The ratings are a first assessment, refined when phase 5 starts.
 
-| Step | Content | Complexity | Model |
-| --- | --- | --- | --- |
-| 1a | Emitter from `tokens.json` to `tokens.css` as a pure function | low | setup8 |
-| 1b | `tokens.json` in `ui-kit`, `tokens.test.ts`, the build step | medium | Sonnet |
-| 2 | Contrast and color-meaning tests read from `tokens.json`, ported from `tools/contrast.py`, four themes | medium | Sonnet |
-| 3 | Role aliases with a computed-style snapshot of the five key screens | medium | Sonnet |
-| 4 | Replace literals; add stylelint and its two rules | medium | Sonnet |
-| 5 | Rewrite the VS Code and MCP host adapters to map roles; adapter-completeness test | high | Opus |
-| 6 | Type: IBM Plex Sans and Mono, minimum size, tabular figures | medium | Sonnet |
-| 7 | Port the component styles from `bundle.css`, one component group per pull request | medium | Sonnet |
-| 8 | Cost colors on the waterfall and deltas | low | Haiku |
-| 9 | Density setting | medium | Sonnet |
-| 10 | New component specifications, view by view | medium | Sonnet |
-| 11 | Rename Industry to Ledger in the documents; icon fill | low | Haiku |
-| 12 | Remove the alias block | low | Haiku |
-| 13 | Tag-to-category mapping as a pure function, from a given table | low | setup8 |
-| 14 | Part sizes: estimates, totals and shares over the prompt tree | low | setup8 |
-| 15 | `PromptPart` and `CompositionBar` | medium | Sonnet |
-| 16 | Per-round usage in the turn inspector. The same work as phase 6 step 3 | high | Opus |
+| Step | Content | Complexity | Model | Done |
+| --- | --- | --- | --- | --- |
+| 1a | Emitter from `tokens.json` to `tokens.css` as a pure function | low | setup8 | [x] |
+| 1b | `tokens.json` in `ui-kit`, `tokens.test.ts`, the build step | medium | Sonnet | [x] |
+| 2 | Contrast and color-meaning tests read from `tokens.json`, ported from `tools/contrast.py`, four themes | medium | Sonnet | [x] |
+| 3 | Role aliases with a computed-style snapshot of the five key screens | medium | Sonnet | [ ] |
+| 4 | Replace literals; add stylelint and its two rules | medium | Sonnet | [ ] |
+| 5 | Rewrite the VS Code and MCP host adapters to map roles; adapter-completeness test | high | Opus | [ ] |
+| 6 | Type: IBM Plex Sans and Mono, minimum size, tabular figures | medium | Sonnet | [ ] |
+| 7 | Port the component styles from `bundle.css`, one component group per pull request | medium | Sonnet | [ ] |
+| 8 | Cost colors on the waterfall and deltas | low | Haiku | [ ] |
+| 9 | Density setting | medium | Sonnet | [ ] |
+| 10 | New component specifications, view by view | medium | Sonnet | [ ] |
+| 11 | Rename Industry to Ledger in the documents; icon fill | low | Haiku | [ ] |
+| 12 | Remove the alias block | low | Haiku | [ ] |
+| 13 | Tag-to-category mapping as a pure function, from a given table | low | setup8 | [ ] |
+| 14 | Part sizes: estimates, totals and shares over the prompt tree | low | setup8 | [ ] |
+| 15 | `PromptPart` and `CompositionBar` | medium | Sonnet | [ ] |
+| 16 | Per-round usage in the turn inspector. The same work as phase 6 step 3 | high | Opus | [x] |
 
 ## Answered in the interview
 
