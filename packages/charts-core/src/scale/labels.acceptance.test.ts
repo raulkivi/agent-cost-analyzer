@@ -246,10 +246,12 @@ describe("thinLabels properties", () => {
 
   const optionsArb = fc
     .record({
-      count: fc.integer({ min: 0, max: 10000 }),
+      // The 10,000 bound has its own table cases. A property over that many
+      // labels per sample took over 5 s on the CI machine and timed out.
+      count: fc.integer({ min: 0, max: 400 }),
       step: double(1e-3, 1e6),
       labelWidth: double(0, 1e6),
-      maxLabels: fc.option(fc.integer({ min: 1, max: 10000 }), { nil: undefined }),
+      maxLabels: fc.option(fc.integer({ min: 1, max: 400 }), { nil: undefined }),
       keepLast: fc.boolean(),
     })
     .map(({ maxLabels, ...rest }): LabelOptions => (maxLabels === undefined ? rest : { ...rest, maxLabels }));
