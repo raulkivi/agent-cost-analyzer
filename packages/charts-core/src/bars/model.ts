@@ -34,6 +34,10 @@ export interface BarsInput {
   readonly notes?: readonly ChartNote[];
   // A "Total" column in the table; default true.
   readonly totalColumn?: boolean;
+  // The parts count the same items (token types of the same turns), so their
+  // coverage does not add up to the row's: the row then carries none, and the
+  // table says each part's own. Default false (the parts split the items).
+  readonly partsOverlap?: boolean;
 }
 
 export interface BarRowModel {
@@ -55,6 +59,7 @@ export interface BarsModel {
   readonly referenceLines: readonly ReferenceLine[];
   readonly notes: readonly ChartNote[];
   readonly totalColumn: boolean;
+  readonly partsOverlap: boolean;
 }
 
 // More rows than any list can show legibly.
@@ -105,10 +110,11 @@ export function bars(input: BarsInput): BarsModel {
     categoryLabel: input.categoryLabel,
     coverageNoun,
     series: input.series,
-    rows: input.rows.map((row) => ({ key: row.key, label: row.label, datum: stackTotal(input.series, row.parts), parts: row.parts })),
+    rows: input.rows.map((row) => ({ key: row.key, label: row.label, datum: stackTotal(input.series, row.parts, { additiveCoverage: input.partsOverlap !== true }), parts: row.parts })),
     referenceLines,
     notes,
     totalColumn: input.totalColumn !== false,
+    partsOverlap: input.partsOverlap === true,
   };
 }
 

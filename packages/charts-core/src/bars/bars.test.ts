@@ -135,6 +135,45 @@ describe("bars: the layout", () => {
   });
 });
 
+describe("bars: parts that count the same items", () => {
+  // Token types of the same turns: 2 of 3 turns report the cache read, none the reasoning.
+  const overlapping: BarsInput = {
+    title: "Tokens by model",
+    unit: "tokens",
+    categoryLabel: "Model",
+    series: [
+      { key: "in", label: "Input" },
+      { key: "cache", label: "Cache read" },
+      { key: "think", label: "Reasoning" },
+    ],
+    partsOverlap: true,
+    rows: [
+      {
+        key: "claude",
+        label: "claude",
+        parts: [
+          { series: "in", datum: known(300, { coverage: { known: 3, total: 3 } }) },
+          { series: "cache", datum: partial(1600, { coverage: { known: 2, total: 3 } }) },
+          { series: "think", datum: unknown("No reasoning tokens recorded", { coverage: { known: 0, total: 3 } }) },
+        ],
+      },
+    ],
+  };
+
+  it("gives the row no coverage of its own, since 8 of 9 'turns' would count each turn once per part", () => {
+    const row = bars(overlapping).rows[0]!;
+    expect(row.datum).toEqual(partial(1900));
+    expect(bars({ ...overlapping, partsOverlap: false }).rows[0]!.datum).toMatchObject({ kind: "partial", coverage: { known: 5, total: 9 } });
+  });
+
+  it("says each part's own coverage in its table cell", () => {
+    const table = barsTable(bars(overlapping), String);
+    expect(table.columns).toEqual(["Input", "Cache read", "Reasoning", "Total", "Note"]);
+    expect(table.rows[0]!.cells.map((cell) => cell.text)).toEqual(["300", "1600 (2 of 3 turns known)", "unknown", "1900", "partly known; Reasoning: No reasoning tokens recorded"]);
+    expect(table.rows[0]!.cells.map((cell) => cell.state)).toEqual(["known", "partial", "unknown", "partial", "note"]);
+  });
+});
+
 describe("bars: the table", () => {
   it("has a column per series, a Total, and a cell per part in the words of the value model", () => {
     const table = barsTable(bars(INPUT), String);

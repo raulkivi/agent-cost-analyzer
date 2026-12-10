@@ -29,8 +29,9 @@ import {
   costTotalFor,
   countBy,
   formatCostTotal,
-  TOKEN_KINDS,
   tokensByModel,
+  tokensByModelBars,
+  type TokenKind,
   toolCallsByTool,
   topSessionsByCredits,
   type InsightRowsView,
@@ -69,7 +70,7 @@ const RANGE_OPTIONS = [
 const SESSIONS_PER_PROVIDER = 200;
 const TOP_SESSIONS = 10;
 
-const TOKEN_SERIES = [
+const TOKEN_SERIES: { id: TokenKind; label: string; color: string }[] = [
   { id: "uncachedInput", label: "Uncached input", color: "var(--color-series-1)" },
   { id: "cacheWrite", label: "Cache write", color: "var(--color-series-4)" },
   { id: "cacheRead", label: "Cache read", color: "var(--color-series-3)" },
@@ -657,15 +658,10 @@ function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostCo
           <div className="audit-grid-2">
             <Blueprint className="audit-section">
               <HorizontalBars
-                model={valueBarsModel({
-                  title: "Tokens by model",
-                  series: TOKEN_SERIES,
-                  rows: tokensByModel(view.turns).map((row) => ({
-                    key: row.model,
-                    label: row.model,
-                    values: Object.fromEntries(TOKEN_KINDS.map((kind) => [kind, row[kind]])),
-                  })),
-                })}
+                model={tokensByModelBars(
+                  tokensByModel(view.turns),
+                  TOKEN_SERIES.map(({ id, label }) => ({ key: id, label })),
+                )}
                 series={TOKEN_SERIES}
                 format={String}
                 kicker="Tokens by model"

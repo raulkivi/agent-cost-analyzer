@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { drawnValue, sumOf, type Datum } from "./datum.js";
+import { drawnValue, known, partial, sumOf, unknown, type Datum } from "./datum.js";
 
 // Stacked parts (docs/plans/ledger-v2/charts-core.md §2, §3.2, §3.4): a
 // column or a bar is split into the chart's series, in the series order. Used
@@ -30,7 +30,7 @@ export function checkSeries(series: readonly StackSeries[]): void {
 // The total of one column's parts. Every series has exactly one part (a part
 // the source lacks is `unknown`, said by the caller), and a part is 0 or more
 // because stacks grow from a zero baseline.
-export function stackTotal(series: readonly StackSeries[], parts: readonly StackPart[]): Datum {
+export function stackTotal(series: readonly StackSeries[], parts: readonly StackPart[], { additiveCoverage = true } = {}): Datum {
   checkSeries(series);
   const keys = new Set(series.map((item) => item.key));
   const seen = new Set<string>();
@@ -44,5 +44,14 @@ export function stackTotal(series: readonly StackSeries[], parts: readonly Stack
   for (const key of keys) {
     if (!seen.has(key)) throw new RangeError(`series ${key} has no part`);
   }
-  return sumOf(parts.map((part) => part.datum));
+  const total = sumOf(parts.map((part) => part.datum));
+  return additiveCoverage ? total : withoutCoverage(total);
+}
+
+// The same figure with no coverage: for parts that count the same items,
+// where adding their counts would count each item once per part.
+function withoutCoverage(datum: Datum): Datum {
+  if (datum.kind === "unknown") return unknown(datum.reason, { simulated: datum.simulated });
+  const options = { estimated: datum.estimated, simulated: datum.simulated };
+  return datum.kind === "partial" ? partial(datum.value, options) : known(datum.value, options);
 }
