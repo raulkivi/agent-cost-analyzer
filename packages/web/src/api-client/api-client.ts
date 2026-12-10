@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { Session } from "@agent-cost-analyzer/domain";
+import type { Session, TurnInspectorDetail } from "@agent-cost-analyzer/domain";
 import { getApiTransport } from "./current-transport.js";
-import { fetchSession } from "./sessions.js";
+import { fetchSession, fetchSystemPromptText, fetchTurnInspectorDetail } from "./sessions.js";
 import type { ApiTransport } from "./transport.js";
 import { fetchScenario } from "./vendor-simulation.js";
 
@@ -19,7 +19,13 @@ export interface SessionApi {
   getScenario(id: string, modelId?: string): Promise<Session>;
 }
 
-export type ApiClient = SessionApi;
+// The turn and system prompt inspectors' two lookups (features/inspectors).
+export interface InspectorApi {
+  getTurnDetail(sessionId: string, turnIndex: number, signal?: AbortSignal): Promise<TurnInspectorDetail>;
+  getSystemPromptText(id: string): Promise<string>;
+}
+
+export type ApiClient = SessionApi & InspectorApi;
 
 // The client over one transport: the in-memory one in feature tests.
 export function createApiClient(transport: ApiTransport): ApiClient {
@@ -36,5 +42,7 @@ function clientOver(transport: () => ApiTransport): ApiClient {
   return {
     getSession: (id) => fetchSession(id, transport()),
     getScenario: (id, modelId) => fetchScenario(id, modelId, transport()),
+    getTurnDetail: (sessionId, turnIndex, signal) => fetchTurnInspectorDetail(sessionId, turnIndex, signal, transport()),
+    getSystemPromptText: (id) => fetchSystemPromptText(id, transport()),
   };
 }
