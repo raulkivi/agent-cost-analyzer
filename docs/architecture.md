@@ -374,8 +374,14 @@ and the RPC dispatcher stay as they are.
   pricing mode, and passes the caller's abort signal on. It is optional: a
   product without a savings service answers 404 through `requireFeature`. A
   bad query or window answers 400; an abort is rethrown as it is.
-- The other features are still methods of `ApiService` until task 6.1b moves
-  them, one pull request each.
+- `services/api/cost-analysis/` is a split of task 6.1b. `CostAnalysisRouter`
+  answers the cost time series, the comparison, one project's cost, the
+  variance between two periods and the price changes through `ApiCostAnalysis`.
+  It is optional: a product without the analysis service answers 404 through
+  `requireFeature`. A bad query answers 400, an unknown project 404.
+- Every feature is split (task 6.1b done). `ApiService` is the deps interface,
+  the re-exports, the constructor that builds the routers, and one-statement
+  delegations.
 - `services/api/api-structure.test.ts` enforces the pattern from file text.
   Each feature folder has its router and its test and imports none of the
   forbidden places above, and `ApiService` only delegates the router's public

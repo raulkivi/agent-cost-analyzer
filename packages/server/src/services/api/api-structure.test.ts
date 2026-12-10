@@ -18,7 +18,7 @@ const composerFile = join(apiDir, "api-service.ts");
 
 // Each later split (task 6.1b) moves a feature out and lowers this to the
 // file's new line count, so the composer can only shrink.
-const API_SERVICE_MAX_LINES = 367;
+const API_SERVICE_MAX_LINES = 318;
 
 // A feature router is transport-neutral: it never reaches a transport, a
 // composition root or the composer that assembles it.

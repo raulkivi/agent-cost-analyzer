@@ -31,8 +31,7 @@ import type { MonthlyAllowanceQueries } from "../monthly-allowance/monthly-allow
 import type { AppSettingsStore } from "../../data-sources/log-providers/app-settings.js";
 import type { LearnScenarioCatalog } from "../learn-simulation/learn-scenario-catalog.js";
 import type { LogProvider } from "../../data-sources/log-providers/log-provider.js";
-import { BadRequestError, NotFoundError } from "./api-errors.js";
-import { providerFailure, requireFeature } from "./api-failures.js";
+import { requireFeature } from "./api-failures.js";
 import type { ApiQuery } from "./api-query.js";
 import { AllowanceRouter, MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE } from "./allowance/allowance-router.js";
 import { AuditRouter, type ApiAuditQueries } from "./audit/audit-router.js";
@@ -46,16 +45,15 @@ import { ESTIMATES_UNAVAILABLE_MESSAGE, EstimatesRouter } from "./estimates/esti
 import { STATEMENTS_UNAVAILABLE_MESSAGE, StatementsRouter } from "./statements/statements-router.js";
 import { ReplayRouter, SESSION_REPLAY_UNAVAILABLE_MESSAGE } from "./replay/replay-router.js";
 import { SAVINGS_REPORT_UNAVAILABLE_MESSAGE, SavingsRouter } from "./savings/savings-router.js";
+import { COST_ANALYSIS_UNAVAILABLE_MESSAGE, CostAnalysisRouter, type ApiCostAnalysis } from "./cost-analysis/cost-analysis-router.js";
 import { SettingsRouter, type ConfigStatusCheck } from "./settings/settings-router.js";
 import { SessionsRouter } from "./sessions/sessions-router.js";
 import type { StatementQueries } from "../billing/statement-service.js";
 import type { EstimateQueries } from "../billing/estimate-service.js";
 import type { PriceBookReader } from "../pricing/price-book.js";
-import type { CostAnalysisQueries } from "../cost-analysis/cost-analysis-service.js";
 import type { SessionCostSources } from "../analysis/analysis-query-service.js";
 import type { SavingsQueries } from "../savings/savings-service.js";
 import type { SessionReplayQueries } from "../session-replay/session-replay-service.js";
-import { parseCostCompareQuery, parseCostSeriesQuery, parseCostVarianceQuery, parsePriceChangesQuery, parseProjectCostQuery } from "../cost-analysis/cost-query-params.js";
 
 // The narrow slices of the registry and query services ApiService needs
 // (DIP) — each product's composition root passes its own registry, so
@@ -66,15 +64,11 @@ export interface ApiProviderRegistry {
   getStatus(): Promise<LogProviderStatus>;
 }
 
-// Phase 15 step 15.7: cost over time and compare. Optional like the price
-// book: the extension has none yet and answers 404.
-export const COST_ANALYSIS_UNAVAILABLE_MESSAGE = "Cost analyses are not available in this product.";
-
 export interface ApiServiceDeps {
   registry: ApiProviderRegistry;
   projects?: ApiProjects;
   priceBook?: PriceBookReader;
-  costAnalysis?: Pick<CostAnalysisQueries, "getTimeSeries" | "compare" | "explainChange" | "getPriceChanges" | "getProjectCost">;
+  costAnalysis?: ApiCostAnalysis;
   // Phase 15 step 15.11: billing statements (the standalone app; the
   // extension gets them with step 15.14).
   statements?: StatementQueries;
@@ -107,6 +101,8 @@ export { ESTIMATES_UNAVAILABLE_MESSAGE } from "./estimates/estimates-router.js";
 export { STATEMENTS_UNAVAILABLE_MESSAGE } from "./statements/statements-router.js";
 export { SESSION_REPLAY_UNAVAILABLE_MESSAGE } from "./replay/replay-router.js";
 export { SAVINGS_REPORT_UNAVAILABLE_MESSAGE } from "./savings/savings-router.js";
+export { COST_ANALYSIS_UNAVAILABLE_MESSAGE } from "./cost-analysis/cost-analysis-router.js";
+export type { ApiCostAnalysis } from "./cost-analysis/cost-analysis-router.js";
 export type { ConfigStatusCheck } from "./settings/settings-router.js";
 export type { ApiProjects } from "./projects/projects-router.js";
 export type { ApiAuditQueries } from "./audit/audit-router.js";
@@ -121,8 +117,8 @@ export type { HealthStatus } from "./product/product-router.js";
 // handling and error wording live in exactly one place. Methods throw the
 // typed errors in api-errors.ts; any other error is internal.
 //
-// Ledger v2 phase 6 splits it into one router per feature, each in its own
-// folder under services/api/ (sessions/ so far). ApiService builds each
+// Ledger v2 phase 6 split it into one router per feature, each in its own
+// folder under services/api/. ApiService builds each
 // router from the slice of ApiServiceDeps it needs, and its method only
 // delegates; api-structure.test.ts guards that.
 export class ApiService {
@@ -137,11 +133,12 @@ export class ApiService {
   private readonly projects?: ProjectsRouter;
   private readonly settings: SettingsRouter;
   private readonly estimates?: EstimatesRouter;
+  private readonly costAnalysis?: CostAnalysisRouter;
   private readonly savings?: SavingsRouter;
   private readonly replay?: ReplayRouter;
   private readonly statements?: StatementsRouter;
 
-  constructor(private readonly deps: ApiServiceDeps) {
+  constructor(deps: ApiServiceDeps) {
     this.sessions = new SessionsRouter({ registry: deps.registry, sessionPricing: deps.sessionPricing });
     this.learn = new LearnRouter({ learnScenarios: deps.learnScenarios, learnSimulation: deps.learnSimulation });
     this.logProviders = new LogProvidersRouter(deps.registry);
@@ -155,6 +152,7 @@ export class ApiService {
     this.statements = deps.statements ? new StatementsRouter(deps.statements) : undefined;
     this.replay = deps.sessionReplay ? new ReplayRouter(deps.sessionReplay) : undefined;
     this.savings = deps.savingsReport ? new SavingsRouter(deps.savingsReport) : undefined;
+    this.costAnalysis = deps.costAnalysis ? new CostAnalysisRouter(deps.costAnalysis) : undefined;
     this.settings = new SettingsRouter({ settings: deps.settings, checkConfig: deps.checkConfig, projects: deps.projects?.catalog });
   }
 
@@ -260,28 +258,13 @@ export class ApiService {
     return this.insights.getInsights(query);
   }
 
-  // Phase 15 step 15.7 (plan §10): GET /api/cost/timeseries and
-  // /api/cost/compare, over the same builders as the MCP cost tools.
+  // Cost analysis (cost-analysis/cost-analysis-router.ts).
   async getCostTimeSeries(query: ApiQuery = {}): Promise<CostSeries> {
-    const analysis = this.costAnalysis();
-    const parsed = parseCostSeriesQuery(query);
-    if (!parsed.ok) throw new BadRequestError(parsed.error);
-    try {
-      return await analysis.getTimeSeries(parsed.value);
-    } catch (error) {
-      throw providerFailure("cost time series", error);
-    }
+    return requireFeature(this.costAnalysis, COST_ANALYSIS_UNAVAILABLE_MESSAGE).getCostTimeSeries(query);
   }
 
   async getCostComparison(query: ApiQuery = {}): Promise<CostComparison> {
-    const analysis = this.costAnalysis();
-    const parsed = parseCostCompareQuery(query);
-    if (!parsed.ok) throw new BadRequestError(parsed.error);
-    try {
-      return await analysis.compare(parsed.value);
-    } catch (error) {
-      throw providerFailure("cost comparison", error);
-    }
+    return requireFeature(this.costAnalysis, COST_ANALYSIS_UNAVAILABLE_MESSAGE).getCostComparison(query);
   }
 
   // Monthly allowance (allowance/allowance-router.ts).
@@ -321,47 +304,15 @@ export class ApiService {
     return requireFeature(this.savings, SAVINGS_REPORT_UNAVAILABLE_MESSAGE).getSavingsReport(query, signal);
   }
 
-  // Step 15.10 (plan §11.4): the Project tab's breakdown, as get_project_cost.
   async getProjectCost(query: ApiQuery = {}): Promise<ProjectCost> {
-    const analysis = this.costAnalysis();
-    const parsed = parseProjectCostQuery(query);
-    if (!parsed.ok) throw new BadRequestError(parsed.error);
-    let cost: ProjectCost | null;
-    try {
-      cost = await analysis.getProjectCost(parsed.value);
-    } catch (error) {
-      throw providerFailure("project cost", error);
-    }
-    if (cost === null) throw new NotFoundError(`Unknown project id "${parsed.value.projectId}"`);
-    return cost;
+    return requireFeature(this.costAnalysis, COST_ANALYSIS_UNAVAILABLE_MESSAGE).getProjectCost(query);
   }
 
-  // Step 15.10 (plan §8.4, §10): usage, price and mix effects between two periods.
   async getCostVariance(query: ApiQuery = {}): Promise<CostVariance> {
-    const analysis = this.costAnalysis();
-    const parsed = parseCostVarianceQuery(query);
-    if (!parsed.ok) throw new BadRequestError(parsed.error);
-    try {
-      return await analysis.explainChange(parsed.value);
-    } catch (error) {
-      throw providerFailure("cost variance", error);
-    }
+    return requireFeature(this.costAnalysis, COST_ANALYSIS_UNAVAILABLE_MESSAGE).getCostVariance(query);
   }
 
-  // Step 15.10 (plan §6.4): documented and observed price changes.
   async getPriceChanges(query: ApiQuery = {}): Promise<PriceChangeList> {
-    const analysis = this.costAnalysis();
-    const parsed = parsePriceChangesQuery(query);
-    if (!parsed.ok) throw new BadRequestError(parsed.error);
-    try {
-      return await analysis.getPriceChanges(parsed.value);
-    } catch (error) {
-      throw providerFailure("price changes", error);
-    }
-  }
-
-  private costAnalysis(): NonNullable<ApiServiceDeps["costAnalysis"]> {
-    if (!this.deps.costAnalysis) throw new NotFoundError(COST_ANALYSIS_UNAVAILABLE_MESSAGE);
-    return this.deps.costAnalysis;
+    return requireFeature(this.costAnalysis, COST_ANALYSIS_UNAVAILABLE_MESSAGE).getPriceChanges(query);
   }
 }
