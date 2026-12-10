@@ -9,10 +9,8 @@ import {
 } from "@agent-cost-analyzer/domain";
 import { onHostEvent } from "./api-client/host-events.js";
 import { fetchHealth, type HealthResponse } from "./api-client/health.js";
-import { fetchLearnScenarios } from "./api-client/learn-scenarios.js";
 import { fetchProductProfile } from "./api-client/product-profile.js";
 import { fetchVendorProfiles } from "./api-client/vendor-simulation.js";
-import { fetchSessions } from "./api-client/sessions.js";
 import { AdviceExportDialog } from "./components/AdviceExportDialog.js";
 import { AdviceExportTriggerBar } from "./components/AdviceExportTriggerBar.js";
 import { AppHeader } from "./components/AppHeader.js";
@@ -48,9 +46,8 @@ import { ConfigBanner, SettingsAllowance, useSettings } from "./features/setting
 import { EMPTY_STATES } from "./shell/empty-states.js";
 import { FALLBACK_FEATURES } from "./shell/fallback-features.js";
 import { centerColumnStyle, gridColumns, shellLayoutFor } from "./shell/shell-layout.js";
-
-// A session or scenario list's fetch (§3.5 States).
-type ListLoad = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; items: Session[] };
+import { usePerformanceMark } from "./shell/use-performance-mark.js";
+import { useShellLists } from "./shell/use-shell-lists.js";
 
 interface AppProps {
   // Where the §3.5 timing marks go; the page's own Performance API unless a
@@ -67,10 +64,6 @@ interface AppProps {
 
 export function App({ performanceMarks = pagePerformanceMarks, routeSource, lastRouteStorage, backControl = false }: AppProps = {}) {
   const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [scenarioList, setScenarioList] = useState<ListLoad>({ status: "loading" });
-  const [scenarioAttempt, setScenarioAttempt] = useState(0);
-  const [sessionList, setSessionList] = useState<ListLoad>({ status: "loading" });
-  const [sessionAttempt, setSessionAttempt] = useState(0);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [adviceSelection, setAdviceSelection] = useState<Set<string>>(new Set());
   const [adviceDialogOpen, setAdviceDialogOpen] = useState(false);
@@ -130,26 +123,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
       .catch((error: Error) => setFetchError(error.message));
   }, []);
 
-  useEffect(() => {
-    setScenarioList({ status: "loading" });
-    fetchLearnScenarios()
-      .then((items) => setScenarioList({ status: "ready", items }))
-      .catch((error: Error) => setScenarioList({ status: "error", message: error.message }));
-  }, [scenarioAttempt]);
-
-  // Re-fetches whenever the active Analyze-mode provider changes, so the
-  // list reflects whichever provider GET /api/sessions currently reads from
-  // (architecture.md §5's "reloads the same GET /api/sessions resource").
-  useEffect(() => {
-    let cancelled = false;
-    setSessionList({ status: "loading" });
-    fetchSessions()
-      .then((items) => !cancelled && setSessionList({ status: "ready", items }))
-      .catch((error: Error) => !cancelled && setSessionList({ status: "error", message: error.message }));
-    return () => {
-      cancelled = true;
-    };
-  }, [activeProviderId, sessionAttempt]);
+  const lists = useShellLists(activeProviderId);
 
   // The extension's sidebar picked a session (D10, the selectSession event):
   // handled like a click in the session list. The subscription is made once;
@@ -186,12 +160,12 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   const simulation = useSimulationModel({
     enabled: simulationEnabled,
     profiles: vendorProfiles,
-    sessions: sessionList.status === "ready" ? sessionList.items : [],
+    sessions: lists.sessions,
   });
   const routeSession = useRouteSession({
     route: route.route,
     providerReady: providerReady(route.route, logProviders),
-    scenarios: scenarioList.status === "ready" ? scenarioList.items : null,
+    scenarios: lists.scenarios,
     simulationModelId: simulation.modelId,
     correct: route.correct,
     notice: notify,
@@ -230,16 +204,12 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   const inspectorShown = session !== null && inspector !== "none";
   const { layout, listColumn, centerViewOptions, showDashboard, showSavings, savingsInDashboard, fullWidthView, hideRightColumn } =
     shellLayoutFor({ features, mode, centerView, width: containerWidth });
-  const listLoad = mode === "learn" ? scenarioList : sessionList;
+  const { load: listLoad, retry: retryList } = lists.forMode(mode);
   const listForMode = listLoad.status === "ready" ? listLoad.items : [];
   const listLoaded = listLoad.status === "ready";
 
   // After the commit that put the first session or scenario list on screen.
-  useEffect(() => {
-    if (listLoaded) {
-      performanceMarks.mark("data-ready");
-    }
-  }, [listLoaded, performanceMarks]);
+  usePerformanceMark(performanceMarks, "data-ready", listLoaded);
   // The dashboard reads every provider, so an empty active provider must
   // not hide it.
   const showEmptyState = listLoaded && listForMode.length === 0 && !fullWidthView;
@@ -386,10 +356,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
                     ? {
                         title: mode === "learn" ? "Couldn't load the Learn scenarios" : "Couldn't load the session list",
                         details: listLoad.message,
-                        onRetry: () =>
-                          mode === "learn"
-                            ? setScenarioAttempt((current) => current + 1)
-                            : setSessionAttempt((current) => current + 1),
+                        onRetry: retryList,
                       }
                     : undefined
                 }
