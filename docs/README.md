@@ -57,6 +57,8 @@ Completed plans were removed from `docs/plans/` on 2026-11-22. Links to them poi
 - [Architecture reference](architecture-reference.md) — the detailed system
   design: components, domain model, data flow, API design, tech stack, and
   project structure.
+- [Implementation history](history.md) — step-by-step notes on how past
+  phases were built; not kept current.
 - [Decision records](decisions/README.md) — one short record per
   architecture decision of the Ledger v2 plan, with its status.
 - [Implementation plan](implementation-plan.md) — phase-by-phase build
