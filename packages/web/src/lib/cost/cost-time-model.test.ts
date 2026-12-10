@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { PRICE_MARKER, sampleCostSeries } from "../../test-support/cost-fixture.js";
 import { SeriesPalette } from "./series-colors.js";
 import { chartLines, groupPriceMarkers, type ChartPoint } from "./series-model.js";
-import { costColumnsModel, costLinesModel, costRunningTotalModel, pointDatum } from "./cost-time-model.js";
+import { BEFORE_BASE_REASON, costColumnsModel, costIndexedModel, costLinesModel, costRunningTotalModel, pointDatum } from "./cost-time-model.js";
 
 // The cost-over-time charts (W15 to W19) as chart-core models, built from
 // the series model's points: the missing-data rules are the core's.
@@ -86,5 +86,36 @@ describe("costLinesModel (W17)", () => {
   it("leaves a bucket unknown only in the series that has no known cost there", () => {
     const gap = lines[2]!.points.findIndex((item) => item.value === null);
     expect(model.series.map((series) => series.data[gap]!.kind)).toEqual(["known", "known", "unknown"]);
+  });
+});
+
+// W19 (plan §8.2): each line indexed to its first bucket with a known,
+// non-zero cost (= 100), with a reference line at 100. The cases of the
+// former indexedLines tests, on the model.
+describe("costIndexedModel (W19)", () => {
+  const valueOf = (model: NonNullable<ReturnType<typeof costIndexedModel>>, series: number, index: number) => {
+    const datum = model.series[series]!.data[index]!;
+    return datum.kind === "unknown" ? null : datum.value;
+  };
+
+  it("indexes each line to its first known, non-zero bucket and keeps gaps", () => {
+    const model = costIndexedModel({ title: "Indexed cost, first period = 100", lines, bucket: "week" })!;
+    expect(valueOf(model, 0, 0)).toBeCloseTo(100);
+    expect(valueOf(model, 0, 12)).toBeCloseTo((61 / 38) * 100);
+    expect(model.series[2]!.data[7]).toMatchObject({ kind: "unknown", reason: "no known cost for these turns" });
+    expect(model.unit).toBe("index");
+    expect(model.series[0]!.label).toBe("Customer portal (index)");
+    expect(model.referenceLines).toEqual([{ key: "base", value: 100, label: "First period = 100" }]);
+  });
+
+  it("starts a line at its base bucket: the buckets before it are unknown, and the table says why", () => {
+    const shown = chartLines(sampleCostSeries([{ key: "x", label: "X", values: [0, 0, 5, 10] }]), { palette, unit: "AI_CREDITS" });
+    const model = costIndexedModel({ title: "Indexed", lines: shown, bucket: "week" })!;
+    expect(model.series[0]!.data.slice(0, 4).map((datum) => (datum.kind === "unknown" ? datum.reason : datum.value))).toEqual([BEFORE_BASE_REASON, BEFORE_BASE_REASON, 100, 200]);
+  });
+
+  it("is null when no line has a known cost to index", () => {
+    const shown = chartLines(sampleCostSeries([{ key: "x", label: "X", values: [null, null] }]), { palette, unit: "AI_CREDITS" });
+    expect(costIndexedModel({ title: "Indexed", lines: shown, bucket: "week" })).toBeNull();
   });
 });

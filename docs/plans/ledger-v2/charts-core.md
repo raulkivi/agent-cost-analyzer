@@ -282,6 +282,7 @@ Implemented in task 4.3a (`src/lines/`) for the sparkline (W01), as specified, w
 - The input has `markers` (as §3.1's, with rule L9 and D9) and `coverageBy`: `"series"` (default, each series' coverage in the Coverage cell) or `"period"` (one coverage per period, summed over the series, for series that split the same turns, as the cost chart's table and tooltip say today). Markers follow the reference lines in the table's annotations.
 - The frame has `x: "band"` (each period at its band's center, as the columns sit; the default `"edge"` keeps the sparkline), `gapLanes` (each series' gaps in a lane of its own, an equal share of the plot's height in series order: W17's per-series gap, so runs of two series never draw over each other) and `labels` (the columns' label thinning). The layout adds `xs` (every period's x, for the crosshair), `markers` and `axisLabels`.
 - In edge mode a marker's position `index + 0.5` is that period's point.
+- W19 indexes each line to its first period with a known, non-zero cost (`costIndexedModel` in web). The periods before it are unknown with the reason "before this line's base period", so the table's note says why, as §7 says. Deviation from §7's "none visible": every unknown point is a gap marker (L1, L2), so a line that starts late now shows its leading periods as a gap in its lane, where today only leading periods with turns had a band. Left for the owner's review with the 4.3b screenshots.
 
 ### 3.4 Bars (task 4.3a) (task 4.3a)
 
