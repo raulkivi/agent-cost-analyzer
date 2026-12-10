@@ -52,6 +52,9 @@
   --color-prompt-tools:var(--color-series-3);
   --color-prompt-style:var(--color-series-5);
   --color-prompt-yours:var(--color-series-2);
+  --color-prompt-skills:#008cb3;
+  --color-prompt-memory:#6d8e3f;
+  --color-prompt-agents:#834da6;
   --color-prompt-workspace:var(--color-series-4);
   --color-prompt-other:var(--color-cost-unknown);
   --shadow-overlay:0 4px 16px rgba(37, 47, 61, 0.18);
@@ -106,6 +109,9 @@
   --color-prompt-tools:var(--color-series-3);
   --color-prompt-style:var(--color-series-5);
   --color-prompt-yours:var(--color-series-2);
+  --color-prompt-skills:#2fa2ca;
+  --color-prompt-memory:#81a455;
+  --color-prompt-agents:#9862bd;
   --color-prompt-workspace:var(--color-series-4);
   --color-prompt-other:var(--color-cost-unknown);
   --shadow-overlay:0 4px 16px rgba(0, 0, 0, 0.5);
@@ -160,6 +166,9 @@
   --color-prompt-tools:var(--color-series-3);
   --color-prompt-style:var(--color-series-5);
   --color-prompt-yours:var(--color-series-2);
+  --color-prompt-skills:#008cb3;
+  --color-prompt-memory:#6d8e3f;
+  --color-prompt-agents:#834da6;
   --color-prompt-workspace:var(--color-series-4);
   --color-prompt-other:var(--color-cost-unknown);
   --shadow-overlay:0 4px 16px rgba(27, 36, 48, 0.16);
@@ -214,6 +223,9 @@
   --color-prompt-tools:var(--color-series-3);
   --color-prompt-style:var(--color-series-5);
   --color-prompt-yours:var(--color-series-2);
+  --color-prompt-skills:#60ccf5;
+  --color-prompt-memory:#a9cd7d;
+  --color-prompt-agents:#c18ae8;
   --color-prompt-workspace:var(--color-series-4);
   --color-prompt-other:var(--color-cost-unknown);
   --shadow-overlay:0 0 0 1px #ffffff;

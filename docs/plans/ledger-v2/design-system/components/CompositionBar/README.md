@@ -1,6 +1,6 @@
 # CompositionBar
 
-**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 A stacked bar of the system prompt by category, with filter chips, so size is the first thing a reader sees.
 
@@ -8,6 +8,6 @@ A stacked bar of the system prompt by category, with filter chips, so size is th
 - Each chip repeats the category: swatch, name, tokens and share. The bar never stands alone.
 - Selecting a segment or chip filters the inspector to that category and dims the others. "All parts" clears the filter.
 - Shares show one decimal so they add up to 100%. Token counts are estimates from text length, and the component says so.
-- At most seven categories: the six named ones plus Other. A tag the mapping doesn't recognize goes to Other, never to a new color.
+- At most ten categories: the nine named ones plus Other. A tag the mapping doesn't recognize goes to Other, never to a new color.
 
 Maps to: a new header for `SystemPromptInspector.tsx`. It replaces the separate Icicle view for the top level; Icicle stays for full depth.

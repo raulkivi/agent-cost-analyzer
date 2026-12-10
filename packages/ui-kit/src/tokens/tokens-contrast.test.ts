@@ -53,7 +53,9 @@ const MARK_ROLES = [
   ...[1, 2, 3, 4, 5, 6, 7, 8].map((index) => `color-series-${index}`),
   ...["success", "error", "interrupted", "denied", "unknown"].map((status) => `color-status-${status}`),
 ];
-const PROMPT = ["identity", "work", "tools", "style", "yours", "workspace", "other"].map((name) => `color-prompt-${name}`);
+const PROMPT = ["identity", "work", "tools", "style", "yours", "skills", "memory", "agents", "workspace", "other"].map(
+  (name) => `color-prompt-${name}`,
+);
 
 // Text and figures: 4.5:1.
 const TEXT_PAIRS: Pair[] = [
@@ -140,9 +142,9 @@ describe("the port of contrast.py", () => {
     expect(THEMES).toEqual(["light", "dark", "paper", "contrast"]);
     expect(TEXT_PAIRS).toHaveLength(35);
     expect(new Set(TEXT_PAIRS.map((pair) => pair.join("|"))).size).toBe(35);
-    expect(MARK_PAIRS).toHaveLength(60);
-    expect(new Set(MARK_PAIRS.map((pair) => pair.join("|"))).size).toBe(60);
-    expect(PROMPT).toHaveLength(7);
+    expect(MARK_PAIRS).toHaveLength(66);
+    expect(new Set(MARK_PAIRS.map((pair) => pair.join("|"))).size).toBe(66);
+    expect(PROMPT).toHaveLength(10);
     expect(Object.values(MEANING_GROUPS).flat()).toHaveLength(7);
     expect(LIGHTNESS_PAIRS).toHaveLength(2);
     expect(HC_TEXT_PAIRS).toHaveLength(18);
@@ -158,14 +160,23 @@ describe.each(THEMES)("contrast in the %s theme", (theme) => {
 
   it("keeps every mark, control edge and series color at 3:1", () => {
     const result = checkPairs(theme, MARK_PAIRS, 3);
-    expect(result.checked).toBe(60);
+    expect(result.checked).toBe(66);
     expect(result.failures).toEqual([]);
   });
 
-  it("gives the seven prompt categories seven distinct colors", () => {
+  it("gives the ten prompt categories ten distinct colors", () => {
     const values = PROMPT.map((name) => valueOf(name, theme).toLowerCase());
-    expect(values).toHaveLength(7);
-    expect(new Set(values).size).toBe(7);
+    expect(values).toHaveLength(10);
+    expect(new Set(values).size).toBe(10);
+  });
+
+  it("keeps every prompt category off the status, cost and brand colors", () => {
+    const reserved = new Map(Object.values(MEANING_GROUPS).flat().map((name) => [valueOf(name, theme).toLowerCase(), name]));
+    const clashes = PROMPT.flatMap((name) => {
+      const meaning = reserved.get(valueOf(name, theme).toLowerCase());
+      return meaning ? [`${theme} ${name} shares its value with ${meaning}`] : [];
+    });
+    expect(clashes).toEqual([]);
   });
 
   it("shares no value between the status, cost and brand meanings", () => {
@@ -185,7 +196,7 @@ describe("contrast in the High contrast theme", () => {
   it("reaches 7:1 for text and 4.5:1 for every mark and control edge", () => {
     const text = checkPairs("contrast", HC_TEXT_PAIRS, 7);
     const marks = checkPairs("contrast", MARK_PAIRS, 4.5);
-    expect([text.checked, marks.checked]).toEqual([18, 60]);
+    expect([text.checked, marks.checked]).toEqual([18, 66]);
     expect([...text.failures, ...marks.failures]).toEqual([]);
   });
 });

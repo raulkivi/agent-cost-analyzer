@@ -123,7 +123,7 @@ Each migration step has a complexity rating and the model that suits it, by the 
 | 10 | New component specifications, view by view | medium | Sonnet | [ ] |
 | 11 | Rename Industry to Ledger in the documents; icon fill | low | Haiku | [ ] |
 | 12 | Remove the alias block | low | Haiku | [ ] |
-| 13 | Tag-to-category mapping as a pure function, from a given table | low | setup8 | [ ] |
+| 13 | Tag-to-category mapping as a pure function, from a given table (the mapping module `lib/prompt-categories.ts` is done; switching the inspector's colors to it is open and visible) | low | setup8 | [ ] |
 | 14 | Part sizes: estimates, totals and shares over the prompt tree | low | setup8 | [x] |
 | 15 | `PromptPart` and `CompositionBar` | medium | Sonnet | [ ] |
 | 16 | Per-round usage in the turn inspector. The same work as phase 6 step 3 (server payload done in phase 6 step 3; the `.round-usage` display beside the round switch is open) | high | Opus | [ ] |
@@ -162,15 +162,16 @@ Round 3: the cost unit follows the source (AI Credits for Copilot, USD for Claud
 The maintainer accepted the turn inspector and system prompt inspector mockups. Each step starts with a failing test.
 
 13. **Tag-to-category mapping.**
-   *Test:* `system-prompt-menu.test.ts` asserts every known tag maps to one of the seven categories, an unknown tag maps to `other`, and a subpart returns its top-level ancestor's category.
+   *Test:* `system-prompt-menu.test.ts` asserts every known tag maps to one of the ten categories, an unknown tag maps to `other`, and a subpart returns its top-level ancestor's category.
    *Change:* replace `CATEGORICAL_PALETTE` cycling and `tintForDepth` in `lib/system-prompt-menu.ts` with the mapping and the `color-prompt-*` tokens. Remove `assignTextColors`: text is no longer tinted.
+   *Done (mapping only):* `packages/web/src/lib/prompt-categories.ts` holds the ten categories and the tag table: the mockup's tags plus the owner's `skills`, `memory` and `agents` categories (tags `skills`, `skill`; `memoryInstructions`, `memoryGuidelines`, `memoryScopes`; `agents`, `agent`). Matching is exact and case-sensitive, and a subpart takes its top-level ancestor's category. Tags the mockup does not place fall into Other; the owner decides where the remaining real tags (notebook and others) belong.
 14. **Part sizes.**
    *Test:* for a fixture prompt, each part's estimate plus its children's equals the parent's total, top-level totals equal the prompt's, and shares sum to 100.0%.
    *Change:* derive estimated tokens from text length per node (labeled as an estimate), with total and own for parents.
    *Done (sizes module):* `packages/web/src/lib/system-prompt-part-sizes.ts` computes the estimates from character offsets with an injected estimator (default: 4 characters per token, rounded up, per part's own text). Totals are sums, and shares are tenths of a percent apportioned by largest remainder, so the top level sums to exactly 100.0. Nothing shows the figures yet; step 15 does.
 15. **PromptPart and CompositionBar.**
    *Test:* `SystemPromptInspector.test.tsx` covers Readable showing the tag label and no tag in the body, Raw showing both tags, the "continued" label, collapse hiding subparts, the category filter, and the breadcrumb for a level-three part.
-   *Change:* build both components from `bundle.css`. Keep Icicle as a third format for full depth.
+   *Change:* build both components from `bundle.css`, with one segment and chip per category (ten, from `color-prompt-identity` to `color-prompt-other`). Keep Icicle as a third format for full depth.
 16. **Per-round usage in the turn inspector.**
    *Test:* the turn inspector builders (`turn-inspector-builder.test.ts`, `agent-host-turn-inspector-builder.test.ts`) return usage per round, and the rounds sum to the turn's figures.
    *Change:* add usage to each round in the server payload and show it as `.round-usage` beside the round switch. Where a source has no per-round usage, show "per-round usage unknown", not zeros.

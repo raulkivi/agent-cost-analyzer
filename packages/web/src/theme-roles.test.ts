@@ -199,6 +199,24 @@ describe("names only tokens.css defines", () => {
   // as the MCP host's --font-sans, is not affected.
   const SOURCE_ROOTS = [srcDir];
 
+  // lib/prompt-categories.ts carries the --color-prompt-* names as data and
+  // applies none of them, so no computed style changes. This exemption ends
+  // when step 15 wires the colors into components, which is a visible change.
+  const DATA_ONLY: Record<string, string[]> = {
+    "lib/prompt-categories.ts": [
+      "--color-prompt-identity",
+      "--color-prompt-work",
+      "--color-prompt-tools",
+      "--color-prompt-style",
+      "--color-prompt-yours",
+      "--color-prompt-skills",
+      "--color-prompt-memory",
+      "--color-prompt-agents",
+      "--color-prompt-workspace",
+      "--color-prompt-other",
+    ],
+  };
+
   function sourceFiles(dir: string): string[] {
     return readdirSync(dir).flatMap((entry) => {
       const file = path.join(dir, entry);
@@ -216,7 +234,9 @@ describe("names only tokens.css defines", () => {
     for (const root of SOURCE_ROOTS) {
       for (const file of sourceFiles(root)) {
         const text = readFileSync(file, "utf-8").replace(aliasBlock, "");
+        const exempt = DATA_ONLY[path.relative(srcDir, file).split(path.sep).join("/")] ?? [];
         for (const name of roleOnly) {
+          if (exempt.includes(name)) continue;
           if (new RegExp(`${name}(?![\\w-])`).test(text)) hits.push(`${path.relative(srcDir, file)} uses ${name}`);
         }
       }

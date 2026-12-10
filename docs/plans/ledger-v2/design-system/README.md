@@ -1,6 +1,6 @@
 # Ledger
 
-**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 One design system for every surface of **Agent Cost Analyzer**: the standalone app, the **AI Credits Analyzer** VS Code extension, and the MCP App views that render inside Claude and VS Code chat.
 
@@ -112,7 +112,7 @@ Rules: every number takes `font-variant-numeric: tabular-nums`. Mono is for thin
 
 The turn inspector and the system prompt inspector show the text that was sent to the model. They follow four extra rules:
 
-- **Color by category, not by section.** System prompt parts map to seven `color-prompt-*` categories (identity, work, tools, style, yours, workspace, other). A category color never repeats, and subparts inherit their parent's.
+- **Color by category, not by section.** System prompt parts map to ten `color-prompt-*` categories (identity, work, tools, style, yours, skills, memory, agents, workspace, other). A category color never repeats, and subparts inherit their parent's.
 - **Color in the margin, never behind text.** A rail marks the category. Prompt text sits on `color-surface` in `color-text`.
 - **Readable by default, Raw on request.** Readable uses the `reading` style and shows the tag as a label. Raw shows the exact bytes with tags in place.
 - **Size is always visible.** Every part shows estimated tokens and share, a parent shows total and own, and the turn inspector shows a usage line per round (uncached in, cache read, cache write, output, cost).

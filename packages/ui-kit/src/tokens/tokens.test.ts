@@ -42,6 +42,9 @@ const FALLS_BACK_TO_BASE = [
   "color-json-key",
   "color-json-literal",
   "color-json-punct",
+  "color-prompt-skills",
+  "color-prompt-memory",
+  "color-prompt-agents",
 ];
 
 const tmpRoot = (): string => mkdtempSync(join(tmpdir(), "tokens-"));
@@ -65,7 +68,7 @@ describe("tokens.json", () => {
       .filter((token) => typeof token.value !== "string" && themeIds.some((id) => !(id in (token.value as object))))
       .map((token) => token.name);
     expect(gaps).toEqual(FALLS_BACK_TO_BASE);
-    expect(gaps).toHaveLength(21);
+    expect(gaps).toHaveLength(24);
   });
 
   it("holds no var( or color-mix( anywhere in the file", () => {
