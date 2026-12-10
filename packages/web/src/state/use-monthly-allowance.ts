@@ -22,10 +22,20 @@ export interface MonthlyAllowanceHandle {
   save: (settings: AllowanceSettingsWrite) => Promise<MonthlyAllowanceAnswer>;
 }
 
-export function useMonthlyAllowance(): MonthlyAllowanceHandle {
+// The calls the hook makes: the module-level ones by default, the API
+// client's in a feature (a feature has no other way to the backend).
+export interface AllowanceCalls {
+  getMonthlyAllowance(signal?: AbortSignal): Promise<MonthlyAllowanceAnswer>;
+  setMonthlyAllowance(settings: AllowanceSettingsWrite): Promise<MonthlyAllowanceAnswer>;
+}
+
+export function useMonthlyAllowance(calls?: AllowanceCalls): MonthlyAllowanceHandle {
   const [load, setLoad] = useState<AllowanceLoad>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const mounted = useRef(true);
+  // The latest calls, so a new client object does not reload the gauge.
+  const api = useRef<AllowanceCalls>({ getMonthlyAllowance, setMonthlyAllowance });
+  api.current = calls ?? { getMonthlyAllowance, setMonthlyAllowance };
 
   useEffect(() => {
     mounted.current = true;
@@ -36,7 +46,7 @@ export function useMonthlyAllowance(): MonthlyAllowanceHandle {
 
   useEffect(() => {
     const controller = new AbortController();
-    getMonthlyAllowance(controller.signal)
+    api.current.getMonthlyAllowance(controller.signal)
       .then((answer) => setLoad({ status: "ready", answer }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -52,7 +62,7 @@ export function useMonthlyAllowance(): MonthlyAllowanceHandle {
   const reload = useCallback(() => setAttempt((current) => current + 1), []);
 
   const save = useCallback(async (settings: AllowanceSettingsWrite) => {
-    const answer = await setMonthlyAllowance(settings);
+    const answer = await api.current.setMonthlyAllowance(settings);
     if (mounted.current) setLoad({ status: "ready", answer });
     return answer;
   }, []);

@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { AuditRollup, InsightsDataset, SavingsReport, Session, SessionAudit, SessionReplay, SessionReplayComparison, TurnInspectorDetail } from "@agent-cost-analyzer/domain";
+import type { AllowanceSettingsWrite, AuditRollup, ConfigStatus, InsightsDataset, MonthlyAllowanceAnswer, SavingsReport, Session, SessionAudit, SessionReplay, SessionReplayComparison, TurnInspectorDetail } from "@agent-cost-analyzer/domain";
 import { fetchAuditRollup, fetchSessionAudit, type RollupQuery } from "./audit.js";
+import { fetchConfigStatus, updateRetentionThreshold } from "./config-status.js";
 import { getApiTransport } from "./current-transport.js";
+import { getMonthlyAllowance, setMonthlyAllowance } from "./monthly-allowance.js";
 import { fetchInsights, type InsightsQuery } from "./insights.js";
 import { compareSessionReplay, fetchSessionReplay, type SessionReplayComparisonQuery, type SessionReplayQuery } from "./replay.js";
 import { fetchSavingsReport, type SavingsQuery } from "./savings.js";
@@ -21,6 +23,12 @@ export interface SessionApi {
   getSession(id: string): Promise<Session>;
   // A Learn scenario replayed on a vendor's model; without one, the server's default.
   getScenario(id: string, modelId?: string): Promise<Session>;
+}
+
+// The monthly allowance and its settings (features/settings).
+export interface AllowanceApi {
+  getMonthlyAllowance(signal?: AbortSignal): Promise<MonthlyAllowanceAnswer>;
+  setMonthlyAllowance(settings: AllowanceSettingsWrite, signal?: AbortSignal): Promise<MonthlyAllowanceAnswer>;
 }
 
 // The tool-call audit of one session (features/session-tool-audit).
@@ -46,6 +54,15 @@ export interface SavingsApi {
   getInsights(query: InsightsQuery, signal?: AbortSignal): Promise<InsightsDataset>;
 }
 
+// The Copilot logging settings' status, the retention threshold, and the host's
+// "settings changed" event (features/settings). The event is a no-op on a
+// transport that pushes none, as the standalone app's HTTP one does.
+export interface ConfigStatusApi {
+  getConfigStatus(): Promise<ConfigStatus>;
+  setRetentionThreshold(value: number): Promise<ConfigStatus>;
+  onConfigChanged(handler: () => void): () => void;
+}
+
 // The turn and system prompt inspectors' two lookups (features/inspectors).
 export interface InspectorApi {
   getTurnDetail(sessionId: string, turnIndex: number, signal?: AbortSignal): Promise<TurnInspectorDetail>;
@@ -53,8 +70,10 @@ export interface InspectorApi {
 }
 
 export type ApiClient = SessionApi &
+  AllowanceApi &
   AuditApi &
   AuditRollupApi &
+  ConfigStatusApi &
   InspectorApi &
   ReplayApi &
   SavingsApi;
@@ -75,6 +94,11 @@ function clientOver(transport: () => ApiTransport): ApiClient {
     getSession: (id) => fetchSession(id, transport()),
     getScenario: (id, modelId) => fetchScenario(id, modelId, transport()),
     getSessionAudit: (sessionId, signal) => fetchSessionAudit(sessionId, signal, transport()),
+    getMonthlyAllowance: (signal) => getMonthlyAllowance(signal, transport()),
+    setMonthlyAllowance: (settings, signal) => setMonthlyAllowance(settings, signal, transport()),
+    getConfigStatus: () => fetchConfigStatus(transport()),
+    setRetentionThreshold: (value) => updateRetentionThreshold(value, transport()),
+    onConfigChanged: (handler) => transport().onEvent?.("configChanged", handler) ?? (() => undefined),
     getAuditRollup: (query, signal) => fetchAuditRollup(query, signal, transport()),
     getSessionReplay: (sessionId, query, signal) => fetchSessionReplay(sessionId, query, signal, transport()),
     compareSessionReplay: (sessionId, query, signal) => compareSessionReplay(sessionId, query, signal, transport()),

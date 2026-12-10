@@ -543,6 +543,19 @@ Replay (`features/replay/`, task 3.6):
 - `wiredRoute` gained `replay`, `channel` and `compare` for kind `session`. A change replaces the entry, so Back leaves the session and does not step through choices. The options stay in the route when the view switches between Turns and Tool audit. Opening another session starts at Off.
 - The summary panel's disclosure is not in the route. Until the profiles have loaded a model in the route waits: nothing is requested and nothing is dropped.
 
+Settings (`features/settings/`, task 3.8):
+
+| Part | Modules |
+| --- | --- |
+| Hook the shell calls | `useSettings` combines the config status, the retention threshold and the color theme, and returns `header`: the props the shell spreads into `AppHeader` (`hasConfigWarnings`, `onConfigClick`, `minRetainedSessionLogsThreshold`, `onRetentionThresholdChange`, `colorMode`). The shell holds it, so the banner's dismissal survives a switch of view |
+| Hook | `useConfigStatus` loads the status over the provided client (`ConfigStatusApi`: `getConfigStatus`, `setRetentionThreshold`, and `onConfigChanged`, the host's "settings changed" event, a no-op on a transport that pushes none) and again on each event; a failed call goes to the shell's error line |
+| Components | `ConfigBanner` (the warnings until dismissed) and `SettingsAllowance` (the header gauge and its dialogs over `AllowanceApi`: `getMonthlyAllowance`, `setMonthlyAllowance`) |
+| Presentation | The existing `AppHeader`, `ConfigWarningBanner` and `components/allowance/*`. `MonthlyAllowance` takes optional `api` calls, which `useMonthlyAllowance` uses instead of the module-level ones |
+
+- The route is not involved: `wiredRoute` gained no field.
+- What stays in the shell, and why. The fix-setting callback and `openSetting` come from the host's capabilities, which only the shell reads: it passes `handleFixSetting` to `ConfigBanner`. The header itself (mode switch, provider select, Back, brand, server status) is not a setting. The product flags decide which pieces the shell mounts: the allowance in Analyze mode, Connect an agent where the host has it. Connect an agent stays a shared component the shell mounts: its setup details come from a standalone-only route that the API client does not carry (`api-client/mcp-setup.ts` reads it directly), so it cannot run in a feature over the in-memory transport, and its two cases stay in the App baseline.
+- The settings baseline runs twice with one set of expectations (`test-support/settings-expectations.ts`): over the whole App and over the feature folder alone, in a stand-in header (`test-support/settings-shell.tsx`) that supplies the brand, the status line and the Connect an agent button.
+
 Tests that hold the pattern:
 
 - The session turns baseline runs twice with one set of expectations (`test-support/session-turns-expectations.ts`): over the whole App (`baselines/session-turns.baseline.test.tsx`) and over the feature folder alone (`features/session-turns/session-turns.baseline.test.tsx`). In the second, `fetch` is stubbed to fail, and the only API call is `getSession`.
@@ -3305,6 +3318,7 @@ agent-cost-analyzer/
           savings/
           session-tool-audit/
           session-turns/
+          settings/
         routes/        # Ledger v2 phase 2: the route model and the route-source seam (§4.2.1)
         state/
         api-client/
