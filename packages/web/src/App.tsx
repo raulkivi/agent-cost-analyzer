@@ -176,9 +176,11 @@ interface AppProps {
   routeSource?: RouteSource;
   // Where the last route is kept, for a host that restores it on start.
   lastRouteStorage?: ViewStateStorage;
+  // Show the header's own Back button (the host has no browser Back).
+  backControl?: boolean;
 }
 
-export function App({ performanceMarks = pagePerformanceMarks, routeSource, lastRouteStorage }: AppProps = {}) {
+export function App({ performanceMarks = pagePerformanceMarks, routeSource, lastRouteStorage, backControl = false }: AppProps = {}) {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [scenarioList, setScenarioList] = useState<ListLoad>({ status: "loading" });
   const [scenarioAttempt, setScenarioAttempt] = useState(0);
@@ -603,6 +605,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
         providerSelect={features.providerSelect}
         profilePending={!profileSettled}
         allowance={features.monthlyAllowance && mode === "analyze" ? <MonthlyAllowance narrow={layout === "narrow"} /> : undefined}
+        back={backControl ? { enabled: route.canGoBack, onBack: route.back } : undefined}
         connectAgent={host.connectAgent ? <ConnectAgent /> : undefined}
         colorMode={host.colorMode ? { preference: colorMode.preference, onChange: colorMode.setPreference } : undefined}
         statusText={health ? `status: ${health.status} · v${health.version}` : "Checking server…"}

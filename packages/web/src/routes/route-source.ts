@@ -14,6 +14,11 @@ export interface RouteSource {
   replace(hash: string): void;
   // One entry back, as the browser's Back button does. May apply later.
   back(): void;
+  // Whether back() has an entry to go to. Only a source that keeps its own
+  // history can say: the browser's lives in the address bar and the browser's
+  // own Back button, so its host needs no Back control and this is absent.
+  // Changes with push and back, and is announced to subscribers like them.
+  canGoBack?(): boolean;
   // Called after every change of current(): the shell's own push and replace,
   // and the user's Back, Forward or edit of the address. Returns unsubscribe.
   subscribe(listener: () => void): () => void;

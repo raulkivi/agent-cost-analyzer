@@ -25,6 +25,10 @@ export class MemoryRouteSource implements RouteSource {
     return this.stack[this.position]!;
   }
 
+  canGoBack(): boolean {
+    return this.position > 0;
+  }
+
   push(hash: string): void {
     this.stack.splice(this.position + 1, this.stack.length, hash);
     this.position = this.stack.length - 1;

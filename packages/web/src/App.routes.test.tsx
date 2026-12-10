@@ -24,8 +24,8 @@ import {
 } from "./test-support/routed-app.js";
 import { ROUTE_HOSTS } from "./test-support/route-hosts.js";
 
-describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage }) => {
-  const renderRouted = (options: RoutedOptions = {}) => renderRoutedIn({ storage: hostStorage(), ...options });
+describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, backControl }) => {
+  const renderRouted = (options: RoutedOptions = {}) => renderRoutedIn({ storage: hostStorage(), backControl, ...options });
 
   beforeEach(() => {
     // The dashboard's ranges come from the clock; only Date is faked.
@@ -456,6 +456,120 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage })
       await waitFor(() => expect(storage.get("lastRoute")).toBe("#/analyze/session/s1"));
       await user.click(turnRows()[2]!);
       await waitFor(() => expect(storage.get("lastRoute")).toBe("#/analyze/session/s1/turn/2"));
+    });
+  });
+
+  // Task 2.4: the webview has no browser Back, so its header has a button.
+  describe("the header's Back control", () => {
+    // Scoped to the header: the dashboard has a Back of its own for selections.
+    const backButton = () => within(document.querySelector<HTMLElement>("header.nav")!).queryByRole("button", { name: "Back" });
+
+    it.skipIf(backControl)("the standalone app has none: the browser's Back does that", async () => {
+      renderRouted({ hash: "#/analyze/session/s1" });
+      await screen.findByRole("heading", { name: "Fix the loader" });
+      expect(backButton()).not.toBeInTheDocument();
+    });
+
+    it.skipIf(!backControl)("is disabled at the first entry, enabled after navigating, and walks back step by step", async () => {
+      const { source, user } = renderRouted({ profile: dashboardProfile });
+      await screen.findByRole("button", { name: "Cache Basics" });
+      expect(backButton()).toBeDisabled();
+      await user.click(screen.getByLabelText("Analyze"));
+      expect(backButton()).toBeEnabled();
+      await openS1(user);
+      await user.click(turnRows()[2]!);
+      await user.click(screen.getByLabelText("Dashboard"));
+      const views = await screen.findByRole("radiogroup", { name: "Dashboard view" });
+      await user.click(within(views).getByLabelText("Compare"));
+      await canonical(source, "#/analyze/dashboard/compare");
+      expect(source.entries).toEqual(["#/learn", "#/analyze", "#/analyze/session/s1/turn/2", "#/analyze/dashboard", "#/analyze/dashboard/compare"]);
+
+      // Each click is the previous entry, as the browser's Back is.
+      await user.click(backButton()!);
+      await canonical(source, "#/analyze/dashboard");
+      await user.click(backButton()!);
+      await canonical(source, "#/analyze/session/s1/turn/2");
+      expect(await explanation("Runs the tests.")).toBeInTheDocument();
+      expect(turnRows()[2]).toHaveAttribute("aria-selected", "true");
+      await user.click(backButton()!);
+      await canonical(source, "#/analyze");
+      expect(await screen.findByRole("button", { name: /Fix the loader/ })).toBeInTheDocument();
+      expect(backButton()).toBeEnabled();
+      await user.click(backButton()!);
+      await canonical(source, "#/learn");
+      expect(screen.getByLabelText("Learn")).toBeChecked();
+      expect(backButton()).toBeDisabled();
+    });
+
+    it.skipIf(!backControl)("a replace does not enable it", async () => {
+      const { user } = renderRouted({ hash: "#/analyze/session/s1" });
+      await screen.findByRole("heading", { name: "Fix the loader" });
+      await user.click(turnRows()[1]!);
+      await user.click(screen.getByLabelText("Tools"));
+      expect(backButton()).toBeDisabled();
+    });
+
+    it.skipIf(!backControl)("closing an inspector and Back take one step each, not two", async () => {
+      const { source, user } = renderRouted({ hash: "#/analyze/session/s1/turn/1" });
+      await explanation("Edits the loader.");
+      await user.click(screen.getByRole("button", { name: "Inspect request/response" }));
+      await screen.findByRole("button", { name: /back to session/i });
+      await user.click(screen.getByRole("button", { name: /back to session/i }));
+      await canonical(source, "#/analyze/session/s1/turn/1");
+      expect(source.length).toBe(2);
+      expect(backButton()).toBeDisabled();
+      await user.click(screen.getByRole("button", { name: "Inspect request/response" }));
+      await screen.findByRole("button", { name: /back to session/i });
+      await user.click(backButton()!);
+      await canonical(source, "#/analyze/session/s1/turn/1");
+      expect(screen.queryByRole("button", { name: /back to session/i })).not.toBeInTheDocument();
+    });
+
+    it.skipIf(!backControl)("is disabled again on a rebuilt page: the history restarts with the restored route", async () => {
+      const first = renderRouted({ hash: "#/analyze" });
+      await screen.findByRole("button", { name: /Fix the loader/ });
+      await openS1(first.user);
+      expect(backButton()).toBeEnabled();
+      await waitFor(() => expect(first.storage.get("lastRoute")).toBe("#/analyze/session/s1"));
+      first.unmount();
+      renderRoutedIn({ storage: first.storage, backControl });
+      expect(await screen.findByRole("heading", { name: "Fix the loader" })).toBeInTheDocument();
+      expect(backButton()).toBeDisabled();
+    });
+
+    // 6373cf94's class of bug: an effect of the render that saw an answer
+    // runs after a click has moved the route.
+    it.skipIf(!backControl)("a click as /api/product answers is kept, with two entries of history", async () => {
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      // The host has no Billing tab: the render that sees the answer will
+      // want to replace this entry with the Dashboard's start, unless the
+      // click has moved the route on by then.
+      const noBilling = { ...dashboardProfile, features: { ...dashboardProfile.features, projectsAndBilling: false } };
+      const { source, container } = renderRouted({ hash: "#/learn", profile: noBilling, gate: (request) => (request === "GET /api/product" ? gate : undefined) });
+      await screen.findByLabelText("Analyze");
+      act(() => source.push("#/analyze/dashboard/billing"));
+      await waitFor(() => expect(backButton()).toBeEnabled());
+      const actEnvironment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+      actEnvironment.IS_REACT_ACT_ENVIRONMENT = false;
+      await new Promise<void>((resolve) => {
+        const click = () => {
+          observer.disconnect();
+          clearTimeout(timer);
+          fireEvent.click(backButton()!);
+          resolve();
+        };
+        const observer = new MutationObserver(click);
+        const timer = setTimeout(click, 200);
+        observer.observe(container, { subtree: true, childList: true, attributes: true, characterData: true });
+        release();
+      });
+      actEnvironment.IS_REACT_ACT_ENVIRONMENT = true;
+      expect(screen.getByLabelText("Learn")).toBeChecked();
+      await canonical(source, "#/learn");
+      expect(screen.getByLabelText("Learn")).toBeChecked();
+      expect(source.entries).toEqual(["#/learn", "#/analyze/dashboard/billing"]);
+      expect(backButton()).toBeDisabled();
     });
   });
 });

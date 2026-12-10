@@ -143,4 +143,22 @@ describe("useRoute", () => {
       expect(source.entries).toEqual(["#/analyze", "#/analyze/rollup"]);
     });
   });
+
+  it("exposes whether the source can go back, and goes back one entry", () => {
+    const { source, hook } = setup("#/learn");
+    expect(hook.result.current.canGoBack).toBe(false);
+    act(() => hook.result.current.navigate(parseRoute("#/analyze"), "push"));
+    act(() => hook.result.current.navigate(parseRoute("#/analyze/audit"), "replace"));
+    expect(hook.result.current.canGoBack).toBe(true);
+    act(() => hook.result.current.back());
+    expect(source.current()).toBe("#/learn");
+    expect(hook.result.current.hash).toBe("#/learn");
+    expect(hook.result.current.canGoBack).toBe(false);
+  });
+
+  it("a source without canGoBack never can", () => {
+    const source = { ...new MemoryRouteSource("#/learn"), current: () => "#/learn", push() {}, replace() {}, back() {}, subscribe: () => () => {} };
+    const hook = renderHook(() => useRoute(source, { capabilities: null }));
+    expect(hook.result.current.canGoBack).toBe(false);
+  });
 });

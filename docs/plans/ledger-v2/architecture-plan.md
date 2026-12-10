@@ -219,13 +219,14 @@ Phase 0 is rated in its pull request table above. Phase 1 is broken down to pull
 | 2.1 | Pure route module (`parse`, `format`) from that grammar, with property tests | low | setup8 | [x] |
 | 2.2 | The shell reads and writes the route; Back works; the last route is stored and restored | high | Opus | [x] |
 | 2.3 | The same tests in the VS Code webview harness; the extension restores the route from saved state | medium | Sonnet | [x] |
+| 2.4 | A Back button in the extension panel's header, shown only where the host has no browser Back (owner decision, 2026-12-10) | medium | Sonnet | [x] |
 
 What task 2.0 found in the code, which changes the later tasks:
 
 - **Session URLs need the provider.** Session ids are unique only within a provider, so the grammar adds a `provider` query parameter (default `vscode`). The form `#/analyze/session/<id>/turn/3` from the Decisions table still parses.
 - **Task 2.2 overlaps phase 3 step 3.4.** Dashboard filters live inside `InsightsDashboard` and five tab components today, so putting them in the route means lifting that state. Task 2.2 covers mode, provider, session, view, turn, inspector and the dashboard tab; the dashboard filters and selections join the route when the dashboard is extracted in phase 3. Replay options also wait for phase 3: wiring them needs the replay hook made controlled. `routes/wired-route.ts` states in one place what the shell wires today.
 - **The VS Code webview loses the hash.** The panel has `retainContextWhenHidden: false`, so the page reloads each time the panel is shown again. The stored last route does the restoring there (task 2.3).
-- **Back in the VS Code webview.** Task 2.3 checked it in a real VS Code: the panel keeps an in-memory history, so closing an inspector or the Projects editor goes back, but VS Code gives a webview no Back button and Alt+Left is its own Go Back. Moving back between views in the panel needs a visible control, which is an open owner decision ([route-grammar.md](route-grammar.md) §11).
+- **Back in the VS Code webview.** VS Code gives a webview no Back button and Alt+Left is its own Go Back, so the panel has its own Back button over the in-memory history (task 2.4). The history restarts when the panel is hidden and shown, so the button is disabled until the user navigates again.
 - **"Open Learn mode" relies on the app starting in Learn.** With a stored route it must navigate explicitly (task 2.3).
 - **"No view is stored today"** holds for navigation only: six UI preferences are stored, and the active provider is stored by the server.
 
@@ -298,7 +299,7 @@ Open questions:
 
 - [x] Which dashboard tabs does the VS Code extension turn on? Overview, Cost over time and Compare, with Savings as its own Analyze view; Project, Billing and the Projects editor are off there. The owner keeps that split (decided 2026-12-09, [route-grammar.md](route-grammar.md) §10).
 
-- [ ] Should the extension panel get a visible Back control? Without one, "Back works" holds in the standalone app only (phase 2 exit).
+- [x] Should the extension panel get a visible Back control? Yes: a Back button in the panel's header, disabled when there is nothing to go back to (decided 2026-12-10, task 2.4). "Open Learn mode" leaves a panel that is already in Learn alone (decided the same day).
 
 - [ ] What size budget do the chat hosts impose on a view file? Phase 4 needs a number.
 
