@@ -83,13 +83,13 @@ describe("composeLogProviders (standalone composition root)", () => {
       vi.unstubAllEnvs();
     });
 
-    it("builds one cache for the Claude Code provider by default, with its salt", () => {
+    it("builds one cache for each cached provider by default, with its salt", () => {
       vi.stubEnv("AGENT_COST_ANALYZER_SESSION_CACHE", "");
       const salts: string[] = [];
 
       composeLogProviders({ ...isolatedOptions(dir), sessionCacheFactory: recordingFactory(salts) });
 
-      expect(salts).toEqual(["cc1"]);
+      expect(salts).toEqual(["vsc1", "mitm1", "pi1", "cc1"]);
     });
 
     it("builds none when the composition option turns it off", () => {
@@ -115,7 +115,7 @@ describe("composeLogProviders (standalone composition root)", () => {
 
       composeLogProviders({ ...isolatedOptions(dir), sessionCache: true, sessionCacheFactory: recordingFactory(salts) });
 
-      expect(salts).toEqual(["cc1"]);
+      expect(salts).toEqual(["vsc1", "mitm1", "pi1", "cc1"]);
     });
   });
 });

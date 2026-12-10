@@ -737,6 +737,80 @@ The cold series after is a new service per attempt; before, every attempt was un
 
 ### 11.5 Left for the next pull requests
 
-- pi: its salt `pi1`, the system prompt sidecar as a dependency, one session per leaf branch, and its own "edit a log" tests.
-- mitmproxy: the salt with the idle gap and decoder ids, and the two-idle-gap test.
-- VS Code classic: the composite salt from the store rows, the subagent files and `agent-traces.db` as dependencies, the extension budget in `create-extension-api-service.ts`, and the §6.2.2 and §6.2.3 diagrams' `alt` blocks.
+- pi: its salt `pi1`, the system prompt sidecar as a dependency, one session per leaf branch, and its own "edit a log" tests. Done in §11.6.
+- mitmproxy: the salt with the idle gap and decoder ids, and the two-idle-gap test. Done in §11.7.
+- VS Code classic: the composite salt from the store rows, the subagent files and `agent-traces.db` as dependencies, the extension budget in `create-extension-api-service.ts`, and the §6.2.2 and §6.2.3 diagrams' `alt` blocks. Done in §11.8; the §6.2.3 diagram in §11.7.
+
+### 11.6 Second part: pi
+
+`PiAgentLogProvider` takes the port, on the same branch as the Claude Code part.
+
+- Key: the session file. Value: one session per leaf branch, in leaf order; the summary tier strips `turns` as the uncached list does and keeps the tool inventory.
+- Salt `pi1`. Declared dependency: the system prompt sidecar log when one is configured, stamped `absent` while it does not exist.
+- Id index: the file hash (the part of the id before `__branch__`) to the file path, from each listing or one scan.
+- Tests: `pi-agent-log-provider-cache.test.ts` (the six "edit a log" cases, with the sidecar as case 5; branches kept apart and a new branch shown; reuse; unknown usage; a differential test over every pi fixture and over the generated fixtures with their sidecar records, cold and warm, values frozen; a tiny budget; the provider contract with the cache on) and `pi-agent-log-provider-id-index.test.ts` (no scan and no hash on a warm read, one scan for an unknown id, a failed build retried, the scan on every read with the cache off).
+
+| Design | Built | Why |
+| --- | --- | --- |
+| The id index maps session ids (§2.2) | It maps the file hash | A scan can hash files without parsing them, and a branch id needs a parse. The read then picks its branch by exact id. |
+| `readSession` checks the found id and returns null otherwise (§2.2) | An id with no exact match in the file's sessions is resolved from the file as before the cache | The uncached provider answers a plain file hash for a forked file (its first branch) and a branch id for an unforked file whose leaf matches. Returning null would change those answers. |
+| The sidecar is read once per list, before the builds | It is read on the first build of a call, and again by any later build of the call that sees a new sidecar stamp | A warm list reads no sidecar. A build never uses a sidecar older than the stamp in its version: without the check, a sidecar changed during a long cold list could be kept under its new stamp with the old records. |
+| D also filled from `listSessions` (§2.2) | Not done | As for Claude Code: §7 candidate 2. |
+
+- The turn and system prompt readers use the index too, checked by hashing the one indexed file, and keep reading the file (§2.4).
+- With the cache off, `readSession` hashes every listed file and builds every branch of the found file, where it used to stop at the first match and build one branch. The answers are the same.
+- An append to the sidecar makes every pi entry build again, because it is one log for every session. A finer key, such as a digest of each file's sidecar records, would read the sidecar on every call.
+
+### 11.7 Third part: mitmproxy
+
+`MitmproxyLogProvider` takes the port.
+
+- Key: the `.har` file. Value: one session per idle-gap segment, in segment order; the summary tier strips `turns` as the uncached list does.
+- Salt `mitm1`, joined per file by `<idleGapThresholdMs>:<decoder vendor ids>`, for example `mitm1:1800000:anthropic,openai`. No declared dependency.
+- Id index: the file hash (the part of the id before the segment index) to the file path, from each listing or one scan.
+- The port's `SessionFileRef` gained `variant`: a string the cache joins to its salt, with the same limits (256 characters in all, no `|`); a variant beyond them is built and not kept.
+- Tests: `mitmproxy-log-provider-cache.test.ts` (the six "edit a log" cases, with four idle-gap and decoder settings over one shared cache as case 5; segments kept apart and odd segment ids answered as without the cache; reuse; unknown usage; a differential test over every capture fixture with the default decoders, no decoders and a 1 minute gap, cold and warm, values frozen, every turn's detail included; a tiny budget; the provider contract with the cache on) and `mitmproxy-log-provider-id-index.test.ts` (no scan, hash or read on a warm read, one scan for an unknown id, a failed build retried, the scan on every read with the cache off). `file-session-cache.test.ts` covers the variant.
+
+| Design | Built | Why |
+| --- | --- | --- |
+| The salt is `mitm1:<idleGapThresholdMs>:<decoder ids>` (§2.3), one per cache | The cache's salt is `mitm1`; the provider adds the gap and decoder ids to each file reference as its `variant` | The provider, not the composition root, knows its gap and decoders. A cache shared by two providers with different gaps, or a provider given a cache built for another gap, still never serves the wrong cut. |
+| The id index maps session ids (§2.2) | It maps the file hash | A scan can hash files without parsing them. The read takes the segment at the id's index, as the uncached provider does, so an id such as `<hash>-01` still finds segment 1. |
+| `readSession` checks the found id (§2.2) | It checks the found segment's file hash | Segment ids are not unique strings for one segment (`-1` and `-01`); the file hash is what an edit changes. |
+| Two idle-gap settings each stay cached (§8 case 5) | One version per file and tier: going back to an earlier gap builds again | The store keeps one entry per key (§9.6). The gap is a constructor option, so a running provider never switches. |
+
+- Decoders are told apart by `vendorId` only, the one identifier the decoder interface has. Two decoder sets with the same vendor ids in the same order would share entries; the composition root has one set, `defaultMitmExchangeDecoders`.
+- The turn reader uses the index too, checked by hashing the one indexed capture, and keeps reading the capture (§2.4).
+- With the cache off, `readSession` hashes every listed capture where it used to stop at the first match. The answers are the same.
+- The §6.2.3 sequence diagram in `architecture.md` shows the cache in both the list and the read path.
+
+### 11.8 Fourth part: VS Code classic
+
+`VscodeLogProvider` takes the port for sessions of the classic store; Agent Host sessions are not cached.
+
+- Key: the session's resolved `main.jsonl`. A change of the debug-logs folders that resolves it elsewhere is a new key.
+- Value: the one session, list flavor in the summary tier and detail flavor in the detail tier, as each was built before the cache.
+- Salt `vsc1`, joined per file by a SHA-256 of the store rows the build reads: the session row and its turn keys for the summary; the session row, its turns, its file rows and the `agent-traces.db` path for the detail.
+- Declared dependencies (`classic-session-dependencies.ts`): the session folder and its subagent logs for the summary; the folder, every entry in it, `agent-traces.db`, its `-journal` and its `-wal` for the detail.
+- No id index: an id resolves through one store query, never a scan. A listing still sweeps entries whose `main.jsonl` it no longer resolves.
+- The standalone root caches it with the standalone budget; `createExtensionApiService` with the extension budget (500 detail entries, 128 MiB) and the same off switch, the variable or `sessionCache: false`.
+- Tests: `vscode-log-provider-cache.test.ts` (the six "edit a log" cases; case 5 as a subagent log touched, rewritten at the same size and added, a prompt artifact and `agent-traces.db` changed with the summary not rebuilt, and store rows changed with no file changed; reuse; unknown AI Credits; a differential test over the usage log, every subagent case, a session with no log and every subagent audit case, cold and warm, values frozen, with every turn's detail, the request and cache-break traces and the system prompt text; a tiny budget; the provider contract with the cache on), `vscode-log-provider-cache-failure.test.ts` (a failed summary degrades and is built again; a failed detail is not kept), `classic-session-dependencies.test.ts`, and `create-extension-api-service.session-cache.test.ts` (the extension budget, the off switch, and every API answer equal with the cache on and off, cold and warm, with no build when warm).
+
+What is not cached, and why:
+
+| Part | Why |
+| --- | --- |
+| The store queries | Their rows are the variant. A stat of `session-store.db` would change on every Copilot write to any session, and its WAL holds rows the main file does not show. |
+| A classic session with no `main.jsonl` | It has no file to key on, and its build reads only rows. |
+| Agent Host sessions | A different store, not measured (§2.4). |
+| Turn detail, traces, system prompt text | On-demand reads (§2.4); they keep reading the files. |
+
+| Design | Built | Why |
+| --- | --- | --- |
+| Dependencies: the subagent files; for the detail `agent-traces.db` and its `-wal` (§2.3) | The summary declares the session folder and its subagent logs; the detail declares the folder, every entry in it, `agent-traces.db`, its `-journal` and its `-wal` | The detail also reads the prompt artifacts `main.jsonl` names, which can have any name in the folder. The folder's own stamp makes an added, removed or renamed entry a change. The rollback journal covers a read that waited out a long write: `agent-traces.db` then degrades to no traces, and a commit's last step only deletes the journal. |
+| The salt is `vsc1:<SHA-256 of the session's store rows>` | The cache's salt is `vsc1`; the digest is the file reference's `variant`, one per tier | Each tier reads different rows. The detail digest also covers the `agent-traces.db` path, a provider option the build reads. |
+| No id index for VS Code (§2.3) | As designed | Ids are UUIDs found by one store query; there is nothing to scan. |
+| The extension's MCP server | Not cached | Not in the design's process table (§6); `create-copilot-mcp-services.ts` composes without a factory, so it reads every file as before. |
+
+- The list resolves the debug-logs folders once per call instead of once per session; the function form (`debugLogsDirPaths` as a function) is still asked on every call.
+- The detail and summary builds moved into their own methods unchanged; a failed summary build degrades after the cache, as §5 requires.
+- The §6.2.2 sequence diagram in `architecture.md` shows the cache in both paths, with the rows read on every call.

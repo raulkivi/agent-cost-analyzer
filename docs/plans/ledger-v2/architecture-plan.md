@@ -245,7 +245,7 @@ One pull request per feature, each guarded by its baseline in `packages/web/src/
 | 3.7 | Inspectors | medium | Sonnet | [x] |
 | 3.8 | Settings | medium | Sonnet | [x] |
 | 3.8b | Learn simulation (vendor picker, Vendors tab, scenario comparison). Not one of the eight views, but the shell cannot pass the size check with it in `App.tsx` (found in 3.1) | medium | Sonnet | [x] |
-| 3.9 | Size check: the shell stays under 200 lines and imports no feature internals | low | setup8 | [ ] |
+| 3.9 | Size check: the shell stays under 200 lines and imports no feature internals | low | setup8 | [x] |
 
 The pattern from 3.1 is in `docs/architecture.md` §4.2.2: a feature folder holds containers, hooks, pure rules and presentation components; it reads the route through `useRouteControl` and the server through `useApiClient`; its baseline runs against the folder alone on an in-memory route and transport. `features/import-rule.test.ts` covers every feature folder, and `App.size.test.ts` ratchets `App.tsx` down with each extraction (941 lines before 3.1, 781 after).
 
@@ -287,7 +287,7 @@ The router pattern from 6.1a: each feature is a transport-neutral class in `pack
 | 6.1b-13 | Split the `savings` router | medium | Sonnet | [x] |
 | 6.1b-14 | Split the `cost-analysis` router | medium | Sonnet | [x] |
 | 6.2a | Cache key and eviction for parsed sessions (path, size, modified time) as a pure module | low | setup8 | [x] |
-| 6.2b | Wire the cache into the providers, with a test that edits a log and expects fresh data; tighten the regression guard | high | Opus | [ ] |
+| 6.2b | Wire the cache into the providers, with a test that edits a log and expects fresh data; tighten the regression guard | high | Opus | [x] |
 | 6.3 | Per-round usage in the turn inspector payload, for every log source | high | Opus | [ ] |
 
 ### Phase 7 tasks
@@ -295,7 +295,7 @@ The router pattern from 6.1a: each feature is a transport-neutral class in `pack
 | Step | Content | Complexity | Model | Done |
 | --- | --- | --- | --- | --- |
 | 7.1 | Short architecture overview with current diagrams | medium | Sonnet | [ ] |
-| 7.2 | One decision record per row of the Decisions table | low | Haiku | [ ] |
+| 7.2 | One decision record per row of the Decisions table | low | Haiku | [x] |
 | 7.3 | Move step-by-step history into the changelog | low | Haiku | [ ] |
 
 ## Risks and rollback

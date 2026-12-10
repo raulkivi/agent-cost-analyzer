@@ -4,7 +4,9 @@ import { resolveSessionStoreDbPath } from "../../data-sources/sqlite/session-sto
 import { listWorkspaceDebugLogsDirPaths } from "../../data-sources/jsonl/session-log-path.js";
 import { resolveAgentTracesDbPath } from "../../data-sources/agent-traces/agent-traces-db-path.js";
 import { resolveVscodeSettingsPath } from "../../data-sources/vscode-settings/vscode-settings-path.js";
-import { VscodeLogProvider } from "../../data-sources/log-providers/vscode/vscode-log-provider.js";
+import { VscodeLogProvider, VSCODE_SESSION_CACHE_SALT } from "../../data-sources/log-providers/vscode/vscode-log-provider.js";
+import { NoSessionCache } from "../../data-sources/log-providers/session-cache/session-cache.js";
+import type { SessionCacheFactory } from "../session-cache-factory.js";
 import { AgentHostSessionSource } from "../../data-sources/agent-host/agent-host-session-source.js";
 import { resolveCopilotHome } from "../../data-sources/agent-host/copilot-cli-paths.js";
 import { resolveUserDataDir } from "../../platform/vscode-paths/resolve-user-data-dir.js";
@@ -28,8 +30,12 @@ export interface VscodeProviderPaths {
 }
 
 // The VS Code / Copilot Chat provider — the only one both products ship
-// (vscode-extension.md G11).
-export function createVscodeProvider(paths: VscodeProviderPaths = {}): VscodeLogProvider {
+// (vscode-extension.md G11). Without a factory the provider reads every file
+// on every call, as before task 6.2b.
+export function createVscodeProvider(
+  paths: VscodeProviderPaths = {},
+  sessionCacheFactory: SessionCacheFactory = () => new NoSessionCache(),
+): VscodeLogProvider {
   return new VscodeLogProvider({
     sessionStoreDbPath: paths.sessionStoreDbPath !== undefined ? paths.sessionStoreDbPath : resolveSessionStoreDbPath(),
     debugLogsDirPaths: paths.debugLogsDirPaths ?? listWorkspaceDebugLogsDirPaths(),
@@ -38,6 +44,7 @@ export function createVscodeProvider(paths: VscodeProviderPaths = {}): VscodeLog
       paths.agentHostUserDataDir !== undefined ? paths.agentHostUserDataDir : resolveUserDataDir(),
       paths.copilotHome !== undefined ? paths.copilotHome : resolveCopilotHome(),
     ),
+    sessionCache: sessionCacheFactory(VSCODE_SESSION_CACHE_SALT),
   });
 }
 

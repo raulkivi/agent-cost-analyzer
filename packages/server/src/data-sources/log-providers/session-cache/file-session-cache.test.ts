@@ -260,6 +260,37 @@ describe("FileSessionCache freshness", () => {
     expect(counter.calls).toBe(2);
     expect(cache.stats().details.entries).toBe(0);
   });
+
+  // Inputs that are not files (provider options, database rows) reach the
+  // version through the file's variant.
+  it("builds again when the variant changes, and serves each variant's value while it holds", async () => {
+    const files = new FakeFiles().set("/a.har", stampOf(10));
+    const cache = cacheOver(files);
+    const counter = new CountingBuild();
+
+    const gapA = await cache.read("detail", { path: "/a.har", variant: "1800000:anthropic" }, counter.build);
+    const gapAAgain = await cache.read("detail", { path: "/a.har", variant: "1800000:anthropic" }, counter.build);
+    const gapB = await cache.read("detail", { path: "/a.har", variant: "60000:anthropic" }, counter.build);
+    const none = await cache.read("detail", { path: "/a.har" }, counter.build);
+
+    expect(gapAAgain).toBe(gapA);
+    expect([idsOf(gapA), idsOf(gapB), idsOf(none)]).toEqual([["s1#1"], ["s1#2"], ["s1#3"]]);
+  });
+
+  it.each([
+    ["contains |", "a|b"],
+    ["is longer than a salt can be", "x".repeat(256)],
+  ])("builds without keeping when the variant %s", async (_label, variant) => {
+    const files = new FakeFiles().set("/a.har", stampOf(10));
+    const cache = cacheOver(files);
+    const counter = new CountingBuild();
+
+    await cache.read("detail", { path: "/a.har", variant }, counter.build);
+    await cache.read("detail", { path: "/a.har", variant }, counter.build);
+
+    expect(counter.calls).toBe(2);
+    expect(cache.stats().details.entries).toBe(0);
+  });
 });
 
 describe("FileSessionCache failures and concurrency", () => {

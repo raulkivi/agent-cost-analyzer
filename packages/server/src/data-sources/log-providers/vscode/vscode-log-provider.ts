@@ -28,6 +28,7 @@ import {
   listSessionRows,
   listTurnsBySession,
   openReadOnlyDb,
+  type SessionFileRow,
   type SessionRow,
   type TurnKeyRow,
   type TurnRow,
@@ -52,6 +53,8 @@ import { buildLocalCacheBreakTrace, buildLocalRequestTrace, promptFileNames, typ
 import { readArtifactContentHash } from "../../jsonl/prompt-artifact-reader.js";
 import type { SystemPromptTextLookup, SystemPromptTextReader } from "../system-prompt-text-reader.js";
 import type { CopilotSessionSource } from "./copilot-session-source.js";
+import { NoSessionCache, type SessionBuild, type SessionCache, type SessionFileRef } from "../session-cache/session-cache.js";
+import { classicSessionDependencies, storeRowsDigest } from "./classic-session-dependencies.js";
 
 export interface VscodeLogProviderOptions {
   sessionStoreDbPath: string | null;
@@ -63,6 +66,11 @@ export interface VscodeLogProviderOptions {
   // VS Code's Agent Host sessions (step 10.13), listed next to the classic
   // store's; omitted or null means none.
   agentHostSessions?: CopilotSessionSource | null;
+  /**
+   * Task 6.2b: parsed classic sessions. Without one every call reads the
+   * files, as before. Agent Host sessions are never cached.
+   */
+  sessionCache?: SessionCache;
 }
 
 const CLASSIC_UNAVAILABLE_REASON = "No local GitHub Copilot Chat session store was found on this machine.";
@@ -74,6 +82,11 @@ function byStartDescending(a: Session, b: Session): number {
 }
 
 const PROVIDER_ID = "vscode";
+/**
+ * Session cache salt (session-cache.md §2.3): bump it when a build's output
+ * changes shape. A digest of the session's store rows joins it per session.
+ */
+export const VSCODE_SESSION_CACHE_SALT = "vsc1";
 
 // Adapts the existing SQLite session store + main.jsonl parsing +
 // session-enricher (Phases 3-6) and the optional agent-traces.db enrichment
@@ -92,7 +105,11 @@ export class VscodeLogProvider implements LogProvider, SystemPromptTextReader, R
   readonly id = PROVIDER_ID;
   readonly label = "VS Code (local Copilot Chat)";
 
-  constructor(private readonly options: VscodeLogProviderOptions) {}
+  private readonly sessionCache: SessionCache;
+
+  constructor(private readonly options: VscodeLogProviderOptions) {
+    this.sessionCache = options.sessionCache ?? new NoSessionCache();
+  }
 
   private debugLogsDirPaths(): string[] {
     const { debugLogsDirPaths } = this.options;
@@ -135,24 +152,44 @@ export class VscodeLogProvider implements LogProvider, SystemPromptTextReader, R
   // figures come from summarizeSessionUsage, as readSession's do, so the list
   // and the detail agree. A single session's read failing (corrupt/missing
   // file) degrades that session's cost to unavailable rather than failing
-  // the whole list.
-  private async summarizeSessionWithCost(row: SessionRow, storeTurns: TurnKeyRow[]): Promise<Session> {
+  // the whole list; it degrades after the session cache, so a transient
+  // error is never kept (session-cache.md §5).
+  private async summarizeSessionWithCost(row: SessionRow, storeTurns: TurnKeyRow[], mainJsonlPath: string | null): Promise<Session> {
     try {
-      const usage = await readClassicUsage({
-        mainJsonlPath: resolveMainJsonlPath(this.debugLogsDirPaths(), row.id),
-        storeTurns,
-      });
-      const storeTurnIndices = storeTurns.map((turn) => turn.turn_index);
-      return {
-        ...buildSessionSummary(
-          row,
-          summarizeSessionUsage(usage.availability, storeTurnIndices, usage.turnUsages, usage.attribution),
-        ),
-        providerId: PROVIDER_ID,
-      };
+      const build = () => this.buildSummary(row, storeTurns, mainJsonlPath);
+      const cached =
+        mainJsonlPath === null
+          ? null
+          : await this.sessionCache.read("summary", this.fileRef(mainJsonlPath, "summary", [row, storeTurns]), build);
+      // Null when the debug log went away since it was resolved: built as before the cache.
+      const [session] = cached ?? (await build()).sessions;
+      return session ?? { ...buildSessionSummary(row), providerId: PROVIDER_ID };
     } catch {
       return { ...buildSessionSummary(row), providerId: PROVIDER_ID };
     }
+  }
+
+  private async buildSummary(row: SessionRow, storeTurns: TurnKeyRow[], mainJsonlPath: string | null): Promise<SessionBuild> {
+    const usage = await readClassicUsage({ mainJsonlPath, storeTurns });
+    const storeTurnIndices = storeTurns.map((turn) => turn.turn_index);
+    const session: Session = {
+      ...buildSessionSummary(row, summarizeSessionUsage(usage.availability, storeTurnIndices, usage.turnUsages, usage.attribution)),
+      providerId: PROVIDER_ID,
+    };
+    return { sessions: [session], keepable: true };
+  }
+
+  // Task 6.2b (session-cache.md §2.3): a classic session is cached under its
+  // resolved main.jsonl. Its store rows are not files, so a digest of them
+  // joins the version; its folder's files, and agent-traces.db for the
+  // detail, are declared dependencies.
+  private fileRef(mainJsonlPath: string, tier: "summary" | "detail", storeRows: unknown): SessionFileRef {
+    const agentTracesDbPath = tier === "detail" ? this.options.agentTracesDbPath : null;
+    return {
+      path: mainJsonlPath,
+      variant: storeRowsDigest(tier === "detail" ? [storeRows, agentTracesDbPath] : storeRows),
+      dependencies: () => classicSessionDependencies(mainJsonlPath, tier, agentTracesDbPath),
+    };
   }
 
   async listSessions(): Promise<Session[]> {
@@ -171,9 +208,17 @@ export class VscodeLogProvider implements LogProvider, SystemPromptTextReader, R
     try {
       const rows = listSessionRows(db);
       const turnsBySession = listTurnsBySession(db);
-      return await Promise.all(
-        rows.map((row) => this.summarizeSessionWithCost(row, turnsBySession.get(row.id) ?? [])),
+      const debugLogsDirPaths = this.debugLogsDirPaths();
+      const mainJsonlPaths = rows.map((row) => resolveMainJsonlPath(debugLogsDirPaths, row.id));
+      const sessions = await Promise.all(
+        rows.map((row, index) => this.summarizeSessionWithCost(row, turnsBySession.get(row.id) ?? [], mainJsonlPaths[index] ?? null)),
       );
+      // Ids resolve through the store, so the cache holds no id index.
+      this.sessionCache.completeListing(
+        mainJsonlPaths.filter((mainJsonlPath): mainJsonlPath is string => mainJsonlPath !== null),
+        new Map(),
+      );
+      return sessions;
     } finally {
       db.close();
     }
@@ -203,64 +248,80 @@ export class VscodeLogProvider implements LogProvider, SystemPromptTextReader, R
       const turnRows = getTurnRows(db, sessionRow.id);
       const fileRows = getSessionFileRows(db, sessionRow.id);
       const mainJsonlPath = resolveMainJsonlPath(this.debugLogsDirPaths(), sessionRow.id);
-
-      const usage = await readClassicUsage({
-        mainJsonlPath,
-        storeTurns: turnRows,
-        agentTracesDbPath: this.options.agentTracesDbPath,
-      });
-      let invokedToolNamesByTurn: string[][] = [];
-      let toolCallsByTurn: ToolCallRecord[][] = [];
-      let subagentToolCallsByTurn: ToolCallRecord[][] = [];
-      let subagentRunGapsByTurn: SubagentRunGap[][] = [];
-      let subagentRunsReadByTurn: string[][] = [];
-      let subagentRunsByTimeByTurn: string[][] = [];
-      let systemPrompt: SystemPromptComponent[] = [];
-      let toolInventory: ToolInventoryEntry[] = [];
-      if (mainJsonlPath && usage.availability === "events-present") {
-        const extras = await buildAnalyzeModeExtras(usage.envelopes, mainJsonlPath);
-        ({ systemPrompt, toolInventory } = extras);
-        invokedToolNamesByTurn = placeByStoreIndex(extras.invokedToolNamesByTurn, usage.alignment);
-        // D3: the detail read streams main.jsonl again with the audit projector.
-        const mainCallsByLogTurn = await readToolCallRecordsByLogTurn(mainJsonlPath);
-        toolCallsByTurn = placeByStoreIndex(mainCallsByLogTurn, usage.alignment);
-        if (usage.attribution) {
-          // Step 10.20 (§5.2): the runs 10.19 placed, their child files read a
-          // second time with the audit projector; the list path never gets here.
-          const audit = await readClassicSubagentAudit({
-            attribution: usage.attribution,
-            mainCallsByLogTurn,
-            sessionDir: path.dirname(mainJsonlPath),
-          });
-          subagentToolCallsByTurn = placeByStoreIndex(audit.callsByLogTurn, usage.alignment);
-          subagentRunGapsByTurn = placeByStoreIndex(audit.gapsByLogTurn, usage.alignment);
-          subagentRunsReadByTurn = placeByStoreIndex(audit.readRunIdsByLogTurn, usage.alignment);
-          subagentRunsByTimeByTurn = placeByStoreIndex(audit.byTimeRunIdsByLogTurn, usage.alignment);
-        }
-      }
-
-      return {
-        ...buildSession({
-          sessionRow,
-          turnRows,
-          fileRows,
-          mainJsonlAvailability: usage.availability,
-          turnUsages: usage.turnUsages,
-          invokedToolNamesByTurn,
-          toolCallsByTurn,
-          subagentToolCallsByTurn,
-          subagentRunGapsByTurn,
-          subagentRunsReadByTurn,
-          subagentRunsByTimeByTurn,
-          systemPrompt,
-          toolInventory,
-          subagentRuns: usage.attribution,
-        }),
-        providerId: PROVIDER_ID,
-      };
+      const build = () => this.buildDetail(sessionRow, turnRows, fileRows, mainJsonlPath);
+      const cached =
+        mainJsonlPath === null
+          ? null
+          : await this.sessionCache.read("detail", this.fileRef(mainJsonlPath, "detail", [sessionRow, turnRows, fileRows]), build);
+      // Null when the debug log went away since it was resolved: built as before the cache.
+      const [session] = cached ?? (await build()).sessions;
+      return session ?? null;
     } finally {
       db.close();
     }
+  }
+
+  private async buildDetail(
+    sessionRow: SessionRow,
+    turnRows: TurnRow[],
+    fileRows: SessionFileRow[],
+    mainJsonlPath: string | null,
+  ): Promise<SessionBuild> {
+    const usage = await readClassicUsage({
+      mainJsonlPath,
+      storeTurns: turnRows,
+      agentTracesDbPath: this.options.agentTracesDbPath,
+    });
+    let invokedToolNamesByTurn: string[][] = [];
+    let toolCallsByTurn: ToolCallRecord[][] = [];
+    let subagentToolCallsByTurn: ToolCallRecord[][] = [];
+    let subagentRunGapsByTurn: SubagentRunGap[][] = [];
+    let subagentRunsReadByTurn: string[][] = [];
+    let subagentRunsByTimeByTurn: string[][] = [];
+    let systemPrompt: SystemPromptComponent[] = [];
+    let toolInventory: ToolInventoryEntry[] = [];
+    if (mainJsonlPath && usage.availability === "events-present") {
+      const extras = await buildAnalyzeModeExtras(usage.envelopes, mainJsonlPath);
+      ({ systemPrompt, toolInventory } = extras);
+      invokedToolNamesByTurn = placeByStoreIndex(extras.invokedToolNamesByTurn, usage.alignment);
+      // D3: the detail read streams main.jsonl again with the audit projector.
+      const mainCallsByLogTurn = await readToolCallRecordsByLogTurn(mainJsonlPath);
+      toolCallsByTurn = placeByStoreIndex(mainCallsByLogTurn, usage.alignment);
+      if (usage.attribution) {
+        // Step 10.20 (§5.2): the runs 10.19 placed, their child files read a
+        // second time with the audit projector; the list path never gets here.
+        const audit = await readClassicSubagentAudit({
+          attribution: usage.attribution,
+          mainCallsByLogTurn,
+          sessionDir: path.dirname(mainJsonlPath),
+        });
+        subagentToolCallsByTurn = placeByStoreIndex(audit.callsByLogTurn, usage.alignment);
+        subagentRunGapsByTurn = placeByStoreIndex(audit.gapsByLogTurn, usage.alignment);
+        subagentRunsReadByTurn = placeByStoreIndex(audit.readRunIdsByLogTurn, usage.alignment);
+        subagentRunsByTimeByTurn = placeByStoreIndex(audit.byTimeRunIdsByLogTurn, usage.alignment);
+      }
+    }
+
+    const session: Session = {
+      ...buildSession({
+        sessionRow,
+        turnRows,
+        fileRows,
+        mainJsonlAvailability: usage.availability,
+        turnUsages: usage.turnUsages,
+        invokedToolNamesByTurn,
+        toolCallsByTurn,
+        subagentToolCallsByTurn,
+        subagentRunGapsByTurn,
+        subagentRunsReadByTurn,
+        subagentRunsByTimeByTurn,
+        systemPrompt,
+        toolInventory,
+        subagentRuns: usage.attribution,
+      }),
+      providerId: PROVIDER_ID,
+    };
+    return { sessions: [session], keepable: true };
   }
 
   // Phase 14 step 14.2: the per-request trace a replay reads, from the
