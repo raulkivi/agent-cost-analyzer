@@ -261,11 +261,13 @@ export class AgentHostSessionSource implements CopilotSessionSource {
     if (!entry) {
       return null;
     }
-    const turnRefs = this.withStore(sessionId, readAgentHostTurnEventIds) ?? [];
+    const read = this.withStore(sessionId, (db) => ({ rows: readStoreContents(db).turns, turnRefs: readAgentHostTurnEventIds(db) }));
+    const turnRefs = read?.turnRefs ?? [];
     if (!Number.isInteger(turnIndex) || turnIndex < 0 || turnIndex >= turnRefs.length) {
       return null;
     }
-    return buildAgentHostTurnDetail(turnIndex, await this.loadEventLog(entry.sdkSessionId, turnRefs));
+    // session.db's totals decide whether the rounds' usage records can be trusted (task 6.3).
+    return buildAgentHostTurnDetail(turnIndex, await this.loadEventLog(entry.sdkSessionId, turnRefs), read?.rows ?? []);
   }
 
   // Phase 14 step 14.2: session.db decides the turns, the event log the

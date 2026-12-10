@@ -15,6 +15,14 @@ const WIDE_ATTRS_KEYS = [
   "reasoning", // agent_response
   "args",
   "result", // tool_call
+  // Ledger v2 task 6.3: an llm_request's own usage, for its round. Numbers
+  // and short strings only, the same keys the narrow read keeps.
+  "inputTokens",
+  "outputTokens",
+  "cachedTokens",
+  "copilotUsageNanoAiu",
+  "model",
+  "responseId",
 ] as const;
 
 const projectWideAttrs = createAttrsProjector(WIDE_ATTRS_KEYS);

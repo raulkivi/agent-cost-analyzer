@@ -104,9 +104,10 @@ gantt
     Ledger v2 phase 0 guardrails (100%, 6 of 6 pull requests) :done, lv0, 2026-12-09, 1d
     Ledger v2 phase 1 shared UI package (100%, 7 of 7 pull requests) :done, lv1, 2026-12-09, 2d
     Ledger v2 phase 2 routes (100%, 5 of 5 tasks) :done, lv2, 2026-12-09, 3d
-    Ledger v2 phase 3 feature split (90%, 9 of 10 tasks) :active, lv3, 2026-12-10, 4d
+    Ledger v2 phase 3 feature split (100%, 10 of 10 tasks) :done, lv3, 2026-12-10, 4d
     Ledger v2 phase 4 chart core (56%, 5 of 9 tasks) :active, lv4, 2026-12-10, 5d
-    Ledger v2 phase 6 server (89%, 16 of 18 tasks) :active, lv6, 2026-12-10, 5d
+    Ledger v2 phase 6 server (100%, 18 of 18 tasks) :done, lv6, 2026-12-10, 5d
+    Ledger v2 phase 7 documentation (33%, 1 of 3 tasks) :active, lv7, 2026-12-10, 3d
 
     section 1.0.0
     C1 Phase 10 closed (100%)                 :done, c1, 2026-11-14, 1d
@@ -668,7 +669,7 @@ gantt
     3.7 Inspectors, medium, Sonnet (100%) :done, lv37, after lv36, 1d
     3.8 Settings, medium, Sonnet (100%) :done, lv38, after lv35, 1d
     3.8b Learn simulation, medium, Sonnet (100%) :done, lv38b, after lv38, 1d
-    3.9 Shell size check, low, setup8 (0%) :lv39, after lv38b, 1d
+    3.9 Shell size check, low, setup8 (100%) :done, lv39, after lv38b, 1d
 ```
 
 ## Ledger v2 detail: phase 4 chart core
@@ -776,8 +777,8 @@ gantt
     6.1b-13 savings router, medium, Sonnet (100%) :done, lv61b13, after lv61a, 1d
     6.1b-14 cost-analysis router, medium, Sonnet (100%) :done, lv61b14, after lv61a, 1d
     6.2a Cache key and eviction, low, setup8 (100%) :done, lv62a, after lv61a, 1d
-    6.2b Cache in the providers, high, Opus (0%) :lv62b, after lv62a, 1d
-    6.3 Per-round usage, high, Opus (0%) :lv63, after lv62b, 1d
+    6.2b Cache in the providers, high, Opus (100%) :done, lv62b, after lv62a, 1d
+    6.3 Per-round usage, high, Opus (100%) :done, lv63, after lv62b, 1d
 ```
 
 ## Phase 12 detail — MCP Apps

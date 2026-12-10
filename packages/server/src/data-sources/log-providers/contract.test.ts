@@ -54,6 +54,17 @@ class FakeLogProvider implements LogProvider {
         {
           request: { index: 0, addedMessages: [{ kind: "text", text: "fake request" }], toolCalls: [] },
           response: { index: 0, response: [{ kind: "text", text: "fake response" }] },
+          usage: {
+            uncachedInput: { known: true, value: 10 },
+            cacheWrite: { known: false, reason: "fake provider never records cache writes" },
+            cacheRead: { known: true, value: 0 },
+            tool: { known: false, reason: "fake provider never splits tool tokens" },
+            vision: { known: false, reason: "fake provider never splits vision tokens" },
+            reasoning: { known: true, value: 0 },
+            output: { known: true, value: 3 },
+            costAiCredits: { known: false, reason: "fake provider never has AI Credits" },
+            model: "fake-model",
+          },
         },
       ],
     };

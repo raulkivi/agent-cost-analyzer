@@ -7,10 +7,10 @@
 // A feature's source files may import the shared code (components, charts,
 // lib, ui-kit, domain), the route model (routes/route-context, shell-view,
 // route) and the API client's interface (api-client/api-context, types).
-// They may not import another feature, the browser's route source, a
-// concrete transport or the module-level seams behind them, and they never
-// touch fetch, window, the address bar or storage. The shell (App.tsx)
-// imports a feature only through its index.
+// They may not import another feature, the shell (App.tsx and shell/), the
+// browser's route source, a concrete transport or the module-level seams
+// behind them, and they never touch fetch, window, the address bar or
+// storage. The shell imports a feature only through its index.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +18,7 @@ import { describe, expect, it } from "vitest";
 
 const src = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const featuresDir = join(src, "features");
+const shellDir = join(src, "shell");
 
 // Modules only the shell may reach: the concrete route source and host
 // routing, the transports and the module-level seams that hold them.
@@ -67,6 +68,7 @@ function featureViolations(file: string, source: string): string[] {
     const target = join(dirname(file), specifier).split(sep).join("/").replace(/\.(js|ts|tsx)$/, "");
     const targetFeature = target.startsWith("features/") ? target.split("/")[1] : undefined;
     if (targetFeature !== undefined && targetFeature !== feature) problems.push(`${file} imports another feature: ${specifier}`);
+    if (target === "App" || target.startsWith("shell/")) problems.push(`${file} imports the shell: ${specifier}`);
     if (SHELL_ONLY.includes(target)) problems.push(`${file} imports a shell-only module: ${specifier}`);
     else if (target.startsWith("api-client/") && !typeOnly && !API_VALUES_ALLOWED.includes(target)) {
       problems.push(`${file} calls the API past the provided client: ${specifier}`);
@@ -110,6 +112,13 @@ describe("the import rule's checks", () => {
     expect(featureViolations(at, 'export { x } from "../savings/x.js";')).toHaveLength(1);
   });
 
+  it("flags a feature that imports the shell", () => {
+    expect(featureViolations(at, 'import { useShellLists } from "../../shell/use-shell-lists.js";')).toEqual([
+      `${at} imports the shell: ../../shell/use-shell-lists.js`,
+    ]);
+    expect(featureViolations(at, 'import { App } from "../../App.js";')).toEqual([`${at} imports the shell: ../../App.js`]);
+  });
+
   it("allows its own folder, shared code, the route model, the client's interface and types", () => {
     const allowed = [
       'import { SessionHead } from "./SessionHead.js";',
@@ -151,6 +160,8 @@ describe("feature folders obey the import rule", () => {
   });
 
   it("the shell imports each feature through its index only", () => {
-    expect(shellViolations("App.tsx", readFileSync(join(src, "App.tsx"), "utf8"))).toEqual([]);
+    const shellFiles = [join(src, "App.tsx"), ...(existsSync(shellDir) ? sourceFiles(shellDir) : [])];
+    const problems = shellFiles.flatMap((path) => shellViolations(relative(src, path).split(sep).join("/"), readFileSync(path, "utf8")));
+    expect(problems).toEqual([]);
   });
 });

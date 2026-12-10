@@ -7,7 +7,8 @@ import { buildTurnSeries } from "../cost/turn-series-builder.js";
 import { withPricedCosts } from "../cost/priced-subagent-usage.js";
 import { buildSessionCost, type SessionCostOptions } from "../cost/session-cost-builder.js";
 import { queryFindings, type FindingsFilter } from "../insights/findings-query.js";
-import { buildTurnView, type TurnViewOptions } from "../session-view/turn-view-builder.js";
+import { buildTurnView, type TurnRoundUsageLookup, type TurnViewOptions } from "../session-view/turn-view-builder.js";
+import { buildTurnRoundUsageView } from "../session-view/turn-round-usage-view.js";
 import type { ProviderLookup, SessionRangeFilter } from "../tool-audit/audit-query-service.js";
 import { NOT_ATTRIBUTED, type RowAttributor } from "../insights/insights-dataset-builder.js";
 import type { TurnPricing } from "../pricing/turn-cost-figures.js";
@@ -94,7 +95,27 @@ export class AnalysisQueryService {
       turn && this.costs.pricer
         ? this.costs.pricer.snapshot().figuresFor(provider.id, session, turn, this.costs.attribution?.snapshot().turn(provider.id, session, turn) ?? NOT_ATTRIBUTED)
         : undefined;
-    const view = buildTurnView(session, turnIndex, options, cost);
+    const rounds = turn ? await readRoundUsage(provider, sessionId, turnIndex) : undefined;
+    const view = buildTurnView(session, turnIndex, options, cost, rounds);
     return view ? { status: "ok", view } : { status: "unknown-turn", turnCount: session.turns.length };
   }
+}
+
+export const ROUND_USAGE_UNREADABLE_REASON = "This turn's rounds could not be read from the log, so its per-round usage is unknown.";
+
+// Ledger v2 task 6.3: the turn inspector's per-round usage, numbers only. A
+// detail that can't be read leaves the rest of get_turn as it was.
+async function readRoundUsage(provider: LogProvider, sessionId: string, turnIndex: number): Promise<TurnRoundUsageLookup> {
+  let detail;
+  try {
+    detail = await provider.readTurnDetail(sessionId, turnIndex);
+  } catch {
+    return { roundUsageUnavailableReason: ROUND_USAGE_UNREADABLE_REASON };
+  }
+  if (!detail) {
+    return { roundUsageUnavailableReason: ROUND_USAGE_UNREADABLE_REASON };
+  }
+  return detail.unavailableReason !== undefined
+    ? { roundUsageUnavailableReason: detail.unavailableReason }
+    : { roundUsage: buildTurnRoundUsageView(detail) };
 }

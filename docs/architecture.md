@@ -497,6 +497,7 @@ come from `ui-kit` (§4.5); `lib/ai-credits-usd`, `lib/format-ai-credits` and
 | `api-client` | Fetches provider descriptors, selects the active provider, and fetches sessions through the stable REST API; it is the only frontend module that knows an HTTP boundary exists |
 | `api-client/api-client`, `api-context`, `in-memory-transport` | The API seam for features (§4.2.2): the typed `ApiClient` with one small interface per concern, its provider, and an in-memory `ApiTransport` for feature tests |
 | `features/<name>/` | Ledger v2 phase 3 feature folders (§4.2.2), one per extracted view: container, hooks, pure rules and presentation |
+| `shell/*` | Ledger v2 task 3.9: the shell's own hooks, layout rules and composition components, which `App.tsx` composes (§4.2.2). No feature imports them |
 | `charts/*` | D3-based AI Credits sparkline rendered in the center column's header row |
 | `components/allowance/*`, `lib/allowance/*`, `state/use-monthly-allowance.ts`, `api-client/monthly-allowance.ts` | MA13 MS6–MS7 (behind `ProductFeatures.monthlyAllowance`, standalone only): `MonthlyAllowance` is the header gauge in Analyze mode (`AllowanceGauge`, `AllowanceMeter`) with its details and settings dialogs (focus trapped, Escape closes, focus returns to the gauge). `lib/allowance/allowance-view.ts` and `allowance-detail-rows.ts` are pure view models over the answer and the domain's `describeMonthlyAllowance`; the hook loads on entering Analyze mode, after a save and on Recount; the client calls `GET /api/monthly-allowance` and `PUT /api/config/monthly-allowance`. Boards: [plans/mockups/monthly-allowance-standalone/](plans/mockups/monthly-allowance-standalone/README.md) |
 | `components/replay/*` | Phase 14 step 14.7 (behind `ProductFeatures.sessionReplay`, both products): `ReplayOnPicker` (Learn's `VendorPicker` with an "Off (measured only)" first choice; disabled with the server's reason for pi and mitmproxy), `ReplaySummaryStrip`, `ReplaySummaryPanel` (a dialog; the assumptions open the first time), `ReplayTurnNote` in the Explanation tab, `ReplayStatus` (loading with Cancel, not replayable, errors), `ReplayPricingNote`, `SimulatedBadge` and `CompareModelsView`. `TurnsTable` gains a dashed "Simulated · <model>" column group. State in `state/use-session-replay.ts`, `use-analyze-replay.ts` and `use-replay-comparison.ts`; the client in `api-client/replay.ts` |
@@ -522,7 +523,7 @@ The URL is the source of truth for what the web shell shows.
 
 #### 4.2.2 Feature folders (Ledger v2 phase 3)
 
-Phase 3 moves each view out of `App.tsx` into `packages/web/src/features/<name>/`, one pull request per feature ([architecture-plan.md](plans/ledger-v2/architecture-plan.md), phase 3). Session turns was the first and the session tool audit the second, then the All sessions rollup, the Dashboard, Replay, Settings and Learn simulation, as the blocks below list. `App.tsx` still holds the session and provider lists, the host event handlers, the vendor profiles fetch, the layout and panes, the header and the wiring that passes each feature into its slots.
+Phase 3 moves each view out of `App.tsx` into `packages/web/src/features/<name>/`, one pull request per feature ([architecture-plan.md](plans/ledger-v2/architecture-plan.md), phase 3). Session turns was the first and the session tool audit the second, then the All sessions rollup, the Dashboard, Replay, Settings and Learn simulation, as the blocks below list. Task 3.9 then moved what the shell itself owns into `packages/web/src/shell/`. `App.tsx` now calls the bootstrap, list and feature hooks and composes one tree.
 
 - Each feature folder has three parts. A container reads its slice of the route and gets its data, hooks hold the feature's state, and presentation components take props only.
 - `index.ts` is the feature's public entry. The shell imports a feature only through it.
@@ -572,7 +573,7 @@ Inspectors (`features/inspectors/`, task 3.7):
 | Pure rules | `inspectors-model.ts`: which inspector is on screen (the route's, once the session is here) |
 | Presentation | `InspectorsView` wraps the existing `components/TurnInspector` and `components/SystemPromptInspector` with the same DOM and class names. They take their lookup as an optional `loadTurnDetail` or `loadPromptText` prop, defaulting to the module-level fetch, and the view passes `InspectorApi`'s |
 
-- The inspectors read the open session, which the shell loads once. The shell keeps `inspectorShown`, which hides the view underneath while an inspector is open, and `handleOpenPromptInEditor`, which it passes in as a prop because only the host can open a document.
+- The inspectors read the open session, which the shell loads once. The shell keeps `inspectorShown`, which hides the view underneath while an inspector is open, and the open-in-editor callback (`shell/host-actions.ts`), which it passes in as a prop because only the host can open a document.
 - Opening an inspector stays in `SessionPane` (`useSessionTurnsRoute.openInspector`); `wiredRoute` gained no field.
 - The inspectors baseline runs twice with one set of expectations (`test-support/inspectors-expectations.ts`): over the whole App and over the feature folder alone, where `fetch` is stubbed to fail and `transport.calls` lists `getSession` and the inspector's own lookup.
 
@@ -639,7 +640,7 @@ Settings (`features/settings/`, task 3.8):
 | Presentation | The existing `AppHeader`, `ConfigWarningBanner` and `components/allowance/*`. `MonthlyAllowance` takes optional `api` calls, which `useMonthlyAllowance` uses instead of the module-level ones |
 
 - The route is not involved: `wiredRoute` gained no field.
-- What stays in the shell, and why. The fix-setting callback and `openSetting` come from the host's capabilities, which only the shell reads: it passes `handleFixSetting` to `ConfigBanner`. The header itself (mode switch, provider select, Back, brand, server status) is not a setting. The product flags decide which pieces the shell mounts: the allowance in Analyze mode, Connect an agent where the host has it. Connect an agent stays a shared component the shell mounts: its setup details come from a standalone-only route that the API client does not carry (`api-client/mcp-setup.ts` reads it directly), so it cannot run in a feature over the in-memory transport, and its two cases stay in the App baseline.
+- What stays in the shell, and why. The fix-setting callback and `openSetting` come from the host's capabilities, which only the shell reads: `shell/host-actions.ts` builds the callback, and `ShellHeader` passes it to `ConfigBanner`. The header itself (mode switch, provider select, Back, brand, server status) is not a setting. The product flags decide which pieces the shell mounts: the allowance in Analyze mode, Connect an agent where the host has it. Connect an agent stays a shared component the shell mounts: its setup details come from a standalone-only route that the API client does not carry (`api-client/mcp-setup.ts` reads it directly), so it cannot run in a feature over the in-memory transport, and its two cases stay in the App baseline.
 - The settings baseline runs twice with one set of expectations (`test-support/settings-expectations.ts`): over the whole App and over the feature folder alone, in a stand-in header (`test-support/settings-shell.tsx`) that supplies the brand, the status line and the Connect an agent button.
 
 Learn simulation (`features/learn-simulation/`, task 3.8b):
@@ -655,11 +656,34 @@ Learn simulation (`features/learn-simulation/`, task 3.8b):
 - The route is not involved: the picked model and the added models are stored preferences (route-grammar.md §8), and `wiredRoute` gained no field.
 - The simulation baseline was written after the code it covers: there was no phase 0 baseline for it. `baselines/learn-simulation.baseline.test.tsx` passed over the unchanged `App.tsx` first, and runs with the feature alone (`features/learn-simulation/learn-simulation.baseline.test.tsx`) over one set of expectations (`test-support/learn-simulation-expectations.ts`).
 
+The shell (`packages/web/src/shell/`, task 3.9):
+
+| Unit | Owns |
+| --- | --- |
+| `useShellBootstrap` | The start, in the effect order and so the request order it has always had: the route over its source (`useRoute`), the route notice, the log providers and the provider route, the navigation, the first-render mark, then the product profile, the vendor profiles (shared by Learn and the replay) and the server's health. `currentRoute` reads the source's newest route, for the host events |
+| `useShellLists` | The Learn scenarios and the active provider's Analyze sessions, their retries, and the reload when the active provider changes |
+| `useHostEvents` | The host's `selectSession` and `openLearn` events: one subscription each, which calls the latest render's actions |
+| `useAdviceSelection` | The sessions picked for the advice bundle and its dialog. `adviceSessionsOf` puts the loaded open session in place of its list summary |
+| `usePerformanceMark` | A §3.5 timing mark after the commit that is ready: `first-render` in the bootstrap, `data-ready` once the mode's list is on screen |
+| `shell-layout.ts` | Pure rules: which columns and Analyze views show (`shellLayoutFor`: layout, list column, view options, center body, full width, right column), the grid columns and the center column's span |
+| `host-actions.ts` | The fix-setting and open-in-editor callbacks, offered only when the product has them and the host can do them |
+| `fallback-features.ts`, `empty-states.ts` | The features until the profile settles, and the texts for an empty list |
+| `ShellHeader` | The header with its provider choice, the error and notice lines, and the config banner |
+| `ShellBody` | Everything under the header: the empty state, or the grid with the list column, the advice export and the wide right column. It is hidden, not removed, while an inspector is open |
+| `CenterColumn`, `CenterViewSelect` | The view switch (a select at narrow widths) or Learn's simulation bar, then the view the route names, with the replay and simulation slots filled |
+| `ShellPane` | The right pane: `SessionPane` with the Vendors panel and the per-turn note |
+
+- `App.tsx` calls the hooks in the order that keeps the effect order, and so the request order: the bootstrap, the lists, the host events, the settings, the feature hooks (simulation model, open session, vendor comparison, replay), then the `data-ready` mark.
+- It then composes one tree inside `RouteProvider`: `ShellHeader`, `Inspectors` and `ShellBody` with `CenterColumn` and `ShellPane` in its slots.
+- `App.tsx` still holds the error line's state, the container width, the turns view state and leaving a mode, which clears the advice selection and closes the details drawer.
+- The composition components render no element of their own beyond the markup they took over, so the DOM, the class names and the effect order are unchanged.
+- A feature never imports the shell, `App.tsx` or `shell/`. The shell's own files import a feature only through its index.
+
 Tests that hold the pattern:
 
 - The session turns baseline runs twice with one set of expectations (`test-support/session-turns-expectations.ts`): over the whole App (`baselines/session-turns.baseline.test.tsx`) and over the feature folder alone (`features/session-turns/session-turns.baseline.test.tsx`). In the second, `fetch` is stubbed to fail, and the only API call is `getSession`.
-- `features/import-rule.test.ts` checks every folder under `features/`. A feature's own source files import no other feature and no shell-only module (`routes/browser-route-source`, `routes/host-routing`, the concrete transports, `api-client/current-transport`, `host/current-host-capabilities`). From `api-client` they import values only from the context, the error and the abort modules; types from any. They touch no `fetch`, `window`, `globalThis`, storage, `location` or `history`. The shell imports a feature only through its `index.ts`. The rule reads each file's own imports, not the shared components those reach.
-- `App.size.test.ts` is a ratchet on `App.tsx`: the file may not pass the line count recorded in the test (941 lines before task 3.1). Each extraction lowers it, and task 3.9 sets the final limit under 200.
+- `features/import-rule.test.ts` checks every folder under `features/`. A feature's own source files import no other feature, nothing of the shell (`App.tsx`, `shell/`) and no shell-only module (`routes/browser-route-source`, `routes/host-routing`, the concrete transports, `api-client/current-transport`, `host/current-host-capabilities`). From `api-client` they import values only from the context, the error and the abort modules; types from any. They touch no `fetch`, `window`, `globalThis`, storage, `location` or `history`. The shell (`App.tsx` and every file in `shell/`) imports a feature only through its `index.ts`. The rule reads each file's own imports, not the shared components those reach.
+- `App.size.test.ts` holds `App.tsx` to at most 199 lines: the phase 3 exit criterion, a limit that is not raised. The file had 941 lines before task 3.1, 564 before task 3.9 and 175 after it.
 
 ### 4.3 Shared domain/schema package
 
@@ -1374,19 +1398,82 @@ type ContentPlaceholder = {
 
 type MessageContentPart = { kind: "text"; text: string } | ContentPlaceholder;
 
+// Ledger v2 task 6.3: one round's model request. The turn's own figures
+// (OwnTurnUsage), plus pi's reported cost.
+type RoundUsage = OwnTurnUsage & { reportedCostUsd?: TokenCount };
+
 interface TurnInspectorDetail {
   turnIndex: number;
   userMessage: MessageContentPart[];
   rounds: {
     request: { index: number; addedMessages: MessageContentPart[]; toolCalls: { name: string; args: MessageContentPart[]; result: MessageContentPart[] }[] };
     response: { index: number; response: MessageContentPart[]; reasoning?: MessageContentPart[] };
+    usage?: RoundUsage; // every provider sets it; optional so older payloads parse
   }[];
+  unavailableReason?: string;
+  // Model calls the turn counts that no round shows.
+  usageOutsideRounds?: { records: number; reason: string; usage: RoundUsage };
+  // Added by the API: per TokenCount figure of RoundUsage (extendedCacheWrite and
+  // reportedCostUsd only when a round records them), the known rounds' sum and how many know it.
+  roundUsageTotals?: Record<string, { value: number | null; knownRounds: number; rounds: number; estimated?: true }>;
 }
 ```
 
 `rounds: []` is a valid, non-error value (the turn genuinely made no model
 request), distinct from `readTurnDetail` returning `null` (the session or
 turn index doesn't exist at all) — see §6.2.4.
+
+**Per-round usage (Ledger v2 task 6.3).** A round is one model request of
+the turn. Its `usage` holds that request's figures, in the same value types
+as the turn's own usage. A figure the log keeps only per turn is unknown
+with a reason, never 0 and never a split of the turn's figure (constraint
+6). The rule every provider keeps, tested by the provider contract
+(`expectRoundUsageToSumToTurn`): for each figure, the rounds plus
+`usageOutsideRounds` sum to the turn's own figure when every part knows it.
+The turn's own figure is `usage.ownUsage` when subagent runs are folded into
+the turn, and `usage` otherwise, because a run is no round of the main agent.
+When some rounds are unknown, the known rounds stay within the turn, and
+`roundUsageTotals` says how many rounds know each figure (`knownRounds` of
+`rounds`, as `knownTurns` of `turns` elsewhere). Token figures sum exactly;
+AI Credits and reported cost sum within floating-point rounding. Rounds are
+not priced: the priced basis stays per turn.
+
+![5. Turn inspector usage per round](diagrams/5-turn-inspector-round-usage.drawio.svg)
+
+<!-- mermaid-source: diagrams/5-turn-inspector-round-usage.drawio.svg
+```mermaid
+classDiagram
+  class TurnInspectorDetail {
+    turnIndex
+    unavailableReason?
+  }
+  class Round {
+    request
+    response
+  }
+  class RoundUsage {
+    TokenCount figures
+    model
+  }
+  class UsageOutsideRounds {
+    records
+    reason
+  }
+  class RoundUsageTotals {
+    value or null
+    knownRounds of rounds
+  }
+  class TurnOwnUsage {
+    ownUsage, else usage
+  }
+  TurnInspectorDetail "1" *-- "0..*" Round : rounds, request order
+  Round "1" *-- "0..1" RoundUsage : usage
+  TurnInspectorDetail "1" *-- "0..1" UsageOutsideRounds : calls no round shows
+  UsageOutsideRounds "1" *-- "1" RoundUsage : usage
+  TurnInspectorDetail "1" *-- "0..1" RoundUsageTotals : added by the API
+  RoundUsage ..> TurnOwnUsage : rounds plus outside sum to
+```
+-->
 
 Note this is the same reasoning as the "AI Credits split" in vision §6 — each
 `TokenCount` slot maps 1:1 onto a term in that section's AI Credits formula.
@@ -1510,19 +1597,19 @@ preventing other sessions from loading.
 ```mermaid
 flowchart LR
   subgraph Sources["Local log sources (read only)"]
-    VscodeLogs["VS Code SQLite + main.jsonl"]
+    VscodeLogs["VS Code SQLite + debug log folder<br>+ agent-traces.db"]
     MitmCapture["mitmproxy capture"]
-    PiLogs["pi session JSONL"]
+    PiLogs["pi session JSONL<br>+ system prompt sidecar"]
     ClaudeLogs["Claude Code session JSONL<br>+ subagents/ folder"]
   end
+
+  SessionCache[("Session cache (in memory, one per provider)<br>summary + detail tiers, id index")]
 
   subgraph Providers["Log-provider boundary"]
     VscodeProvider["VS Code provider"]
     MitmProvider["mitmproxy provider"]
     PiProvider["pi provider"]
     ClaudeProvider["Claude Code provider"]
-    ClaudeBuild["Claude Code build<br>(parse, fold subagent runs)"]
-    SessionCache[("Session cache (in memory)<br>summary + detail tiers, id index")]
     DecoderRegistry{"Vendor decoder registry"}
     AnthropicDecoder["Anthropic decoder"]
     OpenAiDecoder["OpenAI decoder"]
@@ -1536,17 +1623,16 @@ flowchart LR
     Ui["Shared Analyze UI"]
   end
 
-  VscodeLogs --&gt;|rows and spans| VscodeProvider --&gt;|Session| Records
-  MitmCapture --&gt;|HAR exchanges| MitmProvider --&gt;|exchange| DecoderRegistry
+  Sources --&gt;|"stat: size, mtime, ctime"| SessionCache
+  SessionCache --&gt;|"hit: Session[], no parse"| Providers
+  Providers --&gt;|"miss: built Session[], kept if settled"| SessionCache
+  VscodeLogs --&gt;|"store rows every call; spans on a miss"| VscodeProvider --&gt;|Session| Records
+  MitmCapture --&gt;|"miss: HAR exchanges"| MitmProvider --&gt;|exchange| DecoderRegistry
   DecoderRegistry --&gt;|recognized| AnthropicDecoder --&gt;|records| Records
   DecoderRegistry --&gt;|recognized| OpenAiDecoder --&gt;|records| Records
   DecoderRegistry --&gt;|unrecognized| Unknown --&gt;|unavailable record| Records
-  PiLogs --&gt;|entries| PiProvider --&gt;|Session| Records
-  ClaudeLogs --&gt;|"stat: size, mtime, ctime"| SessionCache
-  ClaudeLogs --&gt;|"miss: stream and parse"| ClaudeBuild
-  ClaudeBuild --&gt;|"built Session[], kept if settled"| SessionCache
-  SessionCache --&gt;|"hit or built: Session[]"| ClaudeProvider
-  ClaudeProvider --&gt;|"Session (unpriced)"| Records
+  PiLogs --&gt;|"miss: entries"| PiProvider --&gt;|Session| Records
+  ClaudeLogs --&gt;|"miss: stream and parse"| ClaudeProvider --&gt;|"Session (unpriced)"| Records
   Records --&gt;|records| Enricher --&gt;|Session| Api --&gt;|JSON| Ui
 ```
 -->
@@ -1557,7 +1643,7 @@ API, and UI consume only those records, so adding a provider or decoder does
 not require API or UI changes.
 
 The session cache (Ledger v2 task 6.2b, §6.2.7) sits inside that boundary.
-Only the Claude Code provider reads through it so far.
+Claude Code, pi, mitmproxy and the VS Code provider's classic store read through it; VS Code Agent Host sessions do not.
 It stats the log files on every call and never writes them (constraint 7).
 It holds built sessions before pricing, so the price book, the projects file and the pricing mode apply after it.
 An unknown figure stays unknown through it (constraint 6).
@@ -1571,29 +1657,60 @@ An unknown figure stays unknown through it (constraint 6).
 sequenceDiagram
     participant UI as Frontend
     participant API as Local server API
-    participant SQL as sqlite adapter
+    participant VS as VS Code provider
+    participant SC as Session cache
     participant Enr as session-enricher
     participant JL as jsonl adapter
     participant DB as Local SQLite store
-    participant Log as main.jsonl
+    participant Log as debug-logs/<id>/ folder
+    participant AT as agent-traces.db
 
     UI->>API: GET /api/sessions
-    API->>SQL: listSessions(host_type = 'vscode' OR agent_name = 'GitHub Copilot Chat')
-    SQL->>DB: SELECT ...
-    DB--&gt;>SQL: rows
-    SQL--&gt;>API: session summaries
+    API->>VS: listSessions()
+    VS->>DB: SELECT sessions (host_type = 'vscode' OR agent_name = 'GitHub Copilot Chat') and turns
+    DB--&gt;>VS: rows, read on every call
+    loop each session with a main.jsonl
+        VS->>SC: read("summary", main.jsonl, digest of its rows, build)
+        SC->>Log: stat main.jsonl, the folder and its subagent logs
+        alt version matches a kept entry
+            SC--&gt;>VS: hit: cached summary
+        else changed, or never kept
+            SC->>VS: miss: build()
+            VS->>JL: readClassicUsage(main.jsonl, store turns)
+            JL->>Log: stream main.jsonl and the subagent logs
+            JL--&gt;>VS: parsed usage spans (or none found)
+            VS->>Enr: buildSessionSummary(row, usage)
+            Enr--&gt;>VS: summary
+            VS--&gt;>SC: summary
+            SC--&gt;>VS: summary, kept only if settled 3 s
+        end
+    end
+    Note over VS: no main.jsonl, or a failed build: summarized from the rows, never kept
+    VS->>SC: completeListing(main.jsonl paths)
+    VS--&gt;>API: session summaries
     API--&gt;>UI: session list
 
     UI->>API: GET /api/sessions/:id
-    API->>SQL: getTurns(id), getCheckpoints(id), getSessionFiles(id)
-    SQL->>DB: SELECT ...
-    DB--&gt;>SQL: rows
-    API->>Enr: enrich(sqliteTurns, id)
-    Enr->>JL: streamUsageSpans(id)
-    JL->>Log: read debug-logs/<id>/main.jsonl
-    Log--&gt;>JL: line-delimited events
-    JL--&gt;>Enr: parsed usage spans (or none found)
-    Enr--&gt;>API: Turn[] with usage marked known/unavailable
+    API->>VS: readSession(id)
+    VS->>DB: SELECT the session, its turns and files
+    DB--&gt;>VS: rows, read on every call
+    VS->>SC: read("detail", main.jsonl, digest of its rows, build)
+    SC->>Log: stat main.jsonl, the folder and every entry
+    SC->>AT: stat the db, its -journal and -wal
+    alt version matches a kept entry
+        SC--&gt;>VS: hit: cached Session
+    else changed, or never kept
+        SC->>VS: miss: build()
+        VS->>JL: usage, tool calls, subagent audit, prompt artifacts
+        JL->>Log: stream main.jsonl and subagent logs, read artifacts
+        JL->>AT: cache writes and reasoning by response id
+        JL--&gt;>VS: parsed usage spans (or none found)
+        VS->>Enr: buildSession(rows, usage, extras)
+        Enr--&gt;>VS: Turn[] with usage marked known/unavailable
+        VS--&gt;>SC: Session
+        SC--&gt;>VS: Session, kept only if settled 3 s
+    end
+    VS--&gt;>API: Session, priced later by the service
     API--&gt;>UI: Session (mode = "analyze")
 ```
 -->
@@ -2351,6 +2468,7 @@ sequenceDiagram
     participant UI as Frontend
     participant API as Local server API
     participant Mitm as mitmproxy adapter
+    participant SC as Session cache
     participant Reg as MitmExchangeDecoder registry
     participant Anth as Anthropic decoder
     participant OAI as OpenAI decoder
@@ -2359,27 +2477,51 @@ sequenceDiagram
 
     UI->>API: GET /api/sessions (active provider = mitmproxy)
     API->>Mitm: listSessions()
-    Mitm->>Cap: read configured capture path
-    Cap--&gt;>Mitm: HAR entries
-    Mitm->>Mitm: redact credential headers; group entries into sessions
+    Mitm->>Cap: list the captures folder's .har files
+    loop each capture file
+        Mitm->>SC: read("summary", file, idle gap and decoder ids, build)
+        SC->>Cap: stat: size, mtime, ctime
+        alt version matches a kept entry
+            SC--&gt;>Mitm: hit: cached Session[]
+        else changed, or never kept
+            SC->>Mitm: miss: build()
+            Mitm->>Cap: read the capture
+            Cap--&gt;>Mitm: HAR entries
+            Mitm->>Mitm: redact credential headers; split by idle gap; decode each exchange
+            Mitm--&gt;>SC: one Session per segment
+            SC--&gt;>Mitm: Session[], kept only if settled 3 s
+        end
+    end
+    Mitm->>SC: completeListing(paths, file hash to path)
     Mitm--&gt;>API: session summaries
     API--&gt;>UI: session list
 
     UI->>API: GET /api/sessions/:id
     API->>Mitm: readSession(id)
-    loop each HAR entry in session
-        Mitm->>Reg: recognizes(exchange)?
-        alt Anthropic shape
-            Reg->>Anth: decode(exchange)
-            Anth--&gt;>Reg: normalized record (SSE reassembled)
-        else OpenAI shape
-            Reg->>OAI: decode(exchange)
-            OAI--&gt;>Reg: normalized record (SSE reassembled)
-        else no decoder recognizes it
-            Reg--&gt;>Mitm: unavailable ("unrecognized vendor")
+    Mitm->>SC: pathOfId(file hash), else one scan: stat and hash each capture
+    Mitm->>SC: read("detail", file, idle gap and decoder ids, build)
+    alt version matches a kept entry
+        SC--&gt;>Mitm: hit: cached Session[]
+    else changed, or never kept
+        SC->>Mitm: miss: build()
+        Mitm->>Cap: read the capture
+        Cap--&gt;>Mitm: HAR entries
+        loop each HAR entry in each segment
+            Mitm->>Reg: recognizes(exchange)?
+            alt Anthropic shape
+                Reg->>Anth: decode(exchange)
+                Anth--&gt;>Reg: normalized record (SSE reassembled)
+            else OpenAI shape
+                Reg->>OAI: decode(exchange)
+                OAI--&gt;>Reg: normalized record (SSE reassembled)
+            else no decoder recognizes it
+                Reg--&gt;>Mitm: unavailable ("unrecognized vendor")
+            end
         end
+        Mitm--&gt;>SC: one Session per segment
+        SC--&gt;>Mitm: Session[], kept only if settled 3 s
     end
-    Mitm--&gt;>API: normalized records (usage known/unavailable per exchange)
+    Mitm--&gt;>API: the segment's Session, or null if the capture changed since the id
     API->>Enr: enrich(normalized records, id)
     Enr--&gt;>API: Turn[] with usage marked known/unavailable
     API--&gt;>UI: Session (mode = "analyze", providerId = "mitmproxy")
@@ -2558,6 +2700,27 @@ exactly one round — the full raw `requestBody`/`responseBody` text
 registry uses) run through `build-content-parts.ts` — bypassing the
 `MitmExchangeDecoder` registry entirely, since decoders normalize usage by
 discarding message content, which is exactly what this feature needs back.
+
+**Per-round usage (Ledger v2 task 6.3).** Each provider fills a round's
+`usage` from the record of that model request, and shows usage the turn
+counts that no round shows in `usageOutsideRounds` (§5):
+
+| Provider | A round is | Per-round figures | Outside the rounds |
+|---|---|---|---|
+| VS Code Copilot Chat (classic) | An `llm_request` span answered by an `agent_response` | Uncached input, cache read, output and AI Credits from the span (the wide read keeps its usage attrs); cache writes and reasoning from `agent-traces.db` by `responseId`, unknown without it | `llm_request` spans with no `agent_response` after them (a helper agent's request, or a cut-off one) |
+| VS Code Agent Host | An `assistant.turn_start` slice of the main agent | The `session.usage_record` in the slice, trusted only when the turn's records add up to `session.db`'s totals (the rule the turn's cache writes and reasoning follow); otherwise unknown with that reason. AI Credits are unknown: `session.db` records them per turn | Subagent calls and records before the first round |
+| Claude Code | A `message.id` group of assistant lines | The message's `usage`, read once; a synthetic round keeps the zeros the CLI wrote and the turn skips it | None |
+| pi | An `AssistantMessage` | Its `usage`, with `cost.total` as `reportedCostUsd` | Tool-result, `usage`, compaction and branch-summary entries, and entries before the first user message |
+| mitmproxy | The HAR entry | The decoded exchange, as the turn | None |
+
+`roundUsageTotals` is added by `SessionsRouter.getTurnDetail`, the same for
+every provider. The MCP `get_turn` tool reads the same detail and returns
+`roundUsage`: each round's figures as numbers (null when unknown, with
+`unavailableReasons`), at most 100 rounds with `truncated`, the totals and
+`outsideRounds`. Learn mode has no turn inspector. Turn detail is read on
+demand and never cached, so the session cache (§6.2.7) is unchanged. The web
+turn inspector and the chat views have no place for per-round figures yet,
+so they show none; phase 5 owns that visual change.
 
 **API/frontend**: `GET /api/sessions/:id/turns/:turnIndex` (§8) validates
 `turnIndex` as a non-negative integer (400 otherwise), calls the active
@@ -3005,32 +3168,53 @@ Design and measurements: [plans/ledger-v2/session-cache.md](plans/ledger-v2/sess
 - `FileSessionCache` implements it over `file-stamp.ts` and `lru-session-store.ts`, with an injected `stat` and clock.
 - `NoSessionCache` builds on every call and holds no id index: the provider's default, and what the off switch uses.
 - The composition root builds one cache per provider instance (`composition/session-cache-factory.ts`); routers and services do not know it exists.
-- Only `ClaudeCodeLogProvider` takes one so far; pi, mitmproxy and VS Code classic follow (owner decision 6, option b).
+- `ClaudeCodeLogProvider`, `PiAgentLogProvider`, `MitmproxyLogProvider` and `VscodeLogProvider` (classic store only) take one.
+- The standalone root and its stdio MCP server cache all four; the extension's root (`create-extension-api-service.ts`) caches the VS Code provider with the extension budget.
 
 What is cached, per session file (the key is the file path):
 
 | Tier | Value | Filled by | Bound (standalone) |
 | --- | --- | --- | --- |
-| Summary | The list flavor of the file's sessions (`turns: []`, no tool inventory) | `listSessions` | 50,000 entries |
+| Summary | The list flavor of the file's sessions, as `listSessions` returns them (`turns: []`) | `listSessions` | 50,000 entries |
 | Detail | The detail flavor, as `readSession` returns it before pricing | `readSession` | 2,000 entries and 512 MiB of source bytes |
-| Id index | Session id to file path | Each full listing, or one scan for an id it lacks | One map per provider |
+| Id index | The provider's lookup key to file path | Each full listing, or one scan for a key it lacks | One map per provider |
+
+Per provider:
+
+| Provider | Sessions per file | Salt | Declared dependencies | Id index key |
+| --- | --- | --- | --- | --- |
+| Claude Code | 1 | `cc1` | The session's `subagents/` folder and every entry in it | The session id |
+| pi | 1 per leaf branch | `pi1` | The system prompt sidecar log, when configured | The file hash, the part of the id before `__branch__` |
+| mitmproxy | 1 per idle-gap segment | `mitm1`, plus the idle gap and the decoder ids per file | None | The file hash, the part of the id before the segment index |
+| VS Code classic | 1, keyed by its resolved `main.jsonl` | `vsc1`, plus a SHA-256 of the session's store rows per tier (the detail adds the `agent-traces.db` path) | Summary: the session folder and its subagent logs. Detail: the folder, every entry in it, `agent-traces.db`, its `-journal` and `-wal` | None: ids resolve through the store |
+
+- A pi entry holds every branch of the file; `readSession` picks its branch by exact id.
+- An id the pi list never hands out (a plain file hash for a forked file, a branch id for an unforked one) is resolved from the file as before the cache.
+- The pi sidecar is one log for every session, so an append to it makes every pi entry build again.
+- A pi build reads the sidecar once per call and again when its stamp changed since, so no build uses a sidecar older than its version.
+- A mitmproxy entry holds every segment of the capture; `readSession` takes the segment at the id's index and checks that its file hash is the requested one.
+- The mitmproxy idle gap and decoder ids reach the version through the file reference's `variant`, so a provider with another gap or decoder set never gets these sessions, even from a shared cache.
+- Each file holds one version per tier: switching between two gaps builds again, never serves the other gap's sessions.
+- VS Code's store queries run on every call; their rows reach the version through the file reference's `variant`, so a renamed session or a new turn row builds again with no file changed.
+- A VS Code build that fails is not kept; the list then summarizes that session from its rows, after the cache, as before.
 
 - Both tiers are least recently used out; a value heavier than the whole budget is returned and not kept.
-- The extension's budget (500 entries and 128 MiB) is defined for the VS Code follow-up.
+- The extension's budget is 500 detail entries and 128 MiB.
 - Priced figures, insight rows, findings, turn detail and traces are not cached.
+- Not cached in VS Code: Agent Host sessions, a classic session with no `main.jsonl` (built from its rows alone), and the system prompt text. The extension's MCP server (`create-copilot-mcp-services.ts`) runs without a cache.
 
 Freshness:
 
-- The version of a value is a salt (`cc1`) plus the size, mtime and ctime of the file and of each declared dependency, taken before the read.
-- Claude Code declares the session's `subagents/` folder and every entry in it; an absent folder counts too, so its creation is a change.
+- The version of a value is the provider's salt plus the size, mtime and ctime of the file and of each declared dependency, taken before the read.
+- An absent dependency counts too, so its creation is a change (a Claude Code `subagents/` folder, a pi sidecar).
 - A value is kept only when every stamp is at least 3 s older than the clock (settled), so a file written during or just before the read is parsed again next time.
 - A build that read other sessions' folders (plan D7) is returned and not kept, as those files are not in its version.
 - After each full listing, entries of files no longer listed are dropped and the id index is replaced.
 - Concurrent reads of the same file and version share one build; a failed build reaches every waiter and is not kept.
-- `readSession` checks that the session it found has the requested id: the id hashes the file's path and mtime, so an id from before an edit returns null.
+- `readSession` checks that the session it found has the requested id: Claude Code, pi and mitmproxy ids hash the file's path and mtime, so an id from before an edit returns null.
 - The one known staleness is a network drive whose client caches file attributes.
 
-Off switch: `AGENT_COST_ANALYZER_SESSION_CACHE=off` in the environment of the standalone app or its MCP server, or the composition option `sessionCache: false`, which wins over the variable.
+Off switch: `AGENT_COST_ANALYZER_SESSION_CACHE=off` in the environment of the standalone app, its MCP server or the VS Code extension host, or the composition option `sessionCache: false`, which wins over the variable.
 Any value other than `on`, `off`, `1`, `0`, `true`, `false` or empty stops startup with an error.
 
 ![6.2.7 Session cache read path](diagrams/6-2-7-session-cache-read-path.drawio.svg)
@@ -3517,7 +3701,7 @@ themselves.
 | `GET /api/sessions` | `Session[]` summaries from the active log provider; the endpoint and response shape do not vary by provider |
 | `GET /api/sessions/:id` | Full enriched `Session` from the active provider (mode=`analyze`), including `usageDataAvailable` |
 | `GET /api/sessions/:id/system-prompt` | Raw `text/plain` of the session's captured base system prompt (Phase 6 addendum); 404 if no system-prompt artifact was captured |
-| `GET /api/sessions/:id/turns/:turnIndex` | `TurnInspectorDetail` — one turn's actual LLM request/response round-trip(s), scoped to only the content that turn added (Phase 9.5, §6.2.4); used for on-demand deep dives, avoiding sending every turn's full detail up front. 404 if the session or turn index doesn't exist; 400 for a non-numeric/negative `turnIndex` |
+| `GET /api/sessions/:id/turns/:turnIndex` | `TurnInspectorDetail`: one turn's actual LLM request/response round-trip(s), scoped to only the content that turn added (Phase 9.5, §6.2.4); used for on-demand deep dives, avoiding sending every turn's full detail up front. Each round carries its `usage`, the turn may carry `usageOutsideRounds`, and the response adds `roundUsageTotals` unless the rounds are unknown as a whole (Ledger v2 task 6.3, §5). 404 if the session or turn index doesn't exist; 400 for a non-numeric/negative `turnIndex` |
 | `GET /api/sessions/:id/audit` | `SessionAudit` (Phase 9.10, [tool-call-audit.md](https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/tool-call-audit.md)): per-status totals, failure rate over known outcomes (`null` when none known), by-tool/program/category breakdowns, per-turn outcome counts, every classified call (each with `origin`), retry groups, failure-recovery cost, outcome coverage, and, when a subagent run exists, `byOrigin` and the `subagentRuns` table (step 10.20). Optional `?provider=<id>` audits a provider other than the active one (400 if unknown); 404 for an unknown session |
 | `GET /api/sessions/:id/tool-calls` | `{ total, calls: AuditedToolCall[] }`: one session's classified tool calls, filtered by `status`/`category`/`kind` (comma-separated enum lists), `origin` (`main`, `subagent`), `runId`, `tool`, `program`, `turn`, paged by `offset`/`limit`, optional `provider`. 400 on an invalid value |
 | `GET /api/sessions/:id/replay?model&pricing&provider` | `SessionReplay` (Phase 14 step 14.5, §6.5): the session replayed on `model` (a vendor profile's model id, at most 100 characters; log spellings resolve), per turn and in total beside the measured figures, with coverage, the self-check and the assumptions, always `simulated: true`. `pricing` is `session-channel` (default), `copilot` or `api` (D2); optional `provider`. 400 for a bad query or a model no vendor profile lists; 404 for an unknown session or one that can't be replayed, with the reason. Webview RPC `getSessionReplay` in the extension (D5); also MCP `replay_session` |
@@ -3632,6 +3816,7 @@ agent-cost-analyzer/
           session-turns/
           settings/
         routes/        # Ledger v2 phase 2: the route model and the route-source seam (§4.2.1)
+        shell/         # Ledger v2 task 3.9: the shell's hooks, layout rules and composition components (§4.2.2)
         state/
         api-client/
         charts/

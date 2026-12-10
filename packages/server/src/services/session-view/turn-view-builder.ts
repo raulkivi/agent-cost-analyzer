@@ -46,9 +46,18 @@ function compactCall(call: ToolCallRecord): TurnView["toolCalls"][number] {
 
 const UNPRICED = new TurnCostFigureBuilder();
 
+// Ledger v2 task 6.3: the turn's per-round usage, or why it is unknown.
+export type TurnRoundUsageLookup = Pick<TurnView, "roundUsage" | "roundUsageUnavailableReason">;
+
 // Step 15.6: `cost` is the turn's three bases (TurnPricer); without it,
 // billed and reported come from the usage and priced is unknown.
-export function buildTurnView(session: Session, turnIndex: number, options: TurnViewOptions = {}, cost?: TurnCostFigures): TurnView | null {
+export function buildTurnView(
+  session: Session,
+  turnIndex: number,
+  options: TurnViewOptions = {},
+  cost?: TurnCostFigures,
+  rounds: TurnRoundUsageLookup = {},
+): TurnView | null {
   const turn = session.turns.find((candidate) => candidate.index === turnIndex);
   if (!turn) {
     return null;
@@ -77,5 +86,7 @@ export function buildTurnView(session: Session, turnIndex: number, options: Turn
     toolCalls: turn.toolCalls.map(compactCall),
     ...(textReason ? { textUnavailableReason: textReason } : {}),
     ...(callsReason ? { toolCallsUnavailableReason: callsReason } : {}),
+    ...(rounds.roundUsage ? { roundUsage: rounds.roundUsage } : {}),
+    ...(rounds.roundUsageUnavailableReason ? { roundUsageUnavailableReason: rounds.roundUsageUnavailableReason } : {}),
   };
 }

@@ -1,6 +1,6 @@
 # Developer documentation
 
-**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 For people building or changing Agent Cost Analyzer and the AI Credits
 Analyzer extension. Users: start at the [root README](../README.md).
@@ -54,6 +54,8 @@ Completed plans were removed from `docs/plans/` on 2026-11-22. Links to them poi
   Analyze mode), data sources, and non-goals.
 - [Architecture](architecture.md) — system design: components, domain
   model, data flow, API design, tech stack, and project structure.
+- [Decision records](decisions/README.md) — one short record per
+  architecture decision of the Ledger v2 plan, with its status.
 - [Implementation plan](implementation-plan.md) — phase-by-phase build
   plan with exit criteria and dependencies. Its
   [1.0.0 release](implementation-plan.md#100-release) section holds the
@@ -86,7 +88,7 @@ Completed plans were removed from `docs/plans/` on 2026-11-22. Links to them poi
   Claude Code").
 - [MCP tools v2 plan](https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/mcp-tools-v2.md) — assessment of the MCP
   tools and the Phase 9.12 additions: session and cross-provider cost,
-  security/anomaly/behaviour findings, a one-turn drill-down, server
+  security/anomaly/behavior findings, a one-turn drill-down, server
   instructions and output schemas.
 - [MCP Apps plan](https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/mcp-apps.md) — Phase 12 (done: MVP released in
   extension 0.4.0 and app 0.10.0; Increment 2 in extension 0.6.0 and app
@@ -118,7 +120,7 @@ Completed plans were removed from `docs/plans/` on 2026-11-22. Links to them poi
 - [Insights dashboard plan](https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/insights-dashboard.md) — design and
   decisions for the QlikView-style associative dashboard across every
   provider: cost and tokens, tool calls and failures, and security
-  signals (risky commands, anomalies, behaviour changes) that say what
+  signals (risky commands, anomalies, behavior changes) that say what
   happened, when and why.
 - [VS Code extension plan](plans/vscode-extension.md) — Phase 10
   (code and docs done through step 10.11; screenshots and release pending): AI Credits

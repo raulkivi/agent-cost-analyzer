@@ -149,7 +149,8 @@ export class FileSessionCache implements SessionCache {
       if (dependencies.length + 1 > MAX_STAMPS) return UNCACHEABLE;
       const stamps: (FileStamp | null)[] = [main];
       for (const dependency of dependencies) stamps.push(this.#stat(dependency));
-      const version = versionOf(this.#salt, stamps);
+      const salt = file.variant === undefined ? this.#salt : `${this.#salt}:${file.variant}`;
+      const version = versionOf(salt, stamps);
       if (version.length > MAX_VERSION_LENGTH) return UNCACHEABLE;
       let settled = true;
       let bytes = 0;
@@ -160,8 +161,9 @@ export class FileSessionCache implements SessionCache {
       }
       return { kind: "versioned", version, settled, bytes: Math.min(Math.max(bytes, 1), MAX_WEIGHT_LIMIT) };
     } catch {
-      // A file that cannot be stated is built as without a cache: the build
-      // reports the error, and nothing is kept.
+      // A file that cannot be stated, or a variant no version can hold, is
+      // built as without a cache: the build reports any error, and nothing
+      // is kept.
       return UNCACHEABLE;
     }
   }

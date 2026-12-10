@@ -24,12 +24,21 @@ import { groupBranchEntriesByUserMessage, type PiTurnGroup } from "./turn-groupe
 import { extractToolCalls, extractTurnUsage } from "./usage-extractor.js";
 import { buildTurnInspectorDetail } from "./turn-inspector-builder.js";
 import { latestContextEdits } from "./context-edits.js";
-import { computeBranchSessionId, computePiFileHash, parseBranchSessionId } from "./session-id.js";
+import {
+  computeBranchSessionId,
+  computePiFileHash,
+  indexPiSessionFileHashes,
+  parseBranchSessionId,
+  piFileHashOfSessionId,
+} from "./session-id.js";
 import { resolvePiSystemPrompt } from "./resolve-pi-system-prompt.js";
 import { toolDefinitionTokenLookup, type ToolDefinitionTokenReasons } from "../jsonl/tool-definition-tokens.js";
 import { buildToolInventory } from "../jsonl/tool-inventory.js";
 import { readSystemPromptSidecarIndex, type SidecarIndex } from "./system-prompt-sidecar-reader.js";
 import { describeTurnUsage } from "../../services/turn-usage-sentence.js";
+import { stampToken } from "../log-providers/session-cache/file-stamp.js";
+import { statFileStamp } from "../log-providers/session-cache/file-session-cache.js";
+import { NoSessionCache, type SessionBuild, type SessionCache, type SessionFileRef } from "../log-providers/session-cache/session-cache.js";
 
 // Phase 16 SR2: pi persists each declared tool's description and parameters in
 // the session file, and a tool removed mid-session keeps its last one (V27).
@@ -39,6 +48,8 @@ const PI_TOOL_DEFINITION_REASONS: ToolDefinitionTokenReasons = {
 };
 
 const PROVIDER_ID = "pi-agent";
+/** Session cache salt (session-cache.md §2.3): bump it when a build's output changes shape. */
+export const PI_SESSION_CACHE_SALT = "pi1";
 // Phase 15 step 15.1: the folder is on the session header line only; a file
 // without a valid header has none. pi records no git branch.
 export const PI_NO_FOLDER_REASON = "This pi session file has no session header, so its working folder is unknown.";
@@ -53,7 +64,11 @@ export interface PiAgentLogProviderOptions {
   // extension is installed — Session.systemPrompt simply stays unset for
   // every session, exactly as before this option existed.
   systemPromptLogPath?: string | null;
+  /** Task 6.2b: parsed sessions and the id index. Without one every call reads the files, as before. */
+  sessionCache?: SessionCache;
 }
+
+type SidecarIndexLoader = () => Promise<SidecarIndex>;
 
 function reasonOf(tokenCount: TokenCount): string {
   return tokenCount.known ? "" : tokenCount.reason;
@@ -138,7 +153,11 @@ export class PiAgentLogProvider implements LogProvider, SystemPromptTextReader {
   readonly id = PROVIDER_ID;
   readonly label = "pi coding agent";
 
-  constructor(private readonly options: PiAgentLogProviderOptions) {}
+  private readonly sessionCache: SessionCache;
+
+  constructor(private readonly options: PiAgentLogProviderOptions) {
+    this.sessionCache = options.sessionCache ?? new NoSessionCache();
+  }
 
   private listSessionFilePaths(): string[] {
     return this.options.sessionsDirPath ? listPiAgentSessionFiles(this.options.sessionsDirPath) : [];
@@ -235,36 +254,116 @@ export class PiAgentLogProvider implements LogProvider, SystemPromptTextReader {
     return readSystemPromptSidecarIndex(this.options.systemPromptLogPath ?? null);
   }
 
-  private async buildSessionsFromFile(filePath: string, sidecarIndex: SidecarIndex): Promise<Session[]> {
+  // One sidecar read per call, shared by the call's builds. Each build asks
+  // again, and a sidecar whose stamp changed since is read again, so a build
+  // never uses an index older than the stamp the session cache took for it.
+  private sidecarIndexLoader(): SidecarIndexLoader {
+    let memo: { token: string; index: Promise<SidecarIndex> } | undefined;
+    return () => {
+      const token = this.sidecarStampToken();
+      if (token !== null && memo?.token === token) return memo.index;
+      const index = this.loadSidecarIndex();
+      memo = token === null ? undefined : { token, index };
+      return index;
+    };
+  }
+
+  // Null when the sidecar cannot be stated: it is then read on every ask.
+  private sidecarStampToken(): string | null {
+    const sidecar = this.options.systemPromptLogPath;
+    if (!sidecar) return "none";
+    try {
+      return stampToken(statFileStamp(sidecar));
+    } catch {
+      return null;
+    }
+  }
+
+  private async buildSessionsFromFile(filePath: string, sidecarIndex: SidecarIndexLoader): Promise<Session[]> {
     const { header, entries } = await readPiSessionFile(filePath);
     const leafIds = findLeafEntryIds(entries);
+    if (leafIds.length === 0) return [];
+    const index = await sidecarIndex();
     return leafIds.map((leafId, leafIndex) =>
-      this.buildSessionForBranch(filePath, header, entries, leafId, leafIndex, leafIds.length, sidecarIndex),
+      this.buildSessionForBranch(filePath, header, entries, leafId, leafIndex, leafIds.length, index),
     );
   }
 
+  // Task 6.2b (session-cache.md §2.3): one cache entry per file holds every
+  // branch's session; each keeps its own id, so a read picks its branch by id.
+  private fileRef(filePath: string): SessionFileRef {
+    const sidecar = this.options.systemPromptLogPath;
+    return sidecar ? { path: filePath, dependencies: () => [sidecar] } : { path: filePath };
+  }
+
+  private async buildFile(filePath: string, sidecarIndex: SidecarIndexLoader): Promise<SessionBuild> {
+    return { sessions: await this.buildSessionsFromFile(filePath, sidecarIndex), keepable: true };
+  }
+
   async listSessions(): Promise<Session[]> {
-    const sidecarIndex = await this.loadSidecarIndex();
-    const sessionsPerFile = await Promise.all(
-      this.listSessionFilePaths().map((filePath) => this.buildSessionsFromFile(filePath, sidecarIndex)),
+    const sidecarIndex = this.sidecarIndexLoader();
+    const filePaths = this.listSessionFilePaths();
+    const perFile = await Promise.all(
+      filePaths.map((filePath) =>
+        this.sessionCache.read("summary", this.fileRef(filePath), async () => {
+          const build = await this.buildFile(filePath, sidecarIndex);
+          return { ...build, sessions: build.sessions.map((session) => ({ ...session, turns: [] })) };
+        }),
+      ),
     );
-    return sessionsPerFile
-      .flat()
-      .map((session) => ({ ...session, turns: [] }))
-      .sort((a, b) => (b.startedAt ?? "").localeCompare(a.startedAt ?? ""));
+    // The index is keyed by the file part of each id, the part a read resolves.
+    const hashToPath = new Map<string, string>();
+    const sessions: Session[] = [];
+    perFile.forEach((built, index) => {
+      // Null only when the file went away since the listing.
+      for (const session of built ?? []) {
+        const hash = piFileHashOfSessionId(session.id);
+        if (!hashToPath.has(hash)) hashToPath.set(hash, filePaths[index]!);
+        sessions.push(session);
+      }
+    });
+    this.sessionCache.completeListing(filePaths, hashToPath);
+    return sessions.sort((a, b) => (b.startedAt ?? "").localeCompare(a.startedAt ?? ""));
+  }
+
+  // One scan of the listing (stat and hash, no parse), which also refreshes
+  // the index; the old lookup hashed files until one matched.
+  private scanForSessionFile(fileHash: string): string | undefined {
+    const filePaths = this.listSessionFilePaths();
+    const hashToPath = indexPiSessionFileHashes(filePaths);
+    this.sessionCache.completeListing(filePaths, hashToPath);
+    return hashToPath.get(fileHash);
+  }
+
+  // The turn and prompt readers keep reading the file (design §2.4); only the
+  // lookup uses the index, checked by hashing the one indexed file.
+  private resolveSessionFilePath(fileHash: string): string | undefined {
+    const indexed = this.sessionCache.pathOfId(fileHash);
+    if (indexed !== undefined && this.hashOrNull(indexed) === fileHash) return indexed;
+    return this.scanForSessionFile(fileHash);
+  }
+
+  private hashOrNull(filePath: string): string | null {
+    try {
+      return computePiFileHash(filePath);
+    } catch {
+      return null;
+    }
   }
 
   private async resolveBranch(sessionId: string): Promise<
     | { filePath: string; header: PiSessionHeader | null; entries: PiRawEntry[]; leafId: string; leafIndex: number; leafCount: number }
     | null
   > {
-    const parsed = parseBranchSessionId(sessionId);
-    const fileHash = parsed?.fileHash ?? sessionId;
-    const filePath = this.listSessionFilePaths().find((file) => computePiFileHash(file) === fileHash);
-    if (!filePath) {
-      return null;
-    }
+    const filePath = this.resolveSessionFilePath(piFileHashOfSessionId(sessionId));
+    return filePath === undefined ? null : this.readBranch(filePath, sessionId);
+  }
 
+  private async readBranch(filePath: string, sessionId: string): Promise<
+    | { filePath: string; header: PiSessionHeader | null; entries: PiRawEntry[]; leafId: string; leafIndex: number; leafCount: number }
+    | null
+  > {
+    const parsed = parseBranchSessionId(sessionId);
     const { header, entries } = await readPiSessionFile(filePath);
     const leafIds = findLeafEntryIds(entries);
     const leafId = parsed?.leafId ?? leafIds[0];
@@ -276,8 +375,32 @@ export class PiAgentLogProvider implements LogProvider, SystemPromptTextReader {
     return { filePath, header, entries, leafId, leafIndex, leafCount: leafIds.length };
   }
 
+  // Task 6.2b: the index first, then one scan. A session the list hands out
+  // is found by its exact id in the file's cached sessions; an id the list
+  // never hands out (a plain file hash for a forked file, or a branch id for
+  // an unforked one) is resolved from the file as before the cache.
   async readSession(sessionId: string): Promise<Session | null> {
-    const resolved = await this.resolveBranch(sessionId);
+    const fileHash = piFileHashOfSessionId(sessionId);
+    const indexed = this.sessionCache.pathOfId(fileHash);
+    if (indexed !== undefined) {
+      const found = await this.findInFile(indexed, sessionId);
+      if (found !== null) return found;
+    }
+    const filePath = this.scanForSessionFile(fileHash);
+    if (filePath === undefined) return null;
+    return (await this.findInFile(filePath, sessionId)) ?? this.readBranchSession(filePath, sessionId);
+  }
+
+  private async findInFile(filePath: string, sessionId: string): Promise<Session | null> {
+    const sidecarIndex = this.sidecarIndexLoader();
+    const sessions = await this.sessionCache.read("detail", this.fileRef(filePath), () => this.buildFile(filePath, sidecarIndex));
+    // The id embeds the file's mtime: a session edited since its id was
+    // handed out is a different session now.
+    return sessions?.find((session) => session.id === sessionId) ?? null;
+  }
+
+  private async readBranchSession(filePath: string, sessionId: string): Promise<Session | null> {
+    const resolved = await this.readBranch(filePath, sessionId);
     if (!resolved) {
       return null;
     }

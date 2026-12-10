@@ -19,6 +19,13 @@ export interface SessionFileRef {
    * Called only by a cache that needs a version.
    */
   readonly dependencies?: () => readonly string[];
+  /**
+   * What else the build depends on that is not a file, such as a provider
+   * option or a digest of database rows. It joins the salt in the version,
+   * so a value built for another variant is never served. At most 256
+   * characters with the salt, and no `|`; otherwise nothing is kept.
+   */
+  readonly variant?: string;
 }
 
 export interface SessionBuild {

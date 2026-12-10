@@ -10,6 +10,7 @@ import { ClaudeCodeRunTranscriptCache } from "./claude-code-run-cache.js";
 import { copySubagentFixtureCase, makeSubagentCapFolder } from "./subagent-fixture-builders.js";
 import { MAX_CLAUDE_CODE_SUBAGENT_FILES_PER_SESSION } from "./subagent-transcript-path.js";
 import { readSubagentTranscript } from "./subagent-transcript-reader.js";
+import { expectProviderRoundUsageToSumToTurns } from "../../test-support/round-usage-invariant.js";
 
 const tempDirs: string[] = [];
 const tempDir = () => {
@@ -219,4 +220,34 @@ describe("ClaudeCodeLogProvider with subagent runs", () => {
       console.info(`Claude Code list, runs at ${(runBytes / sessionBytes).toFixed(1)}x session bytes: cold ${cold.toFixed(0)} ms (budget ${COLD_BUDGET_MS} ms), warm ${warm.toFixed(0)} ms`);
     });
   });
+});
+
+// Ledger v2 task 6.3: a turn's tokens include its runs, but runs are no round
+// of the main agent, so the rounds sum to the main agent's own figures.
+describe("ClaudeCodeLogProvider per-round usage with subagent runs", () => {
+  it("sums the rounds to ownUsage, not to the total that includes the run", async () => {
+    const root = tempDir();
+    copySubagentFixtureCase("linked-run", root);
+    const provider = new ClaudeCodeLogProvider({ projectsDirPath: root });
+    const [summary] = await provider.listSessions();
+    const session = (await provider.readSession(summary!.id))!;
+    const turn = session.turns.find((candidate) => (candidate.usage.subagents ?? []).length > 0)!;
+
+    const detail = (await provider.readTurnDetail(session.id, turn.index))!;
+    const roundOutput = detail.rounds.reduce((sum, round) => sum + knownValue(round.usage!.output)!, 0);
+
+    expect(roundOutput).toBe(120);
+    expect(turn.usage.ownUsage?.output).toEqual({ known: true, value: 120 });
+    expect(knownValue(turn.usage.output)).toBeGreaterThan(120);
+  });
+
+  it.each(["linked-run", "nested-run", "fork-copy", "continued-run", "off-branch-call", "one-hour-cache", "synthetic-round", "missing-transcript"])(
+    "keeps the rule on every turn of the %s case",
+    async (fixtureCase) => {
+      const root = tempDir();
+      copySubagentFixtureCase(fixtureCase, root);
+
+      expect(await expectProviderRoundUsageToSumToTurns(new ClaudeCodeLogProvider({ projectsDirPath: root }))).toBeGreaterThan(0);
+    },
+  );
 });

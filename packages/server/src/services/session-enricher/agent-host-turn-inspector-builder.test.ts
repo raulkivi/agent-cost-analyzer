@@ -6,7 +6,12 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { CopilotEvent } from "../../data-sources/agent-host/copilot-event.js";
 import { PLACEHOLDER_THRESHOLD_CHARS } from "../../data-sources/log-providers/build-content-parts.js";
-import { buildAgentHostTurnInspector } from "./agent-host-turn-inspector-builder.js";
+import { AGENT_HOST_ROUND_AI_CREDITS_REASON, AGENT_HOST_SUBAGENT_CALLS_REASON, buildAgentHostTurnInspector } from "./agent-host-turn-inspector-builder.js";
+import {
+  AGENT_HOST_CACHE_WRITE_NOT_REPORTED_REASON,
+  AGENT_HOST_USAGE_RECORDS_INCOMPLETE_REASON,
+  AGENT_HOST_USAGE_RECORDS_NO_TOTALS_REASON,
+} from "./agent-host-turn-token-detail-builder.js";
 import { segmentCopilotTurns, type MatchedTurn } from "./copilot-turn-segmenter.js";
 
 const fixtureDir = path.resolve(
@@ -288,5 +293,100 @@ describe("buildAgentHostTurnInspector", () => {
       expect(detail.rounds).toHaveLength(1);
       expect(detail.rounds[0]!.response.response).toHaveLength(1);
     });
+  });
+});
+
+// Ledger v2 task 6.3: each round's usage is its session.usage_record's, used
+// only when the turn's records add up to session.db's totals (the rule the
+// turn's cache-write and reasoning figures already follow).
+describe("buildAgentHostTurnInspector per-round usage", () => {
+  const record = (input: number, read: number, write: number, reasoning: number, output: number, agentId: string | null = null, extra: Record<string, unknown> = {}) =>
+    ev(
+      "session.usage_record",
+      { usage: { model: agentId ? "claude-haiku-5" : "claude-sonnet-5", inputTokens: input, cacheReadTokens: read, cacheWriteTokens: write, reasoningTokens: reasoning, outputTokens: output, ...extra } },
+      agentId,
+    );
+  const twoRounds = (...subagent: CopilotEvent[]) =>
+    turnOf(
+      { content: "go" },
+      start(),
+      record(1000, 600, 200, 30, 80),
+      message({ content: "a" }),
+      ...subagent,
+      start(),
+      record(1500, 1000, 100, 0, 120),
+      message({ content: "b" }),
+    );
+
+  it("gives each round its record's figures when the records cover the turn's totals", () => {
+    const detail = buildAgentHostTurnInspector(0, twoRounds(), { input: 2500, cached: 1600, output: 200 });
+
+    const [first, second] = detail.rounds.map((round) => round.usage!);
+    expect(first).toMatchObject({
+      uncachedInput: { known: true, value: 200 },
+      cacheRead: { known: true, value: 600 },
+      cacheWrite: { known: true, value: 200 },
+      reasoning: { known: true, value: 30 },
+      output: { known: true, value: 80 },
+      costAiCredits: { known: false, reason: AGENT_HOST_ROUND_AI_CREDITS_REASON },
+      model: "claude-sonnet-5",
+    });
+    expect(second.uncachedInput).toEqual({ known: true, value: 400 });
+    expect(detail.usageOutsideRounds).toBeUndefined();
+  });
+
+  it("makes every round's tokens unknown, never 0, when the records don't add up to the turn's totals", () => {
+    const detail = buildAgentHostTurnInspector(0, twoRounds(), { input: 9999, cached: 1600, output: 200 });
+
+    const usage = detail.rounds[0]!.usage!;
+    expect(usage.output).toEqual({ known: false, reason: AGENT_HOST_USAGE_RECORDS_INCOMPLETE_REASON });
+    expect(usage.uncachedInput).toEqual({ known: false, reason: AGENT_HOST_USAGE_RECORDS_INCOMPLETE_REASON });
+  });
+
+  it("makes every round's tokens unknown when session.db has no totals to check the records against", () => {
+    const detail = buildAgentHostTurnInspector(0, twoRounds(), null);
+
+    expect(detail.rounds[1]!.usage!.cacheRead).toEqual({ known: false, reason: AGENT_HOST_USAGE_RECORDS_NO_TOTALS_REASON });
+  });
+
+  it("shows a subagent's calls outside the rounds, so rounds plus them make the turn's totals", () => {
+    const subagent = [start("agent-1"), record(400, 300, 50, 5, 40, "agent-1"), message({ content: "sub" }, "agent-1")];
+    const detail = buildAgentHostTurnInspector(0, twoRounds(...subagent), { input: 2900, cached: 1900, output: 240 });
+
+    expect(detail.rounds).toHaveLength(2);
+    expect(detail.usageOutsideRounds).toMatchObject({
+      records: 1,
+      reason: AGENT_HOST_SUBAGENT_CALLS_REASON,
+      usage: { uncachedInput: { known: true, value: 50 }, cacheRead: { known: true, value: 300 }, output: { known: true, value: 40 }, model: "claude-haiku-5" },
+    });
+    const sum = (figure: "cacheRead" | "output") =>
+      [...detail.rounds.map((round) => round.usage!), detail.usageOutsideRounds!.usage].reduce((total, usage) => total + (usage[figure].known ? (usage[figure] as { value: number }).value : Number.NaN), 0);
+    expect(sum("cacheRead")).toBe(1900);
+    expect(sum("output")).toBe(240);
+  });
+
+  it("follows the turn when one record doesn't report its cache writes: no round's cache writes, and the writes stay in uncached input", () => {
+    const turn = turnOf(
+      { content: "go" },
+      start(),
+      record(1000, 600, 200, 30, 80),
+      message({ content: "a" }),
+      start(),
+      record(1500, 1000, 100, 0, 120, null, { cacheDetailsReported: false }),
+      message({ content: "b" }),
+    );
+
+    const [first] = buildAgentHostTurnInspector(0, turn, { input: 2500, cached: 1600, output: 200 }).rounds.map((round) => round.usage!);
+
+    expect(first!.cacheWrite).toEqual({ known: false, reason: AGENT_HOST_CACHE_WRITE_NOT_REPORTED_REASON });
+    expect(first!.uncachedInput).toEqual({ known: true, value: 400 });
+  });
+
+  it("makes a round without a record unknown with a reason", () => {
+    const turn = turnOf({ content: "go" }, start(), record(1000, 600, 200, 30, 80), message({ content: "a" }), start(), message({ content: "b" }));
+
+    const usage = buildAgentHostTurnInspector(0, turn, { input: 1000, cached: 600, output: 80 }).rounds[1]!.usage!;
+
+    expect(usage.output).toEqual({ known: false, reason: expect.stringContaining("no usage record") });
   });
 });

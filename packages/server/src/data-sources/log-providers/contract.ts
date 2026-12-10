@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { sessionSchema, type Session } from "@agent-cost-analyzer/domain";
 import type { LogProvider } from "./log-provider.js";
+import { expectProviderRoundUsageToSumToTurns } from "../../test-support/round-usage-invariant.js";
 
 // Shared assertions every LogProvider must satisfy, regardless of source
 // (architecture.md §11.4: "write contract tests that run the same
@@ -135,7 +136,15 @@ export function describeLogProviderContract(
         expect(detail).not.toBeNull();
         expect(detail!.turnIndex).toBe(turnIndexWithRoundTrip);
         expect(detail!.rounds.length).toBeGreaterThan(0);
+        expect(detail!.rounds.every((round) => round.usage !== undefined)).toBe(true);
       });
     }
+
+    // Ledger v2 task 6.3: for each figure, when every round knows it the
+    // rounds plus the usage outside them sum exactly to the turn's own
+    // figure; otherwise the known rounds stay within it.
+    it("readTurnDetail gives every round its usage, and the rounds sum to each turn's own figures", async () => {
+      await expectProviderRoundUsageToSumToTurns(fixture.buildAvailableProvider());
+    });
   });
 }

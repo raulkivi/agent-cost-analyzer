@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { FileSessionCache } from "../data-sources/log-providers/session-cache/file-session-cache.js";
-import { STANDALONE_SESSION_CACHE_BUDGET } from "../data-sources/log-providers/session-cache/session-cache-budgets.js";
+import { EXTENSION_SESSION_CACHE_BUDGET, STANDALONE_SESSION_CACHE_BUDGET } from "../data-sources/log-providers/session-cache/session-cache-budgets.js";
 import { NoSessionCache, type SessionCache } from "../data-sources/log-providers/session-cache/session-cache.js";
 import { sessionCacheEnabledFromEnv } from "../platform/session-cache/session-cache-from-env.js";
 
@@ -10,6 +10,10 @@ export type SessionCacheFactory = (salt: string) => SessionCache;
 
 export const standaloneSessionCacheFactory: SessionCacheFactory = (salt) =>
   new FileSessionCache({ salt, budget: STANDALONE_SESSION_CACHE_BUDGET });
+
+/** The VS Code extension host, which other extensions share (design §6). */
+export const extensionSessionCacheFactory: SessionCacheFactory = (salt) =>
+  new FileSessionCache({ salt, budget: EXTENSION_SESSION_CACHE_BUDGET });
 
 export interface SessionCacheCompositionOptions {
   /** Task 6.2b: false turns the session cache off; omitted, AGENT_COST_ANALYZER_SESSION_CACHE decides (on by default). */

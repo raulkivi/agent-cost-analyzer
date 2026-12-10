@@ -3,15 +3,16 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import type { Session, TokenCount, Turn, TurnInspectorDetail, TurnUsage } from "@agent-cost-analyzer/domain";
-import { unavailableTokenCount, unknownWorkspace } from "@agent-cost-analyzer/domain";
+import { roundUsageOfRequest, unavailableTokenCount, unknownWorkspace } from "@agent-cost-analyzer/domain";
 import type { LogProvider, LogProviderAvailability } from "../log-provider.js";
 import { buildContentPart } from "../build-content-parts.js";
 import { harEntryToRawExchange, readHarFile, type HarEntry } from "./har.js";
 import { decodeExchange } from "./decoders/registry.js";
 import type { MitmExchangeDecoder } from "./decoders/decoder.js";
-import { computeHarSessionId, computeSegmentSessionId, parseSegmentSessionId } from "./session-id.js";
+import { computeHarSessionId, computeSegmentSessionId, indexHarFileHashes, parseSegmentSessionId } from "./session-id.js";
 import { DEFAULT_IDLE_GAP_THRESHOLD_MS, splitEntriesByIdleGap } from "./split-entries-by-idle-gap.js";
 import { describeExchangeUsage } from "../../../services/turn-usage-sentence.js";
+import { NoSessionCache, type SessionBuild, type SessionCache, type SessionFileRef } from "../session-cache/session-cache.js";
 
 // Phase 15 step 15.1: a HAR capture holds HTTP traffic only, so its sessions
 // are Unattributed until a capture rule (plan §7) assigns them.
@@ -19,6 +20,11 @@ export const MITMPROXY_NO_FOLDER_REASON =
   "mitmproxy captures record no working folder; add a capture rule to assign them to a repository.";
 
 const PROVIDER_ID = "mitmproxy";
+/**
+ * Session cache salt (session-cache.md §2.3): bump it when a build's output
+ * changes shape. The idle gap and the decoder ids join it per file.
+ */
+export const MITMPROXY_SESSION_CACHE_SALT = "mitm1";
 const NO_AI_CREDITS_REASON =
   "AI Credits are GitHub Copilot's own billing unit — a mitmproxy-captured direct vendor API session has no AI Credits conversion.";
 
@@ -26,6 +32,8 @@ export interface MitmproxyLogProviderOptions {
   capturesDirPath: string | null;
   decoders?: MitmExchangeDecoder[];
   idleGapThresholdMs?: number;
+  /** Task 6.2b: parsed sessions and the id index. Without one every call reads the files, as before. */
+  sessionCache?: SessionCache;
 }
 
 function reasonOf(tokenCount: TokenCount): string {
@@ -49,7 +57,11 @@ export class MitmproxyLogProvider implements LogProvider {
   readonly id = PROVIDER_ID;
   readonly label = "mitmproxy (HAR capture)";
 
-  constructor(private readonly options: MitmproxyLogProviderOptions) {}
+  private readonly sessionCache: SessionCache;
+
+  constructor(private readonly options: MitmproxyLogProviderOptions) {
+    this.sessionCache = options.sessionCache ?? new NoSessionCache();
+  }
 
   private get idleGapThresholdMs(): number {
     return this.options.idleGapThresholdMs ?? DEFAULT_IDLE_GAP_THRESHOLD_MS;
@@ -89,10 +101,10 @@ export class MitmproxyLogProvider implements LogProvider {
     return { available: true };
   }
 
-  // A file's entries are split into one or more idle-gap segments (recomputed
-  // fresh on every call rather than cached, matching this class's existing
-  // no-caching posture — a capture file still being written to should be
-  // re-read, not served stale), each becoming its own Session.
+  // A file's entries are split into one or more idle-gap segments, each
+  // becoming its own Session. Since task 6.2b the result is cached per file
+  // while the capture's size and times are unchanged; a capture still being
+  // written to keeps changing them, so it is read again, never served stale.
   private buildSessionsFromFile(filePath: string): Session[] {
     const har = readHarFile(filePath);
     const decoders = this.options.decoders ?? [];
@@ -153,26 +165,82 @@ export class MitmproxyLogProvider implements LogProvider {
     };
   }
 
+  // Task 6.2b (session-cache.md §2.3): one cache entry per capture holds
+  // every segment. The idle gap and the decoders decide how a capture is cut
+  // and decoded, so they are in the version: a provider with another gap or
+  // decoder set never gets this one's sessions, even from a shared cache.
+  private fileRef(filePath: string): SessionFileRef {
+    const decoderIds = (this.options.decoders ?? []).map((decoder) => decoder.vendorId).join(",");
+    return { path: filePath, variant: `${this.idleGapThresholdMs}:${decoderIds}` };
+  }
+
+  private async buildFile(filePath: string): Promise<SessionBuild> {
+    return { sessions: this.buildSessionsFromFile(filePath), keepable: true };
+  }
+
   async listSessions(): Promise<Session[]> {
-    return this.listHarFiles().flatMap((file) =>
-      this.buildSessionsFromFile(file).map((session) => ({ ...session, turns: [] })),
+    const filePaths = this.listHarFiles();
+    const perFile = await Promise.all(
+      filePaths.map((filePath) =>
+        this.sessionCache.read("summary", this.fileRef(filePath), async () => {
+          const build = await this.buildFile(filePath);
+          return { ...build, sessions: build.sessions.map((session) => ({ ...session, turns: [] })) };
+        }),
+      ),
     );
+    // The index is keyed by the file part of each id, the part a read resolves.
+    const hashToPath = new Map<string, string>();
+    perFile.forEach((built, index) => {
+      // Null only when the file went away since the listing.
+      for (const session of built ?? []) {
+        const hash = parseSegmentSessionId(session.id)?.fileHash;
+        if (hash !== undefined && !hashToPath.has(hash)) hashToPath.set(hash, filePaths[index]!);
+      }
+    });
+    this.sessionCache.completeListing(filePaths, hashToPath);
+    return perFile.flatMap((built) => built ?? []);
   }
 
+  // One scan of the listing (stat and hash, no parse), which also refreshes
+  // the index; the old lookup hashed files until one matched.
+  private scanForCaptureFile(fileHash: string): string | undefined {
+    const filePaths = this.listHarFiles();
+    const hashToPath = indexHarFileHashes(filePaths);
+    this.sessionCache.completeListing(filePaths, hashToPath);
+    return hashToPath.get(fileHash);
+  }
+
+  // The turn reader keeps reading the capture (design §2.4); only the lookup
+  // uses the index, checked by hashing the one indexed file.
   private findFileByHash(fileHash: string): string | null {
-    return this.listHarFiles().find((candidate) => computeHarSessionId(candidate) === fileHash) ?? null;
+    const indexed = this.sessionCache.pathOfId(fileHash);
+    if (indexed !== undefined && this.hashOrNull(indexed) === fileHash) return indexed;
+    return this.scanForCaptureFile(fileHash) ?? null;
   }
 
+  private hashOrNull(filePath: string): string | null {
+    try {
+      return computeHarSessionId(filePath);
+    } catch {
+      return null;
+    }
+  }
+
+  // Task 6.2b: the index first, else one scan; the segment comes from the
+  // capture's cached sessions. The id embeds the capture's mtime, so a
+  // segment of a capture edited since its id was handed out is not this one.
   async readSession(sessionId: string): Promise<Session | null> {
     const parsed = parseSegmentSessionId(sessionId);
     if (!parsed) {
       return null;
     }
-    const file = this.findFileByHash(parsed.fileHash);
-    if (!file) {
+    const file = this.sessionCache.pathOfId(parsed.fileHash) ?? this.scanForCaptureFile(parsed.fileHash);
+    if (file === undefined) {
       return null;
     }
-    return this.buildSessionsFromFile(file)[parsed.segmentIndex] ?? null;
+    const sessions = await this.sessionCache.read("detail", this.fileRef(file), () => this.buildFile(file));
+    const session = sessions?.[parsed.segmentIndex];
+    return session !== undefined && parseSegmentSessionId(session.id)?.fileHash === parsed.fileHash ? session : null;
   }
 
   // A HAR entry is already a complete, self-contained request/response pair
@@ -205,6 +273,8 @@ export class MitmproxyLogProvider implements LogProvider {
     }
 
     const exchange = harEntryToRawExchange(entry);
+    // The turn is this one request, so its round's usage is the turn's (task 6.3).
+    const usage = roundUsageOfRequest(decodeExchange(exchange, this.options.decoders ?? []).usage);
     return {
       turnIndex,
       userMessage: [],
@@ -219,6 +289,7 @@ export class MitmproxyLogProvider implements LogProvider {
             index: 0,
             response: [buildContentPart(exchange.responseBody)],
           },
+          usage,
         },
       ],
     };

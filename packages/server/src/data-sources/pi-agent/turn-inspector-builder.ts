@@ -13,6 +13,7 @@ import {
 import type { PiRawEntry } from "./pi-jsonl-reader.js";
 import type { PiTurnGroup } from "./turn-grouper.js";
 import { contextEditFor, type PiContextEdit } from "./context-edits.js";
+import { extractRoundUsage, extractUsageOutsideRounds } from "./usage-extractor.js";
 
 function isThinkingBlock(block: unknown): boolean {
   return typeof block === "object" && block !== null && (block as { type?: unknown }).type === "thinking";
@@ -69,7 +70,8 @@ export function buildTurnInspectorDetail(
     .filter((index) => index !== -1);
 
   if (assistantIndices.length === 0) {
-    return { turnIndex, userMessage: [], rounds: [] };
+    const outside = extractUsageOutsideRounds(group);
+    return { turnIndex, userMessage: [], rounds: [], ...(outside ? { usageOutsideRounds: outside } : {}) };
   }
 
   const assistantMessages = assistantIndices.map(
@@ -119,8 +121,10 @@ export function buildTurnInspectorDetail(
         ...(reasoningParts.length > 0 ? { reasoning: reasoningParts } : {}),
         ...(responseEdit ? { contextEdit: contextEditFor(responseEdit, "response") } : {}),
       },
+      usage: extractRoundUsage(assistantMessages[roundIndex]),
     };
   });
 
-  return { turnIndex, userMessage: [], rounds };
+  const outside = extractUsageOutsideRounds(group);
+  return { turnIndex, userMessage: [], rounds, ...(outside ? { usageOutsideRounds: outside } : {}) };
 }
