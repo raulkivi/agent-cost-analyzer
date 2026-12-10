@@ -24,12 +24,16 @@ afterEach(() => {
   for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-async function fold(sessionFile: string, siblings: string[] = []) {
+async function fold(sessionFile: string, siblings: string[] = [], onSiblingsRead: () => void = () => {}) {
   const sessionEntries = (await readClaudeCodeSessionFile(sessionFile)).entries;
   const { branch, turnGroups } = branchOf(sessionEntries);
   const turnUsages = turnGroups.map(extractTurnUsage);
   const result = await foldClaudeCodeSubagentUsage(
-    { sessionFilePath: sessionFile, siblingSessionFilePaths: siblings, sessionEntries, branch, turnGroups, turnUsages },
+    { sessionFilePath: sessionFile, siblingSessionFilePaths: () => {
+        onSiblingsRead();
+        return siblings;
+      },
+      sessionEntries, branch, turnGroups, turnUsages },
     new ClaudeCodeRunTranscriptCache(),
   );
   return { turnUsages, ...result };
@@ -105,5 +109,21 @@ describe("foldClaudeCodeSubagentUsage", () => {
     expect(withSibling.usages.every((usage) => usage.output.known)).toBe(true);
     // Without the sibling the run is simply missing: the turn is unknown.
     expect(without.usages.some((usage) => !usage.output.known)).toBe(true);
+  });
+
+  // Task 6.2b: reading other sessions' folders puts files outside the session's
+  // declared dependencies into its figures, so the provider must know when it
+  // happened (the session cache then does not keep the build).
+  it("asks for the sibling list only when a call found no run of its own", async () => {
+    const linked = copySubagentFixtureCase("linked-run", tempDir());
+    const missing = copySubagentFixtureCase("missing-transcript", tempDir());
+    let linkedReads = 0;
+    let missingReads = 0;
+
+    await fold(linked.sessionFile, [], () => (linkedReads += 1));
+    await fold(missing.sessionFile, [], () => (missingReads += 1));
+
+    expect(linkedReads).toBe(0);
+    expect(missingReads).toBe(1);
   });
 });

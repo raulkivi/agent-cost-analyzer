@@ -6,7 +6,7 @@ import type { ClaudeCodeRunTranscript } from "./subagent-attribution.js";
 import { readSubagentTranscript } from "./subagent-transcript-reader.js";
 
 // Run summaries for the Sessions list (plan D16): the slim lines of each
-// subagent transcript, kept while the file's size and mtime are unchanged. The
+// subagent transcript, kept while the file's size, mtime and ctime are unchanged. The
 // list reads every session, and a project can hold gigabytes of transcripts;
 // without this each refresh would parse them all again. The lines hold numbers
 // and ids only (subagent-transcript-reader.ts), and both the files and the
@@ -15,6 +15,9 @@ import { readSubagentTranscript } from "./subagent-transcript-reader.js";
 export interface RunFileStamp {
   size: number;
   mtimeMs: number;
+  // A same-size rewrite with the mtime restored changes only the ctime; the
+  // session cache above keys on it too (session-cache.md §3).
+  ctimeMs: number;
 }
 
 export interface ClaudeCodeRunCacheOptions {
@@ -32,7 +35,7 @@ export const DEFAULT_RUN_CACHE_ENTRIES = 200_000;
 async function statRunFile(filePath: string): Promise<RunFileStamp | null> {
   try {
     const stats = await stat(filePath);
-    return { size: stats.size, mtimeMs: stats.mtimeMs };
+    return { size: stats.size, mtimeMs: stats.mtimeMs, ctimeMs: stats.ctimeMs };
   } catch (error) {
     const code = (error as NodeJS.ErrnoException | null)?.code;
     if (code === "ENOENT" || code === "ENOTDIR") return null;
@@ -77,7 +80,12 @@ export class ClaudeCodeRunTranscriptCache {
     }
 
     const cached = this.entries.get(filePath);
-    if (cached !== undefined && cached.stamp.size === stamp.size && cached.stamp.mtimeMs === stamp.mtimeMs) {
+    if (
+      cached !== undefined &&
+      cached.stamp.size === stamp.size &&
+      cached.stamp.mtimeMs === stamp.mtimeMs &&
+      cached.stamp.ctimeMs === stamp.ctimeMs
+    ) {
       this.entries.delete(filePath);
       this.entries.set(filePath, cached);
       return cached.load;

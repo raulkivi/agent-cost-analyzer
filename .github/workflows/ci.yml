@@ -66,10 +66,12 @@ jobs:
       - run: npm run build
       - run: npm test
       # Ledger v2 phase 0.3: times the Sessions list and dashboard calls on
-      # generated 200 and 2000 session folders and writes the tables to the job
-      # summary. The regression guard fails the build at 2x the slowest CI
-      # figures of 2026-12-09 (perf-budgets.mts). The targets are reported as
-      # met or missed and never fail it.
+      # generated 200 and 2000 session folders, cold and warm (task 6.2b),
+      # and writes the tables to the job summary. The regression guard fails
+      # the build at 2x the slowest CI figures of 2026-12-09 for cold calls
+      # and at an estimate for warm ones until CI figures exist
+      # (perf-budgets.mts). The targets are reported as met or missed and
+      # never fail it.
       - name: Performance baseline (regression guard)
         run: npm run perf:baseline -- --enforce
       # The Claude Code plugin and its marketplace (MC16). The CLI is pinned

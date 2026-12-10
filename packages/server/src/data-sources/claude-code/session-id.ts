@@ -12,8 +12,26 @@ import crypto from "node:crypto";
 // id, since Claude Code's own `last-prompt.leafUuid` already tells us which
 // single branch is authoritative — no per-leaf addressing to encode.
 export function computeClaudeCodeFileHash(filePath: string): string {
-  const stats = statSync(filePath);
-  return crypto.createHash("sha256").update(`${filePath}:${stats.mtimeMs}`).digest("hex").slice(0, 16);
+  return claudeCodeSessionIdOf(filePath, statSync(filePath).mtimeMs);
+}
+
+export function claudeCodeSessionIdOf(filePath: string, mtimeMs: number): string {
+  return crypto.createHash("sha256").update(`${filePath}:${mtimeMs}`).digest("hex").slice(0, 16);
+}
+
+// Task 6.2b: one pass over the listing gives the session cache's id index
+// every id at once, so an id the index lacks costs one scan, not one per read.
+// The first path wins, as resolveClaudeCodeSessionFilePath's find does; a file
+// gone since the listing is left out.
+export function indexClaudeCodeSessionIds(sessionFiles: readonly string[]): Map<string, string> {
+  const index = new Map<string, string>();
+  for (const file of sessionFiles) {
+    const stats = statSync(file, { throwIfNoEntry: false });
+    if (stats === undefined) continue;
+    const id = claudeCodeSessionIdOf(file, stats.mtimeMs);
+    if (!index.has(id)) index.set(id, file);
+  }
+  return index;
 }
 
 // Linear scan, no cache — matches every other provider's "reread fresh"

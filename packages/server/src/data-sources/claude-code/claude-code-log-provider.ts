@@ -25,7 +25,9 @@ import { extractToolCalls } from "./tool-call-extractor.js";
 import { buildClaudeCodeToolInventory } from "./tool-shape-inventory.js";
 import { indexToolResults } from "./tool-result-index.js";
 import { buildTurnInspectorDetail } from "./turn-inspector-builder.js";
-import { computeClaudeCodeFileHash, resolveClaudeCodeSessionFilePath } from "./session-id.js";
+import { computeClaudeCodeFileHash, indexClaudeCodeSessionIds } from "./session-id.js";
+import { claudeCodeSessionDependencies } from "./session-dependencies.js";
+import { NoSessionCache, type SessionBuild, type SessionCache, type SessionFileRef } from "../log-providers/session-cache/session-cache.js";
 import { resolveClaudeCodeTitle } from "./title-resolver.js";
 import { resolveSessionWorkspace, resolveTurnStartedAt, resolveTurnWorkspace } from "./workspace-resolver.js";
 import { ClaudeCodeRunTranscriptCache } from "./claude-code-run-cache.js";
@@ -36,6 +38,8 @@ import { folderRunEntriesLoader } from "./subagent-audit-transcript-loader.js";
 import { describeTurnUsage } from "../../services/turn-usage-sentence.js";
 
 const PROVIDER_ID = "claude-code";
+/** Session cache salt (session-cache.md §2.3): bump it when a build's output changes shape. */
+export const CLAUDE_CODE_SESSION_CACHE_SALT = "cc1";
 const NO_AI_CREDITS_REASON =
   "AI Credits are GitHub Copilot's own billing unit — a Claude Code CLI session has no AI Credits conversion.";
 
@@ -45,6 +49,8 @@ export interface ClaudeCodeLogProviderOptions {
   runCache?: ClaudeCodeRunTranscriptCache;
   /** CS14: reads the subagent runs' tool calls for the detail read; tests inject one to count reads. */
   subagentAudit?: ClaudeCodeSubagentAuditReader;
+  /** Task 6.2b: parsed sessions and the id index. Without one every call reads the files, as before. */
+  sessionCache?: SessionCache;
 }
 
 function reasonOf(tokenCount: TokenCount): string {
@@ -150,10 +156,12 @@ export class ClaudeCodeLogProvider implements LogProvider, RequestTraceReader, C
 
   private readonly runCache: ClaudeCodeRunTranscriptCache;
   private readonly subagentAudit: ClaudeCodeSubagentAuditReader;
+  private readonly sessionCache: SessionCache;
 
   constructor(private readonly options: ClaudeCodeLogProviderOptions) {
     this.runCache = options.runCache ?? new ClaudeCodeRunTranscriptCache();
     this.subagentAudit = options.subagentAudit ?? readClaudeCodeSubagentAudit;
+    this.sessionCache = options.sessionCache ?? new NoSessionCache();
   }
 
   private listSessionFilePaths(): string[] {
@@ -181,7 +189,7 @@ export class ClaudeCodeLogProvider implements LogProvider, RequestTraceReader, C
   private async buildSession(
     filePath: string,
     entries: ClaudeCodeRawEntry[],
-    sessionFilePaths: string[],
+    sessionFilePaths: () => readonly string[],
     withSubagentAudit: boolean,
   ): Promise<Session> {
     const activeLeafUuid = resolveActiveLeafUuid(entries);
@@ -280,33 +288,97 @@ export class ClaudeCodeLogProvider implements LogProvider, RequestTraceReader, C
     });
   }
 
-  private async buildSessionFromFile(filePath: string, sessionFilePaths: string[], withSubagentAudit: boolean): Promise<Session> {
+  // The sibling list is asked for only by plan D7, which reads other
+  // sessions' subagent folders: files the cache does not stamp for this one,
+  // so such a build is returned but not kept (session-cache.md §2.3).
+  private async buildFromFile(filePath: string, siblings: () => readonly string[], withSubagentAudit: boolean): Promise<SessionBuild> {
+    let keepable = true;
+    const siblingSessionFilePaths = (): readonly string[] => {
+      keepable = false;
+      return siblings();
+    };
     const { entries } = await readClaudeCodeSessionFile(filePath);
-    return await this.buildSession(filePath, entries, sessionFilePaths, withSubagentAudit);
+    const session = await this.buildSession(filePath, entries, siblingSessionFilePaths, withSubagentAudit);
+    return { sessions: [session], keepable };
+  }
+
+  private fileRef(filePath: string): SessionFileRef {
+    return { path: filePath, dependencies: () => claudeCodeSessionDependencies(filePath) };
   }
 
   async listSessions(): Promise<Session[]> {
     const filePaths = this.listSessionFilePaths();
-    const sessions = await Promise.all(filePaths.map((filePath) => this.buildSessionFromFile(filePath, filePaths, false)));
-    return sessions
-      // The inventory is detail (Analyze), not part of a session summary.
-      .map((session) => ({ ...session, turns: [], toolInventory: undefined }))
-      .sort((a, b) => (b.startedAt ?? "").localeCompare(a.startedAt ?? ""));
+    const perFile = await Promise.all(
+      filePaths.map((filePath) =>
+        this.sessionCache.read("summary", this.fileRef(filePath), async () => {
+          const build = await this.buildFromFile(filePath, () => filePaths, false);
+          // The inventory is detail (Analyze), not part of a session summary.
+          return { ...build, sessions: build.sessions.map((session) => ({ ...session, turns: [], toolInventory: undefined })) };
+        }),
+      ),
+    );
+    const idToPath = new Map<string, string>();
+    const sessions: Session[] = [];
+    perFile.forEach((built, index) => {
+      // Null only when the file went away since the listing.
+      for (const session of built ?? []) {
+        if (!idToPath.has(session.id)) idToPath.set(session.id, filePaths[index]!);
+        sessions.push(session);
+      }
+    });
+    this.sessionCache.completeListing(filePaths, idToPath);
+    return sessions.sort((a, b) => (b.startedAt ?? "").localeCompare(a.startedAt ?? ""));
   }
 
+  // Task 6.2b: the id index first. A miss, or an indexed file whose id has
+  // changed since, costs one scan of the listing (stat and hash, no parse),
+  // which also refreshes the index; still unknown is null.
   async readSession(sessionId: string): Promise<Session | null> {
+    const indexed = this.sessionCache.pathOfId(sessionId);
+    if (indexed !== undefined) {
+      const found = await this.readDetail(indexed, sessionId);
+      if (found !== null) return found;
+    }
+    const filePath = this.scanForSessionFile(sessionId);
+    return filePath === undefined ? null : this.readDetail(filePath, sessionId);
+  }
+
+  private async readDetail(filePath: string, sessionId: string): Promise<Session | null> {
+    const sessions = await this.sessionCache.read("detail", this.fileRef(filePath), () =>
+      this.buildFromFile(filePath, () => this.listSessionFilePaths(), true),
+    );
+    // The id embeds the file's mtime: a session edited since its id was
+    // handed out is a different session now.
+    return sessions?.find((session) => session.id === sessionId) ?? null;
+  }
+
+  private scanForSessionFile(sessionId: string): string | undefined {
     const filePaths = this.listSessionFilePaths();
-    const filePath = resolveClaudeCodeSessionFilePath(filePaths, sessionId);
-    if (!filePath) {
+    const idToPath = indexClaudeCodeSessionIds(filePaths);
+    this.sessionCache.completeListing(filePaths, idToPath);
+    return idToPath.get(sessionId);
+  }
+
+  // The turn and trace readers keep reading the file (design §2.4); only the
+  // lookup uses the index, checked by hashing the one indexed file.
+  private resolveSessionFilePath(sessionId: string): string | undefined {
+    const indexed = this.sessionCache.pathOfId(sessionId);
+    if (indexed !== undefined && this.hashOrNull(indexed) === sessionId) return indexed;
+    return this.scanForSessionFile(sessionId);
+  }
+
+  private hashOrNull(filePath: string): string | null {
+    try {
+      return computeClaudeCodeFileHash(filePath);
+    } catch {
       return null;
     }
-    return this.buildSessionFromFile(filePath, filePaths, true);
   }
 
   // Phase 14 step 14.2: the same active branch and turn grouping as
   // buildSession, so the trace's turn indexes are the session's.
   async readRequestTrace(sessionId: string): Promise<RequestTrace | null> {
-    const filePath = resolveClaudeCodeSessionFilePath(this.listSessionFilePaths(), sessionId);
+    const filePath = this.resolveSessionFilePath(sessionId);
     if (!filePath) {
       return null;
     }
@@ -319,7 +391,7 @@ export class ClaudeCodeLogProvider implements LogProvider, RequestTraceReader, C
   // Phase 16 SR6: the same trace, with what changed in each request's prompt
   // (tool list, instructions) against the previous request of its querySource.
   async readCacheBreakTrace(sessionId: string): Promise<CacheBreakTrace | null> {
-    const filePath = resolveClaudeCodeSessionFilePath(this.listSessionFilePaths(), sessionId);
+    const filePath = this.resolveSessionFilePath(sessionId);
     if (!filePath) {
       return null;
     }
@@ -331,7 +403,7 @@ export class ClaudeCodeLogProvider implements LogProvider, RequestTraceReader, C
   }
 
   async readTurnDetail(sessionId: string, turnIndex: number): Promise<TurnInspectorDetail | null> {
-    const filePath = resolveClaudeCodeSessionFilePath(this.listSessionFilePaths(), sessionId);
+    const filePath = this.resolveSessionFilePath(sessionId);
     if (!filePath) {
       return null;
     }

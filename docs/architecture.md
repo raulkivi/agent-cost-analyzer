@@ -256,6 +256,7 @@ CLIs with `execFile`, never a shell.
 |---|---|
 | `data-sources/sqlite` | Read-only queries against the local Copilot Chat session store (`sessions`, `turns`, `checkpoints`, `session_files`, `session_refs`) per vision §4/18.1 |
 | `data-sources/jsonl` | Streams a session's `main.jsonl`, extracts request/response spans, and pulls out token/cache usage from each event's `attrs` — defensively, per §7 below. `turn-inspector-reader.ts` (Phase 9.5) is a second, on-demand, bounded read of the same file for one turn's wide-content `attrs` (§6.2.4) |
+| `data-sources/log-providers/session-cache` | Ledger v2 task 6.2b (§6.2.7): the `SessionCache` port and `FileSessionCache`, which keeps built sessions per log file (a summary tier and a detail tier) and an id index, valid while the size, mtime and ctime of the file and its declared dependencies are unchanged. Bounded by entries and source bytes, in memory only. `NoSessionCache` is the off switch (`AGENT_COST_ANALYZER_SESSION_CACHE=off`). Only the Claude Code provider uses it so far |
 | `data-sources/log-providers` | Owns the `LogProvider` registry, exposes provider descriptors, persists the active provider in app-owned local settings, and presents one provider-neutral session-reading interface to the API/services layer. `build-content-parts.ts` (Phase 9.5) is a provider-neutral placeholder-detection helper shared by both concrete providers' `readTurnDetail` (§6.2.4) |
 | `data-sources/log-providers/vscode` | Adapts the existing SQLite and `main.jsonl` readers into the `LogProvider` interface; VS Code-specific paths, settings, and event extraction stay here. Also owns the optional `agent-traces.db` cache-write/reasoning enrichment (Phase 8.5) — folded in here, not a separate provider id or a direct `app.ts` path (decided 2026-08-10, see `implementation-plan.md` Phase 9) — and `turn-inspector-builder.ts` (Phase 9.5), which turns one turn's isolated envelopes into a `TurnInspectorDetail` (§6.2.4) |
 | `data-sources/log-providers/mitmproxy` | Reads local mitmproxy capture files and dispatches each intercepted LLM request/response to the vendor decoder that recognizes its SDK/protocol shape |
@@ -1425,14 +1426,20 @@ preventing other sessions from loading.
 <!-- mermaid-source: diagrams/6-2-1-provider-neutral-ingestion.drawio.svg
 ```mermaid
 flowchart LR
-  subgraph Sources["Local log sources"]
+  subgraph Sources["Local log sources (read only)"]
     VscodeLogs["VS Code SQLite + main.jsonl"]
     MitmCapture["mitmproxy capture"]
+    PiLogs["pi session JSONL"]
+    ClaudeLogs["Claude Code session JSONL<br>+ subagents/ folder"]
   end
 
   subgraph Providers["Log-provider boundary"]
     VscodeProvider["VS Code provider"]
     MitmProvider["mitmproxy provider"]
+    PiProvider["pi provider"]
+    ClaudeProvider["Claude Code provider"]
+    ClaudeBuild["Claude Code build<br>(parse, fold subagent runs)"]
+    SessionCache[("Session cache (in memory)<br>summary + detail tiers, id index")]
     DecoderRegistry{"Vendor decoder registry"}
     AnthropicDecoder["Anthropic decoder"]
     OpenAiDecoder["OpenAI decoder"]
@@ -1446,12 +1453,18 @@ flowchart LR
     Ui["Shared Analyze UI"]
   end
 
-  VscodeLogs --&gt; VscodeProvider --&gt; Records
-  MitmCapture --&gt; MitmProvider --&gt; DecoderRegistry
-  DecoderRegistry --&gt; AnthropicDecoder --&gt; Records
-  DecoderRegistry --&gt; OpenAiDecoder --&gt; Records
-  DecoderRegistry --&gt; Unknown --&gt; Records
-  Records --&gt; Enricher --&gt; Api --&gt; Ui
+  VscodeLogs --&gt;|rows and spans| VscodeProvider --&gt;|Session| Records
+  MitmCapture --&gt;|HAR exchanges| MitmProvider --&gt;|exchange| DecoderRegistry
+  DecoderRegistry --&gt;|recognized| AnthropicDecoder --&gt;|records| Records
+  DecoderRegistry --&gt;|recognized| OpenAiDecoder --&gt;|records| Records
+  DecoderRegistry --&gt;|unrecognized| Unknown --&gt;|unavailable record| Records
+  PiLogs --&gt;|entries| PiProvider --&gt;|Session| Records
+  ClaudeLogs --&gt;|"stat: size, mtime, ctime"| SessionCache
+  ClaudeLogs --&gt;|"miss: stream and parse"| ClaudeBuild
+  ClaudeBuild --&gt;|"built Session[], kept if settled"| SessionCache
+  SessionCache --&gt;|"hit or built: Session[]"| ClaudeProvider
+  ClaudeProvider --&gt;|"Session (unpriced)"| Records
+  Records --&gt;|records| Enricher --&gt;|Session| Api --&gt;|JSON| Ui
 ```
 -->
 
@@ -1459,6 +1472,12 @@ The provider boundary is the architectural seam: source-specific file access
 and vendor protocol decoding end at normalized session records. The enricher,
 API, and UI consume only those records, so adding a provider or decoder does
 not require API or UI changes.
+
+The session cache (Ledger v2 task 6.2b, §6.2.7) sits inside that boundary.
+Only the Claude Code provider reads through it so far.
+It stats the log files on every call and never writes them (constraint 7).
+It holds built sessions before pricing, so the price book, the projects file and the pricing mode apply after it.
+An unknown figure stays unknown through it (constraint 6).
 
 #### 6.2.2 VS Code provider flow
 
@@ -2895,6 +2914,93 @@ results by `tool_use_id` across the whole file (the turn inspector uses the
 same file-wide search). `tool-call-extractor.ts` turns each pair into a
 classified `ToolCallRecord` via the shared `services/tool-audit/*` helpers.
 
+#### 6.2.7 Session cache (Ledger v2 task 6.2b)
+
+Design and measurements: [plans/ledger-v2/session-cache.md](plans/ledger-v2/session-cache.md).
+
+- `SessionCache` (`data-sources/log-providers/session-cache/session-cache.ts`) is the port a file-backed provider reads its parsed sessions through.
+- `FileSessionCache` implements it over `file-stamp.ts` and `lru-session-store.ts`, with an injected `stat` and clock.
+- `NoSessionCache` builds on every call and holds no id index: the provider's default, and what the off switch uses.
+- The composition root builds one cache per provider instance (`composition/session-cache-factory.ts`); routers and services do not know it exists.
+- Only `ClaudeCodeLogProvider` takes one so far; pi, mitmproxy and VS Code classic follow (owner decision 6, option b).
+
+What is cached, per session file (the key is the file path):
+
+| Tier | Value | Filled by | Bound (standalone) |
+| --- | --- | --- | --- |
+| Summary | The list flavor of the file's sessions (`turns: []`, no tool inventory) | `listSessions` | 50,000 entries |
+| Detail | The detail flavor, as `readSession` returns it before pricing | `readSession` | 2,000 entries and 512 MiB of source bytes |
+| Id index | Session id to file path | Each full listing, or one scan for an id it lacks | One map per provider |
+
+- Both tiers are least recently used out; a value heavier than the whole budget is returned and not kept.
+- The extension's budget (500 entries and 128 MiB) is defined for the VS Code follow-up.
+- Priced figures, insight rows, findings, turn detail and traces are not cached.
+
+Freshness:
+
+- The version of a value is a salt (`cc1`) plus the size, mtime and ctime of the file and of each declared dependency, taken before the read.
+- Claude Code declares the session's `subagents/` folder and every entry in it; an absent folder counts too, so its creation is a change.
+- A value is kept only when every stamp is at least 3 s older than the clock (settled), so a file written during or just before the read is parsed again next time.
+- A build that read other sessions' folders (plan D7) is returned and not kept, as those files are not in its version.
+- After each full listing, entries of files no longer listed are dropped and the id index is replaced.
+- Concurrent reads of the same file and version share one build; a failed build reaches every waiter and is not kept.
+- `readSession` checks that the session it found has the requested id: the id hashes the file's path and mtime, so an id from before an edit returns null.
+- The one known staleness is a network drive whose client caches file attributes.
+
+Off switch: `AGENT_COST_ANALYZER_SESSION_CACHE=off` in the environment of the standalone app or its MCP server, or the composition option `sessionCache: false`, which wins over the variable.
+Any value other than `on`, `off`, `1`, `0`, `true`, `false` or empty stops startup with an error.
+
+![6.2.7 Session cache read path](diagrams/6-2-7-session-cache-read-path.drawio.svg)
+
+<!-- mermaid-source: diagrams/6-2-7-session-cache-read-path.drawio.svg
+```mermaid
+sequenceDiagram
+    participant Svc as Service or router
+    participant CC as ClaudeCodeLogProvider
+    participant SC as FileSessionCache
+    participant FS as Claude Code logs
+
+    Svc->>CC: listSessions()
+    CC->>FS: list project folders and *.jsonl
+    loop each session file
+        CC->>SC: read("summary", file, build)
+        SC->>FS: stat the file, subagents/ and its entries
+        FS--&gt;>SC: size, mtime, ctime
+        alt version matches a kept entry
+            SC--&gt;>CC: hit: cached Session[]
+        else changed, or never kept
+            SC->>CC: build(), one per file and version
+            CC->>FS: stream and parse the file and run transcripts
+            CC--&gt;>SC: SessionBuild
+            SC--&gt;>CC: Session[], kept only if settled 3 s and keepable
+        end
+    end
+    CC->>SC: completeListing(paths, id to file)
+    Note over SC: drops unlisted paths, replaces the id index
+    CC--&gt;>Svc: summaries, newest first
+
+    Svc->>CC: readSession(id)
+    CC->>SC: pathOfId(id)
+    alt indexed
+        SC--&gt;>CC: file path
+        CC->>SC: read("detail", file, build)
+    else not indexed, or the id changed since
+        CC->>FS: one scan: stat and hash each listed file
+        CC->>SC: completeListing(paths, id to file)
+        CC->>SC: read("detail", file, build)
+    end
+    alt the shared build rejects
+        SC--&gt;>CC: the error to every waiter, nothing kept
+        CC--&gt;>Svc: error
+    else the found id equals the requested one
+        SC--&gt;>CC: Session[] from the tier or a build
+        CC--&gt;>Svc: Session, priced later by the service
+    else the file is gone or its id differs
+        CC--&gt;>Svc: null
+    end
+```
+-->
+
 ### 6.3 Startup configuration check
 
 ![6.3 Startup configuration check](diagrams/6-3-startup-configuration-check.drawio.svg)
@@ -3485,6 +3591,12 @@ enforces them (§11.4).
   the regression guard in `packages/server/scripts/perf-budgets.mts`, which
   fails the build at twice the slowest CI figure of 2026-12-09. The targets in
   the same file are reported as met or missed and never fail the build.
+- Since the session cache (§6.2.7) each call is timed twice.
+  The cold series builds a new service before each attempt, so every attempt is a first call.
+  The warm series repeats the call on one service after one untimed call (names ending in `-warm`).
+- The cold guards keep their 2026-12-09 values. The warm guards follow the same rule from an estimate (this PC's best times 3.2), until two CI runs give real figures.
+- The phase 6 targets apply to the warm calls; the same limits on the cold calls are reported only (owner decision 1, option c).
+- The cache keeps a file only once it is 3 s old, so the baseline waits that long after writing its fixture.
 
 ### 11.2 Security
 

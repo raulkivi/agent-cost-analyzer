@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: MIT
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { createStandaloneApiService } from "../src/composition/create-standalone-api-service.js";
+import { DEFAULT_SETTLE_WINDOW_MS } from "../src/data-sources/log-providers/session-cache/file-stamp.js";
+import type { ApiService } from "../src/services/api/api-service.js";
 import {
   generatePerfFixture,
   MAX_SEED,
@@ -16,10 +19,12 @@ import {
 // nothing until budgets are passed to evaluateBudgets; the numbers live in
 // perf-budgets.mts (phase 0.3b).
 //
-// Cold or warm: the Claude Code provider keeps no cache for main session
-// files. Only ClaudeCodeRunTranscriptCache (claude-code-run-cache.ts) caches,
-// and only subagent transcripts, which the fixture has none of. Repeated calls
-// on one service therefore cost the same, so there is no separate warm series.
+// Cold and warm (task 6.2b, session-cache.md §8): the Claude Code provider
+// caches parsed sessions per service. The cold series builds a new service
+// before each attempt, outside the timed span, so every attempt is a first
+// call. The warm series repeats each call on one service after one untimed
+// call, as a second page load does. The fixture is left to settle for the
+// cache's settle window first, or the cache would keep nothing.
 
 export const MIN_ATTEMPTS = 1;
 export const MAX_ATTEMPTS = 20;
@@ -32,6 +37,9 @@ export const DEFAULT_SIZES: readonly FixtureSize[] = [
 ];
 export const DEFAULT_ATTEMPTS = 3;
 export const DEFAULT_SEED = 1;
+// The cache keeps a file only once its newest time is this old (file-stamp.ts).
+export const DEFAULT_SETTLE_MS = DEFAULT_SETTLE_WINDOW_MS + 100;
+export const MAX_SETTLE_MS = 60_000;
 // Dashboard queries cap sessions per provider at 500 (audit-query-service.ts).
 const DASHBOARD_SESSION_LIMIT = 500;
 // Fixed "now" and range so results do not depend on the clock: the generator
@@ -101,6 +109,8 @@ function median(sorted: readonly number[]): number {
 export interface MeasureOptions {
   attempts: number;
   now?: () => number;
+  /** Runs before each attempt, outside the timed span. */
+  prepare?: () => Promise<unknown>;
 }
 
 export async function measure(name: string, run: () => Promise<unknown>, options: MeasureOptions): Promise<Measurement> {
@@ -108,6 +118,7 @@ export async function measure(name: string, run: () => Promise<unknown>, options
   const now = options.now ?? (() => performance.now());
   const attemptsMs: number[] = [];
   for (let attempt = 0; attempt < options.attempts; attempt += 1) {
+    if (options.prepare !== undefined) await options.prepare();
     const started = now();
     await run();
     attemptsMs.push(now() - started);
@@ -122,73 +133,100 @@ export interface BaselineOptions {
   attempts: number;
   seed: number;
   now?: () => number;
+  /** Wait after writing the fixture; tests pass 0. */
+  settleMs?: number;
 }
 
-export const CALL_NAMES = ["session-list", "session-detail", "dashboard-insights", "dashboard-cost-series"] as const;
+const COLD_CALLS = ["session-list", "session-detail", "dashboard-insights", "dashboard-cost-series"] as const;
+// The plain names are the cold series, as before the cache, so earlier CI
+// figures and the guard keys keep their meaning.
+export const CALL_NAMES = [...COLD_CALLS, ...COLD_CALLS.map((name) => `${name}-warm` as const)] as const;
+
+type Call = (api: ApiService) => Promise<void>;
 
 async function runSize(size: FixtureSize, options: BaselineOptions): Promise<SizeResult> {
   const home = path.join(options.dir, `${size.sessions}x${size.turnsPerSession}`);
   const projects = path.join(home, "projects");
   writeFixture(generatePerfFixture({ ...size, seed: options.seed }), projects);
+  await delay(options.settleMs ?? DEFAULT_SETTLE_MS);
   // Other providers are switched off with null/empty paths so only the
-  // generated folder is read.
-  const api = createStandaloneApiService({
-    sessionStoreDbPath: path.join(home, "missing.db"),
-    debugLogsDirPaths: [],
-    vscodeSettingsPath: null,
-    agentTracesDbPath: null,
-    agentHostUserDataDir: null,
-    appSettingsDir: path.join(home, "settings"),
-    mitmproxyCapturesDirPath: null,
-    piAgentSessionsDirPath: null,
-    systemPromptLogPath: null,
-    claudeCodeProjectsDirPath: projects,
-    now: () => FIXED_NOW,
-  });
-  await api.setActiveLogProvider("claude-code");
+  // generated folder is read. The session cache follows the environment, so
+  // AGENT_COST_ANALYZER_SESSION_CACHE=off times the calls without it.
+  const newApi = async (): Promise<ApiService> => {
+    const api = createStandaloneApiService({
+      sessionStoreDbPath: path.join(home, "missing.db"),
+      debugLogsDirPaths: [],
+      vscodeSettingsPath: null,
+      agentTracesDbPath: null,
+      agentHostUserDataDir: null,
+      appSettingsDir: path.join(home, "settings"),
+      mitmproxyCapturesDirPath: null,
+      piAgentSessionsDirPath: null,
+      systemPromptLogPath: null,
+      claudeCodeProjectsDirPath: projects,
+      now: () => FIXED_NOW,
+    });
+    await api.setActiveLogProvider("claude-code");
+    return api;
+  };
 
   const counts: CallCounts = { sessionsListed: 0, turnsInDetail: 0, insightsSessions: 0, costSeriesTurns: 0 };
-  let firstSessionId = "";
-  const measureOptions = { attempts: options.attempts, now: options.now };
-  const list = await measure(
-    "session-list",
-    async () => {
-      const sessions = await api.listSessions();
-      counts.sessionsListed = sessions.length;
-      firstSessionId = sessions[0]?.id ?? "";
-    },
-    measureOptions,
-  );
-  const detail = await measure(
-    "session-detail",
-    async () => {
-      counts.turnsInDetail = (await api.getSession(firstSessionId)).turns.length;
-    },
-    measureOptions,
-  );
+  // From a service of its own, so no timed service has seen a listing.
+  const firstSessionId = (await (await newApi()).listSessions())[0]?.id ?? "";
   // Limits are strings: getInsights takes the HTTP query shape and ignores a number.
   const limit = String(DASHBOARD_SESSION_LIMIT);
-  const insights = await measure(
-    "dashboard-insights",
-    async () => {
-      counts.insightsSessions = (await api.getInsights({ limit })).sessions.length;
+  const calls: [(typeof COLD_CALLS)[number], Call][] = [
+    [
+      "session-list",
+      async (api) => {
+        counts.sessionsListed = (await api.listSessions()).length;
+      },
+    ],
+    [
+      "session-detail",
+      async (api) => {
+        counts.turnsInDetail = (await api.getSession(firstSessionId)).turns.length;
+      },
+    ],
+    [
+      "dashboard-insights",
+      async (api) => {
+        counts.insightsSessions = (await api.getInsights({ limit })).sessions.length;
+      },
+    ],
+    [
+      "dashboard-cost-series",
+      async (api) => {
+        counts.costSeriesTurns = (await api.getCostTimeSeries({ since: COST_SINCE, until: COST_UNTIL, bucket: "week", limit })).turns;
+      },
+    ],
+  ];
+
+  const results: Measurement[] = [];
+  let coldApi: ApiService | undefined;
+  const cold: MeasureOptions = {
+    attempts: options.attempts,
+    now: options.now,
+    prepare: async () => {
+      coldApi = await newApi();
     },
-    measureOptions,
-  );
-  const series = await measure(
-    "dashboard-cost-series",
-    async () => {
-      counts.costSeriesTurns = (await api.getCostTimeSeries({ since: COST_SINCE, until: COST_UNTIL, bucket: "week", limit })).turns;
-    },
-    measureOptions,
-  );
-  return { ...size, counts, calls: [list, detail, insights, series] };
+  };
+  for (const [name, call] of calls) {
+    results.push(await measure(name, () => call(coldApi as ApiService), cold));
+  }
+  const warmApi = await newApi();
+  for (const [name, call] of calls) {
+    await call(warmApi);
+    results.push(await measure(`${name}-warm`, () => call(warmApi), { attempts: options.attempts, now: options.now }));
+  }
+  return { ...size, counts, calls: results };
 }
 
 export async function runBaseline(options: BaselineOptions): Promise<SizeResult[]> {
   assertSizes(options.sizes);
   assertIntegerInRange(options.attempts, MIN_ATTEMPTS, MAX_ATTEMPTS, "attempts");
   assertIntegerInRange(options.seed, 0, MAX_SEED, "seed");
+  if (options.settleMs !== undefined) assertIntegerInRange(options.settleMs, 0, MAX_SETTLE_MS, "settleMs");
   const results: SizeResult[] = [];
   // One size at a time: two large fixtures on disk at once add nothing.
   for (const size of options.sizes) results.push(await runSize(size, options));
@@ -281,16 +319,24 @@ export function evaluateBudgets(results: readonly SizeResult[], budgets: PerfBud
 
 export interface PerfBudgetSets {
   guard: PerfBudgets;
+  /** Owner decision 1 "meanwhile": the phase 6 targets, on repeat calls. */
   targets: PerfBudgets;
+  /** The same limits on first calls, reported only. */
+  coldTargets: PerfBudgets;
 }
 
 export interface PerfBudgetSetReports {
   guard: PerfBudgetReport;
   targets: PerfBudgetReport;
+  coldTargets: PerfBudgetReport;
 }
 
 export function evaluateBudgetSets(results: readonly SizeResult[], sets: PerfBudgetSets): PerfBudgetSetReports {
-  return { guard: evaluateBudgets(results, sets.guard), targets: evaluateBudgets(results, sets.targets) };
+  return {
+    guard: evaluateBudgets(results, sets.guard),
+    targets: evaluateBudgets(results, sets.targets),
+    coldTargets: evaluateBudgets(results, sets.coldTargets),
+  };
 }
 
 export function unmeasuredKeys(report: PerfBudgetReport): string[] {
@@ -316,7 +362,13 @@ function budgetTable(title: string, report: PerfBudgetReport): string[] {
 
 // Words carry the verdict, so the tables read without color.
 export function formatBudgetReport(reports: PerfBudgetSetReports): string {
-  const lines = [...budgetTable("Regression guard (fails the build)", reports.guard), "", ...budgetTable("Targets (reported only)", reports.targets)];
+  const lines = [
+    ...budgetTable("Regression guard (fails the build)", reports.guard),
+    "",
+    ...budgetTable("Targets on repeat calls (reported only)", reports.targets),
+    "",
+    ...budgetTable("Targets on first calls (reported only)", reports.coldTargets),
+  ];
   return `${lines.join("\n")}\n`;
 }
 
