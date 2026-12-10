@@ -363,6 +363,12 @@ and the RPC dispatcher stay as they are.
   `requireFeature`. It maps an unknown period and a bad query to 400, an
   unknown project to 404, and a period not ended or an already issued
   statement to 409.
+- `services/api/replay/` is a split of task 6.1b. `ReplayRouter` replays one
+  session on another model and compares it across several, through
+  `SessionReplayQueries`. It is optional: a product without a replay service
+  answers 404 through `requireFeature`. A bad query, a model no vendor lists
+  and too many compared models answer 400; an unknown session or one that
+  cannot be replayed answers 404.
 - The other features are still methods of `ApiService` until task 6.1b moves
   them, one pull request each.
 - `services/api/api-structure.test.ts` enforces the pattern from file text.
