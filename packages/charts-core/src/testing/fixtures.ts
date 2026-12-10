@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { bars, type BarsModel } from "../bars/model.js";
 import { columnsOverTime, type ColumnsOverTimeModel } from "../columns-over-time/model.js";
+import { lines, type LinesModel } from "../lines/model.js";
 import { known, partial, unknown, type Datum } from "../value/datum.js";
 import type { StackPart } from "../value/stack.js";
 
@@ -93,5 +94,21 @@ export function contractBarsModel(): BarsModel {
     coverageNoun: "call",
     series: STACK_SERIES,
     rows: BAR_ROWS.map(([key, rowParts]) => ({ key, label: key, parts: rowParts })),
+  });
+}
+
+// The lines' fixture: an unknown first and last period, a run of two adjacent
+// unknown periods, a lone known period between unknown ones (a dot), a known
+// 0 and partial points, so a renderer cannot pass by luck.
+const LOST = unknown("No AI Credits recorded for this turn");
+const LINE_DATA: readonly Datum[] = [LOST, known(5), partial(2.5, { coverage: { known: 1, total: 2 } }), LOST, LOST, known(3.5), LOST, known(0), known(1.25), partial(4), LOST];
+
+export function contractLinesModel(): LinesModel {
+  return lines({
+    title: "AI Credits per turn",
+    unit: "AI_CREDITS",
+    periodLabel: "Turn",
+    periods: LINE_DATA.map((_, index) => ({ key: `p${String(index).padStart(2, "0")}`, label: String(index) })),
+    series: [{ key: "ai-credits", label: "AI Credits", data: LINE_DATA }],
   });
 }

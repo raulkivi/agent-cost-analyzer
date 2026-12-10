@@ -4,6 +4,8 @@ import type { BarsLayout } from "../bars/layout.js";
 import { barsSummary, type BarsModel } from "../bars/model.js";
 import type { ColumnsLayout } from "../columns-over-time/layout.js";
 import { columnsOverTimeSummary, type ColumnsOverTimeModel } from "../columns-over-time/model.js";
+import type { LinesLayout } from "../lines/layout.js";
+import { linesSummary, type LinesModel } from "../lines/model.js";
 import type { ValueFormatter } from "../table/chart-table.js";
 import { toTable } from "../table/to-table.js";
 import { UNKNOWN_TEXT } from "../value/words.js";
@@ -50,10 +52,27 @@ export interface RendererContract<Model, Layout> {
 export type ColumnsRendererContract = RendererContract<ColumnsOverTimeModel, ColumnsLayout>;
 export type BarsRendererContract = RendererContract<BarsModel, BarsLayout>;
 
-type AnyContract = RendererContract<ColumnsOverTimeModel, ColumnsLayout> | RendererContract<BarsModel, BarsLayout>;
+export type LinesRendererContract = RendererContract<LinesModel, LinesLayout>;
 
-const unknownCountOf = (model: ColumnsOverTimeModel | BarsModel): number => (model.kind === "bars" ? barsSummary(model).unknownCount : columnsOverTimeSummary(model).unknownCount);
-const nounsOf = (model: ColumnsOverTimeModel | BarsModel): string => (model.kind === "bars" ? "rows" : "periods");
+type AnyContract = RendererContract<ColumnsOverTimeModel, ColumnsLayout> | RendererContract<BarsModel, BarsLayout> | RendererContract<LinesModel, LinesLayout>;
+
+const unknownCountOf = (model: ColumnsOverTimeModel | BarsModel | LinesModel): number => (model.kind === "bars" ? barsSummary(model).unknownCount : model.kind === "lines" ? linesSummary(model).unknownCount : columnsOverTimeSummary(model).unknownCount);
+const nounsOf = (model: ColumnsOverTimeModel | BarsModel | LinesModel): string => (model.kind === "bars" ? "rows" : model.kind === "lines" ? "points" : "periods");
+
+// What rules D1 to D7 read of a layout, whatever its kind: the gap markers,
+// the figures drawn and the keys a [data-partial] or [data-bar] carries. A
+// line's point is keyed `series:period`.
+interface Facts {
+  readonly gaps: readonly { readonly from: number; readonly to: number; readonly rect: { x: number; y: number; width: number; height: number } }[];
+  readonly slots: readonly { readonly key: string; readonly kind: "known" | "partial" | "unknown"; readonly value?: number }[];
+  readonly ticks: readonly { readonly value: number }[];
+  readonly referenceLines: readonly { readonly value: number }[];
+}
+
+function factsOf(layout: ColumnsLayout | BarsLayout | LinesLayout): Facts {
+  if (layout.kind !== "lines") return layout;
+  return { ...layout, slots: layout.series.flatMap((series) => series.points.map((point) => ({ key: point.id, kind: point.kind, ...(point.kind === "unknown" ? {} : { value: point.value }) }))) };
+}
 
 const TOLERANCE = 0.01;
 const TABLE_BUTTON = "View as table";
@@ -73,8 +92,9 @@ function boxOf(element: ContractElement): { x: number; y: number; width: number;
   return { x: number(holder, "x"), y: number(holder, "y"), width: number(holder, "width"), height: number(holder, "height") };
 }
 
-function checkDrawing(chart: RenderedChart, { model, layout, format }: AnyContract, violations: string[]): void {
+function checkDrawing(chart: RenderedChart, { model, layout: drawn, format }: AnyContract, violations: string[]): void {
   const { root, origin } = chart;
+  const layout = factsOf(drawn);
   const markers = all(root, "[data-unknown]");
 
   // D1: one [data-unknown] per gap marker, its box the marker's rect plus the margins.
@@ -126,7 +146,7 @@ function checkDrawing(chart: RenderedChart, { model, layout, format }: AnyContra
   const figures = [
     ...layout.ticks.map((tick) => tick.value),
     ...layout.referenceLines.map((line) => line.value),
-    ...layout.slots.flatMap((slot) => (slot.kind === "unknown" ? [] : [slot.value])),
+    ...layout.slots.flatMap((slot) => (slot.value === undefined ? [] : [slot.value])),
   ];
   const allowed = new Set(figures.map((value) => format(value)));
   const written = all(root, "[data-number]").map(text);
@@ -174,6 +194,13 @@ export async function checkColumnsRenderer(contract: ColumnsRendererContract): P
 // The same rules for the bars: a gap marker per unknown row, a remainder at a
 // partly known row's end, and the figures written at the bars.
 export async function checkBarsRenderer(contract: BarsRendererContract): Promise<string[]> {
+  return checkRenderer(contract, () => contract.render({ model: contract.model, layout: contract.layout, format: contract.format }));
+}
+
+// The same rules for the lines: a gap marker per run of unknown points of a
+// series, and a hollow marker on each partial point. A compact line (the
+// sparkline) writes no numbers and may keep "unknown" in its accessible name.
+export async function checkLinesRenderer(contract: LinesRendererContract): Promise<string[]> {
   return checkRenderer(contract, () => contract.render({ model: contract.model, layout: contract.layout, format: contract.format }));
 }
 

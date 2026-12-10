@@ -7,5 +7,6 @@
 // typed structurally and each check returns its violations.
 
 export { checkBarsLayout, checkColumnsLayout } from "./columns-layout-contract.js";
-export { contractBarsModel, contractColumnsModel, contractFormat, contractStackedModel } from "./fixtures.js";
-export { checkBarsRenderer, checkColumnsRenderer, type BarsRendererContract, type ColumnsRendererContract, type RendererContract, type ContractElement, type RenderedChart } from "./renderer-contract.js";
+export { checkLinesLayout } from "./lines-layout-contract.js";
+export { contractBarsModel, contractColumnsModel, contractLinesModel, contractFormat, contractStackedModel } from "./fixtures.js";
+export { checkBarsRenderer, checkColumnsRenderer, checkLinesRenderer, type BarsRendererContract, type ColumnsRendererContract, type LinesRendererContract, type RendererContract, type ContractElement, type RenderedChart } from "./renderer-contract.js";

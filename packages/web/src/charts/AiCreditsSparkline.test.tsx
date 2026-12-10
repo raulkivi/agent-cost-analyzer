@@ -33,9 +33,11 @@ describe("AiCreditsSparkline", () => {
     expect(screen.getByTestId("ai-credits-sparkline-path")).toHaveAttribute("stroke", "var(--color-series-1)");
   });
 
-  it("shows a fallback instead of a path when fewer than two turns have a known AI Credits value", () => {
+  // W01: with the rule, a turn with known credits is drawn whatever the others
+  // are; the text stays only when no turn is known.
+  it("shows a fallback instead of a line only when no turn has a known AI Credits value", () => {
     const turns = [
-      makeTurn({ index: 0, usage: { ...makeTurn().usage, costAiCredits: { known: true, value: 0.01 } } }),
+      makeTurn({ index: 0, usage: { ...makeTurn().usage, costAiCredits: { known: false, reason: "no data" } } }),
       makeTurn({ index: 1, usage: { ...makeTurn().usage, costAiCredits: { known: false, reason: "no data" } } }),
     ];
 
@@ -45,10 +47,33 @@ describe("AiCreditsSparkline", () => {
     expect(screen.queryByTestId("ai-credits-sparkline-path")).not.toBeInTheDocument();
   });
 
+  it("draws one known turn as a dot, not as not enough data", () => {
+    const turns = [
+      makeTurn({ index: 0, usage: { ...makeTurn().usage, costAiCredits: { known: true, value: 0.01 } } }),
+      makeTurn({ index: 1, usage: { ...makeTurn().usage, costAiCredits: { known: false, reason: "no data" } } }),
+    ];
+
+    const { container } = render(<AiCreditsSparkline turns={turns} />);
+
+    expect(screen.queryByTestId("ai-credits-sparkline-empty")).not.toBeInTheDocument();
+    expect(container.querySelectorAll("[data-dot]")).toHaveLength(1);
+    expect(screen.getByRole("img", { name: "AI Credits sparkline, 1 turn unknown" })).toBeInTheDocument();
+  });
+
+  it("breaks the line at an unknown turn: one path per run and a gap marker where the turn is", () => {
+    const known = (index: number, value: number) => makeTurn({ index, usage: { ...makeTurn().usage, costAiCredits: { known: true, value } } });
+    const turns = [known(0, 1), known(1, 2), makeTurn({ index: 2, usage: { ...makeTurn().usage, costAiCredits: { known: false, reason: "no data" } } }), known(3, 2), known(4, 3)];
+
+    const { container } = render(<AiCreditsSparkline turns={turns} />);
+
+    expect(screen.getAllByTestId("ai-credits-sparkline-path")).toHaveLength(2);
+    expect(container.querySelectorAll("[data-unknown]")).toHaveLength(1);
+  });
+
   // Step 10.11: SVG text without a fill is painted black, unreadable on a
   // dark theme; the caption takes the theme's muted text colour.
-  it("paints the not-enough-data caption in the theme's muted text colour", () => {
-    render(<AiCreditsSparkline turns={[makeTurn()]} />);
+  it("paints the no-data caption in the theme's muted text color", () => {
+    render(<AiCreditsSparkline turns={[makeTurn({ index: 0, usage: { ...makeTurn().usage, costAiCredits: { known: false, reason: "no data" } } })]} />);
 
     expect(screen.getByTestId("ai-credits-sparkline-empty")).toHaveAttribute("fill", "var(--color-text-muted)");
   });
@@ -67,9 +92,10 @@ describe("AiCreditsSparkline", () => {
 
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     const table = screen.getByRole("table", { name: "AI Credits per turn" });
-    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Turn", "AI Credits"]);
-    const cells = within(table).getAllByRole("cell").map((c) => c.textContent);
-    expect(cells).toEqual(["0.01", "unknown", "1.00"]);
+        const cells = within(table).getAllByRole("cell").map((c) => c.textContent);
+    // The unknown turn's reason is the table's Note column (charts-core.md §4).
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Turn", "AI Credits", "Note"]);
+    expect(cells).toEqual(["0.01", "", "unknown", "no data", "1.00", ""]);
   });
 
   it("keeps the sparkline's own label while the chart shows", () => {

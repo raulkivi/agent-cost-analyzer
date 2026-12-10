@@ -30,7 +30,7 @@ const nounOf = (model: PlotModel) => (model.kind === "bars" ? "row" : "period");
 
 const TOLERANCE = 1e-9;
 
-function numbersIn(value: unknown, path: string, out: string[]): void {
+export function numbersIn(value: unknown, path: string, out: string[]): void {
   if (typeof value === "number") {
     if (!Number.isFinite(value)) out.push(`${path} is ${value}`);
   } else if (Array.isArray(value)) {

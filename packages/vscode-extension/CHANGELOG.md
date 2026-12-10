@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Dashboard's AI Credits by day chart now shows a day whose turns have no known AI Credits as a gap labeled "unknown" instead of leaving it out, and marks a partly known day with a hatched remainder on top of its bar. Its table's Note column is now Coverage ("all 2 turns known" for a complete day), and an unknown day's reason moves to a Note column.
 - The All sessions view's tool-call outcomes per day chart now says how many tool calls have no time and so are not on any day, in a note under the chart and in its table. Before, they were left out without a word.
 - The Dashboard's Tokens by model chart now ends a model's bar in a marker when a token type is known for only some of its turns, and its table says how many turns that type covers. A type no turn reports reads "unknown" instead of 0.
+- The session header's AI Credits sparkline now draws whenever a turn has known AI Credits: known turns are line runs and an unknown turn is a dashed gap where the line breaks, and one known turn is a dot. Before, one unknown turn replaced it with "AI Credits: unavailable". Its table gains a Note column with each unknown turn's reason.
 
 ## [1.0.0] - 2026-11-17
 

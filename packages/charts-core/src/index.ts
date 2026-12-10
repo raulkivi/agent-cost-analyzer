@@ -64,6 +64,9 @@ export {
 } from "./bars/model.js";
 export { layoutBars, type BarSlot, type BarsFrame, type BarsLayout, type KnownBarSlot, type PartialBarSlot, type UnknownBarSlot } from "./bars/layout.js";
 export { barsTable } from "./bars/table.js";
+export { lines, linesSummary, type LineSeriesInput, type LinesInput, type LinesModel, type LinesSummary } from "./lines/model.js";
+export { layoutLines, type DrawnPoint, type LineGapMarker, type LinePoint, type LineRun, type LinesFrame, type LinesLayout, type SeriesLayout, type UnknownPoint } from "./lines/layout.js";
+export { linesTable } from "./lines/table.js";
 export { toTable, type ChartModel } from "./table/to-table.js";
 export type { CellState, ChartTable, TableAnnotation, TableCell, TableRow, ValueFormatter } from "./table/chart-table.js";
 export type { BandLayout, BandOptions, LabelOptions, LinearScale, ScaleKit, Span } from "./scale/contract.js";

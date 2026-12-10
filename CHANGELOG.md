@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The All sessions view's tool-call outcomes per day chart now says how many tool calls have no time and so are not on any day, in a note under the chart and in its table. Before, they were left out without a word.
 - The Compare tab's Where the money went chart now has a table with one Share of total column. Before, its table had a column for every group that read "unknown" in every row but the group's own.
 - The Tokens by model chart now ends a model's bar in a marker when a token type is known for only some of its turns, and its table says how many turns that type covers. A type no turn reports reads "unknown" instead of 0.
+- The session header's AI Credits sparkline now draws whenever a turn has known AI Credits: known turns are line runs and an unknown turn is a dashed gap where the line breaks, and one known turn is a dot. Before, one unknown turn replaced it with "AI Credits: unavailable". Its table gains a Note column with each unknown turn's reason.
 - The Compare tab's share chart and the Project tab's cost by vendor, by model and tokens by type charts show a group, vendor, model or token type with no known figure as a gap reading "unknown" instead of a 0 bar. A partly known one ends in a marker and its table says how many turns are known.
 
 ### Changed

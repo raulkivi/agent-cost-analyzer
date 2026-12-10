@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 import { fireEvent, render } from "@testing-library/react";
 import { useState } from "react";
-import { layoutBars, layoutColumnsOverTime, toTable, type BarsLayout, type BarsModel, type ColumnsLayout, type ColumnsOverTimeModel, type ValueFormatter } from "@agent-cost-analyzer/charts-core";
-import { checkBarsRenderer, checkColumnsRenderer, contractBarsModel, contractColumnsModel, contractFormat, contractStackedModel } from "@agent-cost-analyzer/charts-core/testing";
+import { layoutBars, layoutColumnsOverTime, layoutLines, toTable, type BarsLayout, type BarsModel, type ColumnsLayout, type ColumnsOverTimeModel, type LinesLayout, type LinesModel, type ValueFormatter } from "@agent-cost-analyzer/charts-core";
+import { checkBarsRenderer, checkColumnsRenderer, checkLinesRenderer, contractBarsModel, contractColumnsModel, contractFormat, contractLinesModel, contractStackedModel } from "@agent-cost-analyzer/charts-core/testing";
 import { describe, expect, it } from "vitest";
 
 // The contract has teeth: a minimal correct renderer passes it, and each
@@ -226,6 +226,105 @@ describe("the renderer contract on toy renderers of bars", () => {
   it.each(FAULTS)("fails the matching rule when a renderer %s", async (_what, fault, rule) => {
     // A bars chart has no axis ticks, so the tick the columns toy formats itself is a figure at the bar.
     const violations = await barViolationsOf(fault);
+    expect(rulesOf(violations)).toEqual([rule]);
+  });
+});
+
+// The lines meet the same rules: a toy that draws a gap band per run of
+// unknown points and a ring per partial one passes, and each fault fires on
+// the lines fixture too. The frame has ticks, so a tick the toy formats itself
+// is caught by D7.
+function ToyLines({ model, layout, format, fault }: { model: LinesModel; layout: LinesLayout; format: ValueFormatter; fault?: Fault }) {
+  const [showTable, setShowTable] = useState(false);
+  const table = toTable(model, format);
+  const points = layout.series.flatMap((series) => series.points);
+  const unknownCount = points.filter((point) => point.kind === "unknown").length;
+  const name = fault === "wrongName" ? model.title : unknownCount > 0 ? `${model.title}, ${unknownCount} points unknown` : model.title;
+  const gaps = fault === "skipsGap" ? [] : layout.gaps;
+  return (
+    <div>
+      {fault !== "noTable" && (
+        <button type="button" onClick={() => setShowTable((current) => !current)}>
+          View as table
+        </button>
+      )}
+      {showTable && fault !== "noTable" ? (
+        <table>
+          <caption>{fault === "wrongCaption" ? "Chart" : table.caption}</caption>
+          <thead>
+            <tr>
+              <th>{table.rowHeader}</th>
+              {table.columns.map((column) => (
+                <th key={column}>{column}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {table.rows.map((row) => (
+              <tr key={row.key}>
+                <th scope="row">{row.header}</th>
+                {row.cells.map((cell, index) => (
+                  <td key={index}>{fault === "wrongTable" && cell.state === "unknown" ? "0.00 cr" : cell.text}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <svg data-chart="lines" aria-label={name} width={layout.width + 2 * MARGIN} height={layout.height + 2 * MARGIN}>
+          {layout.ticks.map((tick) => (
+            <text key={tick.value} data-number="" x={0} y={MARGIN + tick.y}>
+              {fault === "formatsItself" ? tick.value.toFixed(2) : format(tick.value)}
+            </text>
+          ))}
+          {gaps.map((gap) => (
+            <g key={`${gap.series}:${gap.from}`} data-unknown="">
+              <rect x={MARGIN + gap.rect.x + (fault === "misplacedGap" ? 7 : 0)} y={MARGIN + gap.rect.y} width={gap.rect.width} height={gap.rect.height} />
+              {fault !== "noWord" && <text>{gap.label}</text>}
+            </g>
+          ))}
+          {points.map((point) =>
+            point.kind === "unknown" ? (
+              fault === "barForUnknown" ? <rect key={point.id} data-bar={point.id} /> : null
+            ) : (
+              <g key={point.id}>
+                <circle cx={MARGIN + point.x} cy={MARGIN + point.y} r={2} />
+                {point.kind === "partial" && fault !== "noRemainder" && <circle data-partial={point.id} cx={MARGIN + point.x} cy={MARGIN + point.y} r={4} />}
+              </g>
+            ),
+          )}
+        </svg>
+      )}
+    </div>
+  );
+}
+
+async function lineViolationsOf(fault?: Fault): Promise<string[]> {
+  const model = contractLinesModel();
+  return checkLinesRenderer({
+    model,
+    layout: layoutLines(model, { width: 300, height: 60, yAxis: "nice" }),
+    format: contractFormat,
+    render: (input) => {
+      const { container } = render(<ToyLines {...input} {...(fault === undefined ? {} : { fault })} />);
+      return {
+        root: container,
+        origin: { x: MARGIN, y: MARGIN },
+        showTable: () => {
+          fireEvent.click(container.querySelector("button")!);
+        },
+      };
+    },
+  });
+}
+
+describe("the renderer contract on toy renderers of lines", () => {
+  it("passes a minimal correct renderer", async () => {
+    expect(await lineViolationsOf()).toEqual([]);
+  });
+
+  it.each(FAULTS)("fails the matching rule when a renderer %s", async (_what, fault, rule) => {
+    const violations = await lineViolationsOf(fault);
     expect(rulesOf(violations)).toEqual([rule]);
   });
 });
