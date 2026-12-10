@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 import { useEffect, useRef, useState } from "react";
 import type { Session } from "@agent-cost-analyzer/domain";
+import { useApiClient } from "../api-client/api-context.js";
 import { ApiRequestError } from "../api-client/api-request-error.js";
-import { fetchSession } from "../api-client/sessions.js";
-import { fetchScenario } from "../api-client/vendor-simulation.js";
+import type { SessionApi } from "../api-client/api-client.js";
 import type { Route } from "../routes/route.js";
 
 // The open Analyze session's fetch, for the turns view's states.
@@ -46,9 +46,11 @@ const NOT_FOUND_NOTE = "Claude Code, pi and mitmproxy session ids change when th
 // Loads what the route names: an Analyze session from the server, or a Learn
 // scenario from the loaded list (replayed on the simulation model). Each
 // fetch belongs to one route: a later route cancels it, so a slower earlier
-// answer never replaces a newer one, and nothing is set after unmount.
+// answer never replaces a newer one, and nothing is set after unmount. The
+// calls go through the provided API client's SessionApi (api-context.tsx).
 export function useRouteSession(options: RouteSessionOptions): RouteSession {
   const { route, providerReady, scenarios, simulationModelId } = options;
+  const api: SessionApi = useApiClient();
   const latest = useRef(options);
   latest.current = options;
   const [analyze, setAnalyze] = useState<AnalyzeLoad | null>(null);
@@ -64,7 +66,7 @@ export function useRouteSession(options: RouteSessionOptions): RouteSession {
     let stale = false;
     const { provider, sessionId } = route;
     setAnalyze({ key: sessionKey, status: "loading" });
-    fetchSession(sessionId).then(
+    api.getSession(sessionId).then(
       (session) => {
         if (!stale) setAnalyze({ key: sessionKey, status: "ready", session });
       },
@@ -97,7 +99,7 @@ export function useRouteSession(options: RouteSessionOptions): RouteSession {
   useEffect(() => {
     if (!listed || simulationModelId === undefined) return;
     let stale = false;
-    fetchScenario(listed.id, simulationModelId).then(
+    api.getScenario(listed.id, simulationModelId).then(
       (session) => {
         if (!stale) setSimulated({ id: listed.id, modelId: simulationModelId, session });
       },

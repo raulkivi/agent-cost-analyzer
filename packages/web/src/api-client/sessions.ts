@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: MIT
 import type { Session, TurnInspectorDetail } from "@agent-cost-analyzer/domain";
 import { getApiTransport } from "./current-transport.js";
+import type { ApiTransport } from "./transport.js";
 
 export function fetchSessions(): Promise<Session[]> {
   return getApiTransport().call<Session[]>("listSessions");
 }
 
-export function fetchSession(id: string): Promise<Session> {
-  return getApiTransport().call<Session>("getSession", { id });
+// Over the installed transport unless a client passes its own (api-client.ts).
+export function fetchSession(id: string, transport: ApiTransport = getApiTransport()): Promise<Session> {
+  return transport.call<Session>("getSession", { id });
 }
 
 // The standalone server's raw-text route, useful on its own (e.g. opened
