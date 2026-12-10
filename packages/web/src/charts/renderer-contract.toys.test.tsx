@@ -3,14 +3,14 @@
 import { fireEvent, render } from "@testing-library/react";
 import { useState } from "react";
 import { layoutBars, layoutColumnsOverTime, layoutLines, toTable, type BarsLayout, type BarsModel, type ColumnsLayout, type ColumnsOverTimeModel, type LinesLayout, type LinesModel, type ValueFormatter } from "@agent-cost-analyzer/charts-core";
-import { checkBarsRenderer, checkColumnsRenderer, checkLinesRenderer, contractBarsModel, contractColumnsModel, contractFormat, contractLinesModel, contractStackedModel } from "@agent-cost-analyzer/charts-core/testing";
+import { checkBarsRenderer, checkColumnsRenderer, checkLinesRenderer, contractBarsModel, contractColumnsModel, contractFormat, contractLinesModel, contractReferenceBarsModel, contractStackedModel } from "@agent-cost-analyzer/charts-core/testing";
 import { describe, expect, it } from "vitest";
 
 // The contract has teeth: a minimal correct renderer passes it, and each
 // toy below breaks exactly one rule and must fail exactly that rule. A
 // renderer that cannot fail is not a test (architecture-plan.md, "Open/closed").
 
-type Fault = "skipsGap" | "barForUnknown" | "noTable" | "wrongName" | "formatsItself" | "noRemainder" | "misplacedGap" | "noWord" | "wrongTable" | "wrongCaption";
+type Fault = "noReference" | "dropsAnnotation" | "skipsGap" | "barForUnknown" | "noTable" | "wrongName" | "formatsItself" | "noRemainder" | "misplacedGap" | "noWord" | "wrongTable" | "wrongCaption";
 
 const MARGIN = 10;
 
@@ -169,10 +169,18 @@ function ToyBars({ model, layout, format, fault }: { model: BarsModel; layout: B
                 ))}
               </tr>
             ))}
+            {fault !== "dropsAnnotation" &&
+              table.annotations.map((note) => (
+                <tr key={note.key}>
+                  <th scope="row">{note.header}</th>
+                  <td>{note.text}</td>
+                </tr>
+              ))}
           </tbody>
         </table>
       ) : (
         <div data-chart="bars" aria-label={name}>
+          {fault !== "noReference" && layout.referenceLines.map((line) => <span key={line.key} data-reference={line.key} />)}
           {layout.slots.map((slot) => (
             <div key={slot.key}>
               {slot.kind === "unknown" ? (
@@ -199,8 +207,7 @@ function ToyBars({ model, layout, format, fault }: { model: BarsModel; layout: B
   );
 }
 
-async function barViolationsOf(fault?: Fault): Promise<string[]> {
-  const model = contractBarsModel();
+async function barViolationsOf(fault?: Fault, model: BarsModel = contractBarsModel()): Promise<string[]> {
   return checkBarsRenderer({
     model,
     layout: layoutBars(model, { width: 100, axis: "none" }),
@@ -317,6 +324,19 @@ async function lineViolationsOf(fault?: Fault): Promise<string[]> {
     },
   });
 }
+
+// Bars against a reference line: the line is an element of its own (D8) and a
+// row of the table (D6), and the faults of the plain bars still fire.
+describe("the renderer contract on toy renderers of bars with a reference line", () => {
+  it("passes a minimal correct renderer", async () => {
+    expect(await barViolationsOf(undefined, contractReferenceBarsModel())).toEqual([]);
+  });
+
+  it.each([...FAULTS, ["draws no element for the reference line", "noReference", "D8"] as [string, Fault, string], ["leaves the reference line out of the table", "dropsAnnotation", "D6"] as [string, Fault, string]])("fails the matching rule when a renderer %s", async (_what, fault, rule) => {
+    const violations = await barViolationsOf(fault, contractReferenceBarsModel());
+    expect(rulesOf(violations)).toEqual([rule]);
+  });
+});
 
 describe("the renderer contract on toy renderers of lines", () => {
   it("passes a minimal correct renderer", async () => {

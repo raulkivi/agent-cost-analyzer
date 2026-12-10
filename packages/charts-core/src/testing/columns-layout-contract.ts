@@ -23,7 +23,7 @@ interface Item {
 const itemsOf = (model: PlotModel): Item[] => (model.kind === "bars" ? model.rows.map((row) => ({ key: row.key, kind: row.datum.kind, parts: row.parts })) : model.columns.map((column) => ({ key: column.period.key, kind: column.datum.kind, parts: column.parts })));
 const nounOf = (model: PlotModel) => (model.kind === "bars" ? "row" : "period");
 
-// Rules L1 to L5 of the renderer contract (docs/plans/ledger-v2/charts-core.md
+// Rules L1 to L7 of the renderer contract (docs/plans/ledger-v2/charts-core.md
 // §5), checked over a model and its layout. Pure: it returns the violations,
 // one line each and starting with the rule's number, so a test asserts
 // `expect(checkColumnsLayout(model, layout)).toEqual([])`.
@@ -111,6 +111,26 @@ function checkPlotLayout(model: PlotModel, layout: PlotLayout): string[] {
   // L6 (stacked columns): a segment for each drawn part and for no other, in
   // the series order, inside the bar. An unknown part never has one.
   if (model.series.length > 0) checkSegments(model, layout, violations);
+
+  violations.push(...checkReferenceLines(model, layout, layout.kind === "bars" ? layout.width : layout.height));
+  return violations;
+}
+
+// L7: the layout has the model's reference lines, once each and in the model's
+// order, every one inside the plot (the axis spans them, so none falls off it).
+export function checkReferenceLines(model: { readonly referenceLines: readonly { readonly key: string }[] }, layout: { readonly referenceLines: readonly ({ readonly key: string } & ({ readonly x: number } | { readonly y: number }))[] }, extent: number): string[] {
+  const violations: string[] = [];
+  const want = model.referenceLines.map((line) => line.key);
+  const got = layout.referenceLines.map((line) => line.key);
+  if (got.length !== want.length || got.some((key, index) => key !== want[index])) {
+    for (const key of want.filter((candidate) => !got.includes(candidate))) violations.push(`L7: reference line ${key} is not in the layout`);
+    if (violations.length === 0) violations.push(`L7: the layout has reference lines [${got.join(", ")}], the model [${want.join(", ")}]`);
+    return violations;
+  }
+  for (const line of layout.referenceLines) {
+    const at = "x" in line ? line.x : line.y;
+    if (!(at >= -TOLERANCE && at <= extent + TOLERANCE)) violations.push(`L7: reference line ${line.key} is outside the plot`);
+  }
   return violations;
 }
 

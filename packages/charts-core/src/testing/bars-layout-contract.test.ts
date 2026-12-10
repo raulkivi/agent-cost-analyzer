@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { layoutBars, type BarSlot, type BarsFrame, type BarsLayout } from "../bars/layout.js";
 import { checkBarsLayout } from "./columns-layout-contract.js";
-import { contractBarsModel } from "./fixtures.js";
+import { contractBarsModel, contractReferenceBarsModel } from "./fixtures.js";
 
 const FRAME: BarsFrame = { width: 100, rowHeight: 24, barHeight: 16, axis: "data" };
 const model = contractBarsModel();
@@ -72,5 +72,24 @@ describe("checkBarsLayout fires on a broken layout", () => {
     const [first, ...rest] = whole.segments;
     const moved = withSlot(real, 1, { ...whole, segments: [{ ...first!, rect: { ...first!.rect, x: first!.rect.x + 50 } }, ...rest] });
     expect(checkBarsLayout(model, moved)).toEqual(["L6: the success segment of npm leaves its bar"]);
+  });
+});
+
+// L7: a reference line is laid out once, in the model's order, inside the plot.
+describe("checkBarsLayout on reference lines", () => {
+  const withLines = contractReferenceBarsModel();
+  const frame: BarsFrame = { width: 100, rowHeight: 40, barHeight: 18, axis: "nice", tickCount: 5 };
+  const laid = layoutBars(withLines, frame);
+
+  it("passes the reference fixture, whose line is what the nice axis spans", () => {
+    expect(checkBarsLayout(withLines, laid)).toEqual([]);
+    expect(laid.referenceLines.map((line) => line.key)).toEqual(["measured"]);
+    expect(laid.domain).toEqual([0, 5]);
+  });
+
+  it("L7: a reference line the layout lacks, one it adds, and one outside the plot", () => {
+    expect(checkBarsLayout(withLines, { ...laid, referenceLines: [] })).toEqual(["L7: reference line measured is not in the layout"]);
+    expect(checkBarsLayout(withLines, { ...laid, referenceLines: [...laid.referenceLines, { key: "extra", label: "Extra", value: 1, x: 5 }] })).toEqual(["L7: the layout has reference lines [measured, extra], the model [measured]"]);
+    expect(checkBarsLayout(withLines, { ...laid, referenceLines: laid.referenceLines.map((line) => ({ ...line, x: laid.width + 1 })) })).toEqual(["L7: reference line measured is outside the plot"]);
   });
 });

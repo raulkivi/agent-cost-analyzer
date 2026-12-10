@@ -10,7 +10,7 @@ import type { ValueFormatter } from "../table/chart-table.js";
 import { toTable } from "../table/to-table.js";
 import { UNKNOWN_TEXT } from "../value/words.js";
 
-// Rules D1 to D7 of the renderer contract (docs/plans/ledger-v2/charts-core.md
+// Rules D1 to D8 of the renderer contract (docs/plans/ledger-v2/charts-core.md
 // §5), checked over a rendered DOM. The core has no DOM, so the DOM is typed
 // by the few members the rules read: a browser Element satisfies it, a test
 // environment (jsdom) supplies the Element, and this file imports nothing
@@ -23,6 +23,7 @@ import { UNKNOWN_TEXT } from "../value/words.js";
 //                        an HTML renderer has data-box="x y width height" in the layout's units instead
 //   [data-partial=key]   one per partial slot
 //   [data-bar=key]       a drawn bar; never for an unknown slot
+//   [data-reference=key] one per reference line
 //   [data-number]        every number the chart writes (a tick, a value)
 //   a button named "View as table", which swaps the chart for a table
 
@@ -66,7 +67,7 @@ interface Facts {
   readonly gaps: readonly { readonly from: number; readonly to: number; readonly rect: { x: number; y: number; width: number; height: number } }[];
   readonly slots: readonly { readonly key: string; readonly kind: "known" | "partial" | "unknown"; readonly value?: number }[];
   readonly ticks: readonly { readonly value: number }[];
-  readonly referenceLines: readonly { readonly value: number }[];
+  readonly referenceLines: readonly { readonly key: string; readonly value: number }[];
 }
 
 function factsOf(layout: ColumnsLayout | BarsLayout | LinesLayout): Facts {
@@ -142,6 +143,13 @@ function checkDrawing(chart: RenderedChart, { model, layout: drawn, format }: An
     }
   }
 
+  // D8: one [data-reference] per reference line, carrying the line's key.
+  const referenced = all(root, "[data-reference]").map((element) => element.getAttribute("data-reference"));
+  const wantReferences = layout.referenceLines.map((line) => line.key);
+  if (referenced.length !== wantReferences.length || wantReferences.some((key) => !referenced.includes(key))) {
+    violations.push(`D8: [data-reference] on [${referenced.join(", ")}], reference lines are [${wantReferences.join(", ")}]`);
+  }
+
   // D7: every number written is the formatter's output for a figure of the layout, and every tick is written.
   const figures = [
     ...layout.ticks.map((tick) => tick.value),
@@ -180,8 +188,12 @@ async function checkTable(chart: RenderedChart, { model, format }: AnyContract, 
   if (headers.join("\n") !== wantHeaders.join("\n")) violations.push(`D6: the table's headers are [${headers.join(", ")}], not [${wantHeaders.join(", ")}]`);
   const rows = all(table, "tbody tr, tfoot tr").map((row) => all(row, "th, td").map(text));
   const wantRows = [...want.rows, ...(want.footer === undefined ? [] : [want.footer])].map((row) => [row.header, ...row.cells.map((cell) => cell.text)]);
-  if (rows.length !== wantRows.length || rows.some((row, index) => row.join("\n") !== wantRows[index]!.join("\n"))) {
-    violations.push(`D6: the table's rows differ: found ${JSON.stringify(rows)}, expected ${JSON.stringify(wantRows)}`);
+  // The annotations (reference lines, notes) follow the rows, one row each: their header, then their text.
+  const wantNotes = want.annotations.map((note) => [note.header, note.text]);
+  const body = rows.slice(0, wantRows.length);
+  const notes = rows.slice(wantRows.length).map((row) => row.slice(0, 2));
+  if (rows.length !== wantRows.length + wantNotes.length || body.some((row, index) => row.join("\n") !== wantRows[index]!.join("\n")) || notes.some((row, index) => row.join("\n") !== wantNotes[index]!.join("\n"))) {
+    violations.push(`D6: the table's rows differ: found ${JSON.stringify(rows)}, expected ${JSON.stringify([...wantRows, ...wantNotes])} (annotations as header and text)`);
   }
 }
 

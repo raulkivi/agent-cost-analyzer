@@ -112,3 +112,28 @@ export function contractLinesModel(): LinesModel {
     series: [{ key: "ai-credits", label: "AI Credits", data: LINE_DATA }],
   });
 }
+
+// Bars of one series against a reference line (the replay comparison's
+// measured total): whole rows, a partly known row and unknown rows, the line
+// inside the data's range so the axis has to span it.
+const SIMULATED = [{ key: "total", label: "Simulated total" }] as const;
+const total = (datum: Datum): StackPart[] => [{ series: "total", datum }];
+const REFERENCE_ROWS: readonly (readonly [string, Datum])[] = [
+  ["opus", known(4.79)],
+  ["gpt", known(3.36)],
+  ["part", partial(1.5, { coverage: { known: 1, total: 2 } })],
+  ["grok", unknown("replayed, but not priced")],
+  ["lost", unknown("no price for this model")],
+];
+
+export function contractReferenceBarsModel(): BarsModel {
+  return bars({
+    title: "Simulated total per model",
+    unit: "USD",
+    categoryLabel: "Model",
+    series: SIMULATED,
+    totalColumn: false,
+    rows: REFERENCE_ROWS.map(([key, datum]) => ({ key, label: key, parts: total(datum) })),
+    referenceLines: [{ key: "measured", label: "Measured", value: 4.82 }],
+  });
+}

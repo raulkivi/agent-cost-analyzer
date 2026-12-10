@@ -4,9 +4,9 @@ import type { LinesLayout, LineRun } from "../lines/layout.js";
 import type { LinesModel } from "../lines/model.js";
 import { toTable } from "../table/to-table.js";
 import { UNKNOWN_TEXT } from "../value/words.js";
-import { numbersIn } from "./columns-layout-contract.js";
+import { checkReferenceLines, numbersIn } from "./columns-layout-contract.js";
 
-// Rules L1 to L6 of the renderer contract (docs/plans/ledger-v2/charts-core.md
+// Rules L1 to L7 of the renderer contract (docs/plans/ledger-v2/charts-core.md
 // §5) for the lines, over a model and its layout. Pure: it returns the
 // violations, one line each starting with the rule's number. A point is one
 // series' figure for one period; a line has points where the columns have slots.
@@ -95,6 +95,8 @@ export function checkLinesLayout(model: LinesModel, layout: LinesLayout): string
       });
     });
   }
+
+  violations.push(...checkReferenceLines(model, layout, layout.height));
   return violations;
 }
 

@@ -52,8 +52,8 @@ describe("checkLinesLayout fires on a broken layout", () => {
   });
 
   it("L4: a NaN anywhere", () => {
-    const broken = { ...real, referenceLines: [{ key: "r", label: "R", value: 1, y: Number.NaN }] };
-    expect(checkLinesLayout(model, broken)).toEqual(["L4: layout.referenceLines[0].y is NaN"]);
+    const broken = { ...real, ticks: [{ value: 0, y: Number.NaN }] };
+    expect(checkLinesLayout(model, broken)).toEqual(["L4: layout.ticks[0].y is NaN"]);
   });
 
   it("L5: periods in another order than the points", () => {
@@ -83,3 +83,15 @@ describe("checkLinesLayout fires on a broken layout", () => {
     expect(checkLinesLayout(model, reversed)).toEqual(["L6: the run 1-2 of ai-credits is not in period order"]);
   });
 });
+
+describe("checkLinesLayout on reference lines", () => {
+  const withLine = { ...model, referenceLines: [{ key: "base", label: "Base", value: 4 }] };
+  const laid = layoutLines(withLine, FRAME);
+
+  it("passes a reference line the axis spans, and L7 fires when the layout loses it or puts it outside the plot", () => {
+    expect(checkLinesLayout(withLine, laid)).toEqual([]);
+    expect(checkLinesLayout(withLine, { ...laid, referenceLines: [] })).toEqual(["L7: reference line base is not in the layout"]);
+    expect(checkLinesLayout(withLine, { ...laid, referenceLines: laid.referenceLines.map((line) => ({ ...line, y: -1 })) })).toEqual(["L7: reference line base is outside the plot"]);
+  });
+});
+

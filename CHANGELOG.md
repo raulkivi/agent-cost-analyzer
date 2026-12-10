@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Compare tab's Where the money went chart now has a table with one Share of total column. Before, its table had a column for every group that read "unknown" in every row but the group's own.
 - The Tokens by model chart now ends a model's bar in a marker when a token type is known for only some of its turns, and its table says how many turns that type covers. A type no turn reports reads "unknown" instead of 0.
 - The session header's AI Credits sparkline now draws whenever a turn has known AI Credits: known turns are line runs and an unknown turn is a dashed gap where the line breaks, and one known turn is a dot. Before, one unknown turn replaced it with "AI Credits: unavailable". Its table gains a Note column with each unknown turn's reason.
+- The Compare models chart's axis now uses the shared round ticks: a top of 11.69 reaches 12 in steps of 2 where it reached 15 in steps of 5 (a narrow chart keeps fewer ticks), so bars are longer against it. A model with no total shows a dashed gap marker beside the word "unknown" and its reason, and the table gives the reason in a Note column.
 - The Compare tab's share chart and the Project tab's cost by vendor, by model and tokens by type charts show a group, vendor, model or token type with no known figure as a gap reading "unknown" instead of a 0 bar. A partly known one ends in a marker and its table says how many turns are known.
 
 ### Changed
