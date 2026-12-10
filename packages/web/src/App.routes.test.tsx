@@ -218,6 +218,92 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
     });
   });
 
+  // Task 3.5: the Savings filters are in the URL (route-grammar.md §2, §7, §8).
+  describe("Savings filters", () => {
+    const extensionProfile: ProductProfile = {
+      ...dashboardProfile,
+      productId: "vscode-extension",
+      features: { ...dashboardProfile.features, providerSelect: false, crossProviderInsights: false, settingFixes: true, openInEditor: true, projectsAndBilling: false },
+    };
+    const windowSelect = () => screen.findByRole("combobox", { name: "Window" });
+    const filtersDone = async () => {
+      await screen.findByText("Savings report ready");
+    };
+
+    it("the dashboard's Savings tab opens from a URL with its filters, a change replaces the entry, and the stored route keeps them", async () => {
+      const { source, storage, user } = renderRouted({ hash: "#/analyze/dashboard/savings?days=7&only=claude-code", profile: dashboardProfile });
+      expect(await windowSelect()).toHaveValue("7");
+      expect(screen.getByRole("combobox", { name: "Provider" })).toHaveValue("claude-code");
+      await filtersDone();
+
+      await user.selectOptions(screen.getByRole("combobox", { name: "Prices" }), "today");
+      await user.click(screen.getByRole("checkbox", { name: "Include simulated" }));
+
+      await canonical(source, "#/analyze/dashboard/savings?pricing=today&days=7&only=claude-code&sim=1");
+      expect(source.length).toBe(1);
+      await waitFor(() => expect(storage.get("lastRoute")).toBe("#/analyze/dashboard/savings?pricing=today&days=7&only=claude-code&sim=1"));
+    });
+
+    it("a reload restores the filters from the URL, and from the stored route when the URL is empty", async () => {
+      const first = renderRouted({ hash: "#/analyze/dashboard/savings", profile: dashboardProfile });
+      await filtersDone();
+      await first.user.selectOptions(screen.getByRole("combobox", { name: "Window" }), "90");
+      await canonical(first.source, "#/analyze/dashboard/savings?days=90");
+      await waitFor(() => expect(first.storage.get("lastRoute")).toBe("#/analyze/dashboard/savings?days=90"));
+      first.unmount();
+
+      const fromUrl = renderRouted({ hash: first.source.current(), profile: dashboardProfile });
+      expect(await windowSelect()).toHaveValue("90");
+      fromUrl.unmount();
+
+      const fromStore = renderRouted({ stored: first.storage.get("lastRoute"), profile: dashboardProfile });
+      expect(await windowSelect()).toHaveValue("90");
+      await canonical(fromStore.source, "#/analyze/dashboard/savings?days=90");
+    });
+
+    it("opening the tab pushes it with the defaults, a filter change replaces it, and Back goes to the tab before", async () => {
+      const { source, user } = renderRouted({ hash: "#/analyze/dashboard", profile: dashboardProfile });
+      const views = await screen.findByRole("radiogroup", { name: "Dashboard view" });
+      await user.click(within(views).getByLabelText("Savings"));
+      await filtersDone();
+      await user.selectOptions(screen.getByRole("combobox", { name: "Window" }), "7");
+
+      expect(source.entries).toEqual(["#/analyze/dashboard", "#/analyze/dashboard/savings?days=7"]);
+      act(() => source.back());
+      await waitFor(() => expect(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByLabelText("Overview")).toBeChecked());
+      act(() => source.forward());
+      expect(await windowSelect()).toHaveValue("7");
+    });
+
+    it("an `only` that no provider offers shows all providers and is dropped from the URL (§4.2)", async () => {
+      const { source } = renderRouted({ hash: "#/analyze/dashboard/savings?only=nope&days=7", profile: dashboardProfile });
+      expect(await windowSelect()).toHaveValue("7");
+      expect(screen.getByRole("combobox", { name: "Provider" })).toHaveValue("");
+      await canonical(source, "#/analyze/dashboard/savings?days=7");
+      expect(source.length).toBe(1);
+    });
+
+    it("the extension's Savings view opens from a URL with its filters, and a change replaces the entry", async () => {
+      const { source, user } = renderRouted({ hash: "#/analyze/savings?days=90&only=claude-code", profile: extensionProfile });
+      expect(await windowSelect()).toHaveValue("90");
+      await filtersDone();
+      // No Provider filter in the extension: `only` has no use there.
+      expect(screen.queryByRole("combobox", { name: "Provider" })).not.toBeInTheDocument();
+      await canonical(source, "#/analyze/savings?days=90");
+
+      await user.selectOptions(screen.getByRole("combobox", { name: "Prices" }), "today");
+
+      await canonical(source, "#/analyze/savings?pricing=today&days=90");
+      expect(source.length).toBe(1);
+    });
+
+    it("the extension restores the stored Savings view with its filters", async () => {
+      const { source } = renderRouted({ stored: "#/analyze/savings?days=7", profile: extensionProfile });
+      expect(await windowSelect()).toHaveValue("7");
+      await canonical(source, "#/analyze/savings?days=7");
+    });
+  });
+
   describe("inspectors", () => {
     it("the turn inspector pushes; Escape goes Back to the session; its URL opens it, and closing replaces", async () => {
       const { source, user } = renderRouted({ hash: "#/analyze/session/s1/turn/1" });

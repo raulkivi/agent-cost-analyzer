@@ -434,7 +434,7 @@ The URL is the source of truth for what the web shell shows.
 - The shell reads and writes a hash route (`#/analyze/session/<id>/turn/3`) through the route module and the route-source seam, never through `window`.
 - `App` gets the source and the last-route storage as props from `routes/host-routing.ts`: the browser source in the standalone app, an in-memory source in the VS Code webview (its page has no address bar and is rebuilt whenever the panel is shown), and the host's view-state storage in both. Any other mount gets a fresh in-memory source.
 - In the URL today: mode, log provider, Learn scenario with its turn and pane, Analyze view (Turns, Tool audit, All sessions, Dashboard, Savings, Projects editor), open session, selected turn, inspector, right pane, and the dashboard tab.
-- `wiredRoute` is the one place that lists what the shell wires. It drops the dashboard range, basis, selections and tab filters, the savings filters, the rollup range and the replay options, which phase 3 adds as it extracts each feature. Until then the URL is written without them.
+- `wiredRoute` is the one place that lists what the shell wires. It drops the dashboard range, basis, selections and tab filters, the rollup range and the replay options, which phase 3 adds as it extracts each feature. Until then the URL is written without them. The savings filters (`days`, `only`, `pricing`, `sim`) of the Savings view and of the dashboard's Savings tab are wired (task 3.5).
 - `useRoute` is the only writer. A route equal to the current hash is never written, so one user action makes at most one history entry, and a correction cannot bounce.
 - A correction or normalization computed for an older render is dropped when a click has already moved the route. The newer route's render runs the fallbacks again.
 - Corrections always replace: host normalization once the product profile has settled, and the semantic fallbacks (unknown log source, session not found, turn past the end, unknown scenario).
@@ -474,6 +474,19 @@ Session turns (`features/session-turns/`, task 3.1):
 - The shell calls `useSessionTurnsView`, not the container. The column choice and an open drawer survive a switch to another view and back, and a mode switch closes the drawer, as before.
 - The shell still composes the replay (picker, strip, summary, Compare models, the per-turn note) and Learn's vendor simulation (Vendors tab, vendor differences, sources) into the feature through props, until those parts have folders of their own.
 - `wiredRoute` gained no field: the turn, inspector and pane were wired in task 2.2.
+
+Savings (`features/savings/`, task 3.5):
+
+| Part | Modules |
+| --- | --- |
+| Container | `SavingsFeature`: the Savings tab over the provided API client (`SavingsApi`: `getSavingsReport`, and `getInsights` for the session titles of a detail) and the route's filters. `onOpenSession` stays a prop: the jump into a session switches the provider, which only the shell does |
+| Hook | `useSavingsRoute` reads the four filters from the route and writes them with a replace (route-grammar.md §7: every filter). It corrects an `only` that no provider offers, or that the extension has no use for, with a guarded `correct` (§4.2) |
+| Pure rules | `savings-model.ts`: the filters a route carries (the Savings view's or the dashboard Savings tab's), the same route with other filters, the mapping to the tab's values, the `only` fallback |
+| Presentation | The existing `components/savings/SavingsTab`, now controlled: it takes `filters` and `onFiltersChange`, and keeps its own state when it gets neither |
+
+- The shell still composes the tab: as the dashboard's `savings` slot in the standalone app, as a center view in the extension. Both read the same filters, from the route's `savings` field or the dashboard route's Savings tab.
+- `wiredRoute` gained `days`, `only`, `pricing` and `sim` for kind `savings` and for the dashboard's Savings tab. Opening the tab, or the view, writes the defaults (a push); a filter change replaces the entry, so Back leaves the tab and does not step through filters. A reload, a bookmark and the stored last route keep the filters.
+- The report's own window is computed from the clock when the tab mounts; the route holds only `days`.
 
 Tests that hold the pattern:
 
@@ -3232,6 +3245,7 @@ agent-cost-analyzer/
         components/
         features/      # Ledger v2 phase 3: one folder per view: container, hooks, presentation (§4.2.2)
           session-turns/
+          savings/
         routes/        # Ledger v2 phase 2: the route model and the route-source seam (§4.2.1)
         state/
         api-client/

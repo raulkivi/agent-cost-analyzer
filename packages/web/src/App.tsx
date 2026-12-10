@@ -36,7 +36,6 @@ import { ReplaySummaryPanel } from "./components/replay/ReplaySummaryPanel.js";
 import { ReplaySummaryStrip } from "./components/replay/ReplaySummaryStrip.js";
 import { ReplayTurnNote } from "./components/replay/ReplayTurnNote.js";
 import { InsightsDashboard } from "./components/insights/InsightsDashboard.js";
-import { SavingsTab } from "./components/savings/SavingsTab.js";
 import { SessionAuditPanel } from "./components/SessionAuditPanel.js";
 import { ConfigWarningBanner } from "./components/ConfigWarningBanner.js";
 import { SessionList } from "./components/SessionList.js";
@@ -68,6 +67,7 @@ import { useAnalyzeReplay } from "./state/use-analyze-replay.js";
 import { useExtraVendorModels } from "./state/use-extra-vendor-models.js";
 import { useScenarioComparison } from "./state/use-scenario-comparison.js";
 import { isSimulatedScenario, SessionPane, SessionTurns, useSessionTurnsView } from "./features/session-turns/index.js";
+import { SavingsFeature } from "./features/savings/index.js";
 
 // Analyze-mode center views: the existing turns table, one session's
 // tool-call audit, the cross-session audit (Phase 9.10), or the
@@ -347,7 +347,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   const extensionScope = !features.crossProviderInsights;
   const savingsTab =
     features.savingsReport && mode === "analyze" ? (
-      <SavingsTab
+      <SavingsFeature
         providers={providers.map((provider) => ({ id: provider.id, label: provider.label }))}
         copilotOnly={extensionScope}
         openSessionLabel={extensionScope ? "Open session" : "Open in Analyze"}

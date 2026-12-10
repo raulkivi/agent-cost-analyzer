@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { apiMethodResultSchemas, type PricingMode, type SavingsReport } from "@agent-cost-analyzer/domain";
 import { getApiTransport } from "./current-transport.js";
+import type { ApiTransport } from "./transport.js";
 
 // Phase 16 SR14 (docs/plans/savings-report.md §5.3): the savings report
 // (GET /api/savings, or the webview RPC method getSavingsReport). Answers are
@@ -17,7 +18,8 @@ export interface SavingsQuery {
   includeSimulated?: boolean;
 }
 
-export async function fetchSavingsReport(query: SavingsQuery, signal?: AbortSignal): Promise<SavingsReport> {
-  const answer = await getApiTransport().call("getSavingsReport", query, signal);
+// Over the installed transport unless a client passes its own (api-client.ts).
+export async function fetchSavingsReport(query: SavingsQuery, signal?: AbortSignal, transport: ApiTransport = getApiTransport()): Promise<SavingsReport> {
+  const answer = await transport.call("getSavingsReport", query, signal);
   return apiMethodResultSchemas.getSavingsReport.parse(answer);
 }
