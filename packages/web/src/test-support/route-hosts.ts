@@ -28,16 +28,18 @@ export function fakeLocalStore(): KeyValueStore {
 
 export interface RouteHost {
   name: string;
+  // Whether the app shows its own Back button (hostRouting's backControl).
+  backControl: boolean;
   // A fresh storage of the last route, as the host's main.tsx would inject.
   storage(): ViewStateStorage;
 }
 
 // The hosts the route behaviors hold in (task 2.3).
 export const ROUTE_HOSTS: readonly RouteHost[] = [
-  { name: "standalone", storage: () => {
+  { name: "standalone", backControl: false, storage: () => {
       const store = fakeLocalStore();
       return localViewStateStorage(() => store);
     },
   },
-  { name: "webview", storage: () => webviewViewStateStorage(fakeWebviewState()) },
+  { name: "webview", backControl: true, storage: () => webviewViewStateStorage(fakeWebviewState()) },
 ];

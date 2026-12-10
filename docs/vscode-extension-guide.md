@@ -198,7 +198,10 @@ sessions. When you hide the panel (for example by opening another editor tab)
 and show it again, it reopens on the view it had: the same session, turn and
 tab. **Open Learn Mode** switches an Analyze view to Learn and leaves a panel
 that is already in Learn as it is. Opening a session from the side bar always
-shows that session. The **Retention** field sets the minimum number of retained
+shows that session. The panel's header has a **Back** button that returns to
+the previous view. It is disabled until you have moved to another view, so
+right after the panel is shown again it is disabled; there is no Forward
+button. The **Retention** field sets the minimum number of retained
 session logs the Setup check asks for (200 by default). The extension
 stores that value in its own VS Code storage; it doesn't change
 Copilot Chat's setting.

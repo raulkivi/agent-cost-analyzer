@@ -56,4 +56,29 @@ describe("MemoryRouteSource", () => {
     source.back();
     expect(listener).toHaveBeenCalledTimes(4);
   });
+
+  it("canGoBack: false at the first entry, true after a push, false again after Back, unchanged by replace", () => {
+    const source = new MemoryRouteSource("#/learn");
+    expect(source.canGoBack()).toBe(false);
+    source.replace("#/learn/scenario/cache-basics");
+    expect(source.canGoBack()).toBe(false);
+    source.push("#/analyze");
+    expect(source.canGoBack()).toBe(true);
+    source.replace("#/analyze/audit");
+    expect(source.canGoBack()).toBe(true);
+    source.back();
+    expect(source.canGoBack()).toBe(false);
+    source.forward();
+    expect(source.canGoBack()).toBe(true);
+  });
+
+  it("tells listeners about a change of canGoBack through subscribe", () => {
+    const source = new MemoryRouteSource("#/learn");
+    const seen: boolean[] = [];
+    source.subscribe(() => seen.push(source.canGoBack()));
+    source.push("#/analyze");
+    source.replace("#/analyze/audit");
+    source.back();
+    expect(seen).toEqual([true, true, false]);
+  });
 });

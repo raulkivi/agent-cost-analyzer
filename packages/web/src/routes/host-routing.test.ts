@@ -27,6 +27,11 @@ describe("hostRouting", () => {
     expect(window.location.hash).toBe("#/analyze");
   });
 
+  it("only the webview, which has no browser Back, asks for the app's own Back control", () => {
+    expect(hostRouting({ inWebview: true, window, storage: memoryViewStateStorage() }).backControl).toBe(true);
+    expect(hostRouting({ inWebview: false, window, storage: memoryViewStateStorage() }).backControl).toBe(false);
+  });
+
   it.each([true, false])("both keep the last route in the host's storage (webview: %s)", (inWebview) => {
     const storage = memoryViewStateStorage();
     expect(hostRouting({ inWebview, window, storage }).lastRouteStorage).toBe(storage);

@@ -439,7 +439,7 @@ The URL is the source of truth for what the web shell shows.
 - Loaded data (lists, the open session) and stored preferences stay out of the URL. The open session is loaded for the route and cached by provider and id.
 - The last route is kept under `lastRoute` in the view-state storage (`localStorage` in the standalone app, the webview's own state in VS Code), written after every committed route and read once on start, only when the hash is empty and the stored string is its own canonical form. In the webview, the rebuilt page therefore opens on the last view with the extension's capabilities applied (the profile settles first, then the route is normalized and stored).
 - Host events that imply a view navigate through the route, and the command's target wins over a restored route: `selectSession` (sidebar, status bar, commands) pushes the session or scenario route, and `openLearn` ("Open Learn mode") pushes `#/learn` from an Analyze route and leaves a Learn route (list or scenario) as it is. The host holds the event until the page listens, the route is restored in the page's first render, so the event always lands after the restore.
-- Back in the webview: the in-memory history serves the app's own Back (closing an inspector or the Projects editor). The extension has no Back or Forward control and binds no mouse or Alt+Arrow key to it (route-grammar.md §11).
+- Back in the webview: the host has no browser Back, so `hostRouting` asks for the header's own Back button (`backControl`, webview only). `RouteSource.canGoBack` is optional: the in-memory source reports whether an earlier entry exists, the browser source has none. `useRoute` exposes `canGoBack` and `back`, and one click is one `back()` on the source. The button is disabled at the first entry, which is every start and every rebuilt page. No Forward button, no mouse or Alt+Arrow binding (route-grammar.md §11).
 
 ### 4.3 Shared domain/schema package
 
@@ -3635,8 +3635,9 @@ registry. See the plan's §3 for the decisions (D1-D10).
   `copyAdviceBundle` post `selectSession`, and `openLearnMode` posts
   `openLearn`; the panel holds the latest such event until the page has
   spoken, and the route is restored before that, so the command's target
-  wins. The status bar's command only reveals the panel. There is no Back
-  or Forward control in the panel.
+  wins. The status bar's command only reveals the panel. The panel's header has a
+  Back button (disabled when there is no earlier entry in the page's history,
+  which includes right after the panel is shown again) and no Forward button.
 - **No HTTP server in the extension.** The extension host
   (`packages/vscode-extension`) calls the same transport-neutral
   `ApiService` that `app.ts` wraps for HTTP. A `MessageDispatcher`
