@@ -59,23 +59,23 @@ describe("categoryOfTag", () => {
     ["agents", "agents"],
     ["agent", "agents"],
     ["environment_info", "workspace"],
+    ["notebookInstructions", "tools"],
+    ["parallelizationStrategy", "tools"],
+    ["semantic_search_requirements", "tools"],
+    ["fileLinkification", "style"],
+    ["communicationExamples", "style"],
+    ["operationalSafety", "identity"],
+    ["attachment", "workspace"],
   ] as const)("maps %s to %s", (tag, category) => {
     expect(categoryOfTag(tag)).toBe(category);
   });
 
   it("maps every unlisted tag to other", () => {
     const unlisted = [
-      "attachment",
       "file",
       "name",
       "description",
       "instruction",
-      "semantic_search_requirements",
-      "parallelizationStrategy",
-      "operationalSafety",
-      "notebookInstructions",
-      "fileLinkification",
-      "communicationExamples",
       "somethingNew",
       "preamble",
     ];

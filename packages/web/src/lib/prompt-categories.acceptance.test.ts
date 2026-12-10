@@ -34,6 +34,13 @@ const TABLE: ReadonlyArray<readonly [string, string]> = [
   ["agents", "agents"],
   ["agent", "agents"],
   ["environment_info", "workspace"],
+  ["notebookInstructions", "tools"],
+  ["parallelizationStrategy", "tools"],
+  ["semantic_search_requirements", "tools"],
+  ["fileLinkification", "style"],
+  ["communicationExamples", "style"],
+  ["operationalSafety", "identity"],
+  ["attachment", "workspace"],
 ];
 const TABLE_MAP = new Map<string, string>(TABLE);
 
@@ -88,9 +95,8 @@ describe("categoryOfTag", () => {
     expect(categoryOfTag(tag)).toBe(id);
   });
   it.each([
-    "attachment", "file", "name", "description",
-    "instruction", "semantic_search_requirements", "parallelizationStrategy",
-    "operationalSafety", "notebookInstructions", "fileLinkification", "communicationExamples", "preamble",
+    "file", "name", "description",
+    "instruction", "preamble",
     "somethingNew",
   ])("maps the unlisted tag %s to other", (tag) => {
     expect(categoryOfTag(tag)).toBe("other");

@@ -50,6 +50,14 @@ const TAG_CATEGORY = new Map<string, PromptCategoryId>([
   ["agents", "agents"],
   ["agent", "agents"],
   ["environment_info", "workspace"],
+  // Placed by the owner on 2026-12-10.
+  ["notebookInstructions", "tools"],
+  ["parallelizationStrategy", "tools"],
+  ["semantic_search_requirements", "tools"],
+  ["fileLinkification", "style"],
+  ["communicationExamples", "style"],
+  ["operationalSafety", "identity"],
+  ["attachment", "workspace"],
 ]);
 
 function assertTagName(tag: string): void {

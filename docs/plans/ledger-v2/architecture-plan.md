@@ -331,10 +331,12 @@ Open questions:
 
 - [ ] Who reviews the phase 3 pull requests? They touch every view, so one consistent reviewer helps.
 
-- [ ] Does the per-round usage in phase 6 exist in every log source? Where it does not, the inspector says "per-round usage unknown".
+- [x] Does the per-round usage in phase 6 exist in every log source? No. The inspector shows token counts and AI Credits per round where the log records them (Copilot Agent Host sessions), "per-round usage unknown" where a source has none, and no priced cost per round (decided 2026-12-10, [migration.md](design-system/migration.md) step 16).
 
 - [x] Where does the waterfall chart go? It stays in web as a known failure of the dependency test until phase 4 (decided 9 December 2026).
 
 - [x] Does the dependency test judge e2e, test and configuration files? No: it judges `src` and `package.json` only, so the e2e support files and the Vite plugin that `mcp-apps` shares with web stay where they are (decided 9 December 2026).
 
 - [x] Is the undeclared `cli` to server import fixed in phase 0? No: it is a known failure, fixed in its own later pull request (decided 9 December 2026).
+
+- [x] Do numbers follow the system locale, and does the chat views' "Analyse" button keep its spelling? <!-- codespell:ignore analyse --> Number formatting follows the system locale as a feature, and tests pin a locale. The button keeps its spelling as a literal label, exempt from the US spelling rule (decided 2026-12-10, [decision 0011](../../decisions/0011-locale-numbers-and-analyse-label.md)).
