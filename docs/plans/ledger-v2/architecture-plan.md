@@ -257,7 +257,7 @@ The pattern from 3.1 is in `docs/architecture.md` §4.2.2: a feature folder hold
 | 4.1b-1 | Ticks and the linear scale as pure functions (spec: `charts-core.md` §6.1, §6.2) | low | setup8 | [x] |
 | 4.1b-2 | Band scale, label thinning and period buckets as pure functions (§6.3, §6.4, §6.6) | low | setup8 | [x] |
 | 4.1c | Make the new modules the default scale kit and delete the provisional one; redraw the package diagram | low | Sonnet | [x] |
-| 4.2 | Renderer contract test: hatched gap for unknown, table twin exposed | medium | Sonnet | [ ] |
+| 4.2 | Renderer contract test: hatched gap for unknown, table twin exposed | medium | Sonnet | [x] |
 | 4.3a | Port the simple web charts one at a time: columns over time first, then stacked columns, horizontal bars, sparkline, replay bars | medium | Sonnet | [ ] |
 | 4.3b | Port the cost time chart (columns, lines, compact, reference line) and the waterfall | high | Opus | [ ] |
 | 4.4 | Replace the eight chat-view charts with thin renderers and delete the duplicates | medium | Sonnet | [ ] |
@@ -286,7 +286,7 @@ The router pattern from 6.1a: each feature is a transport-neutral class in `pack
 | 6.1b-12 | Split the `replay` router | medium | Sonnet | [x] |
 | 6.1b-13 | Split the `savings` router | medium | Sonnet | [x] |
 | 6.1b-14 | Split the `cost-analysis` router | medium | Sonnet | [x] |
-| 6.2a | Cache key and eviction for parsed sessions (path, size, modified time) as a pure module | low | setup8 | [ ] |
+| 6.2a | Cache key and eviction for parsed sessions (path, size, modified time) as a pure module | low | setup8 | [x] |
 | 6.2b | Wire the cache into the providers, with a test that edits a log and expects fresh data; tighten the regression guard | high | Opus | [ ] |
 | 6.3 | Per-round usage in the turn inspector payload, for every log source | high | Opus | [ ] |
 

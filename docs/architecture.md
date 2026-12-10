@@ -185,6 +185,7 @@ flowchart LR
     mcp_apps -->|types| domain
     web -->|"formatters,<br/>primitives, helpers"| ui_kit
     web -->|"types, schemas"| domain
+    web -->|"chart models, layout,<br/>table data"| charts_core
     ui_kit -->|types| domain
     charts_core -->|types| domain
     server -->|"types, schemas,<br/>pricing rules"| domain
@@ -205,9 +206,10 @@ three entries that each name one import: the `charts/Waterfall` specifier
 `@agent-cost-analyzer/web` dependency in `mcp-apps`' `package.json` that
 those two need. Any other import of `web` from `mcp-apps` fails the test.
 
-`charts-core` (§4.6) depends on `domain` only. No package imports it yet:
-`web` and `mcp-apps` may, and do from Ledger v2 phase 4 task 4.3. The diagram
-draws its node and its arrow to `domain`, and no arrow into it.
+`charts-core` (§4.6) depends on `domain` only. `web` imports it, from the first
+port of Ledger v2 phase 4 task 4.3a (the dashboard's daily columns chart).
+`mcp-apps` may import it and does from task 4.4, so the diagram has no arrow
+from `mcp-apps` yet.
 
 `cli` to `server` is a judged edge, not a failure: `cli` declares `server` as
 a dev dependency because the CLI bundles the server into `dist/cli.js` at
@@ -219,7 +221,7 @@ fetch a private package. The imports stay relative because `server` has no
 |---|---|
 | `domain` | Shared types, zod schemas and pure rules (§4.3) |
 | `ui-kit` | Formatters, UI primitives and view helpers shared by `web` and `mcp-apps` (§4.5) |
-| `charts-core` | Chart models, the missing-data model, scales and table data shared by the chart renderers of `web` and `mcp-apps`; no React, no styles (§4.6) |
+| `charts-core` | Chart models, the missing-data model, scales, table data and the renderer contract (`/testing`) shared by the chart renderers of `web` and `mcp-apps`; no React, no styles (§4.6) |
 | `web` | The React SPA (§4.2) |
 | `mcp-apps` | The MCP App views, built to one `dist/views.html` (§4.4) |
 | `server` | Local API, log providers, services and the MCP server (§4.1) |
@@ -777,8 +779,26 @@ design is [plans/ledger-v2/charts-core.md](plans/ledger-v2/charts-core.md).
     and its implementation, the bounds-checked `ticks`, `linear`, `band` and
     `labels` modules composed in `scale-kit.ts`, which is the default of every
     layout; `periods.ts` guards the date range before `domain` buckets it.
-- **Consumers:** none yet. Phase 4 tasks 4.3 and 4.4 move the web and chat-view
-  charts onto it one at a time.
+- **Consumers:** `web`, whose `TrendColumns` (the dashboard's AI Credits by
+  day, register id W10) is a thin renderer over `layoutColumnsOverTime` and
+  `toTable`, and declares the dependency in its `package.json`. Tasks 4.3 and
+  4.4 move the other web and chat-view charts onto it one at a time.
+- **Renderer contract (task 4.2):** the sub-path export
+  `@agent-cost-analyzer/charts-core/testing` (`src/testing/`) holds the rules
+  of [charts-core.md](plans/ledger-v2/charts-core.md) §5. `checkColumnsLayout`
+  runs L1 to L5 over a model and its layout. `checkColumnsRenderer` runs D1
+  to D7 over a rendered DOM: the caller passes a render function, the model,
+  its layout and a formatter, and gets the violations back as strings. The
+  DOM is typed structurally (a browser `Element` fits), the checks assert
+  nothing and import no test framework, so `web` and `mcp-apps` tests call the
+  same function without one importing the other and without a DOM or a React
+  dependency in the core. The main entry never re-exports it, and the guard
+  test pins that. `contractColumnsModel` is the standard fixture: known,
+  partly known, unknown and idle periods, a run of two adjacent unknown
+  periods, and an unknown first and last period. A renderer exposes the hooks
+  the contract reads (`data-chart`, `data-unknown`, `data-partial`,
+  `data-bar`, `data-number`); `web`'s `renderer-contract.toys.test.tsx` keeps
+  one deliberately wrong renderer per rule to prove each rule fails.
 - **Constraint:** it depends on `domain` only, with no peer dependency. Its
   TypeScript `lib` has no `DOM`, so a use of `document` or `window` fails to
   compile. It formats no number: callers pass `ui-kit`'s formatter as a
@@ -788,10 +808,11 @@ design is [plans/ledger-v2/charts-core.md](plans/ledger-v2/charts-core.md).
   map or the runtime export list differs from its explicit list, when a source
   file imports anything but `domain` (tests may also import `vitest`,
   `fast-check` and `node:`), imports a stylesheet, is a `.tsx` file, or names
-  `document`, `window` or `globalThis`.
-- **Planned:** the renderer contract test
-  (4.2), the stacked, lines, bars, waterfall, partition, range and timeline
-  models as their charts move (4.3, 4.4).
+  `document`, `window` or `globalThis`. The `exports` list is now `.` and
+  `./testing`; the main entry must not import the testing folder, and the
+  testing files import only relative modules.
+- **Planned:** the stacked, lines, bars, waterfall, partition, range and
+  timeline models as their charts move (4.3, 4.4).
 
 ## 5. Domain model
 
@@ -3870,7 +3891,11 @@ module should be justified against these before being added:
   receives only the slice of `Session`/`Turn` it needs, not the full object
   graph. The same rule holds between packages: `scripts/package-boundaries.test.mjs`
   limits each package to the edges of §4.0, and the guard tests of `ui-kit`
-  and `charts-core` pin their exports and their imports (§4.5, §4.6).
+  and `charts-core` pin their exports and their imports (§4.5, §4.6). Chart
+  renderers meet one contract: `charts-core/testing`'s `checkColumnsRenderer`
+  fails a renderer that skips the gap for an unknown period, draws a bar for
+  it, omits the table twin, lacks an accessible name or formats a number
+  itself (§4.6).
 - **Dependency Inversion** — `server` and `web` both depend on the `domain`
   package's types/schemas as the shared abstraction; neither depends on the
   other's implementation. This is the concrete mechanism behind constraint
