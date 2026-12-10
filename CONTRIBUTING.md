@@ -15,7 +15,8 @@ The docs are the source of truth. Skim these before a non-trivial change:
 
 - [docs/README.md](docs/README.md): developer doc index, build and test, repo layout
 - [docs/vision.md](docs/vision.md): scope and non-goals
-- [docs/architecture-reference.md](docs/architecture-reference.md): design, guiding constraints,
+- [docs/architecture.md](docs/architecture.md): the system overview
+- [docs/architecture-reference.md](docs/architecture-reference.md): design in detail, guiding constraints,
   and the engineering practices (TDD and SOLID, section 11)
 - [docs/implementation-plan.md](docs/implementation-plan.md): phase order and
   exit criteria
