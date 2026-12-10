@@ -267,7 +267,7 @@ The design from 4.1a is in [charts-core.md](charts-core.md): seven chart models 
 
 ### Phase 6 tasks
 
-The router pattern from 6.1a: each feature is a transport-neutral class in `packages/server/src/services/api/<feature>/`, and `ApiService` stays the one facade that delegates to it. "Each feature's server code is in one folder" means this router folder; the domain services stay under `services/`, because the MCP tools use them too. `api-structure.test.ts` enforces the import rule and ratchets the size of `api-service.ts` down with each split.
+The router pattern from 6.1a: each feature is a transport-neutral class in `packages/server/src/services/api/<feature>/`, and `ApiService` stays the one facade that delegates to it. "Each feature's server code is in one folder" means this router folder; the domain services stay under `services/`, because the MCP tools use them too. `api-structure.test.ts` enforces the import rule and ratchets the size of `api-service.ts` down with each split. Routers 6.1b-04 to 6.1b-14 were split one commit each on one branch and merged as one pull request: three parallel pull requests on the same file (6.1b-01 to 6.1b-03) cost more in merge conflicts than they saved. `api-service.ts` went from 689 to 318 lines and now holds only the dependency interface, re-exports, the constructor and delegations.
 
 | Step | Content | Complexity | Model | Done |
 | --- | --- | --- | --- | --- |
@@ -275,17 +275,17 @@ The router pattern from 6.1a: each feature is a transport-neutral class in `pack
 | 6.1b-01 | Split the `log-providers` router | low | Sonnet | [x] |
 | 6.1b-02 | Split the `product` router | low | Sonnet | [x] |
 | 6.1b-03 | Split the `learn` router | low | Sonnet | [x] |
-| 6.1b-04 | Split the `audit` router | low | Sonnet | [ ] |
-| 6.1b-05 | Split the `insights` router | low | Sonnet | [ ] |
-| 6.1b-06 | Split the `allowance` router | low | Sonnet | [ ] |
-| 6.1b-07 | Split the `price-book` router | low | Sonnet | [ ] |
-| 6.1b-08 | Split the `projects` router | medium | Sonnet | [ ] |
-| 6.1b-09 | Split the `settings` router | medium | Sonnet | [ ] |
-| 6.1b-10 | Split the `estimates` router | low | Sonnet | [ ] |
-| 6.1b-11 | Split the `statements` router | medium | Sonnet | [ ] |
-| 6.1b-12 | Split the `replay` router | medium | Sonnet | [ ] |
-| 6.1b-13 | Split the `savings` router | medium | Sonnet | [ ] |
-| 6.1b-14 | Split the `cost-analysis` router | medium | Sonnet | [ ] |
+| 6.1b-04 | Split the `audit` router | low | Sonnet | [x] |
+| 6.1b-05 | Split the `insights` router | low | Sonnet | [x] |
+| 6.1b-06 | Split the `allowance` router | low | Sonnet | [x] |
+| 6.1b-07 | Split the `price-book` router | low | Sonnet | [x] |
+| 6.1b-08 | Split the `projects` router | medium | Sonnet | [x] |
+| 6.1b-09 | Split the `settings` router | medium | Sonnet | [x] |
+| 6.1b-10 | Split the `estimates` router | low | Sonnet | [x] |
+| 6.1b-11 | Split the `statements` router | medium | Sonnet | [x] |
+| 6.1b-12 | Split the `replay` router | medium | Sonnet | [x] |
+| 6.1b-13 | Split the `savings` router | medium | Sonnet | [x] |
+| 6.1b-14 | Split the `cost-analysis` router | medium | Sonnet | [x] |
 | 6.2a | Cache key and eviction for parsed sessions (path, size, modified time) as a pure module | low | setup8 | [ ] |
 | 6.2b | Wire the cache into the providers, with a test that edits a log and expects fresh data; tighten the regression guard | high | Opus | [ ] |
 | 6.3 | Per-round usage in the turn inspector payload, for every log source | high | Opus | [ ] |
