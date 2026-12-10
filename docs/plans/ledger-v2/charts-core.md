@@ -341,6 +341,10 @@ Rules over the rendered DOM (run per renderer with the same fixture of known, pa
 
 Paint is not checked: hatch, dashed outline, colors and patterns are free.
 
+**Where it lives (task 4.2).** The sub-path export `@agent-cost-analyzer/charts-core/testing` (`src/testing/`), never the main entry. `checkColumnsLayout(model, layout)` returns the violations of L1 to L5. `checkColumnsRenderer({ model, layout, format, render })` returns those of D1 to D7: `render` returns the rendered `root`, the layout's `origin` in the renderer's coordinates (its margins) and `showTable()`, which presses "View as table". Both return strings that start with the rule's number, and assert nothing, so a test says `expect(violations).toEqual([])`. The DOM is typed structurally (`querySelectorAll`, `getAttribute`, `textContent`), so the core has no DOM, no React and no test framework, and `web` and `mcp-apps` tests call the same function. `contractColumnsModel()` and `contractFormat` are the standard fixture (known, partly known, unknown and idle periods, a run of two adjacent unknown periods, an unknown first and last period) and a formatter whose output no renderer writes by accident.
+
+The markup hooks the DOM rules read: `[data-chart]` on the chart's root with `aria-label` as its name (D5; the name says how many periods are unknown, in words like "10 days unknown"); `[data-compact]` on the root of a compact chart, whose gap markers need no visible word (D2); `[data-unknown]` per gap marker, itself or a `rect` inside it carrying the box (D1, D2); `[data-partial="key"]` per partial slot (D3); `[data-bar="key"]` per drawn bar (D4); `[data-number]` on every number written (D7, which also requires every layout tick to be written). D6 compares the shown table's caption, headers and every `tbody` and `tfoot` row with `toTable`, and needs a button named "View as table" in the root. The first renderer under the contract is `TrendColumns` (W10); `web` keeps one wrong toy renderer per rule (`renderer-contract.toys.test.tsx`).
+
 ## 6. Scales and ticks: the spec for task 4.1b
 
 This section is the complete brief for the local model. It needs nothing else.

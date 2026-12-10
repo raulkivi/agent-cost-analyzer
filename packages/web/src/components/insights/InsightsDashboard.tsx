@@ -21,6 +21,7 @@ import { CATEGORY_LABELS, formatCompact, formatFailureRate, STATUS_META } from "
 import { createInsightsModel, FIELD, LIST_BOX_GROUPS, NO_PROJECT, SEVERITY_ORDER, TABLE, UNATTRIBUTED, type FieldId } from "../../lib/insights/insights-model.js";
 import {
   aiCreditsByDay,
+  aiCreditsByDayModel,
   computeKpis,
   costTotalFor,
   countBy,
@@ -572,18 +573,7 @@ function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostCo
           <Blueprint className="audit-section">
             <TrendColumns
               kicker="AI Credits by day"
-              ariaLabel="AI Credits by day"
-              axisLabel="Day"
-              valueLabel="AI Credits"
-              // A day with no known figure is left out, never drawn as 0 (constraint 6).
-              columns={aiCreditsByDay(view.sessions, view.turns)
-                .filter((day) => day.known > 0)
-                .map((day) => ({
-                  key: day.date,
-                  label: day.date.slice(5),
-                  value: day.total,
-                  note: `${day.known} of ${day.count} turns known`,
-                }))}
+              model={aiCreditsByDayModel(aiCreditsByDay(view.sessions, view.turns))}
               format={(value) => value.toFixed(2)}
               selectedKeys={selections[FIELD.date] ?? []}
               onSelect={(date, additive) => select(FIELD.date, date, additive)}

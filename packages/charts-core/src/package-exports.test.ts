@@ -16,7 +16,9 @@ const pkg = JSON.parse(readFileSync(resolve(packageRoot, "package.json"), "utf8"
 
 // The explicit lists are the guard against a dumping ground: a new export
 // means editing them here, in a reviewed change (Ledger v2 phase 4).
-const SUBPATHS = ["."];
+// "./testing" is the renderer contract (tests only): the main entry never
+// re-exports it, and the check below keeps it free of the DOM and any test framework.
+const SUBPATHS = [".", "./testing"];
 const RUNTIME_EXPORTS = [
   "alignToPeriods",
   "columnsOverTime",
@@ -81,6 +83,22 @@ describe("@agent-cost-analyzer/charts-core package exports", () => {
 
   it("exports exactly the listed runtime names", () => {
     expect(Object.keys(core).sort()).toEqual([...RUNTIME_EXPORTS].sort());
+  });
+
+  it("keeps the renderer contract out of the main entry", () => {
+    const entry = readFileSync(resolve(packageRoot, "src/index.ts"), "utf8");
+    expect(specifiers(entry).filter((specifier) => /testing/.test(specifier))).toEqual([]);
+    expect(Object.keys(core).filter((name) => /^(check|contract)/.test(name))).toEqual([]);
+  });
+
+  it("types the renderer contract's DOM structurally and imports no test framework", () => {
+    const testing = files.filter((file) => file.includes("/src/testing/") && !isTest(file));
+    expect(testing.length).toBeGreaterThan(1);
+    for (const file of testing) {
+      for (const specifier of specifiers(readFileSync(file, "utf8"))) {
+        expect(specifier, `${file} imports ${specifier}`).toMatch(/^\.\.?\//);
+      }
+    }
   });
 
   it("declares domain as its only dependency and no peer", () => {
