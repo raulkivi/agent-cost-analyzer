@@ -3,7 +3,7 @@
 // @vitest-environment node
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { emitTokensCss } from "./emit-tokens-css.js";
@@ -113,11 +113,13 @@ describe("generated tokens.css", () => {
   });
 });
 
-// Nothing loads the generated file yet: importing it into the app is step 3
-// of the migration plan and needs a decision about the names `theme.css`
-// still defines with other values. Step 3 deletes this test.
+// Only the standalone app loads the generated file, from web's main.tsx and
+// before theme.css, whose declarations win every name the two share (step 3
+// of the migration plan; web's theme-roles.test.ts pins that). The MCP Apps
+// views and the extension keep their own host adapters until step 5.
 describe("consumers of tokens.css", () => {
   const SOURCE_ROOTS = ["web", "mcp-apps", "vscode-extension"].map((name) => resolve(here, "../../..", name, "src"));
+  const IMPORTERS = ["web/src/main.tsx"];
 
   function sourceFiles(dir: string): string[] {
     return readdirSync(dir).flatMap((entry) => {
@@ -127,11 +129,11 @@ describe("consumers of tokens.css", () => {
     });
   }
 
-  it("is not imported by web, mcp-apps or the extension yet", () => {
-    for (const root of SOURCE_ROOTS) {
-      for (const file of sourceFiles(root)) {
-        expect(readFileSync(file, "utf8"), file).not.toMatch(/ui-kit\/tokens\.(css|json)|tokens\/tokens\.css/);
-      }
-    }
+  it("is imported by web's main.tsx and by nothing else in web, mcp-apps or the extension", () => {
+    const importers = SOURCE_ROOTS.flatMap(sourceFiles)
+      .filter((file) => !/\.test\.tsx?$/.test(file))
+      .filter((file) => /ui-kit\/tokens\.(css|json)|tokens\/tokens\.css/.test(readFileSync(file, "utf8")))
+      .map((file) => relative(resolve(here, "../../.."), file).replace(/\/src\//, "/src/"));
+    expect(importers).toEqual(IMPORTERS);
   });
 });
