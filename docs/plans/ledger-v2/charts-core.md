@@ -386,16 +386,16 @@ The step search, `spec(lo, hi, count)` with `lo < hi` and `count > 0`:
 
 `ticks(start, stop, count)`:
 
-1. `count` 0 returns `[]`. `start === stop` returns `[start]`.
+1. `count` 0 returns `[]`. `start === stop` returns `[start]`, with a `-0` returned as `0` (general rule 4).
 2. When `stop < start` search with `(stop, start)` and return the ticks in descending order.
 3. If `i2 < i1` after the search, return `[]`.
 4. Otherwise return the ticks for `k = i1 … i2` (ascending), or `k = i2 … i1` (descending).
 
 `niceDomain(start, stop, count = 10)`:
 
-1. `count` 0 or `start === stop` returns `[start, stop]` unchanged.
+1. `count` 0 or `start === stop` returns `[start, stop]` unchanged, apart from general rule 4: a `-0` end is returned as `0`.
 2. Work on `lo = min, hi = max`. Repeat at most 10 times: run the search on `(lo, hi, count)`; if its step is the same as the previous pass's (same branch, same `inc` or `inv`), stop and return; with `inc`, set `lo = Math.floor(lo / inc) * inc` and `hi = Math.ceil(hi / inc) * inc`; with `inv`, set `lo = Math.floor(lo * inv) / inv` and `hi = Math.ceil(hi * inv) / inv`. Both branches round `lo` down and `hi` up.
-3. If the loop ends without two equal steps in a row, return the input unchanged.
+3. If the loop ends without two equal steps in a row, return the input unchanged, apart from general rule 4.
 4. Return `[lo, hi]`, or `[hi, lo]` when `stop < start`.
 
 Required tests (each a concrete case; expected values are exact with `toEqual`):

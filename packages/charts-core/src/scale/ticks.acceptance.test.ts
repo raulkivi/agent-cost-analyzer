@@ -513,7 +513,8 @@ describe("§6.1 properties within the documented bounds", () => {
   it("§6.1 niceDomain: count 0 and zero width return the input unchanged", () => {
     fc.assert(
       fc.property(domainArbitrary, ({ start, stop }) => {
-        expect(niceDomain(start, stop, 0)).toEqual([start, stop]);
+        // General rule 4 outranks "unchanged": a -0 end comes back as 0, and x + 0 turns -0 into 0.
+        expect(niceDomain(start, stop, 0)).toEqual([start + 0, stop + 0]);
       }),
     );
   });
