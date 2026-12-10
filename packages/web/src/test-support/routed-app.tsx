@@ -15,7 +15,7 @@ import { MemoryRouteSource } from "../routes/memory-route-source.js";
 import { setViewStateStorage } from "../state/current-view-state-storage.js";
 import { memoryViewStateStorage, type ViewStateStorage } from "../state/view-state-storage.js";
 import { makeAuditRollup, makeSessionAudit } from "./audit-fixture.js";
-import { sampleCostComparison, sampleCostVariance } from "./cost-fixture.js";
+import { sampleCostComparison, sampleCostSeries, sampleCostVariance } from "./cost-fixture.js";
 import { sampleInsightsDataset } from "./insights-fixture.js";
 import { comparison } from "./replay-expectations.js";
 import { makeReplay, REPLAY_PROFILES } from "./replay-fixture.js";
@@ -119,6 +119,7 @@ export function renderRouted({ hash = "", stored, storage = memoryViewStateStora
       "/api/vendors": REPLAY_PROFILES,
       "/api/insights": { ...sampleInsightsDataset(), projects: [{ id: "portal", name: "Customer portal" }, { id: "billing", name: "Billing service" }] },
       "/api/savings": makeSavingsReport(),
+      "/api/cost/timeseries": sampleCostSeries(),
       "/api/cost/compare": sampleCostComparison(),
       "/api/cost/variance": sampleCostVariance(),
       "/api/statements": draft,

@@ -45,10 +45,10 @@ describe("useRoute", () => {
     expect(source.entries).toEqual(["#/learn", "#/analyze/audit"]);
   });
 
-  it("drops the fields the shell does not wire yet, on read and on write", () => {
+  it("keeps the dashboard's fields, on read and on write", () => {
     const { source, hook } = setup("#/analyze/dashboard/compare?range=7&unit=USD");
-    expect(hook.result.current.route).toStrictEqual(parseRoute("#/analyze/dashboard/compare"));
-    expect(source.current()).toBe("#/analyze/dashboard/compare");
+    expect(hook.result.current.route).toStrictEqual(parseRoute("#/analyze/dashboard/compare?range=7&unit=USD"));
+    expect(source.current()).toBe("#/analyze/dashboard/compare?range=7&unit=USD");
   });
 
   it("writes the rollup range, which the shell wires (task 3.3)", () => {

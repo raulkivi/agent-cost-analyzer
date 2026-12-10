@@ -9,6 +9,7 @@ export type Mode = "learn" | "analyze";
 export type CenterView = "turns" | "session-audit" | "rollup" | "dashboard" | "savings";
 export type RightTab = AnalyzePane | LearnPane;
 export type SessionRoute = Extract<Route, { kind: "session" }>;
+export type DashboardRoute = Extract<Route, { kind: "dashboard" }>;
 
 export interface ShellView {
   mode: Mode;
@@ -57,8 +58,14 @@ export function shellViewOf(route: Route): ShellView {
   }
 }
 
-export function dashboardRoute(tab: DashboardTabId = "overview"): Route {
-  return { kind: "dashboard", range: "30", basis: "preferred", selections: {}, tab: defaultTab(tab) };
+const DEFAULT_DASHBOARD: Pick<DashboardRoute, "range" | "basis" | "selections"> = { range: "30", basis: "preferred", selections: {} };
+
+// A dashboard tab with its default filters, on the range, basis and list box
+// selections of `from` (switching tabs keeps them, route-grammar.md §8), else
+// on the default dashboard.
+export function dashboardRoute(tab: DashboardTabId = "overview", from: Pick<DashboardRoute, "range" | "basis" | "selections"> = DEFAULT_DASHBOARD): DashboardRoute {
+  const { range, basis, selections } = from;
+  return { kind: "dashboard", range, basis, selections, tab: defaultTab(tab) };
 }
 
 export function modeRoute(mode: Mode, provider: string): Route {

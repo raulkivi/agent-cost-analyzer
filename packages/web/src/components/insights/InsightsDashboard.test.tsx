@@ -278,8 +278,13 @@ describe("InsightsDashboard", () => {
     const dataset = sampleInsightsDataset();
     renderDashboard(vi.fn().mockResolvedValue({ ...dataset, turns: dataset.turns.map((turn) => ({ ...turn, aiCredits: null })) }));
 
-    expect(await screen.findByText("No known AI Credits in the current selection.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^10-09:/ })).not.toBeInTheDocument();
+    // Charts-core §7 (W10): the day is a gap labeled "unknown", not left out and not a bar of 0.
+    const button = await screen.findByRole("button", { name: /^10-09: unknown/ });
+    const chart = screen.getByRole("group", { name: /^AI Credits by day, 2 days unknown$/ });
+    expect(chart.querySelector("[data-unknown]")).toHaveTextContent("unknown");
+    expect(chart.querySelector("[data-bar]")).toBeNull();
+    expect(button).toBeInTheDocument();
+    expect(screen.queryByText("No known AI Credits in the current selection.")).not.toBeInTheDocument();
   });
 
   it("reloads for another range and drops the selections", async () => {

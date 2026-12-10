@@ -43,7 +43,7 @@ export function emptyHistory(): SelectionHistory {
   return { past: [], present: {} };
 }
 
-function sameSelections(a: Selections, b: Selections): boolean {
+export function sameSelections(a: Selections, b: Selections): boolean {
   const keys = Object.keys(a);
   return (
     keys.length === Object.keys(b).length &&

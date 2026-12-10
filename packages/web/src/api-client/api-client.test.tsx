@@ -77,6 +77,55 @@ describe("createApiClient: savings", () => {
   });
 });
 
+describe("createApiClient: dashboard", () => {
+  it("passes each cost, billing and projects call to the transport method of the same name, with its params", async () => {
+    const transport = new InMemoryTransport({
+      getCostTimeSeries: { lines: [] },
+      getCostComparison: { rows: [] },
+      getProjectCost: { byVendor: [] },
+      getCostVariance: { steps: [] },
+      getStatement: { issuedPeriods: [] },
+      issueStatement: { issuedPeriods: ["2026-10"] },
+      getCostEstimate: { p50: 1 },
+      getProjects: { status: "missing" },
+      saveProjects: { status: "valid" },
+      getRepositoryList: { repositories: [] },
+    });
+    const client = createApiClient(transport);
+    const file = { version: 1 as const, projects: [], aliases: {}, captureRules: [] };
+
+    await client.getCostTimeSeries({ since: "2026-08-09", bucket: "week" });
+    await client.getCostComparison({ since: "2026-08-09", until: "2026-11-06", groupBy: "project", ids: ["a", "b"] });
+    await client.getProjectCost({ projectId: "portal" });
+    await client.getCostVariance({ groupBy: "project", id: "portal", periodA: "2026-08", periodB: "2026-11" });
+    await client.getStatement({ projectId: "portal", period: "2026-10" });
+    await client.issueStatement("portal", "2026-10");
+    await client.getCostEstimate({ projectId: "portal", activeDays: 20, historyWeeks: 12 });
+    await client.getProjects();
+    await client.saveProjects(file);
+    await client.getRepositoryList();
+
+    expect(transport.calls).toEqual([
+      { method: "getCostTimeSeries", params: { since: "2026-08-09", bucket: "week" } },
+      { method: "getCostComparison", params: { since: "2026-08-09", until: "2026-11-06", groupBy: "project", ids: ["a", "b"] } },
+      { method: "getProjectCost", params: { projectId: "portal" } },
+      { method: "getCostVariance", params: { groupBy: "project", id: "portal", periodA: "2026-08", periodB: "2026-11" } },
+      { method: "getStatement", params: { projectId: "portal", period: "2026-10" } },
+      { method: "issueStatement", params: { projectId: "portal", period: "2026-10" } },
+      { method: "getCostEstimate", params: { projectId: "portal", activeDays: 20, historyWeeks: 12 } },
+      { method: "getProjects", params: undefined },
+      { method: "saveProjects", params: { file } },
+      { method: "getRepositoryList", params: undefined },
+    ]);
+  });
+
+  it("gets the dashboard's dataset through the same getInsights the savings details use", async () => {
+    const transport = new InMemoryTransport({ getInsights: sampleInsightsDataset() });
+
+    await expect(createApiClient(transport).getInsights({ since: "2026-10-11", limit: 200 })).resolves.toMatchObject({ generatedAt: "2026-10-11T08:00:00.000Z" });
+  });
+});
+
 describe("createApiClient: audit rollup", () => {
   it("gets the cross-session audit through the transport's getAuditRollup, with the query and signal", async () => {
     const transport = new InMemoryTransport({ getAuditRollup: makeAuditRollup() });

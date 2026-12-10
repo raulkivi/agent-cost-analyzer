@@ -239,13 +239,13 @@ One pull request per feature, each guarded by its baseline in `packages/web/src/
 | 3.1 | Session turns. The first extraction sets the container, hooks and presentation pattern, and the in-memory transport and route | high | Opus | [x] |
 | 3.2 | Session tool audit | medium | Sonnet | [x] |
 | 3.3 | All-sessions rollup | medium | Sonnet | [x] |
-| 3.4 | Dashboard, six tabs | high | Opus | [ ] |
+| 3.4 | Dashboard, six tabs | high | Opus | [x] |
 | 3.5 | Savings | medium | Sonnet | [x] |
 | 3.6 | Replay | medium | Sonnet | [x] |
 | 3.7 | Inspectors | medium | Sonnet | [x] |
 | 3.8 | Settings | medium | Sonnet | [x] |
 | 3.8b | Learn simulation (vendor picker, Vendors tab, scenario comparison). Not one of the eight views, but the shell cannot pass the size check with it in `App.tsx` (found in 3.1) | medium | Sonnet | [x] |
-| 3.9 | Size check: the shell stays under 200 lines and imports no feature internals | low | setup8 | [ ] |
+| 3.9 | Size check: the shell stays under 200 lines and imports no feature internals | low | setup8 | [x] |
 
 The pattern from 3.1 is in `docs/architecture.md` §4.2.2: a feature folder holds containers, hooks, pure rules and presentation components; it reads the route through `useRouteControl` and the server through `useApiClient`; its baseline runs against the folder alone on an in-memory route and transport. `features/import-rule.test.ts` covers every feature folder, and `App.size.test.ts` ratchets `App.tsx` down with each extraction (941 lines before 3.1, 781 after).
 
@@ -257,7 +257,7 @@ The pattern from 3.1 is in `docs/architecture.md` §4.2.2: a feature folder hold
 | 4.1b-1 | Ticks and the linear scale as pure functions (spec: `charts-core.md` §6.1, §6.2) | low | setup8 | [x] |
 | 4.1b-2 | Band scale, label thinning and period buckets as pure functions (§6.3, §6.4, §6.6) | low | setup8 | [x] |
 | 4.1c | Make the new modules the default scale kit and delete the provisional one; redraw the package diagram | low | Sonnet | [x] |
-| 4.2 | Renderer contract test: hatched gap for unknown, table twin exposed | medium | Sonnet | [ ] |
+| 4.2 | Renderer contract test: hatched gap for unknown, table twin exposed | medium | Sonnet | [x] |
 | 4.3a | Port the simple web charts one at a time: columns over time first, then stacked columns, horizontal bars, sparkline, replay bars | medium | Sonnet | [ ] |
 | 4.3b | Port the cost time chart (columns, lines, compact, reference line) and the waterfall | high | Opus | [ ] |
 | 4.4 | Replace the eight chat-view charts with thin renderers and delete the duplicates | medium | Sonnet | [ ] |

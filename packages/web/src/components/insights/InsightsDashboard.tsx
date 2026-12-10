@@ -11,16 +11,19 @@ import type {
   InsightToolCallRow,
   InsightTurnRow,
 } from "@agent-cost-analyzer/domain";
+import type { ComparePeriod, CostCompareGroupBy } from "@agent-cost-analyzer/domain";
 import type { CostCompareQuery, CostSeriesQuery, CostVarianceQuery, ProjectCostQuery } from "../../api-client/cost-analysis.js";
 import { fetchInsights, type InsightsQuery } from "../../api-client/insights.js";
 import { HorizontalBars } from "../../charts/HorizontalBars.js";
 import { TrendColumns } from "../../charts/TrendColumns.js";
 import { createAssociativeEngine } from "../../lib/associative/engine.js";
+import type { Selections } from "../../lib/associative/data-model.js";
 import { back, clearAll, clearField, commit, emptyHistory, selectOnly, toggleValue } from "../../lib/associative/selections.js";
 import { CATEGORY_LABELS, formatCompact, formatFailureRate, STATUS_META } from "../../lib/audit-format.js";
 import { createInsightsModel, FIELD, LIST_BOX_GROUPS, NO_PROJECT, SEVERITY_ORDER, TABLE, UNATTRIBUTED, type FieldId } from "../../lib/insights/insights-model.js";
 import {
   aiCreditsByDay,
+  aiCreditsByDayModel,
   computeKpis,
   costTotalFor,
   countBy,
@@ -33,7 +36,7 @@ import {
 } from "../../lib/insights/measures.js";
 import { buildNarrative } from "../../lib/insights/narrative.js";
 import { formatUsd } from "../../lib/ai-credits-usd.js";
-import { useCancellableLoad } from "../../lib/use-cancellable-load.js";
+import { useCancellableLoad, type LoadState } from "../../lib/use-cancellable-load.js";
 import { useContainerWidth } from "../../lib/use-container-width.js";
 import { AsyncView, cancelledEmptyState } from "../ui/AsyncView.js";
 import { Blueprint } from "../ui/Blueprint.js";
@@ -41,6 +44,7 @@ import { SegmentedControl } from "../ui/SegmentedControl.js";
 import { UserPriceTag } from "../ui/UserPriceTag.js";
 import { StatTile } from "../ui/StatTile.js";
 import { CompareTab } from "./CompareTab.js";
+import type { CostFilterState } from "./CostFilters.js";
 import { CostOverTimeTab, type CostOrders } from "./CostOverTimeTab.js";
 import { CurrentSelections } from "./CurrentSelections.js";
 import { ProjectTab } from "./ProjectTab.js";
@@ -117,7 +121,8 @@ const PLACEHOLDERS = { project: NO_PROJECT, repository: UNATTRIBUTED };
 const FAILED_SERIES = [{ id: "failed", label: "Failed", color: STATUS_META.error.color }];
 const CALLS_SERIES = [{ id: "calls", label: "Calls", color: STATUS_META.success.color }];
 
-function queryFor(preset: RangePreset, now: Date): InsightsQuery {
+// The dataset request for a range; exported for a page that loads it itself.
+export function insightsQueryFor(preset: RangePreset, now: Date): InsightsQuery {
   if (preset === "all") {
     return { limit: SESSIONS_PER_PROVIDER };
   }
@@ -155,6 +160,49 @@ interface InsightsDashboardProps {
   onViewChange?: (view: DashboardView, reason: "select" | "reset") => void;
   editingProjects?: boolean;
   onEditingProjectsChange?: (editing: boolean) => void;
+  // Ledger v2 task 3.4: the page's route can hold the range, the cost basis,
+  // the list box selections and each tab's filters, and the page can load
+  // the dataset for the range itself. Without these the dashboard keeps them.
+  range?: RangePreset;
+  // A new range starts over (route-grammar.md §7): the page resets the tab,
+  // the cost basis and the selections with it, in one change.
+  onRangeChange?: (range: RangePreset) => void;
+  basis?: CostBasisChoice;
+  onBasisChange?: (basis: CostBasisChoice) => void;
+  selections?: SelectionControl;
+  load?: DatasetLoad;
+  tabs?: DashboardTabControls;
+}
+
+// The list box selections and the dashboard's own Back over them (QlikView's
+// Back), held by the page.
+export interface SelectionControl {
+  present: Selections;
+  canGoBack: boolean;
+  onChange: (next: Selections) => void;
+  onBack: () => void;
+}
+
+// The dataset for the range, loaded by the page; Cancel and Retry act on that load.
+export interface DatasetLoad {
+  state: LoadState<InsightsDataset>;
+  cancel: () => void;
+  retry: () => void;
+}
+
+// Each tab's filters, held by the page; a tab without its entry keeps its own.
+export interface DashboardTabControls {
+  costOverTime?: { filters: CostFilterState; onFiltersChange: (filters: CostFilterState) => void; scale: "shared" | "own"; onScaleChange: (scale: "shared" | "own") => void };
+  compare?: {
+    filters: CostFilterState;
+    onFiltersChange: (filters: CostFilterState) => void;
+    groupBy: CostCompareGroupBy;
+    onGroupByChange: (groupBy: CostCompareGroupBy) => void;
+    comparePeriod: ComparePeriod;
+    onComparePeriodChange: (period: ComparePeriod) => void;
+  };
+  project?: { filters: CostFilterState; onFiltersChange: (filters: CostFilterState) => void };
+  billing?: { projectId: string; onProjectChange: (projectId: string) => void; period: string; onPeriodChange: (period: string) => void };
 }
 
 export interface BillingDeps {
@@ -194,26 +242,40 @@ export function InsightsDashboard({
   onViewChange,
   editingProjects: editingProjectsProp,
   onEditingProjectsChange,
+  range,
+  onRangeChange,
+  basis,
+  onBasisChange,
+  selections,
+  load,
+  tabs,
 }: InsightsDashboardProps) {
   const [ownEditingProjects, setOwnEditingProjects] = useState(false);
   const editingProjects = editingProjectsProp ?? ownEditingProjects;
   const setEditingProjects = onEditingProjectsChange ?? setOwnEditingProjects;
-  const [preset, setPreset] = useState<RangePreset>("30");
+  const [ownPreset, setOwnPreset] = useState<RangePreset>("30");
+  const preset = range ?? ownPreset;
   // View and cost basis live here, beside the one toolbar that controls them,
   // so the toolbar stays mounted (and keeps focus) across loading and ready.
   const [ownView, setOwnView] = useState<DashboardView>("overview");
   const setDashboardView = (next: DashboardView, reason: "select" | "reset" = "select") =>
     onViewChange ? onViewChange(next, reason) : setOwnView(next);
-  const [costBasis, setCostBasis] = useState<CostBasisChoice>("preferred");
+  const [ownCostBasis, setOwnCostBasis] = useState<CostBasisChoice>("preferred");
+  const costBasis = basis ?? ownCostBasis;
+  const setCostBasis = onBasisChange ?? setOwnCostBasis;
   const [measure, width] = useContainerWidth<HTMLDivElement>();
   const [nowTime] = useState(() => (now ?? new Date()).getTime());
+  // One Date per mount: a tab whose load depends on `now` would otherwise
+  // reload on every render, and a page that holds the filters renders on each write.
+  const nowDate = useMemo(() => new Date(nowTime), [nowTime]);
   // The load is cancellable (Cancel on its skeleton): the signal reaches the
   // transport, which stops waiting (and tells the extension host to).
   const loadFor = useCallback(
-    (signal: AbortSignal) => loadDataset(queryFor(preset, new Date(nowTime)), signal),
+    (signal: AbortSignal) => loadDataset(insightsQueryFor(preset, new Date(nowTime)), signal),
     [preset, loadDataset, nowTime],
   );
-  const { state, cancel, retry } = useCancellableLoad(loadFor);
+  const internalLoad = useCancellableLoad(loadFor, load === undefined);
+  const { state, cancel, retry } = load ?? internalLoad;
 
   const title = crossProvider ? "Insights across all providers" : "Insights";
   const bodyShown = state.kind === "ready" && state.data.sessions.length > 0;
@@ -224,7 +286,8 @@ export function InsightsDashboard({
 
   // A new range starts over on Overview, as the remounted body used to.
   function changeRange(next: RangePreset) {
-    setPreset(next);
+    if (onRangeChange) return onRangeChange(next);
+    setOwnPreset(next);
     if (dashboardView !== "overview") setDashboardView("overview", "reset");
     setCostBasis("preferred");
   }
@@ -234,11 +297,13 @@ export function InsightsDashboard({
   const wasEditing = useRef(editingProjects);
   useEffect(() => {
     if (wasEditing.current && !editingProjects) {
-      setCostBasis("preferred");
-      retry();
+      // A page that holds the basis returns to the route that opened the
+      // editor, its basis included; a page that loads the dataset reloads it.
+      if (basis === undefined) setOwnCostBasis("preferred");
+      if (load === undefined) internalLoad.retry();
     }
     wasEditing.current = editingProjects;
-  }, [editingProjects, retry]);
+  }, [editingProjects, basis, load, internalLoad.retry]);
 
   if (editingProjects) {
     return (
@@ -297,7 +362,7 @@ export function InsightsDashboard({
             : {
                 title: crossProvider ? "No sessions in this date range from any provider." : "No sessions in this date range.",
                 body: (state.kind === "ready" && providerNotes(state.data).join(" · ")) || "Sessions started before the range aren't counted.",
-                action: preset === "all" ? undefined : { label: "Show all time", onClick: () => setPreset("all") },
+                action: preset === "all" ? undefined : { label: "Show all time", onClick: () => (onRangeChange ? onRangeChange("all") : setOwnPreset("all")) },
               }
         }
         partial={state.kind === "ready" ? providerNotes(state.data).join(" · ") || undefined : undefined}
@@ -306,7 +371,7 @@ export function InsightsDashboard({
           <DashboardBody
             dataset={state.data}
             crossProvider={crossProvider}
-            now={new Date(nowTime)}
+            now={nowDate}
             loadCostSeries={loadCostSeries}
             loadCostComparison={loadCostComparison}
             loadProjectCost={loadProjectCost}
@@ -316,6 +381,8 @@ export function InsightsDashboard({
             dashboardView={dashboardView}
             costBasis={costBasis}
             onEditProjects={() => setEditingProjects(true)}
+            selectionControl={selections}
+            tabs={tabs}
             key={state.data.generatedAt + preset}
           />
         )}
@@ -353,6 +420,8 @@ interface DashboardBodyProps {
   dashboardView: DashboardView;
   costBasis: CostBasisChoice;
   onEditProjects: () => void;
+  selectionControl?: SelectionControl;
+  tabs?: DashboardTabControls;
 }
 
 // Plan §11.7: a project's colour is its position in the projects file; a
@@ -366,13 +435,15 @@ function costOrders(dataset: InsightsDataset): CostOrders {
   return { project: (dataset.projects ?? []).map((project) => project.id), repository: [...repositories].sort() };
 }
 
-function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostComparison, loadProjectCost, loadCostVariance, billing, savings, dashboardView, costBasis, onEditProjects }: DashboardBodyProps) {
+function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostComparison, loadProjectCost, loadCostVariance, billing, savings, dashboardView, costBasis, onEditProjects, selectionControl, tabs }: DashboardBodyProps) {
   const model = useMemo(() => createInsightsModel(dataset), [dataset]);
   const orders = useMemo(() => costOrders(dataset), [dataset]);
   const [measure, mainWidth] = useContainerWidth<HTMLDivElement>();
   const engine = useMemo(() => createAssociativeEngine(model), [model]);
-  const [history, setHistory] = useState(emptyHistory);
-  const selections = history.present;
+  const [ownHistory, setOwnHistory] = useState(emptyHistory);
+  const selections = selectionControl?.present ?? ownHistory.present;
+  const changeSelections = (change: (current: Selections) => Selections) =>
+    selectionControl ? selectionControl.onChange(change(selectionControl.present)) : setOwnHistory((current) => commit(current, change(current.present)));
   const evaluation = useMemo(() => engine.evaluate(selections), [engine, selections]);
 
   const view: InsightRowsView = {
@@ -410,9 +481,7 @@ function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostCo
   }
 
   function select(fieldId: FieldId, value: string, additive = false) {
-    setHistory((current) =>
-      commit(current, additive ? toggleValue(current.present, fieldId, value) : selectOnly(current.present, fieldId, value)),
-    );
+    changeSelections((current) => (additive ? toggleValue(current, fieldId, value) : selectOnly(current, fieldId, value)));
   }
 
   const severityNote = SEVERITY_ORDER.filter((severity) => kpis.securityFindingsBySeverity[severity] > 0 && severity !== "info")
@@ -441,7 +510,7 @@ function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostCo
                 label={fieldLabel(fieldId)}
                 values={evaluation.values(fieldId)}
                 onSelect={(value, additive) => select(fieldId, value, additive)}
-                onClear={() => setHistory((current) => commit(current, clearField(current.present, fieldId)))}
+                onClear={() => changeSelections((current) => clearField(current, fieldId))}
               />
             ))}
           </div>
@@ -459,10 +528,10 @@ function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostCo
           selections={selections}
           fieldLabel={fieldLabel}
           valueLabel={valueLabel}
-          canGoBack={history.past.length > 0}
-          onClearField={(fieldId) => setHistory((current) => commit(current, clearField(current.present, fieldId)))}
-          onClearAll={() => setHistory((current) => commit(current, clearAll()))}
-          onBack={() => setHistory(back)}
+          canGoBack={selectionControl ? selectionControl.canGoBack : ownHistory.past.length > 0}
+          onClearField={(fieldId) => changeSelections((current) => clearField(current, fieldId))}
+          onClearAll={() => changeSelections(() => clearAll())}
+          onBack={() => (selectionControl ? selectionControl.onBack() : setOwnHistory(back))}
         />
 
         {dashboardView === "cost-over-time" ? (
@@ -474,6 +543,7 @@ function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostCo
             basis={costBasis}
             now={now}
             loadSeries={loadCostSeries}
+            {...tabs?.costOverTime}
           />
         ) : dashboardView === "billing" ? (
           <BillingTab
@@ -484,6 +554,7 @@ function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostCo
             {...(billing.loadStatement ? { loadStatement: billing.loadStatement } : {})}
             {...(billing.issue ? { issue: billing.issue } : {})}
             {...(billing.loadEstimate ? { loadEstimate: billing.loadEstimate } : {})}
+            {...tabs?.billing}
           />
         ) : dashboardView === "project" ? (
           <ProjectTab
@@ -496,6 +567,7 @@ function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostCo
             turns={dataset.turns}
             {...(loadProjectCost ? { loadProjectCost } : {})}
             {...(loadCostVariance ? { loadVariance: loadCostVariance } : {})}
+            {...tabs?.project}
           />
         ) : dashboardView === "compare" ? (
           <CompareTab
@@ -509,6 +581,7 @@ function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostCo
             narrow={mainWidth !== undefined && mainWidth > 0 && mainWidth < VIEW_SELECT_BELOW}
             loadComparison={loadCostComparison}
             loadSeries={loadCostSeries}
+            {...tabs?.compare}
           />
         ) : (
           <>
@@ -572,18 +645,7 @@ function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostCo
           <Blueprint className="audit-section">
             <TrendColumns
               kicker="AI Credits by day"
-              ariaLabel="AI Credits by day"
-              axisLabel="Day"
-              valueLabel="AI Credits"
-              // A day with no known figure is left out, never drawn as 0 (constraint 6).
-              columns={aiCreditsByDay(view.sessions, view.turns)
-                .filter((day) => day.known > 0)
-                .map((day) => ({
-                  key: day.date,
-                  label: day.date.slice(5),
-                  value: day.total,
-                  note: `${day.known} of ${day.count} turns known`,
-                }))}
+              model={aiCreditsByDayModel(aiCreditsByDay(view.sessions, view.turns))}
               format={(value) => value.toFixed(2)}
               selectedKeys={selections[FIELD.date] ?? []}
               onSelect={(date, additive) => select(FIELD.date, date, additive)}
