@@ -1,10 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { InsightsDataset, SavingsReport, Session } from "@agent-cost-analyzer/domain";
+import type { InsightsDataset, SavingsReport, Session, TurnInspectorDetail } from "@agent-cost-analyzer/domain";
 import { getApiTransport } from "./current-transport.js";
 import { fetchInsights, type InsightsQuery } from "./insights.js";
 import { fetchSavingsReport, type SavingsQuery } from "./savings.js";
-import { fetchSession } from "./sessions.js";
+import { fetchSession, fetchSystemPromptText, fetchTurnInspectorDetail } from "./sessions.js";
 import type { ApiTransport } from "./transport.js";
 import { fetchScenario } from "./vendor-simulation.js";
 
@@ -28,7 +28,15 @@ export interface SavingsApi {
   getInsights(query: InsightsQuery, signal?: AbortSignal): Promise<InsightsDataset>;
 }
 
-export type ApiClient = SessionApi & SavingsApi;
+// The turn and system prompt inspectors' two lookups (features/inspectors).
+export interface InspectorApi {
+  getTurnDetail(sessionId: string, turnIndex: number, signal?: AbortSignal): Promise<TurnInspectorDetail>;
+  getSystemPromptText(id: string): Promise<string>;
+}
+
+export type ApiClient = SessionApi &
+  InspectorApi &
+  SavingsApi;
 
 // The client over one transport: the in-memory one in feature tests.
 export function createApiClient(transport: ApiTransport): ApiClient {
@@ -47,5 +55,7 @@ function clientOver(transport: () => ApiTransport): ApiClient {
     getScenario: (id, modelId) => fetchScenario(id, modelId, transport()),
     getSavingsReport: (query, signal) => fetchSavingsReport(query, signal, transport()),
     getInsights: (query, signal) => fetchInsights(query, signal, transport()),
+    getTurnDetail: (sessionId, turnIndex, signal) => fetchTurnInspectorDetail(sessionId, turnIndex, signal, transport()),
+    getSystemPromptText: (id) => fetchSystemPromptText(id, transport()),
   };
 }

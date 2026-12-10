@@ -20,14 +20,15 @@ export function systemPromptTextUrl(id: string): string {
   return `/api/sessions/${id}/system-prompt`;
 }
 
-export function fetchSystemPromptText(id: string): Promise<string> {
-  return getApiTransport().call<string>("getSystemPromptText", { id });
+export function fetchSystemPromptText(id: string, transport: ApiTransport = getApiTransport()): Promise<string> {
+  return transport.call<string>("getSystemPromptText", { id });
 }
 
 export function fetchTurnInspectorDetail(
   sessionId: string,
   turnIndex: number,
   signal?: AbortSignal,
+  transport: ApiTransport = getApiTransport(),
 ): Promise<TurnInspectorDetail> {
-  return getApiTransport().call<TurnInspectorDetail>("getTurnDetail", { sessionId, turnIndex }, signal);
+  return transport.call<TurnInspectorDetail>("getTurnDetail", { sessionId, turnIndex }, signal);
 }
