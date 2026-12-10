@@ -107,6 +107,7 @@ gantt
     Ledger v2 phase 3 feature split (100%, 10 of 10 tasks) :done, lv3, 2026-12-10, 4d
     Ledger v2 phase 4 chart core (56%, 5 of 9 tasks) :active, lv4, 2026-12-10, 5d
     Ledger v2 phase 6 server (94%, 17 of 18 tasks) :active, lv6, 2026-12-10, 5d
+    Ledger v2 phase 7 documentation (33%, 1 of 3 tasks) :active, lv7, 2026-12-10, 3d
 
     section 1.0.0
     C1 Phase 10 closed (100%)                 :done, c1, 2026-11-14, 1d
