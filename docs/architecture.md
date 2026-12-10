@@ -753,7 +753,15 @@ directly.
 - **Pinned by a test:** `src/package-exports.test.ts` fails when the
   `exports` map differs from its explicit list, when a subpath has no source
   file, or when a module reaches outside `ui-kit`, `domain` and `react`.
-- **Planned:** design tokens and their styles move here in phase 5, and the
+- **Design tokens (Ledger v2 phase 5, steps 1a to 1b):** `src/tokens/tokens.json`
+  is the single source of token values (four themes; a token without a value
+  for a theme takes the first theme's, light). `emit-tokens-css.ts` turns it
+  into `src/tokens/tokens.css`, which is committed and exported as
+  `./tokens.css` and `./tokens.json`. `npm run tokens:build` rewrites the file
+  and `npm run tokens:check` exits 1 naming it when it is out of date; a unit
+  test makes the same comparison in `npm test`. Nothing imports the file yet:
+  `web`'s `theme.css` still defines the tokens the app uses.
+- **Planned:** the styles that use the tokens move here later in phase 5, and the
   charts go to a separate charts-core package in phase 4
   ([plan](plans/ledger-v2/architecture-plan.md)).
 
