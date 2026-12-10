@@ -3,6 +3,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./fonts.js";
+// Before theme.css: its declarations win every name the two files share, so
+// the generated roles add names without changing a value (theme-roles.test.ts).
+import "@agent-cost-analyzer/ui-kit/tokens.css";
 import "./theme.css";
 import "./theme-vscode.css";
 import { App } from "./App.js";

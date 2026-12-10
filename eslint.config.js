@@ -40,6 +40,7 @@ export default tseslint.config(
             "packages/*/vite.config.ts",
             "packages/vscode-extension/.vscode-test.mjs",
             "packages/server/scripts/*.mts",
+            "packages/ui-kit/scripts/*.mts",
             "packages/vscode-extension/wdio.conf.mts",
             "packages/vscode-extension/wdio.copilot.conf.mts",
             "packages/vscode-extension/wdio.record.conf.mts",
