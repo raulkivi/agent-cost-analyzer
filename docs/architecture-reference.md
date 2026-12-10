@@ -456,8 +456,8 @@ static file.
    views are served, and 22 and 20 without them (Phase 16 SR19 added
    `get_savings_report` to both).
 5. **Back to the chat.** The view reaches the chat in two ways only:
-   `sendMessage` with the fixed text `Analyse session <id>` (U2's "Ask about
-   this session" and U5's per-row "Analyse", one shared call site, a plain id
+   `sendMessage` with the fixed text `Analyse session <id>` (U2's "Ask about <!-- codespell:ignore analyse -->
+   this session" and U5's per-row "Analyse", one shared call site, a plain id <!-- codespell:ignore analyse -->
    only), and (extension only) a button that copies the session title for
    the extension's **AI Credits Analyzer: Open Session…** picker. The
    message follows "try, then fall back" (owner, 2026-11-11): VS Code
@@ -720,7 +720,7 @@ is never published; the server and the extension serve the built file.
 | `host/` | `AppHostPort`, the view's only gateway to the host (`callTool`, `openLink`, `canSendMessage`, `sendMessage`, `requestDisplayMode`, `onHostContext`, `onToolInput`, `onToolResult`). `canSendMessage` is false only when the host's capabilities say `message: false` (owner, 2026-11-11: try, then fall back). `ExtAppsHostPort` wraps ext-apps' `App`; `FakeAppHostPort` records calls for tests. `ClipboardPort` is the same idea for "copy this text"; a host that blocks the clipboard gets none, and the button is hidden |
 | `router/select-view.ts` | The tool name, else the result's shape, to a view id. A named tool without a view gets the neutral state and is not guessed from its shape |
 | `view-models/` | Pure functions from a domain type to display text: `toSessionCostViewModel`, `toCostRollupViewModel`, `toFindingsViewModel`, `toTurnDetailViewModel`. `toCostSeriesViewModel` (U9) and the other cost-analysis ones. Increment 3: `toReplayViewModel`, `toPriceChangesViewModel`, `toStatementViewModel`, `toEstimateViewModel`, `toSessionAuditViewModel`, `toAuditRollupViewModel` and `toSessionListViewModel`, and (Phase 16) `toSavingsViewModel` (U18: one list per currency in the server's order, "up to" and range from `ui-kit`'s `savings-view.ts`, "Not priced" with the reason, the Simulated section's text, D17, and the truncation sentence, D18), which always carry the "Simulated", "inferred" and "estimate" labels. They own the display rules: a `null` measure reads "Unknown" and never 0 (constraint 6), AI Credits round to 2 decimals, partial coverage adds a note, `estimated` adds an "estimate" tag |
-| `views/` | `SessionCostView` (U1), `CostRollupView` (U2, drilling into U1 in place), `FindingsView` (U3), `CostOverTimeView` (U9: `get_repository_cost` and `get_project_cost`, with `views/cost-over-time/` for its chart model, chart, tiles, breakdowns and error explanation; a project's top session drills into U1 in place through the shared `DrillDown`) `CostCompareView` (U10, `compare_costs`: `views/cost-compare/` holds the table, the in-place drill-down into U9 and the no-projects text; a row calls `get_repository_cost` or `get_project_cost` with its own `drillDown.arguments`, and U9 takes a `frame` so the U10 → U9 → U1 chain has a back control and a kicker trail at each level), `CostChangeView` (U11, `explain_cost_change`: waterfall, per-model table, not-explained turns, documented price changes; its "Price changes" control opens U13 in place through `price-changes/PriceDrillDown`), `ReplayView` (U12, `replay_session` and `compare_models_for_session`: compare mode, and replay mode in place through `replay/ReplayDrillDown`), `PriceChangesView` (U13, `get_price_changes`), `StatementView` (U14) and `EstimateView` (U15), both standalone only and read-only, `AuditView` (U4, `get_session_audit` and `get_audit_rollup`, display only) and `SessionPickerView` (U5, `list_sessions`, a per-row "Analyse" through the shared `cost-rollup/AskAboutSession.tsx` hook) and `SavingsView` (U18, `get_savings_report`: `views/savings/` holds `SavingsRow` and `parse-savings.ts`; a row opens in place, and its first three sessions open U1 through the shared `DrillDown` or U12 through `ReplayDrillDown`, D16; no host call of its own, no Copy, no Cancel, D20, D21), inside the branded `ViewShell`. `display-mode/` holds the fullscreen control for U2 and U9. A view gets the port, the brand and the tool result as props. An error result reaches a view with its first text as `errorText`, which every view shows as plain text, capped at 500 characters |
+| `views/` | `SessionCostView` (U1), `CostRollupView` (U2, drilling into U1 in place), `FindingsView` (U3), `CostOverTimeView` (U9: `get_repository_cost` and `get_project_cost`, with `views/cost-over-time/` for its chart model, chart, tiles, breakdowns and error explanation; a project's top session drills into U1 in place through the shared `DrillDown`) `CostCompareView` (U10, `compare_costs`: `views/cost-compare/` holds the table, the in-place drill-down into U9 and the no-projects text; a row calls `get_repository_cost` or `get_project_cost` with its own `drillDown.arguments`, and U9 takes a `frame` so the U10 → U9 → U1 chain has a back control and a kicker trail at each level), `CostChangeView` (U11, `explain_cost_change`: waterfall, per-model table, not-explained turns, documented price changes; its "Price changes" control opens U13 in place through `price-changes/PriceDrillDown`), `ReplayView` (U12, `replay_session` and `compare_models_for_session`: compare mode, and replay mode in place through `replay/ReplayDrillDown`), `PriceChangesView` (U13, `get_price_changes`), `StatementView` (U14) and `EstimateView` (U15), both standalone only and read-only, `AuditView` (U4, `get_session_audit` and `get_audit_rollup`, display only) and `SessionPickerView` (U5, `list_sessions`, a per-row "Analyse" through the shared `cost-rollup/AskAboutSession.tsx` hook) and `SavingsView` (U18, `get_savings_report`: `views/savings/` holds `SavingsRow` and `parse-savings.ts`; a row opens in place, and its first three sessions open U1 through the shared `DrillDown` or U12 through `ReplayDrillDown`, D16; no host call of its own, no Copy, no Cancel, D20, D21), inside the branded `ViewShell`. `display-mode/` holds the fullscreen control for U2 and U9. A view gets the port, the brand and the tool result as props. An error result reaches a view with its first text as `errorText`, which every view shows as plain text, capped at 500 characters | <!-- codespell:ignore analyse -->
 | `brand/` | `ViewBrand` and `readBrand`, which reads the `aca-brand` meta the server filled |
 | `theme/` | `brand.css` (fixed brand tokens), `theme-mcp-host.css` (the Industry tokens pointed at the host's style variables, with fallbacks), `views.css`, and `bindHostTheme`, which applies the host's theme, variables and fonts as they arrive |
 
@@ -1052,7 +1052,7 @@ type SessionWorkspace =
 
 // Phase 15 step 15.2 (plans/cost-by-repository-and-project.md §4.2): the
 // repository a workspace belongs to, resolved from files only (no git
-// process). key: a normalised remote ("github.com/org/app"),
+// process). key: a normalized remote ("github.com/org/app"),
 // "local:<main repository root>", "repository:<recorded name>" or
 // "path:<folder>"; credentials are dropped before a key is built.
 interface RepositoryRef {
@@ -1280,7 +1280,7 @@ MCP SDK and transport (since 2026-11-12,
   `copilot-tool-list-contract.test.ts` compare `tools/list`, instructions,
   capabilities, the views resource and the prompts with snapshots taken
   on SDK 1. `mcp-protocol.test.ts`, `stdio.test.ts` and the extension's
-  `stdio-protocol.test.ts` pin the behaviour above.
+  `stdio-protocol.test.ts` pin the behavior above.
 
 Price changes and variance (Phase 15 step 15.10, plan §6.4, §8.4, D11,
 D12; `packages/domain/src/price-change.ts` and `cost-variance.ts`): a priced
@@ -2430,7 +2430,7 @@ is a subagent's prompt, not a turn. A turn's events run from its
 | `assistant.message` | `content` (often empty), `toolRequests[{toolCallId, name, arguments}]`, `reasoningText`, `phase`, `model`, `apiCallId`, `parentToolCallId` (subagent) |
 | `tool.execution_start` | `toolCallId`, `toolName`, `arguments`, `turnId`, `parentToolCallId` |
 | `tool.execution_complete` | `toolCallId`, `success`, `result.content`, `error{code, message}`, `fileEdits`, `shellExecution.exitCode` |
-| `permission.completed` | `toolCallId`, `result.kind` (`approved`, `approved-for-location`, `cancelled`, ...) |
+| `permission.completed` | `toolCallId`, `result.kind` (`approved`, `approved-for-location`, `canceled`, ...) |
 | `abort` | `reason`; a start with no complete in an aborted turn is interrupted |
 | `system.message` | `role: "system"`, `content` (30-60 K characters, XML-like sections), `agentId` when a subagent's |
 | `session.usage_record` | `data.usage`: `inputTokens` (includes cache reads and writes), `cacheReadTokens`, `cacheWriteTokens`, `reasoningTokens` (a subset of `outputTokens`), `outputTokens`, `cacheDetailsReported`, `apiCallId` (parsed, not used to match); one per model call, before its `assistant.message` (Copilot CLI 1.0.95 and later; step 10.15). `copilotUsage` isn't used: AI Credits stay from `session.db` |
@@ -3438,7 +3438,7 @@ this is the end-to-end view.
    folder, a branch, or why it has none) and `Turn.startedAt`; Claude Code
    also `Turn.workspace` (step 15.1). mitmproxy captures record no folder.
 2. **Which repository.** `RepositoryResolver` reads the folder's git files
-   (read-only, size-capped) and gives a `RepositoryRef`: a normalised remote
+   (read-only, size-capped) and gives a `RepositoryRef`: a normalized remote
    (`github.com/org/app`, credentials stripped), `local:` for a repository
    with no remote, a provider's recorded name, or `path:` for a folder
    outside one; otherwise the session is Unattributed with the reason.
@@ -3500,7 +3500,7 @@ this is the end-to-end view.
 A replay answers "what would this real session have cost on another
 model?". It runs Phase 13's simulator (§6.1.1) on the token shape of a
 session the user really ran, and shows the result beside the measured
-figures, labelled **Simulated**. Details and decisions are in
+figures, labeled **Simulated**. Details and decisions are in
 [plans/analyze-session-replay.md](plans/analyze-session-replay.md); this is
 the end-to-end view.
 
@@ -3677,7 +3677,7 @@ view. Nothing is stored and nothing is written.
 - **Unknown is never 0** (constraint 6). An amount with no price is
   `known: false` with a reason and shows as "Not priced"; an unknown count
   shows as "Unknown".
-- **Not analysed, with a reason.** A provider or session that cannot give an
+- **Not analyzed, with a reason.** A provider or session that cannot give an
   opportunity is listed under `notAnalysed`; it is never a saving of 0.
 - **Names are cleaned once.** Every tool, MCP server and program name passes
   `savingsName` (fold line breaks, bidi and zero-width characters,
@@ -3779,7 +3779,7 @@ themselves.
 | `GET /api/cost/project?projectId&since&until&bucket&basis&pricing&currency&provider&limit&topSessions` | `ProjectCost` (Phase 15 step 15.10, the Dashboard's Project tab): as MCP `get_project_cost`; 404 for an unknown project or in the extension |
 | `GET /api/price-book/changes?since&until&channel&model&kind&provider&limit` | `PriceChangeList` (Phase 15 step 15.10): documented changes (price-book version boundaries) and observed ones (Copilot billed vs priced, `inferred`), oldest first; also MCP `get_price_changes` (both products). Not a webview method; the extension's cost tabs carry the markers |
 | `GET /api/statements?projectId&period&provider&limit` | `StatementAnswer` (Phase 15 step 15.11): one project's statement for a month (`YYYY-MM`) or range (`YYYY-MM-DD..YYYY-MM-DD`) in the machine's time zone: the frozen copy with the re-run and its exact diff, else the draft and whether it can be issued; also MCP `get_statement`. 404 unknown project, 400 bad period; not in the extension (404) |
-| `GET /api/estimates?projectId\|repository&activeDays\|sessions&historyWeeks=4\|12&provider` | `CostEstimate` (Phase 15 step 15.12): the cost of planned work as a p50–p90 range at today's prices (median and 90th-percentile cost per active day or session in the last 4 or 12 weeks × the planned units), labelled `"estimate"`, never one number; under 5 units with a known cost no range, the reason instead; also MCP `estimate_cost`. 404 unknown project, 400 bad query; not in the extension (404) |
+| `GET /api/estimates?projectId\|repository&activeDays\|sessions&historyWeeks=4\|12&provider` | `CostEstimate` (Phase 15 step 15.12): the cost of planned work as a p50–p90 range at today's prices (median and 90th-percentile cost per active day or session in the last 4 or 12 weeks × the planned units), labeled `"estimate"`, never one number; under 5 units with a known cost no range, the reason instead; also MCP `estimate_cost`. 404 unknown project, 400 bad query; not in the extension (404) |
 | `POST /api/statements/:projectId/:period/issue` | Freezes the draft into `statements/<project>/<period>.json` in the app's settings folder (Phase 15 step 15.11). JSON only (415 otherwise); 409 for an open or already issued period; returns the `StatementAnswer` |
 | `GET /api/repositories` | `RepositoryList` (Phase 15 step 15.3): every repository the providers' sessions resolve to (`key`, `source`, `rootPath`, session count, providers, first and last use, projects), the Unattributed sessions grouped by reason, and each provider's status |
 | `PUT /api/config/retention-threshold` | Sets the persisted `minRetainedSessionLogsThreshold` override (body: `{ value: number }`, must be a positive integer, else 400); returns the fresh `ConfigStatus` so the caller can update both the header control and the warning banner from one response |
@@ -3932,10 +3932,10 @@ enforces them (§11.4).
 - The local server binds to `localhost`/loopback only — never `0.0.0.0` —
   since it exposes session contents (which may include file paths, code
   snippets, terminal output).
-- **Host-header allow-list (DNS-rebinding defence).** Loopback binding plus
+- **Host-header allow-list (DNS-rebinding defense).** Loopback binding plus
   no CORS stops a cross-origin page from reading responses — but a DNS
   rebinding attack re-points the attacker's own hostname at `127.0.0.1`,
-  making their page *same-origin* with this server, so neither defence
+  making their page *same-origin* with this server, so neither defense
   applies. The browser still sends the attacker's hostname in `Host`, so
   `http/loopback-host-guard.ts`'s `createLoopbackHostGuard` (registered
   first in `app.ts`, before any route) answers `403` with a JSON `error`
@@ -3995,7 +3995,7 @@ enforces them (§11.4).
   passed through `redactSecrets` and bounded before it is returned, and
   its tools are all read-only and never reach the network
   ([mcp-tools-v2.md](https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/mcp-tools-v2.md) §6). Repositories are
-  returned by their normalised remote key (credentials stripped) or, for
+  returned by their normalized remote key (credentials stripped) or, for
   a local one, its folder name, never its path; client names and billing
   codes come only from `get_statement`, and from `list_projects` when the
   server is launched with `--project-billing-details` (threat-model.md §5.6). `mcp/security.test.ts` runs every tool over generated
@@ -4134,7 +4134,7 @@ refactored — red-green-refactor, not tests bolted on afterward.
   `platform/clock/clock-from-env.ts`, and the page's clock), reads figures
   from the page and runs axe in the browser at every stop. Two Playwright
   projects, `light` and `dark` (`colorScheme`), run the axe specs in both
-  colour modes; `color-mode.spec.ts` covers the switch. The web contrast tests
+  color modes; `color-mode.spec.ts` covers the switch. The web contrast tests
   (`theme-contrast.test.ts`) resolve the standalone-light and standalone-dark
   themes beside the Industry `:root`. The required
   `web-e2e` CI job runs it with no retries.
@@ -4532,7 +4532,7 @@ mitmproxy capture configuration convention note above for the resulting id
 scheme and title convention.
 
 **Raised by the Phase 8 design handoff, resolved in the v2 handoff
-(`Design/GitHub chat analyser design 2.zip`) and implemented as designed**
+(`Design/GitHub chat analyser design 2.zip`) and implemented as designed** <!-- codespell:ignore analyser -->
 — kept here as a record of what was asked and how it was answered, not as
 open questions:
 

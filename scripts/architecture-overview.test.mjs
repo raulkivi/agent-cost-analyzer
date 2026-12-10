@@ -47,8 +47,23 @@ export function headingAnchors(markdown) {
   return anchors;
 }
 
+// Cuts HTML comments by position, not by pattern: a pattern can leave a
+// new "<!--" behind when comments are malformed or nested.
+function withoutComments(markdown) {
+  let out = "";
+  let at = 0;
+  for (;;) {
+    const open = markdown.indexOf("<!--", at);
+    if (open === -1) return out + markdown.slice(at);
+    out += markdown.slice(at, open);
+    const close = markdown.indexOf("-->", open + 4);
+    if (close === -1) return out;
+    at = close + 3;
+  }
+}
+
 function targets(markdown) {
-  const stripped = markdown.replace(/```[\s\S]*?```/g, "").replace(/<!--[\s\S]*?-->/g, "");
+  const stripped = withoutComments(markdown.replace(/```[\s\S]*?```/g, ""));
   return [...stripped.matchAll(/(!?)\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)].map((m) => ({ image: m[1] === "!", url: m[2] }));
 }
 
