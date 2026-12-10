@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { priceChangeList } from "../../view-models/increment3-fixtures.js";
 import { toPriceChangesViewModel } from "../../view-models/price-changes.js";
-import { layoutTimeline, timelineEntries } from "./timeline-model.js";
+import { priceTimeline, timelineEntries } from "./timeline-model.js";
 
 const vm = (overrides = {}) => toPriceChangesViewModel(priceChangeList(overrides));
 
@@ -30,45 +30,28 @@ describe("timelineEntries", () => {
   });
 });
 
-describe("layoutTimeline", () => {
-  const WIDTH = 480;
-  it("spreads the changes over the period asked for, the first and last day at the axis ends", () => {
+describe("priceTimeline", () => {
+  it("takes the period asked for as the axis ends, with its date texts", () => {
     const model = vm({ since: "2026-10-01", until: "2026-10-31" });
-    const layout = layoutTimeline(timelineEntries(model), model.range, WIDTH);
-    expect(layout.start.text).toBe("Oct 1");
-    expect(layout.end.text).toBe("Oct 31");
-    expect(layout.start.x).toBeLessThan(layout.marks[0]!.x);
-    expect(layout.marks[0]!.x).toBeLessThan(layout.marks[1]!.x);
-    expect(layout.marks[1]!.x).toBeLessThan(layout.end.x);
+    const timeline = priceTimeline(timelineEntries(model), model.range);
+    expect([timeline.since, timeline.until, timeline.startLabel, timeline.endLabel]).toEqual(["2026-10-01", "2026-10-31", "Oct 1", "Oct 31"]);
   });
 
   it("spans the first to the last change when no period was given", () => {
-    const layout = layoutTimeline(timelineEntries(vm()), undefined, WIDTH);
-    expect(layout.start.text).toBe("Oct 15");
-    expect(layout.end.text).toBe("Oct 20");
-    expect(layout.marks[0]!.x).toBe(layout.start.x);
-    expect(layout.marks[1]!.x).toBe(layout.end.x);
+    const timeline = priceTimeline(timelineEntries(vm()), undefined);
+    expect([timeline.startLabel, timeline.endLabel]).toEqual(["Oct 15", "Oct 20"]);
   });
 
-  it("centres a lone change", () => {
-    const base = priceChangeList();
-    const lone = toPriceChangesViewModel(priceChangeList({ changes: [base.changes[0]!] }));
-    const layout = layoutTimeline(timelineEntries(lone), undefined, WIDTH);
-    expect(layout.marks).toHaveLength(1);
-    expect(layout.marks[0]!.x).toBe(WIDTH / 2);
+  it("describes each change with its date and kind, the words the chart's hover title used", () => {
+    const timeline = priceTimeline(timelineEntries(vm()), undefined);
+    expect(timeline.events.map((event) => event.description)).toEqual(["Oct 15 (documented)", "Oct 20 (inferred)"]);
+    expect(timeline.events.map((event) => event.kind)).toEqual(["documented", "observed"]);
   });
 
-  it("drops the label of a mark too close to the one before, keeping the mark", () => {
+  it("keeps every change when two share a day, model and channel", () => {
     const base = priceChangeList();
     const observed = base.changes[1]!;
-    const near = toPriceChangesViewModel(priceChangeList({ since: "2026-10-01", until: "2026-12-31", changes: [base.changes[0]!, { ...observed, date: "2026-10-16" }] }));
-    const layout = layoutTimeline(timelineEntries(near), near.range, WIDTH);
-    expect(layout.marks.map((mark) => mark.labelled)).toEqual([true, false]);
-  });
-
-  it("names each mark with its kind, for the chart's hover title", () => {
-    const model = vm();
-    const layout = layoutTimeline(timelineEntries(model), undefined, WIDTH);
-    expect(layout.marks.map((mark) => mark.title)).toEqual(["Oct 15 (documented)", "Oct 20 (inferred)"]);
+    const twin = toPriceChangesViewModel(priceChangeList({ changes: [observed, { ...observed }] }));
+    expect(priceTimeline(timelineEntries(twin), twin.range).events).toHaveLength(2);
   });
 });

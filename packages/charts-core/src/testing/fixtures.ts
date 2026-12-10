@@ -4,6 +4,7 @@ import { bars, type BarsModel } from "../bars/model.js";
 import { columnsOverTime, type ColumnsOverTimeModel } from "../columns-over-time/model.js";
 import { lines, type LinesModel } from "../lines/model.js";
 import { partition, type PartitionModel } from "../partition/model.js";
+import { timeline, type TimelineModel } from "../timeline/model.js";
 import { known, partial, unknown, type Datum } from "../value/datum.js";
 import type { StackPart } from "../value/stack.js";
 
@@ -156,5 +157,19 @@ export function contractPartitionModel(): PartitionModel {
       { key: "skills", label: "Skills", datum: known(150) },
       { key: "mcp", label: "MCP servers", datum: unknown("The log does not count MCP tokens") },
     ],
+  });
+}
+
+// The timeline's fixture: two kinds, events a day apart (so one label is
+// dropped) and two on one day (one x), inside a period wider than the events.
+export function contractTimelineModel(): TimelineModel {
+  const event = (key: string, date: string, kind: string) => ({ key, date, kind, label: `Day ${date.slice(5)}`, description: `Day ${date.slice(5)} (${kind})` });
+  return timeline({
+    title: "Price changes",
+    since: "2026-10-01",
+    sinceLabel: "Oct 1",
+    until: "2026-12-31",
+    untilLabel: "Dec 31",
+    events: [event("d1", "2026-10-15", "documented"), event("o1", "2026-10-16", "observed"), event("d2", "2026-11-20", "documented"), event("o2", "2026-11-20", "observed"), event("d3", "2026-12-24", "documented")],
   });
 }

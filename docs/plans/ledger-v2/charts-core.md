@@ -151,7 +151,7 @@ The smallest set of core models that covers all 37:
 | `waterfall` | W24 | 4.3b |
 | `partition` (segmented bar, icicle) | C02, W27 | C02 implemented in 4.4 (`src/partition/`, flat parts only), W27 later |
 | `range` (a span on one axis, optional open end) | W25, W28, C08 | later |
-| `timeline` (dated events) | C07 | 4.4 |
+| `timeline` (dated events) | C07 | implemented in 4.4 (`src/timeline/`) |
 | none | W29 is a native range input | |
 
 Merges considered and rejected: `range` into `bars` (no axis, no categories) and `timeline` into `columns-over-time` (no values).
@@ -343,6 +343,15 @@ Input: `title`, `unit`, `low: Datum`, `high: Datum`, `limit?: number`, `ticks?: 
 ### 3.8 Timeline (task 4.4)
 
 Input: `title`, `since`, `until`, `events: { key, date, kind, label, description }[]`. Output: one x per event on a day scale, the start and end labels, and which events get a label. No values, so no missing data.
+
+Implemented in task 4.4 for C07 (`src/timeline/`: `timeline`, `layoutTimeline`, `timelineTable`, `timelineSummary`), with these choices:
+
+- Dates are calendar days (`YYYY-MM-DD`); a bad day, a repeated or blank key, blank text, or `since` after `until` throws `RangeError`. `kind` is a free word ("documented", "observed") that the table writes; `label` is the date as the caller writes it ("Oct 15") and the table's row header; `description` is the hover title and the table's cell. `sinceLabel` and `untilLabel` say how the axis ends read (default the date).
+- The model sorts events oldest first, equal days in the caller's order. The axis ends are `since` and `until`, or the first and last event; an event outside the period widens it and that end is written with the event's own label, so no event is ever drawn off the axis.
+- `layoutTimeline(model, { width, pad?, minLabelGap? })` puts each event at `pad + days / span * (width - 2 pad)` (defaults 8 and 40) and marks it `labeled` unless it is nearer than `minLabelGap` to the last labeled mark. An axis of one day or none puts every mark and both ends in the middle.
+- The table has the columns Kind and Description and a row per event; `timelineTable(model)` takes no formatter, which events do not need.
+- The contract: `checkTimelineLayout` runs L4 and L5 and two rules of its own: L8 (a mark per event in date order, inside the drawing, where its day puts it) and L9 (the first mark is labeled and labeled marks keep the gap). L1 to L3 and L6 have nothing to check (no figure, so no missing data), and there is no `checkTimelineRenderer`: D1 to D4, D6 and D7 have nothing to check either, and D6 is skipped while §8 decision 2 is open. `contractTimelineModel()` is the fixture. The component test `PriceTimeline.test.tsx` runs the layout contract over the view's own model and tests the DOM.
+- The chat renderer is `PriceTimeline` with `price-changes/timeline-model.ts`, which keeps `timelineEntries` (documented and observed on one rail, documented first on a shared day) and adds `priceTimeline` (entries to the core's model; the event key gets the entry's index so two changes of one day, model and channel stay two). The SVG, the classes, the diamonds, the legend, the hover titles ("Oct 15 (documented)") and the accessible name are unchanged, so there is no visible change and no toggle. Today's chart writes its end labels centered on the first and last day, so they are cut at the edges of the view box when a change falls on an end; that is unchanged.
 
 ## 4. The table twin
 

@@ -6,7 +6,7 @@
 // with test/visual/vite.config.ts into a scratch directory; never part of
 // dist/views.html.
 //
-//   ?view=session-cost|cost-rollup|findings|cost-compare (&groupBy=project drills into the project view and its sessions)|cost-over-time|cost-change|audit-rollup|replay|none  &kind=repository|project (cost-over-time)  &theme=light|dark  &state=loaded|empty|error
+//   ?view=session-cost|cost-rollup|findings|cost-compare (&groupBy=project drills into the project view and its sessions)|cost-over-time|cost-change|audit-rollup|replay|price-changes|none  &kind=repository|project (cost-over-time)  &theme=light|dark  &state=loaded|empty|error
 import { applyDocumentTheme, applyHostFonts, applyHostStyleVariables } from "@modelcontextprotocol/ext-apps";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -24,6 +24,7 @@ import { costRollup, sessionCost, turnSeries } from "../../src/view-models/fixtu
 import { comparisonChange, comparisonRow, costComparison, costSeries, costTotal, costVariance, projectCost } from "../../src/view-models/cost-analysis-fixtures.js";
 import { turnView } from "../../src/view-models/turn-view-fixture.js";
 import { auditRollup } from "../../src/view-models/audit-fixtures.js";
+import { priceChangeList } from "../../src/view-models/increment3-fixtures.js";
 import { boardReplay } from "../../src/views/replay/fixtures.js";
 import { findingsResult, SAMPLE_FINDINGS } from "../../src/views/findings/fixtures.js";
 
@@ -74,7 +75,7 @@ const comparison = costComparison({
   ],
 });
 
-const tool = { "audit-rollup": "get_audit_rollup", replay: "replay_session", "session-cost": "get_session_cost", "cost-rollup": "get_cost_rollup", findings: "list_findings", "cost-compare": "compare_costs", "cost-over-time": params.get("kind") === "project" ? "get_project_cost" : "get_repository_cost", "cost-change": "explain_cost_change", none: "list_sessions" }[view] ?? "get_session_cost";
+const tool = { "audit-rollup": "get_audit_rollup", replay: "replay_session", "price-changes": "get_price_changes", "session-cost": "get_session_cost", "cost-rollup": "get_cost_rollup", findings: "list_findings", "cost-compare": "compare_costs", "cost-over-time": params.get("kind") === "project" ? "get_project_cost" : "get_repository_cost", "cost-change": "explain_cost_change", none: "list_sessions" }[view] ?? "get_session_cost";
 const data =
   view === "session-cost"
     ? sessionCost()
@@ -96,6 +97,8 @@ const data =
                 ? auditRollup()
                 : view === "replay"
                   ? boardReplay()
+                  : view === "price-changes"
+                    ? priceChangeList()
                   : { sessions: [] };
 
 const recorded = (theme === "dark" ? claudeDark : claudeLight) as { styleVariables: { defined: Record<string, string> } };
