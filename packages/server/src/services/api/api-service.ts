@@ -31,7 +31,7 @@ import type { MonthlyAllowanceQueries } from "../monthly-allowance/monthly-allow
 import type { AppSettingsStore } from "../../data-sources/log-providers/app-settings.js";
 import type { LearnScenarioCatalog } from "../learn-simulation/learn-scenario-catalog.js";
 import type { LogProvider } from "../../data-sources/log-providers/log-provider.js";
-import { BadRequestError, ConflictError, NotFoundError } from "./api-errors.js";
+import { BadRequestError, NotFoundError } from "./api-errors.js";
 import { providerFailure, requireFeature } from "./api-failures.js";
 import type { ApiQuery } from "./api-query.js";
 import { AllowanceRouter, MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE } from "./allowance/allowance-router.js";
@@ -43,17 +43,10 @@ import { LogProvidersRouter } from "./log-providers/log-providers-router.js";
 import { PRICE_BOOK_UNAVAILABLE_MESSAGE, PriceBookRouter } from "./price-book/price-book-router.js";
 import { ProductRouter, type HealthStatus } from "./product/product-router.js";
 import { ESTIMATES_UNAVAILABLE_MESSAGE, EstimatesRouter } from "./estimates/estimates-router.js";
+import { STATEMENTS_UNAVAILABLE_MESSAGE, StatementsRouter } from "./statements/statements-router.js";
 import { SettingsRouter, type ConfigStatusCheck } from "./settings/settings-router.js";
 import { SessionsRouter } from "./sessions/sessions-router.js";
-import { StatementAlreadyIssuedError } from "../../data-sources/statements/file-statement-store.js";
-import {
-  AlreadyIssuedError,
-  PeriodNotEndedError,
-  UnknownStatementPeriodError,
-  UnknownStatementProjectError,
-  type StatementQueries,
-  type StatementRequest,
-} from "../billing/statement-service.js";
+import type { StatementQueries } from "../billing/statement-service.js";
 import type { EstimateQueries } from "../billing/estimate-service.js";
 import type { PriceBookReader } from "../pricing/price-book.js";
 import type { CostAnalysisQueries } from "../cost-analysis/cost-analysis-service.js";
@@ -77,7 +70,6 @@ export interface ApiProviderRegistry {
 // Phase 15 step 15.7: cost over time and compare. Optional like the price
 // book: the extension has none yet and answers 404.
 export const COST_ANALYSIS_UNAVAILABLE_MESSAGE = "Cost analyses are not available in this product.";
-export const STATEMENTS_UNAVAILABLE_MESSAGE = "Billing statements are not available in this product.";
 // Phase 14 step 14.5: session replay. Optional like the price book: a
 // product without a price book can't price a replay and answers 404.
 export const SESSION_REPLAY_UNAVAILABLE_MESSAGE = "Session replay is not available in this product.";
@@ -120,6 +112,7 @@ export { MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE } from "./allowance/allowance-rou
 export { PRICE_BOOK_UNAVAILABLE_MESSAGE } from "./price-book/price-book-router.js";
 export { PROJECTS_UNAVAILABLE_MESSAGE } from "./projects/projects-router.js";
 export { ESTIMATES_UNAVAILABLE_MESSAGE } from "./estimates/estimates-router.js";
+export { STATEMENTS_UNAVAILABLE_MESSAGE } from "./statements/statements-router.js";
 export type { ConfigStatusCheck } from "./settings/settings-router.js";
 export type { ApiProjects } from "./projects/projects-router.js";
 export type { ApiAuditQueries } from "./audit/audit-router.js";
@@ -150,6 +143,7 @@ export class ApiService {
   private readonly projects?: ProjectsRouter;
   private readonly settings: SettingsRouter;
   private readonly estimates?: EstimatesRouter;
+  private readonly statements?: StatementsRouter;
 
   constructor(private readonly deps: ApiServiceDeps) {
     this.sessions = new SessionsRouter({ registry: deps.registry, sessionPricing: deps.sessionPricing });
@@ -162,6 +156,7 @@ export class ApiService {
     this.priceBook = deps.priceBook ? new PriceBookRouter(deps.priceBook) : undefined;
     this.projects = deps.projects ? new ProjectsRouter(deps.projects) : undefined;
     this.estimates = deps.estimates ? new EstimatesRouter(deps.estimates) : undefined;
+    this.statements = deps.statements ? new StatementsRouter(deps.statements) : undefined;
     this.settings = new SettingsRouter({ settings: deps.settings, checkConfig: deps.checkConfig, projects: deps.projects?.catalog });
   }
 
@@ -300,21 +295,13 @@ export class ApiService {
     return requireFeature(this.allowance, MONTHLY_ALLOWANCE_UNAVAILABLE_MESSAGE).setMonthlyAllowance(body);
   }
 
-  // Step 15.11 (plan §8.5): a project's statement for a period, the draft or
-  // the frozen copy with the re-run's diff.
+  // Statements (statements/statements-router.ts).
   async getStatement(query: ApiQuery = {}): Promise<StatementAnswer> {
-    const statements = this.statementQueries();
-    const request = statementRequestOf(query);
-    const answer = await this.statementCall(() => statements.get(request));
-    if (answer === null) throw new NotFoundError(`Unknown project id "${request.projectId}"`);
-    return answer;
+    return requireFeature(this.statements, STATEMENTS_UNAVAILABLE_MESSAGE).getStatement(query);
   }
 
-  // Step 15.11 (plan §8.5, D15): freezes the draft; writes a file.
   async issueStatement(projectId: unknown, period: unknown): Promise<StatementAnswer> {
-    const statements = this.statementQueries();
-    const request = statementRequestOf({ projectId, period });
-    return this.statementCall(() => statements.issue(request));
+    return requireFeature(this.statements, STATEMENTS_UNAVAILABLE_MESSAGE).issueStatement(projectId, period);
   }
 
   // Estimates (estimates/estimates-router.ts).
@@ -366,22 +353,6 @@ export class ApiService {
   private sessionReplays(): SessionReplayQueries {
     if (!this.deps.sessionReplay) throw new NotFoundError(SESSION_REPLAY_UNAVAILABLE_MESSAGE);
     return this.deps.sessionReplay;
-  }
-
-  private statementQueries(): StatementQueries {
-    if (!this.deps.statements) throw new NotFoundError(STATEMENTS_UNAVAILABLE_MESSAGE);
-    return this.deps.statements;
-  }
-
-  private async statementCall<T>(call: () => Promise<T>): Promise<T> {
-    try {
-      return await call();
-    } catch (error) {
-      if (error instanceof UnknownStatementPeriodError) throw new BadRequestError(error.message);
-      if (error instanceof UnknownStatementProjectError) throw new NotFoundError(error.message);
-      if (error instanceof PeriodNotEndedError || error instanceof AlreadyIssuedError || error instanceof StatementAlreadyIssuedError) throw new ConflictError(error.message);
-      throw providerFailure("statement", error);
-    }
   }
 
   // Step 15.10 (plan §11.4): the Project tab's breakdown, as get_project_cost.
@@ -454,17 +425,4 @@ async function replayAnswer<T>(sessionId: string, call: () => Promise<ReplayResu
     case "not-replayable":
       throw new NotFoundError(result.reason);
   }
-}
-
-// Step 15.11: GET /api/statements?projectId&period&provider&limit.
-function statementRequestOf(query: Readonly<Record<string, unknown>>): StatementRequest {
-  const text = (value: unknown) => (typeof value === "string" && value.length > 0 ? value : undefined);
-  const projectId = text(query.projectId);
-  const period = text(query.period);
-  if (projectId === undefined) throw new BadRequestError("projectId is required.");
-  if (period === undefined) throw new BadRequestError("period is required: a month as YYYY-MM or a range as YYYY-MM-DD..YYYY-MM-DD.");
-  const provider = text(query.provider);
-  const limit = text(query.limit);
-  if (limit !== undefined && !/^\d+$/.test(limit)) throw new BadRequestError("limit must be a whole number.");
-  return { projectId, period, ...(provider !== undefined ? { providerId: provider } : {}), ...(limit !== undefined ? { limit: Number(limit) } : {}) };
 }

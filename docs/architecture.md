@@ -357,6 +357,12 @@ and the RPC dispatcher stay as they are.
   estimates the cost of planned work through `EstimateQueries`. It is optional:
   a product without an estimator answers 404 through `requireFeature`. A bad
   query answers 400, an unknown project 404.
+- `services/api/statements/` is a split of task 6.1b. `StatementsRouter` reads
+  a project's statement for a period and issues it through `StatementQueries`.
+  It is optional: a product without statements answers 404 through
+  `requireFeature`. It maps an unknown period and a bad query to 400, an
+  unknown project to 404, and a period not ended or an already issued
+  statement to 409.
 - The other features are still methods of `ApiService` until task 6.1b moves
   them, one pull request each.
 - `services/api/api-structure.test.ts` enforces the pattern from file text.
