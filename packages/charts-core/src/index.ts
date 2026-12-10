@@ -67,6 +67,7 @@ export { barsTable } from "./bars/table.js";
 export { lines, linesSummary, runningTotal, type LineSeriesInput, type LinesInput, type LinesModel, type LinesSummary } from "./lines/model.js";
 export { layoutLines, type DrawnPoint, type LineGapMarker, type LinePoint, type LineRun, type LinesFrame, type LinesLayout, type SeriesLayout, type UnknownPoint } from "./lines/layout.js";
 export { linesTable } from "./lines/table.js";
+export { sharedTop, smallMultiplePanels, smallMultiples, type SmallMultipleSeries, type SmallMultiplesInput, type SmallMultiplesModel } from "./lines/small-multiples.js";
 export { waterfall, waterfallSummary, waterfallValueText, type WaterfallInput, type WaterfallModel, type WaterfallStepInput, type WaterfallSummary } from "./waterfall/model.js";
 export {
   layoutWaterfall,

@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { scaleLinear } from "d3-scale";
-import { columnsOverTimeSummary, coverageText, layoutColumnsOverTime, layoutLines, linesSummary, sumOf, toTable, UNKNOWN_TEXT, type ColumnsFrame, type ColumnsOverTimeModel, type GapMarker, type LinesFrame, type LinesModel, type ValueFormatter } from "@agent-cost-analyzer/charts-core";
+import { columnsOverTimeSummary, coverageText, layoutColumnsOverTime, layoutLines, linesSummary, sharedTop, smallMultiplePanels, sumOf, toTable, UNKNOWN_TEXT, type ColumnsFrame, type ColumnsOverTimeModel, type GapMarker, type LinesFrame, type LinesModel, type SmallMultiplesModel, type ValueFormatter } from "@agent-cost-analyzer/charts-core";
 import { channelLabel, type CostBucket } from "@agent-cost-analyzer/domain";
 import { coverageNote, formatUnitPrice } from "../lib/cost/cost-format.js";
 import { changeSentence, channelsOf, markerKey, observedSentence, tokenTypeLabel } from "../lib/cost/cost-time-model.js";
@@ -619,7 +619,7 @@ function CostGaps({ gaps, left, top, plotWidth, inLane = false, colorOf }: { gap
           <g key={`${"series" in gap ? String(gap.series) : ""}${gap.keys[0]}`} data-unknown="" data-gap={gap.keys[0]}>
             {/* In a lane of its own the band takes its series' color, so it reads as that series' gap. */}
             <rect x={left + gap.rect.x} y={top + gap.rect.y} width={gap.rect.width} height={gap.rect.height} className="cost-gap-band" style={colorOf?.(gap) === undefined ? undefined : { stroke: colorOf(gap) }} />
-            {/* Above the plot, as today; in a lane of its own (several series), at the lane's top inside it. */}
+            {/* Above the plot, as today; in a lane of its own (several series) or a compact chart's short margin, at its top inside it. */}
             <text x={x} y={inLane ? top + gap.rect.y + 11 : top + gap.rect.y - 6} textAnchor="middle" className="chart-axis-text">
               {gap.label}
             </text>
@@ -1013,7 +1013,7 @@ export function CostLinesChart({ model, format, formatTick = format, looks, mark
         left={left}
         top={top}
         plotWidth={frame.width}
-        inLane={several}
+        inLane={several || compact}
         {...(several ? { colorOf: (gap: GapMarker) => ("series" in gap ? lookOf(looks, String(gap.series), String(gap.series)).color : undefined) } : {})}
       />
       {layout.series.map((series) => {
@@ -1067,6 +1067,49 @@ export function CostLinesChart({ model, format, formatTick = format, looks, mark
   return (
     <ViewAsTable table={chartTableProps(toTable(model, format))} legend={legend}>
       {chart}
+    </ViewAsTable>
+  );
+}
+
+interface CostSmallMultiplesProps {
+  // Each panel's title, swatch and total, in the model's series order.
+  lines: readonly ChartLine[];
+  // Null when there is nothing to draw.
+  model: SmallMultiplesModel | null;
+  format: ValueFormatter;
+  formatTick?: ValueFormatter;
+  markers?: readonly PriceMarkerGroup[];
+  // Every panel on the scale of the largest figure, or each on its own.
+  sharedScale: boolean;
+}
+
+// W18: one compact lines chart per series and one table for all of them.
+export function CostSmallMultiples({ lines, model, format, formatTick = format, markers = [], sharedScale }: CostSmallMultiplesProps) {
+  if (model === null) return <p className="text-muted chart-empty">No data.</p>;
+  const top = sharedScale ? sharedTop(model) : null;
+  const panels = smallMultiplePanels(model);
+  return (
+    <ViewAsTable table={chartTableProps(toTable(model, format))}>
+      <div className="cost-small-multiples">
+        {lines.map((line, index) => (
+          <section key={line.key ?? "none"} role="region" aria-label={`Small multiple: ${line.label}`} className="cost-small-multiple">
+            <h5 className="cost-small-multiple-title">
+              <span className="chart-legend-swatch" style={{ background: line.style.color }} aria-hidden="true" />
+              <span className="truncate">{line.label}</span>
+              <span className="text-muted cost-small-multiple-total">{format(line.total ?? 0)}</span>
+            </h5>
+            <CostLinesChart
+              model={panels[index]!}
+              format={format}
+              formatTick={formatTick}
+              looks={{ [panels[index]!.series[0]!.key]: { label: line.label, color: line.style.color, dash: line.style.dash } }}
+              markers={markers}
+              compact
+              {...(top === null ? {} : { minTop: top })}
+            />
+          </section>
+        ))}
+      </div>
     </ViewAsTable>
   );
 }

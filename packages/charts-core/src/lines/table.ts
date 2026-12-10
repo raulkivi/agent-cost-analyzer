@@ -12,7 +12,8 @@ const NOTE_HEADER = "Note";
 // The table twin of the lines (charts-core.md §4): a row per period, a cell
 // per series, and the optional Coverage and Note columns when any point needs
 // them. In a chart of several series the notes say which series they are about.
-export function linesTable(model: LinesModel, format: ValueFormatter): ChartTable {
+// Also the small multiples' one table for all their series (W18).
+export function linesTable(model: Omit<LinesModel, "kind">, format: ValueFormatter): ChartTable {
   const several = model.series.length > 1;
   const at = (index: number) => model.series.map((series) => ({ series, datum: series.data[index]! }));
   const withCoverage = model.series.some((series) => series.data.some((datum) => datum.coverage !== undefined));

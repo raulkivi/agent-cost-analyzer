@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { columnsOverTime, known, lines, partial, runningTotal, unknown, type ChartNote, type ChartUnit, type LinesModel, type ColumnMarker, type ColumnsOverTimeModel, type Datum, type Period } from "@agent-cost-analyzer/charts-core";
+import { columnsOverTime, known, lines, partial, runningTotal, smallMultiples, unknown, type ChartNote, type ChartUnit, type LinesModel, type SmallMultiplesModel, type ColumnMarker, type ColumnsOverTimeModel, type Datum, type Period } from "@agent-cost-analyzer/charts-core";
 import { channelLabel, type CostBucket, type PriceChangeMarker, type PriceTokenType } from "@agent-cost-analyzer/domain";
 import { formatUnitPrice } from "./cost-format.js";
 import { bucketLongLabel, longDate } from "./date-ranges.js";
@@ -190,6 +190,32 @@ export function costIndexedModel(input: { title: string; lines: readonly ChartLi
     // A line with no base has nothing to index anywhere.
     series: indexed.map((series, index) => series ?? { key: input.lines[index]!.key ?? "none", label: `${input.lines[index]!.label} (index)`, data: points.map(() => unknown("no known, non-zero cost to index")) }),
     referenceLines: [{ key: "base", value: 100, label: "First period = 100" }],
+    coverageBy: "period",
+  });
+}
+
+// W18: five or more lines, each its own compact chart (named by
+// `panelTitle`), with one table for all. Null when there is nothing to draw.
+export function costSmallMultiplesModel(input: {
+  title: string;
+  lines: readonly ChartLine[];
+  bucket: CostBucket;
+  unit: ChartUnit;
+  unitLabel: string;
+  markers?: readonly PriceMarkerGroup[];
+  panelTitle: (line: ChartLine) => string;
+}): SmallMultiplesModel | null {
+  const points = input.lines[0]?.points ?? [];
+  if (points.length === 0) return null;
+  const { markers, notes } = costMarkers(input.markers ?? [], points);
+  return smallMultiples({
+    title: input.title,
+    unit: input.unit,
+    periodLabel: periodLabelOf(input.bucket),
+    periods: costPeriods(points, input.bucket),
+    series: input.lines.map((line) => ({ key: line.key ?? "none", label: `${line.label} (${input.unitLabel})`, title: input.panelTitle(line), data: line.points.map(pointDatum) })),
+    markers,
+    notes,
     coverageBy: "period",
   });
 }

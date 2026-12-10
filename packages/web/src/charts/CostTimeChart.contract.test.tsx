@@ -89,3 +89,27 @@ describe("CostLinesChart (W16 to W19) under the renderer contract", () => {
     expect(await linesViolations(costLines())).toEqual([]);
   });
 });
+
+// W18: a compact small multiple. It has no table of its own (the small
+// multiples share one), so rule D6 is checked on the shared table instead.
+describe("CostLinesChart compact (W18) under the renderer contract", () => {
+  const base = contractLinesModel();
+  const panel = lines({ title: "Customer portal, weekly, AI Credits", unit: base.unit, periodLabel: "Week", periods: base.periods, series: [{ ...base.series[0]!, key: "a" }] });
+
+  it("meets rules D1 to D5 and D7 to D9", async () => {
+    const violations = await linesViolations(panel, { compact: true });
+    expect(violations.filter((line) => !line.startsWith("D6"))).toEqual([]);
+  });
+
+  // Charts-core §7 (W18): compact charts write "unknown" too, inside the plot.
+  it("writes unknown over each gap, inside the plot", () => {
+    const geometry = costLinesGeometry(panel, undefined, { compact: true });
+    const { container } = render(<CostLinesChart model={panel} format={contractFormat} looks={LOOKS} compact />);
+    const words = Array.from(container.querySelectorAll("[data-unknown] text"));
+    expect(words.length).toBeGreaterThan(0);
+    for (const word of words) {
+      expect(word.textContent).toBe("unknown");
+      expect(Number(word.getAttribute("y"))).toBeGreaterThan(geometry.margin.top);
+    }
+  });
+});

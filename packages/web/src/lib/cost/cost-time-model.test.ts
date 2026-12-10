@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { PRICE_MARKER, sampleCostSeries } from "../../test-support/cost-fixture.js";
 import { SeriesPalette } from "./series-colors.js";
 import { chartLines, groupPriceMarkers, type ChartPoint } from "./series-model.js";
-import { BEFORE_BASE_REASON, costColumnsModel, costIndexedModel, costLinesModel, costRunningTotalModel, pointDatum } from "./cost-time-model.js";
+import { BEFORE_BASE_REASON, costColumnsModel, costIndexedModel, costLinesModel, costRunningTotalModel, costSmallMultiplesModel, pointDatum } from "./cost-time-model.js";
 
 // The cost-over-time charts (W15 to W19) as chart-core models, built from
 // the series model's points: the missing-data rules are the core's.
@@ -117,5 +117,18 @@ describe("costIndexedModel (W19)", () => {
   it("is null when no line has a known cost to index", () => {
     const shown = chartLines(sampleCostSeries([{ key: "x", label: "X", values: [null, null] }]), { palette, unit: "AI_CREDITS" });
     expect(costIndexedModel({ title: "Indexed", lines: shown, bucket: "week" })).toBeNull();
+  });
+});
+
+describe("costSmallMultiplesModel (W18)", () => {
+  it("has a panel per line, named for its line, and one table for all", () => {
+    const model = costSmallMultiplesModel({ title: "Cost over time, 3 projects", lines, bucket: "week", unit: "AI_CREDITS", unitLabel: "AI Credits", panelTitle: (line) => `${line.label}, weekly` })!;
+    expect(model.kind).toBe("small-multiples");
+    expect(model.series.map((series) => [series.key, series.label, series.title])).toEqual([
+      ["portal", "Customer portal (AI Credits)", "Customer portal, weekly"],
+      ["billing", "Billing service (AI Credits)", "Billing service, weekly"],
+      ["tools", "Internal tools (AI Credits)", "Internal tools, weekly"],
+    ]);
+    expect(model.coverageBy).toBe("period");
   });
 });

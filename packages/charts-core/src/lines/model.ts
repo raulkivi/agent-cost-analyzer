@@ -69,12 +69,18 @@ function checkUnique(keys: readonly string[], what: string): void {
 }
 
 export function lines(input: LinesInput): LinesModel {
+  return { kind: "lines", ...checkedLines(input, MAX_LINE_SERIES) };
+}
+
+// The checks and defaults every chart of series over periods shares; the
+// small multiples (W18) allow more series, each in a chart of its own.
+export function checkedLines(input: LinesInput, maxSeries: number): Omit<LinesModel, "kind"> {
   checkText(input.title, "title");
   checkText(input.periodLabel, "periodLabel");
   const coverageNoun = input.coverageNoun ?? "turn";
   checkText(coverageNoun, "coverageNoun");
   if (input.periods.length > MAX_PERIODS) throw new RangeError(`at most ${MAX_PERIODS} periods, got ${input.periods.length}`);
-  if (input.series.length < 1 || input.series.length > MAX_LINE_SERIES) throw new RangeError(`from 1 to ${MAX_LINE_SERIES} series, got ${input.series.length}`);
+  if (input.series.length < 1 || input.series.length > maxSeries) throw new RangeError(`from 1 to ${maxSeries} series, got ${input.series.length}`);
   checkUnique(input.periods.map((period) => period.key), "period");
   checkUnique(input.series.map((series) => series.key), "series");
   for (const series of input.series) {
@@ -103,7 +109,7 @@ export function lines(input: LinesInput): LinesModel {
   const notes = input.notes ?? [];
   checkUnique([...referenceLines, ...markers, ...notes].map((item) => item.key), "annotation");
   for (const note of notes) checkText(note.text, `note ${note.key}`);
-  return { kind: "lines", title: input.title, unit: input.unit, periodLabel: input.periodLabel, coverageNoun, periods: input.periods, series: input.series, referenceLines, markers, notes, coverageBy: input.coverageBy ?? "series" };
+  return { title: input.title, unit: input.unit, periodLabel: input.periodLabel, coverageNoun, periods: input.periods, series: input.series, referenceLines, markers, notes, coverageBy: input.coverageBy ?? "series" };
 }
 
 // A running total (W16, charts-core.md §3.3): the sum of every period so far,
