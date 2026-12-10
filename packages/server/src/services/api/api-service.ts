@@ -35,14 +35,13 @@ import { buildProjectsFileWarning } from "../cost-attribution/projects-file-warn
 import type { LearnScenarioCatalog } from "../learn-simulation/learn-scenario-catalog.js";
 import type { LogProvider } from "../../data-sources/log-providers/log-provider.js";
 import { UnknownLogProviderIdError } from "../../data-sources/log-providers/registry.js";
-import {
-  supportsSystemPromptText,
-  type SystemPromptTextLookup,
-} from "../../data-sources/log-providers/system-prompt-text-reader.js";
 import { ScenarioNotFoundError, UnknownModelError } from "../learn-simulation/learn-simulation-service.js";
 import type { SessionRangeFilter, ToolCallFilter } from "../tool-audit/audit-query-service.js";
 import { isoDateBoundSchema, parseSessionRangeQuery, parseToolCallFilterQuery } from "../tool-audit/audit-query-params.js";
-import { BadRequestError, ConflictError, InternalError, NotFoundError } from "./api-errors.js";
+import { BadRequestError, ConflictError, NotFoundError } from "./api-errors.js";
+import { loadFailure, providerFailure } from "./api-failures.js";
+import type { ApiQuery } from "./api-query.js";
+import { SessionsRouter } from "./sessions/sessions-router.js";
 import { StatementAlreadyIssuedError } from "../../data-sources/statements/file-statement-store.js";
 import {
   AlreadyIssuedError,
@@ -57,7 +56,6 @@ import type { PriceBookReader } from "../pricing/price-book.js";
 import type { CostAnalysisQueries } from "../cost-analysis/cost-analysis-service.js";
 import { parseSavingsQuery } from "../savings/savings-query-params.js";
 import type { SessionCostSources } from "../analysis/analysis-query-service.js";
-import { withPricedCosts } from "../cost/priced-subagent-usage.js";
 import type { SavingsQueries } from "../savings/savings-service.js";
 import { InvalidSavingsWindowError } from "../savings/savings-window.js";
 import { TooManyComparedModelsError, type ReplayResult, type SessionReplayQueries } from "../session-replay/session-replay-service.js";
@@ -162,10 +160,9 @@ export interface ApiServiceDeps {
   productProfile: ProductProfile;
 }
 
-// Query-string-shaped input (the HTTP adapter passes req.query as-is):
-// ApiService parses it, so both transports validate the same way and
-// report the same messages.
-export type ApiQuery = Readonly<Record<string, unknown>>;
+// Kept here too, so the transports and tests that import it from this file
+// keep working.
+export type { ApiQuery } from "./api-query.js";
 
 export interface HealthStatus {
   status: "ok";
@@ -174,16 +171,6 @@ export interface HealthStatus {
 
 function providerParam(query: ApiQuery): string | undefined {
   return typeof query.provider === "string" && query.provider.length > 0 ? query.provider : undefined;
-}
-
-// Turn indexes arrive as a path segment over HTTP and as a number over the
-// webview RPC; both must be a non-negative integer.
-function parseTurnIndex(raw: unknown): number {
-  const turnIndex = typeof raw === "number" ? raw : typeof raw === "string" && raw !== "" ? Number(raw) : Number.NaN;
-  if (!Number.isInteger(turnIndex) || turnIndex < 0) {
-    throw new BadRequestError(`"${String(raw)}" is not a valid turn index.`);
-  }
-  return turnIndex;
 }
 
 function optionalModelId(raw: unknown): string | undefined {
@@ -207,30 +194,26 @@ function simulate<T>(run: () => T): T {
   } catch (error) {
     if (error instanceof ScenarioNotFoundError) throw new NotFoundError(error.message);
     if (error instanceof UnknownModelError) throw new BadRequestError(error.message);
-    throw failure("the simulated scenario", error);
+    throw loadFailure("the simulated scenario", error);
   }
-}
-
-function failure(what: string, error: unknown): InternalError {
-  return new InternalError(`Failed to load ${what}: ${(error as Error).message}`, { cause: error });
-}
-
-// Audit and insights failures: an unknown ?provider= is the caller's
-// mistake (400); anything else is a source failure (500).
-function auditFailure(what: string, error: unknown): BadRequestError | InternalError {
-  return error instanceof UnknownLogProviderIdError ? new BadRequestError(error.message) : failure(what, error);
 }
 
 // Transport-neutral implementation of the REST surface (vscode-extension.md
 // D2, G1): the Express routes in app.ts and the extension's message
 // dispatcher are thin adapters over this, so request validation, not-found
 // handling and error wording live in exactly one place. Methods throw the
-// typed errors in api-errors.ts; any other error is internal. Session reads
-// go through the registry's active provider and never branch on which
-// provider that is (Phase 9 exit criterion) — optional per-provider
-// features are asked for as capabilities (SystemPromptTextReader).
+// typed errors in api-errors.ts; any other error is internal.
+//
+// Ledger v2 phase 6 splits it into one router per feature, each in its own
+// folder under services/api/ (sessions/ so far). ApiService builds each
+// router from the slice of ApiServiceDeps it needs, and its method only
+// delegates; api-structure.test.ts guards that.
 export class ApiService {
-  constructor(private readonly deps: ApiServiceDeps) {}
+  private readonly sessions: SessionsRouter;
+
+  constructor(private readonly deps: ApiServiceDeps) {
+    this.sessions = new SessionsRouter({ registry: deps.registry, sessionPricing: deps.sessionPricing });
+  }
 
   async getHealth(): Promise<HealthStatus> {
     return { status: "ok", version: this.deps.appVersion };
@@ -339,68 +322,21 @@ export class ApiService {
     return this.deps.registry.getStatus();
   }
 
-  // Session summaries (turns: []). A source failure propagates as-is.
-  async listSessions(): Promise<Session[]> {
-    return this.deps.registry.getActiveProvider().listSessions();
+  // Sessions (sessions/sessions-router.ts).
+  listSessions(): Promise<Session[]> {
+    return this.sessions.listSessions();
   }
 
-  async getSession(sessionId: string): Promise<Session> {
-    let session: Session | null;
-    const provider = this.deps.registry.getActiveProvider();
-    try {
-      session = await provider.readSession(sessionId);
-    } catch (error) {
-      throw failure(`session "${sessionId}"`, error);
-    }
-    if (!session) {
-      throw new NotFoundError(`Unknown session id "${sessionId}"`);
-    }
-    return this.deps.sessionPricing ? withPricedCosts(session, provider.id, this.deps.sessionPricing) : session;
+  getSession(sessionId: string): Promise<Session> {
+    return this.sessions.getSession(sessionId);
   }
 
-  // One turn's LLM request/response round-trip(s) (turn-inspector-plan.md
-  // §5.6), fetched on demand since this content can be arbitrarily large.
-  async getTurnDetail(sessionId: string, turnIndex: unknown): Promise<TurnInspectorDetail> {
-    const index = parseTurnIndex(turnIndex);
-    let detail: TurnInspectorDetail | null;
-    try {
-      detail = await this.deps.registry.getActiveProvider().readTurnDetail(sessionId, index);
-    } catch (error) {
-      throw failure(`turn ${index} for session "${sessionId}"`, error);
-    }
-    if (!detail) {
-      throw new NotFoundError(`Unknown session id "${sessionId}" or turn index ${index}`);
-    }
-    return detail;
+  getTurnDetail(sessionId: string, turnIndex: unknown): Promise<TurnInspectorDetail> {
+    return this.sessions.getTurnDetail(sessionId, turnIndex);
   }
 
-  // Raw, uninterpreted text of the base system prompt captured for this
-  // session — the "inspect as text file" counterpart to the estimated
-  // token count in SystemPromptBreakdown. Only providers with the
-  // SystemPromptTextReader capability have such an artifact (VS Code's
-  // main.jsonl system_prompt file, pi-agent's in-file system messages or
-  // sidecar log); for any other provider — mitmproxy, and claude-code,
-  // which never writes its base prompt to disk (architecture.md §6.2.6) —
-  // every session is unknown for this view.
-  async getSystemPromptText(sessionId: string): Promise<string> {
-    const provider = this.deps.registry.getActiveProvider();
-    if (!supportsSystemPromptText(provider)) {
-      throw new NotFoundError(`Unknown session id "${sessionId}"`);
-    }
-    let lookup: SystemPromptTextLookup;
-    try {
-      lookup = await provider.lookupSystemPromptText(sessionId);
-    } catch (error) {
-      throw failure(`system prompt for session "${sessionId}"`, error);
-    }
-    switch (lookup.status) {
-      case "found":
-        return lookup.text;
-      case "not-captured":
-        throw new NotFoundError(`No system-prompt artifact captured for session "${sessionId}"`);
-      case "unknown-session":
-        throw new NotFoundError(`Unknown session id "${sessionId}"`);
-    }
+  getSystemPromptText(sessionId: string): Promise<string> {
+    return this.sessions.getSystemPromptText(sessionId);
   }
 
   // Tool-call audit (Phase 9.10, https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/tool-call-audit.md) through the
@@ -411,7 +347,7 @@ export class ApiService {
     try {
       audit = await this.deps.auditQueries.getSessionAudit(sessionId, providerParam(query));
     } catch (error) {
-      throw auditFailure(`audit for session "${sessionId}"`, error);
+      throw providerFailure(`audit for session "${sessionId}"`, error);
     }
     if (!audit) {
       throw new NotFoundError(`Unknown session id "${sessionId}"`);
@@ -431,7 +367,7 @@ export class ApiService {
     try {
       result = await this.deps.auditQueries.listToolCalls(sessionId, filter.value, providerParam(query));
     } catch (error) {
-      throw auditFailure(`tool calls for session "${sessionId}"`, error);
+      throw providerFailure(`tool calls for session "${sessionId}"`, error);
     }
     if (!result) {
       throw new NotFoundError(`Unknown session id "${sessionId}"`);
@@ -447,7 +383,7 @@ export class ApiService {
     try {
       return await this.deps.auditQueries.getRollup(range.value);
     } catch (error) {
-      throw auditFailure("audit rollup", error);
+      throw providerFailure("audit rollup", error);
     }
   }
 
@@ -462,7 +398,7 @@ export class ApiService {
     try {
       return await this.deps.insights.getDataset(range.value);
     } catch (error) {
-      throw auditFailure("insights", error);
+      throw providerFailure("insights", error);
     }
   }
 
@@ -475,7 +411,7 @@ export class ApiService {
     try {
       return await analysis.getTimeSeries(parsed.value);
     } catch (error) {
-      throw auditFailure("cost time series", error);
+      throw providerFailure("cost time series", error);
     }
   }
 
@@ -486,7 +422,7 @@ export class ApiService {
     try {
       return await analysis.compare(parsed.value);
     } catch (error) {
-      throw auditFailure("cost comparison", error);
+      throw providerFailure("cost comparison", error);
     }
   }
 
@@ -535,7 +471,7 @@ export class ApiService {
     try {
       estimate = await this.deps.estimates.estimate(parsed.value);
     } catch (error) {
-      throw auditFailure("estimate", error);
+      throw providerFailure("estimate", error);
     }
     if (estimate === null) throw new NotFoundError(`Unknown project id "${"projectId" in parsed.value ? parsed.value.projectId : ""}"`);
     return estimate;
@@ -578,7 +514,7 @@ export class ApiService {
     } catch (error) {
       if (signal?.aborted) throw error;
       if (error instanceof InvalidSavingsWindowError) throw new BadRequestError(error.message);
-      throw auditFailure("savings report", error);
+      throw providerFailure("savings report", error);
     }
   }
 
@@ -599,7 +535,7 @@ export class ApiService {
       if (error instanceof UnknownStatementPeriodError) throw new BadRequestError(error.message);
       if (error instanceof UnknownStatementProjectError) throw new NotFoundError(error.message);
       if (error instanceof PeriodNotEndedError || error instanceof AlreadyIssuedError || error instanceof StatementAlreadyIssuedError) throw new ConflictError(error.message);
-      throw auditFailure("statement", error);
+      throw providerFailure("statement", error);
     }
   }
 
@@ -612,7 +548,7 @@ export class ApiService {
     try {
       cost = await analysis.getProjectCost(parsed.value);
     } catch (error) {
-      throw auditFailure("project cost", error);
+      throw providerFailure("project cost", error);
     }
     if (cost === null) throw new NotFoundError(`Unknown project id "${parsed.value.projectId}"`);
     return cost;
@@ -626,7 +562,7 @@ export class ApiService {
     try {
       return await analysis.explainChange(parsed.value);
     } catch (error) {
-      throw auditFailure("cost variance", error);
+      throw providerFailure("cost variance", error);
     }
   }
 
@@ -638,7 +574,7 @@ export class ApiService {
     try {
       return await analysis.getPriceChanges(parsed.value);
     } catch (error) {
-      throw auditFailure("price changes", error);
+      throw providerFailure("price changes", error);
     }
   }
 
@@ -661,7 +597,7 @@ async function replayAnswer<T>(sessionId: string, call: () => Promise<ReplayResu
     result = await call();
   } catch (error) {
     if (error instanceof TooManyComparedModelsError) throw new BadRequestError(error.message);
-    throw auditFailure(`replay of session "${sessionId}"`, error);
+    throw providerFailure(`replay of session "${sessionId}"`, error);
   }
   switch (result.status) {
     case "ok":
