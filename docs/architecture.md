@@ -334,8 +334,61 @@ and the RPC dispatcher stay as they are.
 - `services/api/product/` is a split of task 6.1b. `ProductRouter`
   answers the health probe with the app version and returns the product
   profile.
-- The other features are still methods of `ApiService` until task 6.1b moves
-  them, one pull request each.
+- `services/api/audit/` is a split of task 6.1b. `AuditRouter` reads the
+  tool-call audit through `ApiAuditQueries`: one session's audit, its tool
+  calls with a filter and the audit rollup. An optional `?provider=` picks a
+  provider other than the active one; an unknown id answers 400.
+- `services/api/insights/` is a split of task 6.1b. `InsightsRouter` reads the
+  insights dataset through `ApiInsights`: one flat, redacted dataset across
+  every registered provider for a date range.
+- `services/api/allowance/` is a split of task 6.1b. `AllowanceRouter` reads
+  and saves the monthly allowance through `MonthlyAllowanceQueries`. It is
+  optional: a product without the service answers 404 through
+  `requireFeature`. A body that fails the settings schema answers 400 naming
+  the fields.
+- `services/api/price-book/` is a split of task 6.1b. `PriceBookRouter`
+  lists the price book through `PriceBookReader`, filtered by channel, model
+  and time. It is optional: a product without a price book answers 404
+  through `requireFeature`. A bad query answers 400 naming the field.
+- `services/api/projects/` is a split of task 6.1b. `ProjectsRouter` reads and
+  saves the projects file and lists the repositories through `ApiProjects`. It
+  is optional: a product without projects answers 404 through
+  `requireFeature`. A rejected file answers 400 with the problems beside the
+  error.
+- `services/api/settings/` is a split of task 6.1b. `SettingsRouter` checks
+  the config status against the stored retention threshold and saves a new
+  threshold (a positive integer, else 400). It reads the projects file through
+  a `Pick<ProjectCatalog, "load">` and `buildProjectsFileWarning`, not through
+  the projects router.
+- `services/api/estimates/` is a split of task 6.1b. `EstimatesRouter`
+  estimates the cost of planned work through `EstimateQueries`. It is optional:
+  a product without an estimator answers 404 through `requireFeature`. A bad
+  query answers 400, an unknown project 404.
+- `services/api/statements/` is a split of task 6.1b. `StatementsRouter` reads
+  a project's statement for a period and issues it through `StatementQueries`.
+  It is optional: a product without statements answers 404 through
+  `requireFeature`. It maps an unknown period and a bad query to 400, an
+  unknown project to 404, and a period not ended or an already issued
+  statement to 409.
+- `services/api/replay/` is a split of task 6.1b. `ReplayRouter` replays one
+  session on another model and compares it across several, through
+  `SessionReplayQueries`. It is optional: a product without a replay service
+  answers 404 through `requireFeature`. A bad query, a model no vendor lists
+  and too many compared models answer 400; an unknown session or one that
+  cannot be replayed answers 404.
+- `services/api/savings/` is a split of task 6.1b. `SavingsRouter` builds the
+  savings report through `SavingsQueries` for a date window, provider and
+  pricing mode, and passes the caller's abort signal on. It is optional: a
+  product without a savings service answers 404 through `requireFeature`. A
+  bad query or window answers 400; an abort is rethrown as it is.
+- `services/api/cost-analysis/` is a split of task 6.1b. `CostAnalysisRouter`
+  answers the cost time series, the comparison, one project's cost, the
+  variance between two periods and the price changes through `ApiCostAnalysis`.
+  It is optional: a product without the analysis service answers 404 through
+  `requireFeature`. A bad query answers 400, an unknown project 404.
+- Every feature is split (task 6.1b done). `ApiService` is the deps interface,
+  the re-exports, the constructor that builds the routers, and one-statement
+  delegations.
 - `services/api/api-structure.test.ts` enforces the pattern from file text.
   Each feature folder has its router and its test and imports none of the
   forbidden places above, and `ApiService` only delegates the router's public
