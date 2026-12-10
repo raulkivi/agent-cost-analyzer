@@ -23,7 +23,7 @@ This folder holds everything needed to implement two accepted proposals: the Led
 | `design-system/components/bundle.css` | Reference styles for all components, roles only | Port into component styles |
 | `design-system/components/<Name>/` | 27 components, each a `README.md` (rules) and `preview.html` (reference markup), plus a cover preview | Component behavior and states |
 | `design-system/assets/Logos/` | Icon notes and the Ledger product icon | Icons |
-| `tools/contrast.py` | Contrast and colour-meaning tests for `tokens.json` | Reference for the contrast tests of phase 5 step 2. Run it with the path of `tokens.json` |
+| `tools/contrast.py` | Contrast and colour-meaning tests for `tokens.json` | Ported to `packages/ui-kit/src/tokens/tokens-contrast.test.ts` (phase 5 step 2). The script stays as the reference: run it with the path of `tokens.json` |
 | `chart-register.csv` | All 37 charts: where used, data, encoding, missing-data rule, source file | Phase 4, and any chart work |
 | `mockups/*.png` | Seven screens rendered from the design canvas | Visual targets |
 | `mockups/source/` | The mockups' HTML sources and layout file | Exact markup and spacing |
