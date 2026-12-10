@@ -7,7 +7,7 @@ import type { SettingsSource, SettingsSourceDescription } from "../../services/c
 // The standalone app's SettingsSource: the user's VS Code settings.json,
 // read once at construction (checkConfig builds a fresh one per check, so
 // each check sees the file as it is then). Workspace overrides aren't
-// merged in (architecture.md §6.3); the extension's VscodeSettingsSource
+// merged in (architecture-reference.md §6.3); the extension's VscodeSettingsSource
 // does get them. A missing or unreadable file, or one that isn't a JSON
 // object, has no values but is still "located" when a path was given.
 export class JsoncFileSettingsSource implements SettingsSource {

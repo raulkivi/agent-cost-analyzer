@@ -58,7 +58,7 @@ export async function resolveSystemPromptText(
 }
 
 // Phase 6: system-prompt/tool-inventory detail is only derivable from the
-// systemPromptFile/toolsFile named on an llm_request span (architecture.md
+// systemPromptFile/toolsFile named on an llm_request span (architecture-reference.md
 // §6.2 Phase 6 note) — the last such span is used, mirroring the existing
 // "last known turn's model" precedent in session-enricher.ts. When no
 // llm_request span carries those fields (older/unknown shape), the

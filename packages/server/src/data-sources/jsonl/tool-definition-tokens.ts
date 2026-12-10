@@ -6,7 +6,7 @@ import { estimateTokenCount } from "./token-estimator.js";
 // Phase 16 SR2 (docs/plans/savings-report.md §4 O1, D12): per-tool definition
 // tokens from the local tokenizer over each tool's own JSON in the tools file.
 // An estimate, labelled so; unknown with a reason when the file is missing or
-// does not hold the tool, never 0 (architecture.md constraint 6).
+// does not hold the tool, never 0 (architecture-reference.md constraint 6).
 
 export type ToolDefinitionTokenLookup = (toolName: string) => TokenCount;
 

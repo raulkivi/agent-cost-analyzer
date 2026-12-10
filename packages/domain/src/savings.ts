@@ -7,7 +7,7 @@ import { tokenCountSchema, type TokenCount } from "./token-count.js";
 // Phase 16 step SR1 (docs/plans/savings-report.md §5.2, §7): a ranked list of
 // changes that would cost less, each with an amount that is a range, an upper
 // bound or Simulated, never a bare number, and an unknown amount carries its
-// reason, never 0 (architecture.md constraint 6). Amounts are a quantity, so
+// reason, never 0 (architecture-reference.md constraint 6). Amounts are a quantity, so
 // they live here and not on InsightFinding (D2).
 
 const count = z.number().int().nonnegative();

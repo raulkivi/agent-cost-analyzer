@@ -15,7 +15,7 @@ import {
 import { isSubagentEvent, type MatchedTurn } from "./copilot-turn-segmenter.js";
 
 // Turn inspector rounds for one VS Code Agent Host turn, from the Copilot CLI
-// event log (vscode-extension.md step 10.14, architecture.md §6.2.2.2). Pure:
+// event log (vscode-extension.md step 10.14, architecture-reference.md §6.2.2.2). Pure:
 // the segmenter already cut the turn. Each round's usage (Ledger v2 task 6.3)
 // is the session.usage_record in its slice, trusted only when the turn's
 // records add up to session.db's totals, the rule the turn's own cache-write

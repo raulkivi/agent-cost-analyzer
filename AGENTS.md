@@ -1,6 +1,6 @@
 # AGENTS.md
 
-**Last changed:** 2026-11-29 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Rules for AI coding agents working in or copying from this repo.
 
@@ -10,8 +10,11 @@ content here.
 
 - [docs/README.md](docs/README.md) — developer doc index (the root [README.md](README.md) is for users)
 - [docs/vision.md](docs/vision.md) — product scope, non-goals
-- [docs/architecture.md](docs/architecture.md) — system design, guiding
-  constraints, engineering practices (TDD + SOLID)
+- [docs/architecture.md](docs/architecture.md) — short overview: constraints,
+  one diagram of each required type, packages, decision records
+- [docs/architecture-reference.md](docs/architecture-reference.md) — the
+  detailed system design: guiding constraints, components, domain model, data
+  flow, engineering practices (TDD + SOLID)
 - [docs/implementation-plan.md](docs/implementation-plan.md) — phase order,
   exit criteria, current default tech choices
 - [docs/agentic-coding-explained.md](docs/agentic-coding-explained.md) —
@@ -33,9 +36,11 @@ content here.
   [.codespellrc](.codespellrc)) checks commit messages and added lines.
 - Treat the docs above as the source of truth. If an implementation
   decision conflicts with them, update the relevant doc in the same change
-  rather than letting it drift.
-- Follow `architecture.md`'s numbered constraints and §11.4/§11.5 (TDD,
-  SOLID) for any code change — write the failing test first.
+  rather than letting it drift. `architecture.md` is the overview and
+  `architecture-reference.md` holds the detail; keep both current.
+- Follow the numbered constraints and §11.4/§11.5 (TDD, SOLID) of
+  `architecture-reference.md` for any code change — write the failing test
+  first. Cite sections of the reference, not of the overview.
 - Follow `implementation-plan.md`'s phase order and each phase's exit
   criterion; don't start a later phase's work before its dependencies are
   met.
@@ -69,8 +74,10 @@ content here.
 
 ## Architecture diagrams
 
-Maintain Mermaid diagrams in `docs/architecture.md` as a required aid for
-system understanding and validation. They're a structural view of the
+Maintain Mermaid diagrams in `docs/architecture-reference.md` as a required aid for
+system understanding and validation. The overview, `docs/architecture.md`,
+embeds one diagram of each type below; `scripts/architecture-overview.test.mjs`
+checks it. Keep the reference and the overview both current. They're a structural view of the
 ontology, not a substitute for precise prose — every important component and
 relationship needs a stable name, responsibility, and constraint in the
 surrounding text too.

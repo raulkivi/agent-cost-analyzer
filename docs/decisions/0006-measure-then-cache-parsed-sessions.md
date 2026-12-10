@@ -18,7 +18,7 @@ If a budget is missed, cache parsed sessions by file path, size and modified tim
 ## Consequences
 
 - The cache is a port, `SessionCache`, with `FileSessionCache` and `NoSessionCache` implementations under `packages/server/src/data-sources/log-providers/session-cache/`.
-- The freshness key also uses the change time (ctime) and a 3 s settle window, which the decision does not name; `docs/architecture.md` §6.2.7 records them.
+- The freshness key also uses the change time (ctime) and a 3 s settle window, which the decision does not name; `docs/architecture-reference.md` §6.2.7 records them.
 - The `AGENT_COST_ANALYZER_SESSION_CACHE=off` switch turns the cache off.
 - Only `ClaudeCodeLogProvider` takes a cache so far; the other providers are open under task 6.2b.
 - Enforced by `packages/server/src/composition/session-cache-api.test.ts`, the tests beside the cache modules, and `packages/server/src/data-sources/claude-code/claude-code-log-provider-cache.test.ts`, which edits a log on disk and expects fresh data.

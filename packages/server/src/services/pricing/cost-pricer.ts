@@ -21,7 +21,7 @@ import type { PriceModelMapper } from "./price-model-mapper.js";
 // `priced` CostFigure. Pure over two ports (DIP): a price lookup (PriceBook)
 // and a model-id mapper. The arithmetic is Phase 13's priceTurn and pickTier,
 // reused, not copied. Anything it can't price is unknown with the reason,
-// never 0 (architecture.md constraint 6).
+// never 0 (architecture-reference.md constraint 6).
 
 // The read slice of PriceBook the pricer needs.
 export interface PriceLookupPort {

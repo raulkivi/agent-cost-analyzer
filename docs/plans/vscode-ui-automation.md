@@ -1,6 +1,6 @@
 # VS Code UI automation of the manual checks
 
-**Last changed:** 2026-11-22 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Status: **merged to `main` (#117, #121, #127; later specs #139, #157,
 #172); T15 and Q2 closed by the owner's decision D4, 2026-11-11: the job is required and runs in the release workflow (step 10.17 G1, #202)**; §6 records
@@ -256,7 +256,7 @@ packages/vscode-extension/
 
 Models: Haiku for mechanical edits, Sonnet for typical work, Opus for
 tricky logic. No local model in this repo. Every task: failing test first
-(architecture.md §11.4); where only a real VS Code run can test a file
+(architecture-reference.md §11.4); where only a real VS Code run can test a file
 (config, specs, CI YAML), record it as a TDD exception like step 10.9 did.
 
 | # | Task | Cx | Model | Files | Failing test first | Depends | Exit |
@@ -274,7 +274,7 @@ tricky logic. No local model in this repo. Every task: failing test first
 | T10 | Specs 2.1, 2.2, 2.6 through *MCP: List Servers* | medium | Sonnet | `test/ui/specs/mcp.e2e.ts` | Spec red with the setting on but not yet asserted off-state | T0 (MCP list finding), T3 | Green 3/3, or dropped with a note if T0 shows the list needs Copilot Chat |
 | T11 | Spec 2.5 Restricted Mode with trust on | high | Opus | `test/ui/specs/mcp-trust.e2e.ts`, `wdio.conf.mts` (second capability) | Spec red while trust is disabled by the service defaults | T0 (F8 finding), T10 | Green 3/3, or documented as staying manual |
 | T12 | CI: `extension-ui` job (cache, `xvfb-run`, artifacts, informational) | low | Haiku | `.github/workflows/ci.yml` | TDD exception (YAML, only a real run tests it) | T2 | Job green on the PR |
-| T13 | Docs: mark automated rows in the manual-checks doc ("automated: `<spec>`; manual only when red"), 10.16 status and tests count in `vscode-extension.md`, `architecture.md` testing section, this plan's status | low | Haiku | `docs/plans/vscode-extension-manual-checks.md`, `docs/plans/vscode-extension.md`, `docs/architecture.md`, this file | n/a (docs) | T5-T12 | Docs match the merged suite; no CHANGELOG entry (no user-visible change) |
+| T13 | Docs: mark automated rows in the manual-checks doc ("automated: `<spec>`; manual only when red"), 10.16 status and tests count in `vscode-extension.md`, `architecture-reference.md` testing section, this plan's status | low | Haiku | `docs/plans/vscode-extension-manual-checks.md`, `docs/plans/vscode-extension.md`, `docs/architecture-reference.md`, this file | n/a (docs) | T5-T12 | Docs match the merged suite; no CHANGELOG entry (no user-visible change) |
 | T14 | Optional: 1.12 uninstall via VSIX install, `code --uninstall-extension`, relaunch | medium | Sonnet | `test/ui/specs/uninstall.e2e.ts` or a script | Spec red before the uninstall step | T0, owner's Q5 | Green, or stays manual |
 | T15 | **Owner:** run the job 10 times on `main` (flake rate), run the same checks by hand once in VS Code and compare, decide required vs informational and whether the release workflow runs it | low | Owner | — | — | T12 | Flake rate recorded here; manual-checks doc updated; `continue-on-error` removed or kept by decision |
 
@@ -504,7 +504,7 @@ Every launch starts on a freshly seeded user-data directory (a new profile each 
 
 ### 6.8 Findings for the owner (second pass)
 
-- **Bug, fixed: a session's AI Credits differed between the Sessions list and its detail.** For the seeded usage session the list (and the Sessions tree, status bar and tooltip numbers built from it) said 9.64735, while the session's detail (the panel's turns, and `get_session_cost` over MCP) said 7.33953. Cause: the session's `main.jsonl` has two `user_message` turns and the session store one `turns` row; the list summed every debug-log turn, the detail only those with a store row. 9.64735 is right: it is the sum of all four `llm_request` records' `copilotUsageNanoAiu`, all billed. Both paths now use `summarizeSessionUsage`, and the detail shows the debug-log turn with its usage and why its text is missing (architecture.md §6.2.2, "Debug-log turns without a store row"). The two repro tests (`ui-fixture-credits.test.ts`, `extension.test.ts`) run again.
+- **Bug, fixed: a session's AI Credits differed between the Sessions list and its detail.** For the seeded usage session the list (and the Sessions tree, status bar and tooltip numbers built from it) said 9.64735, while the session's detail (the panel's turns, and `get_session_cost` over MCP) said 7.33953. Cause: the session's `main.jsonl` has two `user_message` turns and the session store one `turns` row; the list summed every debug-log turn, the detail only those with a store row. 9.64735 is right: it is the sum of all four `llm_request` records' `copilotUsageNanoAiu`, all billed. Both paths now use `summarizeSessionUsage`, and the detail shows the debug-log turn with its usage and why its text is missing (architecture-reference.md §6.2.2, "Debug-log turns without a store row"). The two repro tests (`ui-fixture-credits.test.ts`, `extension.test.ts`) run again.
 - `VscodeHost.waitForExtension` reads the right profile now, but because test mode keeps state in memory it still waits for the Welcome tab on every launch of a profile (as in §6.2).
 - Q5 (uninstall): answered by doing it; it was not flaky in 3 consecutive runs.
 

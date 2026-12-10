@@ -19,7 +19,7 @@ interface AppHeaderProps {
   onModeChange: (mode: Mode) => void;
   hasConfigWarnings: boolean;
   onConfigClick: () => void;
-  // Analyze-mode-only log-provider select (architecture.md §4.2). Optional
+  // Analyze-mode-only log-provider select (architecture-reference.md §4.2). Optional
   // so callers/tests that don't care about provider selection (or render
   // Learn mode) can omit them entirely.
   providers?: LogProviderDescriptor[];

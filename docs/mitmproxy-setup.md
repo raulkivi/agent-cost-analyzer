@@ -1,11 +1,11 @@
 # Setting up mitmproxy captures
 
-**Last changed:** 2026-11-14 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Optional: you need this only for coding agents that write no usable local logs (for example tools calling the Anthropic or OpenAI API directly). Copilot Chat, Claude Code and pi are read from their own logs.
 
 How to actually produce a `.har` file the app's `mitmproxy` `LogProvider`
-can read, and drop it where the app looks for it. `architecture.md`
+can read, and drop it where the app looks for it. `architecture-reference.md`
 documents *what* the app does with a capture (§6.2.3, "mitmproxy capture
 configuration convention"); this doc is the missing *how* — installing
 mitmproxy, trusting its CA, routing traffic through it, exporting HAR, and
@@ -246,5 +246,5 @@ across more than one coding-agent run) — split sessions are titled
 `<filename> (session i of N)` to tell them apart. An exchange whose vendor
 shape isn't recognized by any registered decoder is reported as unavailable
 rather than guessed
-(architecture.md's decoder-registry contract) — expected for any vendor
+(architecture-reference.md's decoder-registry contract) — expected for any vendor
 without a matching decoder yet.

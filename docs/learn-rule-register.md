@@ -1,6 +1,6 @@
 # Learn simulation: rule register (Phase 13, step 13.0)
 
-**Last changed:** 2026-11-22 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Status: **draft for owner review** (2026-11-04); owner decisions recorded 2026-11-04. Exit criterion of step 13.0:
 every vendor × rule cell has a source id or is marked unknown, and the owner
@@ -361,5 +361,5 @@ Scenario numbering: the plan (section 2, D4) names the two-model scenarios as 4 
 - The repo has NO price table or per-token rate today (searched packages/*/src): AI credits come from logs (`nanoAiu`) and the Learn scenarios use an illustrative 0.005 credits per 1K rate. So nothing to diff against GitHub's table yet; Phase 13 creates the first one.
 - Plan section 6 says "Promotional prices (Gemini)" for both Gemini models. The Copilot footnotes give end dates for both: Argon 2026-12-01 ("Google hasn't shared post-promo pricing yet" in the YAML), 3.8 Flash 2026-12-31. Post-promo Copilot prices are unknown for both.
 - Plan section 2 says cheaper-model scenarios are 4, 14, 18; task brief said 2, 12, 18 (see (b)).
-- docs/architecture.md:609 links `docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing`, which works. `/reference/ai-models/models-and-pricing` returns 404 (checked 2026-11-04); use the copilot-billing path and the raw github/docs yml.
+- docs/architecture-reference.md:609 links `docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing`, which works. `/reference/ai-models/models-and-pricing` returns 404 (checked 2026-11-04); use the copilot-billing path and the raw github/docs yml.
 - Sonnet 4.6 appears in repo tests only as a log id; classic VS Code logs use `claude-sonnet-5` style ids too, so Claude ids appear to match price-table ids with spaces to dashes. Not confirmed for Haiku/Opus/Fable/Gemini/Grok/Kimi/MAI.

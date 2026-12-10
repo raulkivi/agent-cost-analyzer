@@ -29,7 +29,7 @@ function findEventDetails(
 }
 
 // Defensive, version-tolerant parse of the "Custom Instructions" generic
-// event's human-readable details string (architecture.md §7: a fixed
+// event's human-readable details string (architecture-reference.md §7: a fixed
 // template Copilot Chat itself generates, not model/user content) — e.g.
 // "context included: [3] CLAUDE.md, copilot-instructions.md, CLAUDE.md\n...".
 // A future log format that no longer matches the template yields [], never
@@ -76,7 +76,7 @@ export function extractLoadedSkillNames(envelopes: JsonlEnvelope[]): string[] {
   );
 }
 
-// Builds the Analyze-mode-only SystemPromptComponent[] (architecture.md §5)
+// Builds the Analyze-mode-only SystemPromptComponent[] (architecture-reference.md §5)
 // from every real, structurally-known source this phase's research spike
 // confirmed exists: the system-prompt/tools artifacts (prompt-artifact-
 // reader.ts) and the discovery/generic log templates above. main.jsonl

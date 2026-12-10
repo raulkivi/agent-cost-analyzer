@@ -189,7 +189,9 @@ The 16 steps already written in the Ledger design system's migration section. It
 
 ### Phase 7: Documentation
 
-*Change:* replace the single architecture document with a short overview and one decision record per row of the Decisions table. Move step-by-step history into the changelog. This can happen at any time.
+*Change:* replace the single architecture document with a short overview and one decision record per row of the Decisions table. Move step-by-step history into `docs/history.md`. This can happen at any time.
+
+The owner decided on 2026-12-10: `docs/architecture.md` is the overview and the former long text is `docs/architecture-reference.md`, unchanged; history goes to `docs/history.md`, not to the changelog.
 
 **Done when:** the overview fits on a few screens and links to every decision record.
 
@@ -247,7 +249,7 @@ One pull request per feature, each guarded by its baseline in `packages/web/src/
 | 3.8b | Learn simulation (vendor picker, Vendors tab, scenario comparison). Not one of the eight views, but the shell cannot pass the size check with it in `App.tsx` (found in 3.1) | medium | Sonnet | [x] |
 | 3.9 | Size check: the shell stays under 200 lines and imports no feature internals | low | setup8 | [x] |
 
-The pattern from 3.1 is in `docs/architecture.md` §4.2.2: a feature folder holds containers, hooks, pure rules and presentation components; it reads the route through `useRouteControl` and the server through `useApiClient`; its baseline runs against the folder alone on an in-memory route and transport. `features/import-rule.test.ts` covers every feature folder, and `App.size.test.ts` ratchets `App.tsx` down with each extraction (941 lines before 3.1, 781 after).
+The pattern from 3.1 is in `docs/architecture-reference.md` §4.2.2: a feature folder holds containers, hooks, pure rules and presentation components; it reads the route through `useRouteControl` and the server through `useApiClient`; its baseline runs against the folder alone on an in-memory route and transport. `features/import-rule.test.ts` covers every feature folder, and `App.size.test.ts` ratchets `App.tsx` down with each extraction (941 lines before 3.1, 781 after).
 
 ### Phase 4 tasks
 
@@ -294,9 +296,9 @@ The router pattern from 6.1a: each feature is a transport-neutral class in `pack
 
 | Step | Content | Complexity | Model | Done |
 | --- | --- | --- | --- | --- |
-| 7.1 | Short architecture overview with current diagrams | medium | Sonnet | [ ] |
+| 7.1 | Short architecture overview with current diagrams | medium | Sonnet | [x] |
 | 7.2 | One decision record per row of the Decisions table | low | Haiku | [x] |
-| 7.3 | Move step-by-step history into the changelog | low | Haiku | [ ] |
+| 7.3 | Move step-by-step history into docs/history.md | low | Haiku | [ ] |
 
 ## Risks and rollback
 

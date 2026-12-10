@@ -48,7 +48,7 @@ function buildExchangeExplanation(usage: TurnUsage): string {
 }
 
 // Adapts a local mitmproxy HAR capture into the LogProvider contract
-// (architecture.md §6.2.3): one configured captures directory, one or more
+// (architecture-reference.md §6.2.3): one configured captures directory, one or more
 // sessions per .har file in it (split by an idle-gap heuristic — §13,
 // resolved — when a long-running capture spans multiple coding-agent
 // runs), each HAR entry decoded through the vendor decoder registry after

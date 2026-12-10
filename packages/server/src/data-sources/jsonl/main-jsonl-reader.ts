@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { userMessageDigest } from "./log-turn-alignment.js";
 import { readRecordLines } from "../../platform/files/read-record-lines.js";
 
-// Generic envelope shape (architecture.md §7). Only `type` is relied on by
+// Generic envelope shape (architecture-reference.md §7). Only `type` is relied on by
 // this adapter; everything else is intentionally optional/untyped since the
 // `attrs` shape is undocumented and varies by event type/provider.
 export interface JsonlEnvelope {

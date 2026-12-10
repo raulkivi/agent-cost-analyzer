@@ -27,7 +27,7 @@ export interface StandaloneApp {
 
 type ConfigCheckPaths = Pick<StandaloneAppOptions, "vscodeSettingsPath" | "agentHostUserDataDir">;
 
-// architecture.md §6.3: the startup check. Omitted paths resolve as they
+// architecture-reference.md §6.3: the startup check. Omitted paths resolve as they
 // always have, so the dev server checks the user's own settings.json.
 function warnAboutConfig({ vscodeSettingsPath, agentHostUserDataDir }: ConfigCheckPaths, warn: (line: string) => void): void {
   const { warnings } = checkConfig({

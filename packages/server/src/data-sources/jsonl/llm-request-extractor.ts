@@ -23,7 +23,7 @@ export interface LlmRequestUsage {
   responseId: string | null;
 }
 
-// Defensive extractor for `llm_request`-typed spans (architecture.md §7):
+// Defensive extractor for `llm_request`-typed spans (architecture-reference.md §7):
 // GitHub Copilot Chat's local debug log records `inputTokens` as the total
 // input for the request (cached + uncached) and `cachedTokens` as the
 // subset of it that was served from cache — there is no separate

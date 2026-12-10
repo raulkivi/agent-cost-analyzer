@@ -52,7 +52,7 @@ export const COPILOT_MCP_IDENTITY: McpIdentity = {
 
 const READ_ONLY_MESSAGE = "The MCP server doesn't change app settings";
 
-// The MCP server only reads (architecture.md §11.2): it never switches the
+// The MCP server only reads (architecture-reference.md §11.2): it never switches the
 // active provider or saves the retention threshold. So it gets a store with
 // nothing persisted that refuses writes, rather than sharing the
 // extension's globalState or the standalone app's settings file (D5).

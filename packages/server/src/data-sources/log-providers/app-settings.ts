@@ -18,7 +18,7 @@ export function writeActiveProviderId(settingsDir: string, activeProviderId: str
 
 // A missing file, a corrupt one, or a missing/non-number key all degrade to
 // undefined — callers fall back to their own default (config-check.ts owns
-// the 200 default, per architecture.md §13).
+// the 200 default, per architecture-reference.md §13).
 export function readMinRetainedSessionLogsThreshold(settingsDir: string): number | undefined {
   const raw = readSettingsFile(settingsDir);
   return typeof raw.minRetainedSessionLogsThreshold === "number"

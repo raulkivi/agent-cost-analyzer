@@ -1,6 +1,6 @@
 # MCP client setup for the standalone app (Phase 18)
 
-**Last changed:** 2026-11-22 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Status: **Approved 2026-11-18** (owner interview, D1-D12 in §8). MC0-MC9
 and MC19 done 2026-11-18 (MC8 signed off by the owner). MC20 (VS Code
@@ -406,7 +406,7 @@ Implementation notes (MC12), accepted by the owner:
 
 ### 5.9 Docs that change
 
-- **Scope rule** (D1): [vision.md](../vision.md) §6, [architecture.md](../architecture.md)
+- **Scope rule** (D1): [vision.md](../vision.md) §6, [architecture-reference.md](../architecture-reference.md)
   §2 and §4.1, and [threat-model.md](../threat-model.md): the bin row's "no
   write outside the settings folder" gains the exception "except
   `mcp install`/`uninstall`, at the paths it prints first".
@@ -522,7 +522,7 @@ recommended option.
 
 ## 10. Tasks
 
-TDD in every code task (architecture.md §11.4). No local model in this repo.
+TDD in every code task (architecture-reference.md §11.4). No local model in this repo.
 "Owner" marks steps that need the owner.
 
 | ID | Task | Inc. | Complexity | Model | Depends on |
@@ -588,7 +588,7 @@ with two small exit-code and wording fixes. The rest are recorded.
 | R13 | several | Dead or duplicated code. `ClientEntry.target` is optional and "not supported yet" is unreachable now that all six adapters exist; it is kept as the extension seam, and a test covers it. `CmdInvocation.verbatim` is never read. `ApplyResult` and `Step` repeat `CommandResult`. The scope is checked three times (parser, `clientSetup`, `requireScope`). `describe.ts` calls `provided-by-extension` and `registered-unverified` kinds "a newer adapter may add", though both are in the union. | Info | No change: harmless, and the scope checks are deliberate defense in depth. |
 
 Docs updated in the same PR (§5.9): the User Guide's MCP section, standalone-app.md, the root
-README, vision.md §6, architecture.md §2 (constraint 7) and §4.1, and
+README, vision.md §6, architecture-reference.md §2 (constraint 7) and §4.1, and
 threat-model.md (the bin row, a new `mcp install`/`uninstall` row, the
 browser-opener and §8 CI rows). The CHANGELOG `[Unreleased]` entry already
 matches the code.

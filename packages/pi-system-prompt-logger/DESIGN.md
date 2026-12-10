@@ -154,6 +154,6 @@ this vendoring, **nothing in `packages/server` or `packages/web` reads the
 `system-prompts.jsonl` sidecar log this extension produces** — the `pi-agent`
 `LogProvider` (`packages/server/src/data-sources/pi-agent/`) still leaves
 `Session.systemPrompt`/`Session.toolInventory` empty for pi sessions, exactly
-as documented in `docs/architecture.md` §6.2.5 and
+as documented in `docs/architecture-reference.md` §6.2.5 and
 `docs/providers/pi-provider.md`. Wiring that provider to read this sidecar
 log and populate those fields is tracked as a separate follow-up.

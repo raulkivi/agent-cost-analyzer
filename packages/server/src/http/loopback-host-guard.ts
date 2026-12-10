@@ -3,7 +3,7 @@
 import type { RequestHandler } from "express";
 
 /**
- * DNS-rebinding defence (architecture.md §11.2). Binding to 127.0.0.1 and
+ * DNS-rebinding defense (architecture-reference.md §11.2). Binding to 127.0.0.1 and
  * sending no CORS headers stops cross-origin reads only while the attacker's
  * page has a different origin; a rebinding attack points the attacker's own
  * hostname at 127.0.0.1, making the page same-origin with this server. The

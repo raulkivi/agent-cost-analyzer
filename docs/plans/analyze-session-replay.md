@@ -1,6 +1,6 @@
 # Phase 14: Replay a real Analyze session on another model
 
-**Last changed:** 2026-11-22 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 **Status: built (8 of 9 steps); the owner's review is open.** Steps
 14.0–14.7 are done (2026-11-07) and shipped from extension 0.4.0 and app
@@ -207,7 +207,7 @@ fixed in the rules or an assumption, as in 13.5a, never by special-casing.
 
 ## 10. Testing, privacy, risks
 
-- **TDD**, per architecture.md §11.4: the scripter and aligner pure and
+- **TDD**, per architecture-reference.md §11.4: the scripter and aligner pure and
   property-tested (totals conserved, unknowns never 0); golden replays of
   the 13.5a fixtures; the self-check over every calibration fixture must
   pass at D12's tolerance (the phase's main evidence).
@@ -253,7 +253,7 @@ recommendation and stay open for the owner to revisit.
 | 14.5 | API routes, RPC, MCP tools (per D7) | Route, RPC and MCP tests (schemas, read-only, redaction). Done 2026-11-07, see the note below |
 | 14.6 | Mock-ups (Replay on, Simulated columns, summary card, Compare models) in both products' themes | Owner approves the boards. Done 2026-11-07: drawn and approved by the owner, see the note below |
 | 14.7 | UI in the standalone app and the extension (per D4, D5) | Component, axe and keyboard tests; UI check in three VS Code themes; usage scenarios pass in `web-e2e` and `extension-ui`. Done 2026-11-07, see the note below |
-| 14.8 | Docs: architecture.md, User Guide, extension guide, vision | Owner reviews. Written 2026-11-07, see the note below; the owner's review open |
+| 14.8 | Docs: architecture-reference.md, User Guide, extension guide, vision | Owner reviews. Written 2026-11-07, see the note below; the owner's review open |
 
 ### 12.1 Step notes
 
@@ -478,7 +478,7 @@ the extension), following the approved boards.
 
 **14.8 (written 2026-11-07; the owner's review open).**
 
-- **architecture.md**: §4.1 and §4.2 module rows for every Phase 14 module,
+- **architecture-reference.md**: §4.1 and §4.2 module rows for every Phase 14 module,
   §5's `RequestTrace`, `SessionReplay`, `SessionReplayComparison` and
   `ProductFeatures.sessionReplay`, a new §6.5 "Session replay (Phase 14)"
   (the data flow, the rules a maintainer needs, provider coverage, the open

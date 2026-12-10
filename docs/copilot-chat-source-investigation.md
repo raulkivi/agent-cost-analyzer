@@ -8,8 +8,8 @@ GitHub's backend
 response carry a vendor-shaped (Anthropic/OpenAI-style) `usage` object a
 mitmproxy decoder could recognize?
 
-It does not change any shipped code or `architecture.md`'s contracts —
-`architecture.md` §7's existing description of `main.jsonl`'s fields is
+It does not change any shipped code or `architecture-reference.md`'s contracts —
+`architecture-reference.md` §7's existing description of `main.jsonl`'s fields is
 already accurate (confirmed below against a real capture). This is a
 research memo that informed the Phase 9 `LogProvider` decisions recorded in
 [implementation-plan.md](implementation-plan.md).
@@ -65,7 +65,7 @@ maxTokens, model, outputTokens, requestOptions, requestShape, responseId,
 systemPromptFile, toolsFile, ttft, userRequest
 ```
 
-This matches what `architecture.md` §7 and
+This matches what `architecture-reference.md` §7 and
 `packages/server/src/data-sources/jsonl/llm-request-extractor.ts` already
 assume and handle: `inputTokens` (total, cached + uncached), `cachedTokens`
 (the cache-read subset), `outputTokens`, and `copilotUsageNanoAiu` (AI

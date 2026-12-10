@@ -87,7 +87,7 @@ describe("createExtensionApiService (extension composition, vscode-extension.md 
     expect(series.groupBy).toBe("repository");
     const comparison = await service.getCostComparison({ groupBy: "repository", ids: "a,b", since: "2026-10-01", until: "2026-10-31" });
     expect(comparison.rows).toHaveLength(2);
-    // Why a repository's cost changed (architecture.md §8, step 15.15).
+    // Why a repository's cost changed (architecture-reference.md §8, step 15.15).
     const variance = await service.getCostVariance({ groupBy: "repository", id: "github.com/example/app", periodA: "2026-09", periodB: "2026-10" });
     expect([variance.groupBy, variance.id, variance.basis]).toEqual(["repository", "github.com/example/app", "priced"]);
   });

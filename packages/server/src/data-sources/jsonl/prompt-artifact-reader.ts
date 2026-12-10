@@ -17,7 +17,7 @@ function isValidArtifactFileName(fileName: string): boolean {
 }
 
 // An `llm_request` span's `attrs.systemPromptFile`/`toolsFile` name a sibling
-// JSON file in the session's own debug-logs directory (architecture.md §6.2
+// JSON file in the session's own debug-logs directory (architecture-reference.md §6.2
 // Phase 6 note) — not inline data. Each artifact is double-encoded on disk:
 // `{ content: "<JSON-stringified array>" }`. Both readers are defensive per
 // §7: any missing file or unrecognized shape yields null, never a throw or a

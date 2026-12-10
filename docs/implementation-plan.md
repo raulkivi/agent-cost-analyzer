@@ -1,6 +1,6 @@
 # Implementation Plan: Agent Cost Analyzer and AI Credits Analyzer
 
-**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 This plan sequences [architecture.md](architecture.md) into buildable phases.
 Phases 0-9.12 build the standalone app, **Agent Cost Analyzer** (every
@@ -27,7 +27,7 @@ it's done), and its dependencies. Phases are ordered so the riskiest/least
 certain work (real `main.jsonl` parsing) happens after there's already a
 working, demoable app — not before.
 
-Default calls on architecture.md §13's still-open choices, made here so the
+Default calls on architecture-reference.md §13's still-open choices, made here so the
 plan can proceed (revisit anytime, they're not load-bearing for sequencing):
 - Server framework: **Express**.
 - Learn-mode scenario fixtures: **JSON files**, validated by the `domain`
@@ -215,7 +215,7 @@ and real GitHub Copilot Chat sessions run since, real `llm_request` spans
 were captured (redacted into `packages/server/fixtures/jsonl/`) and used to
 build the `llm_request` extractor and per-turn aggregator (which sums the
 possibly-multiple `llm_request` spans within one SQLite turn — see
-architecture.md §6.2's Phase 4 note for why the join is positional by
+architecture-reference.md §6.2's Phase 4 note for why the join is positional by
 `user_message`, not by the log's own `turnId`). This also uncovered and
 fixed a real bug: the debug-logs path was resolved as a single
 `globalStorage` directory, but real logs live per-workspace under
@@ -364,13 +364,13 @@ exits: this phase is adding new consumers
 extractor) built against the current whole-array contract of
 `readMainJsonlEnvelopes`/`groupEnvelopesByUserMessage`, so reworking that
 contract now would mean redoing each extractor as it lands — tracked
-alongside architecture.md §13's existing "per-turn lazy loading vs.
+alongside architecture-reference.md §13's existing "per-turn lazy loading vs.
 whole-session payloads" open question instead.
 
 **Status (2026-08-08): done.** The research spike (against this machine's
 own real, unredacted debug-logs directory) found that per-component/
 per-tool-call **token counts are not available anywhere** in `main.jsonl`
-or its sibling artifacts — see architecture.md §6.2's Phase 6 note for the
+or its sibling artifacts — see architecture-reference.md §6.2's Phase 6 note for the
 full finding and why estimating them would be constraint-6 fabrication.
 What Phase 6 *does* deliver, all real (not estimated) data:
 
@@ -390,7 +390,7 @@ What Phase 6 *does* deliver, all real (not estimated) data:
   plus one component each for the base prompt blob and the tool-definitions
   list. No `path-scoped-instructions` component is produced yet — no real
   captured log has shown an `applyTo`-scoped instruction actually applying,
-  so there's no confirmed template to parse (tracked as an architecture.md
+  so there's no confirmed template to parse (tracked as an architecture-reference.md
   §13 open question, not implemented speculatively).
 - `services/session-enricher` now also merges `tool_call`-only invocations
   (tools with no touched files, e.g. `manage_todo_list`) into a turn's
@@ -406,7 +406,7 @@ through `GET /api/sessions/:id` correctly.
 
 **Post-Phase-6 addendum (2026-08-08): high finding resolved.** The
 2026-08-08 code/security review's high finding (full in-memory envelope
-array) is now addressed — see architecture.md §6.2's implementation note.
+array) is now addressed — see architecture-reference.md §6.2's implementation note.
 The review doc has been removed now that both its findings are closed.
 
 ## Phase 7 — Visualization polish
@@ -485,7 +485,7 @@ hairline-bordered "blueprint" cards with corner registration marks, square
 corners throughout. The prototype is a design reference only (its own
 `README.md` §"About the Design Files" says so explicitly) — this phase
 recreates its layout/markup/behavior natively in `packages/web` (Vite +
-React + TS per architecture.md §4.2/§10), wired to the real `GET /api/*`
+React + TS per architecture-reference.md §4.2/§10), wired to the real `GET /api/*`
 endpoints, not the prototype's mock data.
 
 This is a **visual/structural** phase, not a data phase: no new usage
@@ -540,7 +540,7 @@ here so the phase isn't blocked; each is revisitable):
   elsewhere and SOLID's single-responsibility principle doesn't require a
   separate file for a private implementation detail of one component.
 - **`ConfigWarningBanner` keeps its full structured content**
-  (architecture.md §6.3 requires the exact setting name, current vs.
+  (architecture-reference.md §6.3 requires the exact setting name, current vs.
   recommended value, and step-by-step fix instructions — more than the
   mock's single illustrative sentence) but adopts the mock's visual chrome
   exactly: `.blueprint` accent-100 frame, "!" badge, bold lead line, and a
@@ -577,7 +577,7 @@ here so the phase isn't blocked; each is revisitable):
   stacks already fall back to `system-ui` so it degrades gracefully
   offline; revisit if this tool needs to run fully air-gapped.
 - **Primitives** (new, small, composable — SOLID/CUPID per
-  architecture.md §11.5, and shared rather than duplicating the four-`<i>`
+  architecture-reference.md §11.5, and shared rather than duplicating the four-`<i>`
   corner-mark markup at every call site): `components/ui/Blueprint.tsx`
   (wraps children + the four corner marks), `components/ui/Tag.tsx`
   (`variant: "accent" | "accent-2" | "neutral" | "outline"`),
@@ -604,14 +604,14 @@ here so the phase isn't blocked; each is revisitable):
   `toolCallsAvailable` prop for the folded-in tool-call block),
   `TimelineScrubber`, `SystemPromptBreakdown`, `ToolInventoryPanel`,
   `ConfigWarningBanner` (gains an `onDismiss` prop).
-- **Docs**: update architecture.md §4.2's component table (add
+- **Docs**: update architecture-reference.md §4.2's component table (add
   `AppHeader`, `SessionList`, `components/ui/*`, the `mode`/`rightTab`
   additions to `session-store`) and vision.md §3.3's shared-layout diagram
   (header + mode switch + session list + tabbed right column, not just the
   two-panel sketch) in the same change that lands the code — per this
   repo's "treat docs as source of truth, update rather than let drift"
   rule — plus `sessionSchema`'s new `category`/`startedAt` fields in
-  architecture.md §5.
+  architecture-reference.md §5.
 - TDD order: for each restyled/new component, write the failing test for
   its new markup/behavior first (e.g. em-dash formatting, `Trigger`/`Model`
   cell rendering, `SegmentedControl`'s selection callback, `AppHeader`'s
@@ -767,7 +767,7 @@ VS Code reading/enrichment path exists to adapt), and Phase 8.5 (its
 in — see the Phase 8.5 status note above).
 
 **Status (2026-08-10): done.** Built TDD-first, module by module — see
-architecture.md §6.2.3's implementation note for the full list of
+architecture-reference.md §6.2.3's implementation note for the full list of
 facts/decisions, including the deliberate departure from the original
 design sketch's illustrative `ProviderSessionSummary`/`NormalizedSession`
 contracts in favor
@@ -801,14 +801,14 @@ turn added, with large text/image content replaced by placeholders
 (issue #10).
 
 - Add `readTurnDetail(sessionId, turnIndex)` to the `LogProvider` interface
-  (architecture.md §6.2.1) and implement it in both `VscodeLogProvider`
+  (architecture-reference.md §6.2.1) and implement it in both `VscodeLogProvider`
   (a second, bounded, on-demand wide-attrs `main.jsonl` read, isolated to
   one turn's span) and `MitmproxyLogProvider` (the matching HAR entry's full
   raw request/response body, one round).
 - New domain type `TurnInspectorDetail` (`packages/domain`), deliberately
   not a field on `Turn` itself.
 - New endpoint `GET /api/sessions/:id/turns/:turnIndex`, filling in the row
-  architecture.md §8 already lists but has never implemented.
+  architecture-reference.md §8 already lists but has never implemented.
 - New `components/TurnInspector.tsx`, structured like `SystemPromptInspector`
   (full-page view, not a tab), one Request/Response card per round-trip,
   reasoning shown inline, placeholders rendered as `Tag`-styled chips.
@@ -827,7 +827,7 @@ exists in the frontend.
 already exists).
 
 **Status (2026-08-10): done.** Built TDD-first, module by module — see
-architecture.md §6.2.4's implementation
+architecture-reference.md §6.2.4's implementation
 note for the full list of facts/decisions. Summary: `packages/domain/src/
 turn-inspector.ts` (`TurnInspectorDetail`/`MessageContentPart`/
 `ContentPlaceholder`); `data-sources/log-providers/build-content-parts.ts`
@@ -873,7 +873,7 @@ turns/:turnIndex` fills in the previously-undocumented route; frontend gained
 
 **Goal**: add a third `LogProvider`, reading the
 [pi coding agent](https://pi.dev)'s own JSONL session logs directly
-(architecture.md §6.2.5), with no changes to the session API contract or
+(architecture-reference.md §6.2.5), with no changes to the session API contract or
 shared frontend components — the same OCP exit criterion Phase 9 proved.
 
 - `platform/pi-agent-paths`: resolve `~/.pi/agent/sessions` and enumerate its
@@ -915,14 +915,14 @@ hand-authored fixtures (`packages/server/fixtures/pi-agent/`) derived from
 repo's usual practice (§7, §11.4) is to pin extractors against real,
 redacted data before considering them final, and that step remains open for
 this provider. Consequently `tool`, `vision`, and `reasoning` token counts
-and `costAiCredits` ship permanently `{ known: false }` (see architecture.md
+and `costAiCredits` ship permanently `{ known: false }` (see architecture-reference.md
 §6.2.5's "Provisional pending a real captured session" note for the full
 list of what's confirmed vs. assumed). 61 new server tests pass; the
 existing `app.test.ts` provider-list assertion was updated for a third
 registered provider; full server suite (414 tests) and `tsc --noEmit` are
 clean. Once a real capture is available, revisit `usage-extractor.ts` and
 `turn-inspector-builder.ts`'s field-name assumptions and update this status
-note and architecture.md §6.2.5 accordingly.
+note and architecture-reference.md §6.2.5 accordingly.
 
 **Status update (2026-10-09): verified against the published schema shipped
 in the vendored `@earendil-works/pi-coding-agent` 0.87.1 — still not a real
@@ -943,7 +943,7 @@ files without system messages. `tool`/`vision` stay unavailable (confirmed:
 no such field in `Usage`), as does `costAiCredits`. A schema-faithful
 fixture, `fixtures/pi-agent/schema-v3-session.jsonl`, pins all of this;
 pinning against a real, redacted capture remains the one open step. See
-architecture.md §6.2.5.
+architecture-reference.md §6.2.5.
 
 **Status update (2026-10-28): complete.** The exit criterion is met. The
 real-capture check moved to its own phase,
@@ -955,7 +955,7 @@ real-capture check moved to its own phase,
 coding-agent extension into this repo as a fourth npm-workspaces package,
 `packages/pi-system-prompt-logger` — a first-class part of the app rather
 than an external companion tool the docs merely point at. This extension
-captures exactly the artifact Phase 9.6/architecture.md §6.2.5 note pi
+captures exactly the artifact Phase 9.6/architecture-reference.md §6.2.5 note pi
 lacks: the fully assembled system prompt plus selected tools/skills/context
 files, written to a JSONL sidecar log
 (`~/.pi/agent/logs/system-prompts.jsonl`) from outside pi's own session
@@ -1011,7 +1011,7 @@ doesn't.
   from. Earliest-record-wins on a shared file (forked/rewound sessions) was
   a known simplification pending real-data verification. Replaced
   2026-11-14 (PR #279): a branch uses the latest record captured at or
-  before its last entry (architecture.md §6.2.5).
+  before its last entry (architecture-reference.md §6.2.5).
 - `data-sources/pi-agent/system-prompt-components.ts`: turns a matched
   record into `SystemPromptComponent[]`, mirroring
   `system-prompt-breakdown.ts`'s VS Code shape (one real-count `built-in`
@@ -1066,7 +1066,7 @@ against a tmpdir (both the accept and decline paths).
 
 **Goal**: add a fourth `LogProvider`, reading the
 [Claude Code CLI](https://claude.com/claude-code)'s own JSONL session logs
-directly (architecture.md §6.2.6), with no changes to the session API
+directly (architecture-reference.md §6.2.6), with no changes to the session API
 contract or shared frontend components — the same OCP exit criterion
 Phase 9/9.6 proved, now confirmed against real captures rather than
 published-docs inference.
@@ -1145,7 +1145,7 @@ the initial plan sketch: a literal port of pi's fork-point detection
 (any `parentUuid` claimed by more than one entry) would have misreported
 parallel tool calls as forks, since a real capture shows they also produce
 `parentUuid` multiplicities structurally. Checking specifically against a
-turn's own `userMessageEntry.parentUuid` (architecture.md §6.2.6) avoids
+turn's own `userMessageEntry.parentUuid` (architecture-reference.md §6.2.6) avoids
 this without weakening genuine fork detection. All new server tests pass
 alongside the full existing suite; `tsc --noEmit` is clean.
 
@@ -1339,7 +1339,7 @@ dependency: the extension ships no pi code (plan §3.1).
 
 ## Phase 11 — pi provider real-capture verification
 
-**Goal**: pin `PiAgentLogProvider` (Phase 9.6, architecture.md §6.2.5)
+**Goal**: pin `PiAgentLogProvider` (Phase 9.6, architecture-reference.md §6.2.5)
 against sessions the real pi wrote, the one step Phase 9.6 left open.
 Split out of Phase 9.6 on 2026-10-28 so the open pi work is tracked in one
 place.
@@ -1366,11 +1366,11 @@ place.
   `sessionId` vs. `header.id`. The sidecar rule for forked sessions is
   decided (PR #279, 2026-11-14): a branch uses the latest record captured
   at or before its last entry, else the earliest.
-- architecture.md §6.2.5 and §13, providers/pi-provider.md and this
+- architecture-reference.md §6.2.5 and §13, providers/pi-provider.md and this
   section updated to match.
 
 **Exit criterion**: `describeLogProviderContract` and the pi-agent unit
-tests pass against the generated fixtures, and architecture.md §6.2.5 no
+tests pass against the generated fixtures, and architecture-reference.md §6.2.5 no
 longer calls the provider provisional.
 
 **Dependencies**: Phase 9.6 (the provider), Phase 9.8 (the sidecar join).
@@ -1436,7 +1436,7 @@ unchanged.
 - Packaging: `mcp-apps` builds before the server and the extension;
   `scripts/mcp-server.sh` passes `--app-views-html` when the build exists,
   and without the file both servers start with no views.
-- architecture.md (§4.1.1, §4.4, §11.2, §11.4), threat-model.md §6.1, the
+- architecture-reference.md (§4.1.1, §4.4, §11.2, §11.4), threat-model.md §6.1, the
   User Guide ("Interactive views in the chat"), the extension guide and
   both CHANGELOGs updated (A15).
 - Increment 2 (after the MVP): views for the Phase 15 cost-analysis
@@ -1650,7 +1650,7 @@ plan's §14 table and §14.1 notes have each step's detail:
   Project and Billing in the standalone app), with scenario S9 in
   `extension-ui`.
 
-- 15.15: the docs pass (architecture.md §4.1 modules, §6.4 cost data flow
+- 15.15: the docs pass (architecture-reference.md §4.1 modules, §6.4 cost data flow
   and the product table, §8 and §12; the User Guide, extension guide,
   vision non-goals and READMEs).
 
@@ -1879,7 +1879,7 @@ complexity and model.
 
 ### Tasks
 
-TDD in every code task (architecture.md §11.4). No local model in this
+TDD in every code task (architecture-reference.md §11.4). No local model in this
 repo. "Owner step" marks work that needs the owner's hands or accounts. While Opus
 was unavailable (2026-11-16 to 2026-11-18), the owner had tasks planned
 for Opus run on Sonnet, each reviewed against its plan before merging.
@@ -1900,7 +1900,7 @@ for Opus run on Sonnet, each reviewed against its plan before merging.
 | V11 | After a release published by V10, delete the `OVSX_PAT` secret; threat-model.md §5.8 marked done (done 2026-11-15) | C13 | low | Owner step | V10 and a 0.x release |
 | V12 | Phase 11 capture instructions and a redaction script for pi session files and the sidecar log (done, PR #288: `npm run fixtures:redact-pi -w packages/server`; the generator reuses its library) | C2 | medium | Sonnet | — |
 | V13 | Replaced by automated generation (owner 2026-11-14): `npm run fixtures:generate-pi` drives the real pi with the local model ([providers/pi-provider.md](providers/pi-provider.md#generating-pi-fixtures)) | C2 | — | — | V12 |
-| V14 | Phase 11: generated fixtures, field diff, fixes test-first, `context_edit` handling, the open pi decisions put to the owner, architecture.md §6.2.5 and providers/pi-provider.md updated (done; owner accepted 2026-11-17) | C2 | high | Opus | V13 |
+| V14 | Phase 11: generated fixtures, field diff, fixes test-first, `context_edit` handling, the open pi decisions put to the owner, architecture-reference.md §6.2.5 and providers/pi-provider.md updated (done; owner accepted 2026-11-17) | C2 | high | Opus | V13 |
 | V15 | Plan [npm-package.md](https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/npm-package.md): which workspace publishes, bundle, `bin`, files list, publish job, threat-model rows, README install section | C8 | medium | Opus | — |
 | V16 | Build the npm package: bundled server and web build, `bin`, a CI job that packs it, runs it from the tarball and loads the app | C8 | high | Opus | V15 approved |
 | V17 | npm trusted publishing (OIDC) from `release-app.yml` in the `release` environment, whose deployment rule today allows only `ext-v*` tags; the owner configures the trusted publisher on npmjs.com and adds `app-v*` to the environment | C8 | medium | Sonnet + owner step | V16 |

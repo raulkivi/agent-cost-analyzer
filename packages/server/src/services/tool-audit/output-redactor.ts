@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 // Masks credential-shaped substrings before any tool output leaves the
-// server (architecture.md §11.2: captured terminal output can contain
+// server (architecture-reference.md §11.2: captured terminal output can contain
 // secrets). Pattern list mirrors the mitmproxy provider's header-stripping
 // intent for free-text output; errs on masking too much.
 const REDACTED = "[REDACTED]";

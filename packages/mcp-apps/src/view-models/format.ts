@@ -4,7 +4,7 @@ import type { MeasureTotal } from "@agent-cost-analyzer/domain";
 
 // Display formatting shared by the view models (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/mcp-apps.md
 // §4.3). Pure. An unknown value is null in the data and reads "Unknown"
-// here, never 0 (architecture.md constraint 6).
+// here, never 0 (architecture-reference.md constraint 6).
 
 export const UNKNOWN_TEXT = "Unknown";
 

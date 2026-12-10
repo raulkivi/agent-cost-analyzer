@@ -283,7 +283,7 @@ Candidates, not decisions:
 1. **A list build without what the list drops.** Tool-call extraction, shell parsing, redaction and explanation sentences dominate normalization (§1.2), which is 48% of the list on the fixture and more on real logs. The summary fields must stay identical.
 2. **Fill D from the list build** where list and detail builds match, which saves the first dashboard call's 500 re-reads.
 3. **Parse in worker threads.** The list's files are independent; GitHub's standard Linux runner has 4 cores.
-4. **Read small files whole.** Whole-file reads split lines 6 times faster than the stream (18.8 against 114.3 ms), but §11.1 of `architecture.md` says logs are streamed, never fully buffered (decision 4 in §10).
+4. **Read small files whole.** Whole-file reads split lines 6 times faster than the stream (18.8 against 114.3 ms), but §11.1 of `architecture-reference.md` says logs are streamed, never fully buffered (decision 4 in §10).
 5. **Prefill at standalone start** in the background (decision 5 in §10).
 6. **Incremental aggregation.** Cache per-session insight rows keyed by the session's version, the price book hash, the projects file version and the pricing mode; a warm dashboard would then cost about the detectors and the series.
 
@@ -337,7 +337,7 @@ Each runs on a temporary folder with the cache on and the files back-dated with 
 - Expected: the cold dashboard guards fall from about 15,300 ms to about 8,000 ms, and the warm guards land near 1,500 ms.
 - The targets apply as §10 decision 1 settles.
 
-**Diagrams and text in `docs/architecture.md`, in the same change:**
+**Diagrams and text in `docs/architecture-reference.md`, in the same change:**
 
 | Where | Kind | Change |
 | --- | --- | --- |
@@ -668,7 +668,7 @@ The test files may add cases, but every row above must be present.
    - Options: (a) an environment variable and a composition option, no user interface; (b) a setting in the app's `settings.json` and a VS Code setting; (c) no switch.
    - Recommendation: (a), with (b) only if a user ever needs it.
    - Meanwhile the design assumes (a).
-4. **May log files under a size cap be read whole?** `architecture.md` §11.1 says logs are streamed, never fully buffered. Whole-file reads split lines 6 times faster on the fixture.
+4. **May log files under a size cap be read whole?** `architecture-reference.md` §11.1 says logs are streamed, never fully buffered. Whole-file reads split lines 6 times faster on the fixture.
    - Options: keep streaming; read whole under a cap such as 8 MiB; raise the stream's chunk size only.
    - Recommendation: decide with cold-start work after 6.2b, measured on real logs.
    - Meanwhile the design keeps streaming.
@@ -781,7 +781,7 @@ The cold series after is a new service per attempt; before, every attempt was un
 - Decoders are told apart by `vendorId` only, the one identifier the decoder interface has. Two decoder sets with the same vendor ids in the same order would share entries; the composition root has one set, `defaultMitmExchangeDecoders`.
 - The turn reader uses the index too, checked by hashing the one indexed capture, and keeps reading the capture (§2.4).
 - With the cache off, `readSession` hashes every listed capture where it used to stop at the first match. The answers are the same.
-- The §6.2.3 sequence diagram in `architecture.md` shows the cache in both the list and the read path.
+- The §6.2.3 sequence diagram in `architecture-reference.md` shows the cache in both the list and the read path.
 
 ### 11.8 Fourth part: VS Code classic
 
@@ -813,4 +813,4 @@ What is not cached, and why:
 
 - The list resolves the debug-logs folders once per call instead of once per session; the function form (`debugLogsDirPaths` as a function) is still asked on every call.
 - The detail and summary builds moved into their own methods unchanged; a failed summary build degrades after the cache, as §5 requires.
-- The §6.2.2 sequence diagram in `architecture.md` shows the cache in both paths, with the rows read on every call.
+- The §6.2.2 sequence diagram in `architecture-reference.md` shows the cache in both paths, with the rows read on every call.

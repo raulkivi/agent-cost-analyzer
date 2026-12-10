@@ -11,7 +11,7 @@ import { brokenChainGaps, indexSubagentStarts, orderByOrigin, originOf } from ".
 import { isSubagentEvent, type MatchedTurn, type UnmatchedTurn } from "./copilot-turn-segmenter.js";
 
 // Turn text and tool calls with outcomes for an Agent Host turn, from the
-// Copilot CLI event log (vscode-extension.md step 10.14, architecture.md
+// Copilot CLI event log (vscode-extension.md step 10.14, architecture-reference.md
 // §6.2.2.2). Pure: takes the segmenter's output, does no I/O.
 
 export interface AgentHostTurnContent {

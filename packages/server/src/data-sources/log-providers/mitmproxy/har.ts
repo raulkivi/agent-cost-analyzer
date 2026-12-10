@@ -32,7 +32,7 @@ export interface HarFile {
   log: { entries: HarEntry[] };
 }
 
-// Defensive per architecture.md §7's parsing posture, applied to HAR
+// Defensive per architecture-reference.md §7's parsing posture, applied to HAR
 // instead of main.jsonl: a file that isn't shaped like a HAR (missing
 // log.entries[]) is a clear error, not something to silently coerce.
 export function readHarFile(filePath: string): HarFile {

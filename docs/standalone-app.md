@@ -1,6 +1,6 @@
 # Agent Cost Analyzer: setup and data sources
 
-**Last changed:** 2026-11-19 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 How to install and run the standalone Agent Cost Analyzer app, where it
 finds each provider's logs, which Copilot Chat settings to turn on, and a
@@ -201,7 +201,7 @@ runtime, never hardcoded:
   and size, with pi's sections as the breakdown and the extensions' text as
   one part. Sessions recorded before pi saved its prompt need the logger
   (see
-  [architecture.md §6.2.5](architecture.md#625-pi-agent-provider-flow)).
+  [architecture-reference.md §6.2.5](architecture-reference.md#625-pi-agent-provider-flow)).
 
 - **[Claude Code](https://claude.com/claude-code) CLI** — reads Claude
   Code's own session JSONL files directly; no export step and no setting
@@ -215,7 +215,7 @@ runtime, never hardcoded:
   (`<session-id>/subagents/`) are read and counted in the turn that started
   each run (tokens and priced cost; no AI Credits). Runs started from an
   abandoned branch aren't counted (see
-  [architecture.md §6.2.6](architecture.md#626-claude-code-cli-provider-flow)).
+  [architecture-reference.md §6.2.6](architecture-reference.md#626-claude-code-cli-provider-flow)).
 
 ## Enabling GitHub Copilot Chat debug logging
 
@@ -305,7 +305,7 @@ session turn by turn:
   model mix); Billing issues a frozen monthly statement per project and
   estimates the next piece of work as a range. See the
   [User Guide](UserGuide.md#cost-by-repository-and-project), and
-  [architecture.md §6.4](architecture.md#64-cost-by-repository-and-project-phase-15)
+  [architecture-reference.md §6.4](architecture-reference.md#64-cost-by-repository-and-project-phase-15)
   for how the figures are worked out.
 
 - **Replay a session on another model** — in Analyze mode, **Replay on**

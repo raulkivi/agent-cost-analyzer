@@ -10,7 +10,7 @@ function decoderFailureReason(vendorId: string): string {
   return `The ${vendorId} decoder recognized this exchange but failed to decode it.`;
 }
 
-// The decoder-registry seam (architecture.md §6.2.1/§6.2.3): the first
+// The decoder-registry seam (architecture-reference.md §6.2.1/§6.2.3): the first
 // decoder that recognizes the exchange decodes it; an exchange no decoder
 // recognizes — or one whose recognized decoder throws while decoding —
 // degrades to explicitly unavailable usage rather than guessing or failing

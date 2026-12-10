@@ -94,7 +94,7 @@ export const VSCODE_SESSION_CACHE_SALT = "vsc1";
 // existing, already-tested code — app.ts's route handlers used to call
 // these same modules directly; now they go through this adapter instead, so
 // that adding a second provider (mitmproxy) doesn't require touching the
-// route layer (architecture.md §6.2.1/§4.1's Phase 9 row, and the
+// route layer (architecture-reference.md §6.2.1/§4.1's Phase 9 row, and the
 // 2026-08-10 decision to fold Phase 8.5's agent-traces.db read in here
 // rather than leaving it as a parallel app.ts-level path). Since step 10.13
 // it also lists the sessions of a second Copilot store (VS Code's Agent

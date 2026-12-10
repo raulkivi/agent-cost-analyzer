@@ -74,7 +74,7 @@ export class SessionsRouter {
   // SystemPromptTextReader capability have such an artifact (VS Code's
   // main.jsonl system_prompt file, pi-agent's in-file system messages or
   // sidecar log); for any other provider — mitmproxy, and claude-code,
-  // which never writes its base prompt to disk (architecture.md §6.2.6) —
+  // which never writes its base prompt to disk (architecture-reference.md §6.2.6) —
   // every session is unknown for this view.
   async getSystemPromptText(sessionId: string): Promise<string> {
     const provider = this.deps.registry.getActiveProvider();
