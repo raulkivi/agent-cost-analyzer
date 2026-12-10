@@ -11,10 +11,10 @@ export function isSimulatedScenario(mode: Mode, session: Session | null): boolea
   return mode === "learn" && session !== null && session.turns.some((turn) => turn.simulation);
 }
 
-// The header's sparkline needs every turn's AI Credits; one unknown turn
-// shows "unavailable" instead.
-export function allAiCreditsKnown(session: Session): boolean {
-  return session.turns.length > 0 && session.turns.every((turn) => turn.usage.costAiCredits.known);
+// The header's sparkline draws every turn with known AI Credits and breaks at
+// the unknown ones; only a session with no known turn shows "unavailable".
+export function anyAiCreditsKnown(session: Session): boolean {
+  return session.turns.some((turn) => turn.usage.costAiCredits.known);
 }
 
 // toolInventory only comes from a parsed main.jsonl; a turn's toolCalls

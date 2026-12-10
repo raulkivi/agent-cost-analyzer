@@ -1,203 +1,184 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { useId, useState } from "react";
-import { scaleLinear } from "d3-scale";
-import { STATUS_META, STATUS_ORDER, type ChartedStatus } from "../lib/audit-format.js";
+import type { ReactNode } from "react";
+import { layoutColumnsOverTime, toTable, type ColumnsFrame, type ColumnsOverTimeModel, type ValueFormatter } from "@agent-cost-analyzer/charts-core";
+import { STATUS_META, type ChartedStatus } from "../lib/audit-format.js";
+import { chartTableProps } from "./chart-table-props.js";
 import { activateOnEnterOrSpace, ChartLegend, patternFillStyle, roundedTopRectPath, SeriesPatternDef } from "./chart-parts.js";
+import { ColumnGaps, columnsChartName } from "./column-marks.js";
 import { ViewAsTable } from "./ViewAsTable.js";
 
-export interface StackedColumn {
-  key: string;
-  label: string;
-  counts: Record<ChartedStatus, number>;
-}
-
 interface StackedColumnsProps {
-  ariaLabel: string;
-  columns: StackedColumn[];
-  // Names what one column is ("Turn", "Day") for labels and the tooltip.
-  axisLabel: string;
+  // What to draw: stacked columns whose series keys are tool-call statuses,
+  // built by the caller (lib/outcome-columns-model.ts).
+  model: ColumnsOverTimeModel;
+  format: ValueFormatter;
   selectedKey?: string;
   onSelect?: (key: string) => void;
   emptyText?: string;
+  // Said under the chart: what it leaves out.
+  note?: ReactNode;
 }
 
 const HEIGHT = 170;
-const MARGIN = { top: 10, right: 8, bottom: 24, left: 34 };
+export const STACKED_MARGIN = { top: 10, right: 8, bottom: 24, left: 34 };
 const STEP = 28; // px per column; bars stay ≤ 20px so the band's leftover is air
 const MAX_BAR = 20;
+const BAR_INSET = STEP - MAX_BAR;
 const GAP = 2; // surface gap between stacked segments
 const MAX_X_LABELS = 24;
+// A partly known column's remainder is hatched in a neutral color: it
+// belongs to no status.
+const REMAINDER = "var(--color-text-muted)";
 
-function summary(column: StackedColumn, axisLabel: string): string {
-  const parts = STATUS_ORDER.filter((status) => column.counts[status] > 0).map(
-    (status) => `${column.counts[status]} ${STATUS_META[status].label.toLowerCase()}`,
-  );
-  return `${axisLabel} ${column.label}: ${parts.length > 0 ? parts.join(", ") : "no tool calls"}`;
+// The frame the chart is laid out in: today's fixed step, bar and label
+// limits. The scale, the ticks, the stacking and every missing-data rule
+// come from the core's layout.
+export function stackedFrame(model: ColumnsOverTimeModel): ColumnsFrame {
+  return {
+    width: Math.max(1, model.columns.length) * STEP,
+    height: HEIGHT - STACKED_MARGIN.top - STACKED_MARGIN.bottom,
+    minStep: STEP,
+    bar: { fraction: 1, inset: BAR_INSET, max: MAX_BAR },
+    labels: { maxLabels: MAX_X_LABELS },
+  };
 }
 
-function totalOf(column: StackedColumn): number {
-  return STATUS_ORDER.reduce((sum, status) => sum + column.counts[status], 0);
-}
+const metaOf = (series: string) => STATUS_META[series as ChartedStatus];
 
 // Per-turn (or per-day) tool-call outcomes as stacked columns: one shared
 // count axis, status-coloured segments separated by a 2px surface gap,
 // hover/focus tooltip, click/Enter to select, and "View as table" carrying
-// the same numbers for anyone who can't use the chart.
-export function StackedColumns({
-  ariaLabel,
-  columns,
-  axisLabel,
-  selectedKey,
-  onSelect,
-  emptyText,
-}: StackedColumnsProps) {
+// the same numbers for anyone who can't use the chart. A thin renderer: the
+// layout and the table come from the chart core.
+export function StackedColumns({ model, format, selectedKey, onSelect, emptyText, note }: StackedColumnsProps) {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const patternBase = useId().replace(/:/g, "");
 
-  if (columns.length === 0) {
+  if (model.columns.length === 0) {
     return <p className="text-muted chart-empty">{emptyText ?? "No data."}</p>;
   }
 
-  const presentStatuses = STATUS_ORDER.filter((status) => columns.some((column) => column.counts[status] > 0));
-  const maxTotal = Math.max(1, ...columns.map(totalOf));
-  const width = Math.max(320, MARGIN.left + columns.length * STEP + MARGIN.right);
-  const plotBottom = HEIGHT - MARGIN.bottom;
-  const y = scaleLinear().domain([0, maxTotal]).nice().range([plotBottom, MARGIN.top]);
-  const ticks = y.ticks(4).filter(Number.isInteger);
-  const barWidth = Math.min(MAX_BAR, STEP - 8);
-  const labelEvery = Math.ceil(columns.length / MAX_X_LABELS);
-  const hovered = columns.find((column) => column.key === hoveredKey) ?? null;
-  const hoveredIndex = hovered ? columns.indexOf(hovered) : -1;
+  const layout = layoutColumnsOverTime(model, stackedFrame(model));
+  const table = toTable(model, format);
+  const { left, right, top } = STACKED_MARGIN;
+  const width = Math.max(320, left + layout.width + right);
+  const plotBottom = top + layout.baselineY;
+  const labelAt = new Set(layout.axisLabels.map((label) => label.index));
+  const noun = model.periodLabel;
+  const segmentsOf = (index: number) => {
+    const slot = layout.slots[index]!;
+    return slot.kind === "unknown" ? [] : (slot.segments ?? []);
+  };
+  const presentSeries = model.series.filter((series) => layout.slots.some((_, index) => segmentsOf(index).some((segment) => segment.series === series.key)));
+  const labelOf = (key: string) => model.series.find((series) => series.key === key)!.label;
+  const summary = (index: number) => {
+    const parts = segmentsOf(index).map((segment) => `${format(segment.value)} ${labelOf(segment.series).toLowerCase()}`);
+    return `${noun} ${model.columns[index]!.period.label}: ${parts.length > 0 ? parts.join(", ") : "no tool calls"}`;
+  };
+  const hoveredIndex = model.columns.findIndex(({ period }) => period.key === hoveredKey);
+  const hovered = hoveredIndex < 0 ? null : model.columns[hoveredIndex]!;
 
   return (
-    <ViewAsTable
-      table={{
-        caption: ariaLabel,
-        rowHeader: axisLabel,
-        columns: STATUS_ORDER.map((status) => STATUS_META[status].label),
-        rows: columns.map((column) => ({
-          key: column.key,
-          header: column.label,
-          cells: STATUS_ORDER.map((status) => String(column.counts[status])),
-        })),
-      }}
-      legend={
-        <ChartLegend
-          items={presentStatuses.map((status) => ({
-            id: status,
-            ...STATUS_META[status],
-          }))}
-        />
-      }
-    >
+    <ViewAsTable table={chartTableProps(table)} legend={<ChartLegend items={presentSeries.map((series) => ({ id: series.key, ...metaOf(series.key) }))} />}>
       <div className="chart-scroll">
         <div style={{ position: "relative", width }}>
-          <svg role="group" aria-label={ariaLabel} width={width} height={HEIGHT} className="chart-svg">
+          <svg role="group" aria-label={columnsChartName(model)} data-chart={layout.kind} width={width} height={HEIGHT} className="chart-svg">
             <defs>
-              {STATUS_ORDER.map((status) => {
-                const { pattern, color } = STATUS_META[status];
-                return pattern === "solid" ? null : <SeriesPatternDef key={status} id={`${patternBase}-${status}`} color={color} pattern={pattern} />;
+              {model.series.map((series) => {
+                const { pattern, color } = metaOf(series.key);
+                return pattern === "solid" ? null : <SeriesPatternDef key={series.key} id={`${patternBase}-${series.key}`} color={color} pattern={pattern} />;
               })}
+              <pattern id={`${patternBase}-remainder`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="6" height="6" fill="var(--color-bg)" />
+                <line x1="0" y1="0" x2="0" y2="6" stroke={REMAINDER} strokeWidth="2" />
+              </pattern>
             </defs>
-            {ticks.map((tick) => (
-              <g key={tick}>
-                <line x1={MARGIN.left} x2={width - MARGIN.right} y1={y(tick)} y2={y(tick)} className="chart-grid" />
-                <text x={MARGIN.left - 6} y={y(tick)} dy="0.32em" textAnchor="end" className="chart-axis-text">
-                  {tick}
+            {layout.ticks.map((tick) => (
+              <g key={tick.value}>
+                <line x1={left} x2={width - right} y1={top + tick.y} y2={top + tick.y} className="chart-grid" />
+                <text x={left - 6} y={top + tick.y} dy="0.32em" textAnchor="end" className="chart-axis-text" data-number="">
+                  {format(tick.value)}
                 </text>
               </g>
             ))}
-            {columns.map((column, index) => {
-              const bandX = MARGIN.left + index * STEP;
-              const barX = bandX + (STEP - barWidth) / 2;
-              const statuses = STATUS_ORDER.filter((status) => column.counts[status] > 0);
-              let cursor = 0;
-              const selected = column.key === selectedKey;
-              const select = () => onSelect?.(column.key);
+            <ColumnGaps layout={layout} left={left} top={top} />
+            {layout.slots.map((slot, index) => {
+              const selected = slot.key === selectedKey;
+              const select = () => onSelect?.(slot.key);
+              const segments = segmentsOf(index);
               return (
                 <g
-                  key={column.key}
-                  data-column={column.key}
+                  key={slot.key}
+                  data-column={slot.key}
                   role="button"
                   tabIndex={0}
-                  aria-label={summary(column, axisLabel)}
+                  aria-label={summary(index)}
                   aria-pressed={selected}
                   className="chart-column"
                   onClick={select}
                   onKeyDown={activateOnEnterOrSpace(select)}
-                  onMouseEnter={() => setHoveredKey(column.key)}
+                  onMouseEnter={() => setHoveredKey(slot.key)}
                   onMouseLeave={() => setHoveredKey(null)}
-                  onFocus={() => setHoveredKey(column.key)}
+                  onFocus={() => setHoveredKey(slot.key)}
                   onBlur={() => setHoveredKey(null)}
                 >
-                  <rect
-                    x={bandX + 1}
-                    y={MARGIN.top}
-                    width={STEP - 2}
-                    height={plotBottom - MARGIN.top}
-                    className={selected ? "chart-band chart-band--selected" : "chart-band"}
-                  />
-                  {statuses.map((status, segmentIndex) => {
-                    const count = column.counts[status];
-                    const yTop = y(cursor + count);
-                    const yBottom = y(cursor);
-                    cursor += count;
-                    const isTop = segmentIndex === statuses.length - 1;
-                    const height = Math.max(1, yBottom - yTop - (segmentIndex > 0 ? GAP : 0));
+                  <rect x={left + slot.band.x + 1} y={top + slot.band.y} width={slot.band.width - 2} height={slot.band.height} className={selected ? "chart-band chart-band--selected" : "chart-band"} />
+                  {segments.map((segment, segmentIndex) => {
+                    const isTop = segmentIndex === segments.length - 1;
+                    const height = Math.max(1, segment.rect.height - (segmentIndex > 0 ? GAP : 0));
+                    const { pattern, color } = metaOf(segment.series);
                     return (
                       <path
-                        key={status}
-                        data-status={status}
-                        d={roundedTopRectPath(barX, yTop, barWidth, height, isTop ? 4 : 0)}
-                        fill={STATUS_META[status].pattern === "solid" ? STATUS_META[status].color : `url(#${patternBase}-${status})`}
+                        key={segment.series}
+                        data-status={segment.series}
+                        data-bar={slot.key}
+                        d={roundedTopRectPath(left + segment.rect.x, top + segment.rect.y, segment.rect.width, height, isTop ? 4 : 0)}
+                        fill={pattern === "solid" ? color : `url(#${patternBase}-${segment.series})`}
                       />
                     );
                   })}
-                  {index % labelEvery === 0 && (
-                    <text x={bandX + STEP / 2} y={plotBottom + 15} textAnchor="middle" className="chart-axis-text">
-                      {column.label}
+                  {slot.kind === "partial" && (
+                    <rect
+                      data-partial={slot.key}
+                      x={left + slot.remainder.x}
+                      y={top + slot.remainder.y}
+                      width={slot.remainder.width}
+                      height={slot.remainder.height}
+                      fill={`url(#${patternBase}-remainder)`}
+                      stroke={REMAINDER}
+                      strokeWidth={1}
+                    />
+                  )}
+                  {labelAt.has(index) && (
+                    <text x={left + slot.band.x + slot.band.width / 2} y={plotBottom + 15} textAnchor="middle" className="chart-axis-text">
+                      {model.columns[index]!.period.label}
                     </text>
                   )}
                 </g>
               );
             })}
-            <line
-              x1={MARGIN.left}
-              x2={width - MARGIN.right}
-              y1={plotBottom}
-              y2={plotBottom}
-              className="chart-baseline"
-            />
+            <line x1={left} x2={width - right} y1={plotBottom} y2={plotBottom} className="chart-baseline" />
           </svg>
           {hovered && (
-            <div
-              role="tooltip"
-              className="chart-tooltip"
-              style={{
-                left: Math.min(MARGIN.left + hoveredIndex * STEP + STEP, width - 150),
-                top: MARGIN.top,
-              }}
-            >
+            <div role="tooltip" className="chart-tooltip" style={{ left: Math.min(left + layout.slots[hoveredIndex]!.band.x + layout.slots[hoveredIndex]!.band.width, width - 150), top }}>
               <div className="chart-tooltip-title">
-                {axisLabel} {hovered.label}
+                {noun} {hovered.period.label}
               </div>
-              {STATUS_ORDER.filter((status) => hovered.counts[status] > 0).map((status) => (
-                <div key={status} className="chart-tooltip-row">
-                  <span
-                    className="chart-legend-swatch"
-                    style={patternFillStyle(STATUS_META[status].color, STATUS_META[status].pattern)}
-                    aria-hidden="true"
-                  />
-                  <span>{STATUS_META[status].label}</span>
-                  <strong>{hovered.counts[status]}</strong>
+              {segmentsOf(hoveredIndex).map((segment) => (
+                <div key={segment.series} className="chart-tooltip-row">
+                  <span className="chart-legend-swatch" style={patternFillStyle(metaOf(segment.series).color, metaOf(segment.series).pattern)} aria-hidden="true" />
+                  <span>{labelOf(segment.series)}</span>
+                  <strong>{format(segment.value)}</strong>
                 </div>
               ))}
-              {totalOf(hovered) === 0 && <div className="text-muted">No tool calls</div>}
+              {segmentsOf(hoveredIndex).length === 0 && <div className="text-muted">No tool calls</div>}
             </div>
           )}
         </div>
       </div>
+      {note}
     </ViewAsTable>
   );
 }

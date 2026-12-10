@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import type { AuditedToolCall, FailureCategory, SessionAudit, ToolCallStatus } from "@agent-cost-analyzer/domain";
 import { fetchSessionAudit } from "../api-client/audit.js";
+import { valueBarsModel } from "../lib/bars-model.js";
 import { HorizontalBars } from "../charts/HorizontalBars.js";
 import { StackedColumns } from "../charts/StackedColumns.js";
+import { outcomeColumnsModel } from "../lib/outcome-columns-model.js";
 import {
   CATEGORY_LABELS,
   STATUS_META,
@@ -226,13 +228,16 @@ function SessionAuditBody({
       <Blueprint className="audit-section">
         <div className="card-kicker">Tool-call outcomes per turn</div>
         <StackedColumns
-          ariaLabel="Tool-call outcomes per turn"
-          axisLabel="Turn"
-          columns={data.perTurn.map((row) => ({
-            key: String(positionFor(row.turnIndex)),
-            label: String(row.turnIndex),
-            counts: { success: row.succeeded, error: row.failed, interrupted: row.interrupted, denied: row.denied, unknown: row.unknown },
-          }))}
+          model={outcomeColumnsModel({
+            title: "Tool-call outcomes per turn",
+            periodLabel: "Turn",
+            columns: data.perTurn.map((row) => ({
+              key: String(positionFor(row.turnIndex)),
+              label: String(row.turnIndex),
+              counts: { success: row.succeeded, error: row.failed, interrupted: row.interrupted, denied: row.denied, unknown: row.unknown },
+            })),
+          })}
+          format={String}
           selectedKey={String(selectedTurnIndex)}
           onSelect={(key) => onSelectTurn(Number(key))}
           emptyText="This session has no turns."
@@ -243,16 +248,24 @@ function SessionAuditBody({
         <Blueprint className="audit-section">
           <div className="card-kicker">Calls by agent</div>
           <HorizontalBars
-            ariaLabel="Calls by agent"
+            model={valueBarsModel({
+              title: "Calls by agent",
+              series: PROGRAM_SERIES,
+              rows: [
+                {
+                  key: "main",
+                  label: "Main agent",
+                  values: { succeeded: byOrigin.main.succeeded, failed: failedCountOf(byOrigin.main) },
+                },
+                {
+                  key: "subagents",
+                  label: "Subagent runs",
+                  values: { succeeded: byOrigin.subagents.succeeded, failed: failedCountOf(byOrigin.subagents) },
+                },
+              ],
+            })}
             series={PROGRAM_SERIES}
-            rows={[
-              { key: "main", label: "Main agent", values: { succeeded: byOrigin.main.succeeded, failed: failedCountOf(byOrigin.main) } },
-              {
-                key: "subagents",
-                label: "Subagent runs",
-                values: { succeeded: byOrigin.subagents.succeeded, failed: failedCountOf(byOrigin.subagents) },
-              },
-            ]}
+            format={String}
             emptyText="No calls."
           />
         </Blueprint>
@@ -262,13 +275,17 @@ function SessionAuditBody({
         <Blueprint className="audit-section">
           <div className="card-kicker">Why calls failed</div>
           <HorizontalBars
-            ariaLabel="Failures by category"
+            model={valueBarsModel({
+              title: "Failures by category",
+              series: FAILED_SERIES,
+              rows: data.byFailureCategory.map((row) => ({
+                key: row.category,
+                label: CATEGORY_LABELS[row.category],
+                values: { failed: row.count },
+              })),
+            })}
             series={FAILED_SERIES}
-            rows={data.byFailureCategory.map((row) => ({
-              key: row.category,
-              label: CATEGORY_LABELS[row.category],
-              values: { failed: row.count },
-            }))}
+            format={String}
             selectedKey={categoryFilter ?? undefined}
             onSelect={(key) => setCategoryFilter((current) => (current === key ? null : (key as FailureCategory)))}
             emptyText={knownOutcomes > 0 ? "No failed tool calls." : "No outcome data to classify."}
@@ -277,13 +294,17 @@ function SessionAuditBody({
         <Blueprint className="audit-section">
           <div className="card-kicker">Shell programs</div>
           <HorizontalBars
-            ariaLabel="Shell calls by program"
+            model={valueBarsModel({
+              title: "Shell calls by program",
+              series: PROGRAM_SERIES,
+              rows: data.byShellProgram.map((row) => ({
+                key: row.program,
+                label: row.program,
+                values: { succeeded: row.calls - row.failed, failed: row.failed },
+              })),
+            })}
             series={PROGRAM_SERIES}
-            rows={data.byShellProgram.map((row) => ({
-              key: row.program,
-              label: row.program,
-              values: { succeeded: row.calls - row.failed, failed: row.failed },
-            }))}
+            format={String}
             selectedKey={programFilter ?? undefined}
             onSelect={(key) => setProgramFilter((current) => (current === key ? null : key))}
             emptyText="No shell commands in this session."

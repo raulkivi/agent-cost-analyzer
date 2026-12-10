@@ -99,6 +99,18 @@ describe("ProjectTab (plan §11.4, board 3)", () => {
     expect(screen.getByRole("group", { name: "OpenAI models" })).toHaveTextContent("gpt-5.5");
   });
 
+  // Charts-core §7 (W21, W22): a vendor or model with no known cost is a gap that says so, not a 0 bar.
+  it("draws a vendor and a model with no known cost as unknown, not as 0", async () => {
+    const cost = sampleProjectCost();
+    const none = { ...cost.byVendor[0]!.cost, usd: null, knownTurns: 0 };
+    const vendors = cost.byVendor.map((vendor, index) => (index === 0 ? { ...vendor, cost: none, models: vendor.models.map((model) => ({ ...model, cost: { ...model.cost, usd: null, knownTurns: 0 } })) } : vendor));
+    renderTab({ loadProjectCost: vi.fn().mockResolvedValue({ ...cost, byVendor: vendors }) });
+    const chart = await screen.findByRole("group", { name: /^Cost by vendor/ });
+    expect(within(chart).getByRole("button", { name: /Anthropic unknown/ })).toBeInTheDocument();
+    expect(chart.querySelector("[data-unknown]")).toHaveTextContent("unknown");
+    expect(screen.getByRole("group", { name: /^Anthropic models/ }).querySelector("[data-unknown]")).toHaveTextContent("unknown");
+  });
+
   it("draws the waterfall from period A to period B, with effects that add up, and says what it can't explain", async () => {
     renderTab();
     const chart = await screen.findByRole("img", { name: /Why cost changed: Aug 2026 to Nov 2026/ });

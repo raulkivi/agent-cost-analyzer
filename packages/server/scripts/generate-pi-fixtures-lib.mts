@@ -259,7 +259,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
     stem: "pi-context-edit",
     title: "context_edit: a restart with a tight window forces a length stop that pi recovers from",
     steps: [
-      { kind: "prompt", text: "Read hello.ts and summarise it in one sentence." },
+      { kind: "prompt", text: "Read hello.ts and summarize it in one sentence." },
       { kind: "prompt", text: "What is the type of the function's parameter? Answer in a few words." },
       { kind: "restart", window: "length" },
       { kind: "prompt", text: "Write a numbered list of 200 short facts about the TypeScript language, one per line." },
@@ -270,7 +270,7 @@ export const SCENARIOS: Record<ScenarioId, Scenario> = {
     stem: "pi-fork",
     title: "fork: /fork from the second prompt into a new session file",
     steps: [
-      { kind: "prompt", text: "Read hello.ts and summarise it in one sentence." },
+      { kind: "prompt", text: "Read hello.ts and summarize it in one sentence." },
       { kind: "prompt", text: "Suggest a better name for the function, in a few words." },
       { kind: "fork", userMessageIndex: 1, text: "Suggest a better name for the exported constant, in a few words." },
     ],

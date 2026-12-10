@@ -34,7 +34,7 @@ Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switche
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | Normal first turn: writes the static prefix plus this turn's own content. | 3500 | 0 | 3500 | 0 | 0 | 0 | 150 | 150 | **3800** | **1.18** |
 | 2 | Normal turn that reads and extends the cache built by the first turn. | 450 | 3500 | 3950 | 0 | 100 | 0 | 120 | 180 | **4250** | **0.45** |
-| 3 | /clear drops only the conversation history. The static prefix (instructions and tool definitions) is reloaded unchanged and still matches the cache, so it is read rather than rewritten. Nothing is summarised and no extra output is paid: the old turns are simply never sent again. | 300 | 3000 | 3300 | 0 | 0 | 0 | 130 | 170 | **3600** | **0.40** |
+| 3 | /clear drops only the conversation history. The static prefix (instructions and tool definitions) is reloaded unchanged and still matches the cache, so it is read rather than rewritten. Nothing is summarized and no extra output is paid: the old turns are simply never sent again. | 300 | 3000 | 3300 | 0 | 0 | 0 | 130 | 170 | **3600** | **0.40** |
 | 4 | Normal turn on the new task; the cache builds up again from the post-clear baseline, far smaller than the old conversation would have grown to. | 290 | 3300 | 3590 | 0 | 0 | 0 | 90 | 110 | **3790** | **0.31** |
 | 5 | The cache keeps growing normally under the new, unrelated task, still far smaller than the discarded conversation would have reached. | 180 | 3590 | 3770 | 0 | 0 | 0 | 60 | 90 | **3920** | **0.23** |
 
@@ -46,7 +46,7 @@ Running totals by token type:
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | Normal first turn: writes the static prefix plus this turn's own content. | 3500 | 0 | 0 | 0 | 0 | 150 | 150 | **3800** | **1.18** |
 | 2 | Normal turn that reads and extends the cache built by the first turn. | 3950 | 3500 | 0 | 100 | 0 | 270 | 330 | **8050** | **1.62** |
-| 3 | /clear drops only the conversation history. The static prefix (instructions and tool definitions) is reloaded unchanged and still matches the cache, so it is read rather than rewritten. Nothing is summarised and no extra output is paid: the old turns are simply never sent again. | 4250 | 6500 | 0 | 100 | 0 | 400 | 500 | **11650** | **2.03** |
+| 3 | /clear drops only the conversation history. The static prefix (instructions and tool definitions) is reloaded unchanged and still matches the cache, so it is read rather than rewritten. Nothing is summarized and no extra output is paid: the old turns are simply never sent again. | 4250 | 6500 | 0 | 100 | 0 | 400 | 500 | **11650** | **2.03** |
 | 4 | Normal turn on the new task; the cache builds up again from the post-clear baseline, far smaller than the old conversation would have grown to. | 4540 | 9800 | 0 | 100 | 0 | 490 | 610 | **15440** | **2.33** |
 | 5 | The cache keeps growing normally under the new, unrelated task, still far smaller than the discarded conversation would have reached. | 4720 | 13390 | 0 | 100 | 0 | 550 | 700 | **19360** | **2.56** |
 

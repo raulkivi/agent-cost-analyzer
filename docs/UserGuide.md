@@ -340,8 +340,11 @@ unknown for that turn — the app never shows a fabricated `0` in its place,
 and once one turn's own cost is unknown the cumulative total for that row
 and every later row is also an em dash rather than a total that silently
 skips it. The small line chart next
-to the session title (when visible) is an AI-Credits-per-turn sparkline; it
-only appears when every turn in the session has a known AI Credits value.
+to the session title (when visible) is an AI-Credits-per-turn sparkline. It
+draws the turns with a known AI Credits value as a line; a turn with an
+unknown value is a dashed gap where the line breaks, and a lone known turn is a
+dot. It is replaced by "AI Credits: unavailable" only when no turn has a known
+value.
 
 The **Trigger** column flags turns where something out of the ordinary
 happened mid-session — a `compaction` event (shown above), a `tool

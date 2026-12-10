@@ -292,7 +292,7 @@ function ComparisonResult({ data, wide, vendorName, onRemove }: ResultProps) {
         </div>
         <SimulatedBadge />
       </div>
-      <ReplayCompareBars ariaLabel="Simulated total per model" bars={bars} measured={measured} format={(value) => formatAmount(value, currency)} />
+      <ReplayCompareBars ariaLabel="Simulated total per model" unit={currency} bars={bars} measured={measured} format={(value) => formatAmount(value, currency)} />
       <p className="text-muted" style={{ margin: 0, fontSize: 12 }}>
         One hue for every model; the session's own model is told apart by its hatching and outline. The axis starts at {zero}.
       </p>

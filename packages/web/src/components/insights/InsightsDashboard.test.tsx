@@ -287,6 +287,17 @@ describe("InsightsDashboard", () => {
     expect(screen.queryByText("No known AI Credits in the current selection.")).not.toBeInTheDocument();
   });
 
+  // Charts-core §7 (W11): a token type some turns lack is not drawn as a complete sum.
+  it("marks a model's tokens as partly known when a type is known for only some of its turns", async () => {
+    renderDashboard();
+    const chart = await screen.findByRole("group", { name: /^Tokens by model/ });
+    expect(chart.querySelector('[data-partial="claude"]')).toBeInTheDocument();
+
+    fireEvent.click(within(chart).getByRole("button", { name: "View as table" }));
+    const claude = within(within(chart).getByRole("table")).getByRole("rowheader", { name: "claude" }).closest("tr")!;
+    expect(within(claude).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["300", "300", "1600 (2 of 3 turns known)", "unknown", "150", "2350", "partly known; Reasoning: No reasoning tokens recorded for this model's turns"]);
+  });
+
   it("reloads for another range and drops the selections", async () => {
     const { loadDataset } = renderDashboard();
     await screen.findByRole("group", { name: "AI Credits" });

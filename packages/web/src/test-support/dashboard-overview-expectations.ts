@@ -82,8 +82,12 @@ export async function expectChartTables(user: User): Promise<void> {
   ]);
   const tables: Record<string, [string[], string[][]]> = {
     "Tokens by model": [
-      ["Category", "Uncached input", "Cache write", "Cache read", "Reasoning", "Output", "Total"],
-      [["claude", "300", "300", "1600", "0", "150", "2350"], ["gpt-5", "100", "100", "800", "0", "50", "1050"]],
+      // §7 (W11): a type some turns lack is partial, one no turn reports reads unknown, never 0.
+      ["Category", "Uncached input", "Cache write", "Cache read", "Reasoning", "Output", "Total", "Note"],
+      [
+        ["claude", "300", "300", "1600 (2 of 3 turns known)", "unknown", "150", "2350", "partly known; Reasoning: No reasoning tokens recorded for this model's turns"],
+        ["gpt-5", "100", "100", "800", "unknown", "50", "1050", "partly known; Reasoning: No reasoning tokens recorded for this model's turns"],
+      ],
     ],
     "Tool calls by tool": [
       ["Category", "Succeeded", "Failed", "Unknown", "Total"],

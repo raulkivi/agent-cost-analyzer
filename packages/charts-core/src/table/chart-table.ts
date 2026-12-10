@@ -19,6 +19,9 @@ export interface TableRow {
   readonly header: string;
   // One per entry of ChartTable.columns.
   readonly cells: readonly TableCell[];
+  // The kind of the row's whole figure, when its first cell is only one part
+  // of it (a stacked row); otherwise the first cell's state is the row's.
+  readonly state?: CellState;
 }
 
 // A line under the rows that is not a period: a reference line or a marker.

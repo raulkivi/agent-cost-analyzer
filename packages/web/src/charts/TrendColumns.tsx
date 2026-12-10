@@ -3,10 +3,8 @@
 import { useId } from "react";
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import {
-  columnsOverTimeSummary,
   layoutColumnsOverTime,
   toTable,
-  UNKNOWN_TEXT,
   type ColumnsFrame,
   type ColumnsOverTimeModel,
   type ValueFormatter,
@@ -14,6 +12,7 @@ import {
 import { useContainerWidth } from "../lib/use-container-width.js";
 import { chartTableProps } from "./chart-table-props.js";
 import { roundedTopRectPath } from "./chart-parts.js";
+import { ColumnGaps, columnsChartName } from "./column-marks.js";
 import { ViewAsTable } from "./ViewAsTable.js";
 
 interface TrendColumnsProps {
@@ -62,15 +61,6 @@ export function trendFrame(containerWidth: number | undefined, model: ColumnsOve
   };
 }
 
-// The accessible name says what a sighted reader sees: how many periods
-// are unknown.
-function chartName(model: ColumnsOverTimeModel): string {
-  const { unknownCount } = columnsOverTimeSummary(model);
-  if (unknownCount === 0) return model.title;
-  const noun = model.periodLabel.toLowerCase();
-  return `${model.title}, ${unknownCount} ${unknownCount === 1 ? noun : `${noun}s`} ${UNKNOWN_TEXT}`;
-}
-
 // One measure over time as columns: click (Ctrl/⌘ to add) selects a column
 // — a selection surface like a QlikView chart — plus "View as table". A
 // thin renderer: the layout and the table come from the chart core.
@@ -98,12 +88,11 @@ export function TrendColumns({ model, format, selectedKeys = [], onSelect, empty
     const extra = rest.map((cell) => cell.text).filter((text) => text !== "").join("; ");
     return `${row.header}: ${value!.text}${extra === "" ? "" : ` (${extra})`}`;
   };
-  const wordWidth = UNKNOWN_TEXT.length * LABEL_CHAR_WIDTH;
 
   return (
     <ViewAsTable kicker={kicker} table={chartTableProps(table)}>
       <div className="chart-scroll" ref={scrollRef}>
-        <svg role="group" aria-label={chartName(model)} data-chart={layout.kind} width={width} height={HEIGHT} className="chart-svg">
+        <svg role="group" aria-label={columnsChartName(model)} data-chart={layout.kind} width={width} height={HEIGHT} className="chart-svg">
           <defs>
             <pattern id={hatchId} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
               <rect width="6" height="6" fill="var(--color-bg)" />
@@ -118,19 +107,7 @@ export function TrendColumns({ model, format, selectedKeys = [], onSelect, empty
               </text>
             </g>
           ))}
-          {layout.gaps.map((gap) => {
-            // The word sits in the margin above the run, kept inside the plot's sides.
-            const center = left + gap.rect.x + gap.rect.width / 2;
-            const x = Math.min(Math.max(center, left + wordWidth / 2), left + layout.width - wordWidth / 2);
-            return (
-              <g key={gap.keys[0]} data-unknown="">
-                <rect x={left + gap.rect.x} y={top + gap.rect.y} width={gap.rect.width} height={gap.rect.height} className="cost-gap-band" />
-                <text x={x} y={top - 2} textAnchor="middle" className="chart-axis-text">
-                  {gap.label}
-                </text>
-              </g>
-            );
-          })}
+          <ColumnGaps layout={layout} left={left} top={top} />
           {layout.slots.map((slot, index) => {
             const selected = selectedKeys.includes(slot.key);
             const select = (event: MouseEvent | KeyboardEvent) => onSelect?.(slot.key, event.ctrlKey || event.metaKey);

@@ -150,7 +150,7 @@ When a task falls within a skill's domain, read its file before starting.
 </skill>
 <skill>
 <name>log-triage</name>
-<description>Group repeated log lines, find the first failure and summarise the likely cause.</description>
+<description>Group repeated log lines, find the first failure and summarize the likely cause.</description>
 <file>/home/user/.agent/skills/log-triage/SKILL.md</file>
 </skill>
 <skill>

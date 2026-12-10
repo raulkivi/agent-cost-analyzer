@@ -53,6 +53,23 @@ describe("AuditRollupPanel", () => {
     expect(screen.queryByText(/Agent Host session/)).not.toBeInTheDocument();
   });
 
+  it("counts the tool calls that have no time under the per-day chart, instead of leaving them out silently", async () => {
+    const rollup = makeAuditRollup();
+    renderPanel(vi.fn().mockResolvedValue({ ...rollup, totals: { ...rollup.totals, toolCalls: 13 } }));
+
+    expect(await screen.findByText("3 tool calls have no time, so they are not on any day above.")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "View as table" })[0]!);
+    const table = screen.getByRole("table", { name: "Tool-call outcomes per day" });
+    expect(within(table).getByRole("rowheader", { name: "Calls with no time" })).toBeInTheDocument();
+    expect(within(table).getByText("3 tool calls have no time, so they are not on any day above.")).toBeInTheDocument();
+  });
+
+  it("says nothing about untimed calls when every call sits on a day", async () => {
+    renderPanel();
+    await screen.findByRole("group", { name: "Sessions" });
+    expect(screen.queryByText(/have no time|has no time/)).not.toBeInTheDocument();
+  });
+
   it("loads exactly once without an injected clock (regression: re-render loop)", async () => {
     const loadRollup = vi.fn().mockResolvedValue(makeAuditRollup());
     render(<AuditRollupPanel loadRollup={loadRollup} onOpenSession={vi.fn()} />);

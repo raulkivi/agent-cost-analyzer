@@ -165,7 +165,7 @@ describe("scriptFromRequestTrace", () => {
     });
   });
 
-  it("turns a shrinking prompt into a compaction on the previous request, summarised to the new prompt", () => {
+  it("turns a shrinking prompt into a compaction on the previous request, summarized to the new prompt", () => {
     const t = trace([
       req(0, { input: 5000 }),
       req(1, { input: 9000 }),

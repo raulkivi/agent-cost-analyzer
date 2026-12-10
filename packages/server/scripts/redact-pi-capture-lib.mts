@@ -342,7 +342,7 @@ export interface CaptureSummary {
   sessions: SessionSummary[];
 }
 
-export async function summariseCapture(dir: string, input: CaptureInput): Promise<CaptureSummary> {
+export async function summarizeCapture(dir: string, input: CaptureInput): Promise<CaptureSummary> {
   const sessionsDir = path.join(dir, "sessions");
   mkdirSync(sessionsDir, { recursive: true });
   const sessionPath = path.join(sessionsDir, "capture.jsonl");
@@ -456,8 +456,8 @@ export async function redactCapture(input: RedactCaptureInput): Promise<RedactCa
   const leaks = [...new Set([...findLeaks(session.text, ctx), ...findLeaks(sidecarText, ctx)])];
   const workDir = mkdtempSync(path.join(tmpdir(), "redact-pi-verify-"));
   try {
-    const before = await summariseCapture(path.join(workDir, "a"), { sessionText: input.sessionText, records });
-    const after = await summariseCapture(path.join(workDir, "b"), { sessionText: session.text, records: redactedRecords });
+    const before = await summarizeCapture(path.join(workDir, "a"), { sessionText: input.sessionText, records });
+    const after = await summarizeCapture(path.join(workDir, "b"), { sessionText: session.text, records: redactedRecords });
     return {
       sessionText: session.text,
       sidecarText,
