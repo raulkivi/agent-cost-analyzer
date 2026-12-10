@@ -196,7 +196,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   const logProviders = useLogProviders(setFetchError);
   useProviderRoute({ control: route, providers: logProviders, notice: notify });
   const nav = useShellNavigation(route, logProviders.activeProviderId);
-  const { mode, centerView, turn: selectedTurnIndex, inspector } = nav.view;
+  const { mode, centerView, inspector } = nav.view;
   const { providers, activeProviderId } = logProviders;
 
   useEffect(() => {
