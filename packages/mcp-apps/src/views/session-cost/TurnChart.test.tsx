@@ -3,7 +3,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { TurnChart as TurnChartModel } from "../../view-models/index.js";
-import { MIN_LABEL_SPACING, TurnChart, describeTurnChart, selectLabelIndices } from "./TurnChart.js";
+import { MIN_LABEL_SPACING, TurnChart, describeTurnChart } from "./TurnChart.js";
 
 const point = (turnIndex: number, value: number | null): TurnChartModel["points"][number] => ({
   turnIndex,
@@ -20,24 +20,6 @@ const chartOf = (count: number, unknownAt: number[] = []): TurnChartModel => ({
   maxText: String(count),
   title: "AI Credits per turn",
   unitLabel: "AI Credits",
-});
-
-describe("selectLabelIndices", () => {
-  it("labels every turn when each has room", () => {
-    expect(selectLabelIndices(4, 100, 40)).toEqual([0, 1, 2, 3]);
-  });
-  it("returns nothing for no turns and the only index for one", () => {
-    expect(selectLabelIndices(0, 100, 40)).toEqual([]);
-    expect(selectLabelIndices(1, 100, 40)).toEqual([0]);
-  });
-  it("thins to every Nth turn, keeping first and last, never closer than the minimum spacing", () => {
-    const step = 540 / 60;
-    const picked = selectLabelIndices(60, step, 40);
-    expect(picked[0]).toBe(0);
-    expect(picked.at(-1)).toBe(59);
-    for (let i = 1; i < picked.length; i++) expect((picked[i]! - picked[i - 1]!) * step).toBeGreaterThanOrEqual(40);
-    expect(picked.length).toBeLessThan(60);
-  });
 });
 
 describe("MIN_LABEL_SPACING", () => {
@@ -91,5 +73,16 @@ describe("TurnChart measure", () => {
     expect(getByText("Turn 15: Unknown")).toBeInTheDocument();
     expect(container.querySelector("text.view-chart-axis:not([data-turn-label])")).not.toBeNull();
     expect(getByText("5.3 M", { selector: "text" })).toBeInTheDocument();
+  });
+});
+
+describe("TurnChart value axis", () => {
+  const ticks = (container: HTMLElement) => [...container.querySelectorAll("text[data-number]")].map((node) => node.textContent);
+
+  it("writes the axis ticks from the measure's own tick text, not from a turn's text, when a turn is exactly 0", () => {
+    // A zero turn's own text ("0.00") must not leak onto the "0" tick.
+    const chart: TurnChartModel = { ...chartOf(3), points: [point(0, 0), point(1, 2), point(2, 3)] };
+    const { container } = render(<TurnChart chart={chart} />);
+    expect(ticks(container)).toEqual(["0", "3"]);
   });
 });

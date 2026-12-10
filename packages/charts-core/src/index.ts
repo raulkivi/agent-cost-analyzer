@@ -67,6 +67,12 @@ export { barsTable } from "./bars/table.js";
 export { lines, linesSummary, runningTotal, startedData, startOf, type LineSeriesInput, type LinesInput, type LinesModel, type LinesSummary } from "./lines/model.js";
 export { layoutLines, type DrawnPoint, type LineGapMarker, type LinePoint, type LineRun, type LinesFrame, type LinesLayout, type SeriesLayout, type UnknownPoint } from "./lines/layout.js";
 export { linesTable } from "./lines/table.js";
+export { partition, partitionSummary, OTHER_KEY, type PartitionInput, type PartitionModel, type PartitionPartInput, type PartitionRow, type PartitionSummary } from "./partition/model.js";
+export { layoutPartition, type KnownPartSlot, type PartitionFrame, type PartitionLayout, type PartitionSlot, type UnknownPartSlot } from "./partition/layout.js";
+export { partitionTable } from "./partition/table.js";
+export { timeline, timelineSummary, type TimelineEventInput, type TimelineInput, type TimelineModel, type TimelineSummary } from "./timeline/model.js";
+export { layoutTimeline, type TimelineFrame, type TimelineLayout, type TimelineMark } from "./timeline/layout.js";
+export { timelineTable } from "./timeline/table.js";
 export { sharedTop, smallMultiplePanels, smallMultiples, type SmallMultipleSeries, type SmallMultiplesInput, type SmallMultiplesModel } from "./lines/small-multiples.js";
 export { waterfall, waterfallSummary, waterfallValueText, type WaterfallInput, type WaterfallModel, type WaterfallStepInput, type WaterfallSummary } from "./waterfall/model.js";
 export {

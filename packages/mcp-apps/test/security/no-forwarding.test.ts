@@ -396,23 +396,29 @@ describe("no-forwarding rule (static, over every call site in src/)", () => {
 const PACKAGES = path.resolve(here, "../../..");
 const WEB = path.join(PACKAGES, "web");
 const UI_KIT = path.join(PACKAGES, "ui-kit");
+const CHARTS_CORE = path.join(PACKAGES, "charts-core");
 
-// The web and ui-kit files the shipped views import through their exports maps,
-// and their relative imports, transitively.
+// The web, ui-kit and charts-core files the shipped views import through their
+// exports maps, and their relative imports, transitively. charts-core is the
+// chart models and layouts the views paint (Ledger v2 phase 4): it joins the
+// list so the sink rule below covers it, and a layout or table text it
+// produces is held to the same rule as any other shipped module.
 function webModules(): string[] {
   const exportMaps = new Map(
     [
       ["web", WEB],
       ["ui-kit", UI_KIT],
+      ["charts-core", CHARTS_CORE],
     ].map(([name, root]) => [name!, { root: root!, exports: (JSON.parse(readFileSync(path.join(root!, "package.json"), "utf8")) as { exports: Record<string, string> }).exports }]),
   );
   const queue: string[] = [];
   for (const source of SOURCES) {
     for (const statement of source.sf.statements) {
       if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
-      const match = /^@agent-cost-analyzer\/(web|ui-kit)\/(.+)$/.exec(statement.moduleSpecifier.text);
+      const match = /^@agent-cost-analyzer\/(web|ui-kit|charts-core)(?:\/(.+))?$/.exec(statement.moduleSpecifier.text);
       const entry = match ? exportMaps.get(match[1]!) : undefined;
-      const target = entry && match ? entry.exports[`./${match[2]}`] : undefined;
+      // A bare specifier is the package's main entry, the "." of its exports map.
+      const target = entry && match ? entry.exports[match[2] === undefined ? "." : `./${match[2]}`] : undefined;
       if (entry && target !== undefined && /\.tsx?$/.test(target)) queue.push(path.join(entry.root, target));
     }
   }
@@ -449,13 +455,13 @@ describe("no HTML or network sinks (static)", () => {
     expect(hits).toEqual([]);
   });
 
-  // U9-U11 (A23) brought web's Waterfall and SegmentedControl into the
-  // bundle; every web and ui-kit module the views import, and its relative imports,
-  // is held to the same rule.
+  // U9-U11 (A23) brought the waterfall and SegmentedControl into the
+  // bundle; every web, ui-kit and charts-core module the views import, and its
+  // relative imports, is held to the same rule.
   it("no web module the views import renders HTML from a string, evaluates code or opens a connection", () => {
     const modules = webModules();
     expect(modules.map((file) => path.relative(PACKAGES, file).split(path.sep).join("/"))).toEqual(
-      expect.arrayContaining(["web/src/charts/Waterfall.tsx", "web/src/charts/ViewAsTable.tsx", "ui-kit/src/components/ui/SegmentedControl.tsx"]),
+      expect.arrayContaining(["charts-core/src/waterfall/layout.ts", "ui-kit/src/components/ui/SegmentedControl.tsx", "charts-core/src/index.ts", "charts-core/src/columns-over-time/layout.ts"]),
     );
     const hits: string[] = [];
     for (const file of modules) {

@@ -260,8 +260,8 @@ The pattern from 3.1 is in `docs/architecture.md` §4.2.2: a feature folder hold
 | 4.2 | Renderer contract test: hatched gap for unknown, table twin exposed | medium | Sonnet | [x] |
 | 4.3a | Port the simple web charts one at a time: columns over time first, then stacked columns, horizontal bars, sparkline, replay bars | medium | Sonnet | [x] |
 | 4.3b | Port the cost time chart (columns, lines, compact, reference line) and the waterfall | high | Opus | [x] |
-| 4.4 | Replace the eight chat-view charts with thin renderers and delete the duplicates | medium | Sonnet | [ ] |
-| 4.5 | Bundle-size test for the chat-view file. Needs the owner's size budget | low | Haiku | [ ] |
+| 4.4 | Replace the eight chat-view charts with thin renderers and delete the duplicates | medium | Sonnet | [x] |
+| 4.5 | Bundle-size test for the chat-view file. Met by the existing `packages/mcp-apps/test/bundle-size.test.ts`: 1.2 MiB uncompressed, the budget the owner set on 2026-11-07; the file is about 0.83 MiB after the chart ports | low | Haiku | [x] |
 
 The design from 4.1a is in [charts-core.md](charts-core.md): seven chart models cover the 37 charts of the register, §6 is the spec for 4.1b, §7 lists the visible changes the single missing-data rule causes, and §8 the open owner decisions. Local model record: task 4.1b-1 took two setup8 runs. The first wrote code that passed every acceptance test but was stopped by the time limit on a spelling tool its sandbox lacks, which counts as a failure; the second passed. Task 4.1b-2 passed on its first run.
 
@@ -323,7 +323,7 @@ Open questions:
 
 - [x] Should the extension panel get a visible Back control? Yes: a Back button in the panel's header, disabled when there is nothing to go back to (decided 2026-12-10, task 2.4). "Open Learn mode" leaves a panel that is already in Learn alone (decided the same day).
 
-- [ ] What size budget do the chat hosts impose on a view file? Phase 4 needs a number.
+- [x] What size budget do the chat hosts impose on a view file? 1.2 MiB uncompressed, the existing budget in `packages/mcp-apps/test/bundle-size.test.ts`.
 
 - [ ] Should the standalone app keep hash routes, or move to paths later? Hash routes are enough for both hosts today.
 

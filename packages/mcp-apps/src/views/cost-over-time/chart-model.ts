@@ -18,6 +18,8 @@ export interface ChartBar {
   state: BarState;
   value: number | null;
   title: string;
+  // Set on a partly known bar: the turns its figure covers.
+  coverage?: { known: number; total: number };
 }
 
 export interface ChartMarker {
@@ -69,7 +71,8 @@ function bar(point: PointView, currency: Currency | null): ChartBar {
     return { ...base, state: "gap", value: null, title: `${point.label}: ${otherCurrency ? `no ${unitLabelOf(currency)} figure` : "Unknown"}` };
   }
   const partial = money.coverageNote !== undefined;
-  return { ...base, state: partial ? "partial" : "known", value: money.amount, title: `${point.label}: ${money.text}${partial ? `, ${money.coverageNote}` : ""}` };
+  const coverage = partial ? money.coverage : undefined;
+  return { ...base, state: partial ? "partial" : "known", value: money.amount, title: `${point.label}: ${money.text}${partial ? `, ${money.coverageNote}` : ""}`, ...(coverage === undefined ? {} : { coverage }) };
 }
 
 const DAY_MS = 86_400_000;

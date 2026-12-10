@@ -29,11 +29,9 @@ const ALLOWED = [
 
 const KNOWN_FAILURES = [
   // Each entry names one import, so any other import of web from the chat views fails the test.
-  // The Waterfall chart moves to charts-core in Ledger v2 phase 4.
-  { rule: "forbidden", from: "mcp-apps", to: "web", specifier: "@agent-cost-analyzer/web/charts/Waterfall" },
   // The tokens and view styles move to ui-kit in Ledger v2 phase 5.
   { rule: "forbidden", from: "mcp-apps", to: "web", specifier: "@agent-cost-analyzer/web/theme.css" },
-  // The package.json dependency those two imports need; it goes when both are gone.
+  // The package.json dependency that import needs; it goes when it is gone.
   { rule: "forbidden", from: "mcp-apps", to: "web", specifier: "@agent-cost-analyzer/web" },
 ];
 
@@ -65,7 +63,6 @@ test("the known failures are the ones listed", () => {
     [...new Set(result.knownViolations.map((violation) => `${pair(violation)} (${violation.specifier})`))].sort(),
     [
       "forbidden: mcp-apps -> web (@agent-cost-analyzer/web)",
-      "forbidden: mcp-apps -> web (@agent-cost-analyzer/web/charts/Waterfall)",
       "forbidden: mcp-apps -> web (@agent-cost-analyzer/web/theme.css)",
     ],
   );

@@ -3,7 +3,7 @@
 import { known, waterfall, type WaterfallModel, type WaterfallStepInput } from "@agent-cost-analyzer/charts-core";
 import type { VarianceCurrency } from "@agent-cost-analyzer/domain";
 import { unitLabel, usdIn, type DisplayUnit } from "./cost-format.js";
-import { showsAsNoChange, type WaterfallStep } from "./project-model.js";
+import { showsAsNoChange } from "./project-model.js";
 
 // The "why cost changed" waterfall (W24) as a chart-core model. The chart is
 // built from priced turns only, so every figure is known; the turns without
@@ -28,14 +28,4 @@ export function projectWaterfallModel(row: VarianceCurrency, unit: DisplayUnit, 
     effect("mix", "Mix", row.mix),
     { key: "b", label: labels.b, kind: "total", datum: known(shown(row.costB)) },
   ]);
-}
-
-// Steps already in the shown unit (the chat view's cost change result): their
-// figures and kinds, never their levels, which the core places.
-export function waterfallModelFromSteps(title: string, steps: readonly WaterfallStep[], unit: DisplayUnit): WaterfallModel {
-  return model(
-    title,
-    unit,
-    steps.map((step) => ({ key: step.key, label: step.label, kind: step.kind === "total" ? "total" : "effect", datum: known(step.kind === "none" ? 0 : step.value) })),
-  );
 }

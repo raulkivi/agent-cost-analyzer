@@ -18,9 +18,8 @@ A new package, `packages/ui-kit`, holds the formatters, the `Tag`, `StatTile` an
 ## Consequences
 
 - `ui-kit` depends on `domain` and `react` only, and has no API client, host bridge or `fetch`.
-- Still open: `packages/mcp-apps/src/views/cost-change/CostChangeWaterfall.tsx` imports `@agent-cost-analyzer/web/charts/Waterfall`.
 - Still open: `packages/web/src/theme.css` holds the tokens and styles, and `packages/ui-kit` has no stylesheet.
-- Both open imports are listed as known failures in `scripts/package-boundaries.test.mjs`, so any other `mcp-apps` import of `web` fails the test.
+- That open import and its manifest dependency are listed as known failures in `scripts/package-boundaries.test.mjs`, so any other `mcp-apps` import of `web` fails the test.
 - Enforced by `scripts/package-boundaries.test.mjs` (allowed package edges) and `packages/ui-kit/src/package-exports.test.ts` (the `exports` map and no reach outside `ui-kit`, `domain` and `react`).
 
 ## Alternatives considered

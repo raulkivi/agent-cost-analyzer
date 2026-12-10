@@ -115,8 +115,10 @@ describe("AuditView for a date range", () => {
     const table = screen.getByRole("table", { name: "Failed calls per day" });
     expect(document.getElementById(toggle.getAttribute("aria-controls")!)).toContainElement(table);
     const rows = within(table).getAllByRole("row").map((row) => row.textContent);
-    expect(rows).toEqual(["DayFailed calls", "Oct 199", "Oct 20Unknown", "Oct 2118"]);
-    expect(within(table).getByText("Unknown")).toHaveClass("view-unknown");
+    // The table is the chart core's (charts-core.md §7, C05): a day with some outcomes unknown reads
+    // "n of m calls known" in a Coverage column, and an unknown day says "unknown" with its reason.
+    expect(rows).toEqual(["DayFailed callsCoverageNote", "Oct 19999 of 100 calls known", "Oct 20unknownno call that day has a known outcome", "Oct 211878 of 80 calls known"]);
+    expect(within(table).getByText("unknown")).toHaveClass("view-unknown");
     expect(screen.getByRole("region", { name: "Failed calls per day, scrollable" })).toHaveAttribute("tabindex", "0");
     fireEvent.click(toggle);
     expect(screen.queryByRole("table", { name: "Failed calls per day" })).toBeNull();

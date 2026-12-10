@@ -1,15 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { Tag } from "@agent-cost-analyzer/ui-kit/ui/Tag";
-import { useId, useMemo, useState } from "react";
+import { toTable } from "@agent-cost-analyzer/charts-core";
+import { useMemo } from "react";
 import type { ReactNode } from "react";
 import type { ViewBrand } from "../../brand/view-brand.js";
 import type { ReplayDetailViewModel } from "../../view-models/index.js";
+import { useTableToggle } from "../charts/chart-twin.js";
 import { ViewShell } from "../ViewShell.js";
 import { Callout } from "./Callout.js";
 import { ReplayChart } from "./ReplayChart.js";
-import { TurnTable } from "./TurnTable.js";
-import { buildReplayChart } from "./chart-model.js";
+import { replayFormat, replayModel, replayTable, unitLabelOf } from "./chart-model.js";
 import "./replay.css";
 
 // U12's replay mode (board Replay, plan §9.2 Q2, Q3, Q5): the self-check
@@ -115,11 +116,11 @@ function Assumptions({ vm }: { vm: ReplayDetailViewModel }) {
 }
 
 export function ReplayDetail({ brand, vm, kicker, lead }: { brand: ViewBrand; vm: ReplayDetailViewModel; kicker: string; lead?: ReactNode }) {
-  const chart = useMemo(() => buildReplayChart(vm.turns, vm.currency), [vm]);
-  const [table, setTable] = useState(false);
-  const tableId = useId();
-  const unitLabel = chart.unitLabel;
-  const hasChart = chart.simulated.length > 0;
+  const lines = useMemo(() => replayModel(vm.turns, vm.currency), [vm]);
+  // The core's table of the chart's model, plus the Cache column this view keeps.
+  const toggle = useTableToggle(replayTable(toTable(lines, replayFormat(vm.turns)), vm.turns), "rp-table-toggle");
+  const unitLabel = unitLabelOf(vm.currency);
+  const hasChart = vm.turns.some((turn) => turn.simulated.amount !== null);
   const meta = `Session ${vm.sessionId} · measured on ${vm.measuredModelsText} · ${vm.pricingText}`;
   return (
     <ViewShell
@@ -137,13 +138,11 @@ export function ReplayDetail({ brand, vm, kicker, lead }: { brand: ViewBrand; vm
         <div className="view-section-head">
           <h2>{`${unitLabel} per turn`}</h2>
           <span className="text-muted">measured vs simulated</span>
-          <button type="button" className="view-link rp-table-toggle" aria-expanded={table} aria-controls={tableId} onClick={() => setTable((open) => !open)}>
-            {table ? "Hide table" : "View as table"}
-          </button>
+          {toggle.button}
         </div>
         {hasChart ? (
           <>
-            <ReplayChart chart={chart} model={vm.model} />
+            <ReplayChart lines={lines} turns={vm.turns} unit={vm.currency} model={vm.model} />
             <ul className="rp-legend" aria-label="Chart key">
               <li>
                 <span className="rp-swatch rp-swatch--measured" aria-hidden="true" />
@@ -155,7 +154,7 @@ export function ReplayDetail({ brand, vm, kicker, lead }: { brand: ViewBrand; vm
               </li>
               <li>
                 <span className="rp-swatch rp-swatch--gap" aria-hidden="true" />
-                not replayed
+                unknown, for example not replayed
               </li>
             </ul>
           </>
@@ -164,7 +163,7 @@ export function ReplayDetail({ brand, vm, kicker, lead }: { brand: ViewBrand; vm
             <b>No simulated cost.</b> {`${vm.pricingText}. The simulated cost is Unknown, not 0, so there is no chart to draw.`}
           </div>
         )}
-        <div id={tableId}>{table && <TurnTable turns={vm.turns} />}</div>
+        {toggle.panel}
       </section>
 
       {vm.coverage.partial && <NotReplayed vm={vm} />}

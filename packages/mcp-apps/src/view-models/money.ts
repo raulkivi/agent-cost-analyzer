@@ -25,6 +25,8 @@ export interface MoneyView {
   // (1.0 V2b, threat-model 5.10); billed and reported never have it.
   userPriceVersionIds?: string[];
   coverageNote?: string;
+  // The turns behind the figure, set with coverageNote: a chart draws a partly known figure from them.
+  coverage?: { known: number; total: number };
   unknownNote?: string;
 }
 
@@ -81,7 +83,7 @@ export function moneyViews(total: CostTotal, basis: CostBasisChoice, currency: C
       known: true,
       estimate: converted.estimated,
       ...(total.userPriceVersionIds === undefined ? {} : { userPriceVersionIds: [...total.userPriceVersionIds] }),
-      ...(note === undefined ? {} : { coverageNote: note }),
+      ...(note === undefined ? {} : { coverageNote: note, coverage: { known: entry.knownTurns, total: converted.turns } }),
     };
   });
 }

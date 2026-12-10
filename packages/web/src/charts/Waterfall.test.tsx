@@ -3,24 +3,31 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Waterfall } from "./Waterfall.js";
-import type { WaterfallStep } from "../lib/cost/project-model.js";
+import { known, waterfall } from "@agent-cost-analyzer/charts-core";
+import { formatAmount } from "../lib/cost/cost-format.js";
+import { WaterfallChart } from "./Waterfall.js";
 
 // Phase 15 step 15.10 (plan §11.4; board 3): the price-versus-usage
 // waterfall. Each step carries its signed amount as text, increases and
 // decreases use the diverging pair plus the sign (never colour alone), and
 // "View as table" gives the same figures.
 
-const steps: WaterfallStep[] = [
-  { key: "a", label: "Aug 2026", kind: "total", value: 18240, from: 0, to: 18240 },
-  { key: "usage", label: "Usage", kind: "increase", value: 4130, from: 18240, to: 22370 },
-  { key: "price", label: "Price", kind: "decrease", value: -1860, from: 22370, to: 20510 },
-  { key: "mix", label: "Mix", kind: "increase", value: 610, from: 20510, to: 21120 },
-  { key: "b", label: "Oct 2026", kind: "total", value: 21120, from: 0, to: 21120 },
-];
+const model = waterfall({
+  title: "Why cost changed: Aug 2026 to Oct 2026",
+  unit: "AI_CREDITS",
+  stepLabel: "Step",
+  valueLabel: "AI Credits",
+  steps: [
+    { key: "a", label: "Aug 2026", kind: "total", datum: known(18240) },
+    { key: "usage", label: "Usage", kind: "effect", datum: known(4130) },
+    { key: "price", label: "Price", kind: "effect", datum: known(-1860) },
+    { key: "mix", label: "Mix", kind: "effect", datum: known(610) },
+    { key: "b", label: "Oct 2026", kind: "total", datum: known(21120) },
+  ],
+});
 
 function renderChart() {
-  return render(<Waterfall ariaLabel="Why cost changed: Aug 2026 to Oct 2026" steps={steps} unit="AI_CREDITS" />);
+  return render(<WaterfallChart model={model} format={(value) => formatAmount(value, "AI_CREDITS")} />);
 }
 
 describe("Waterfall", () => {

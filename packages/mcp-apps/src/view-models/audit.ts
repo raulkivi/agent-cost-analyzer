@@ -39,6 +39,8 @@ export interface DayPoint {
   label: string;
   value: number | null; // failed calls; null = no call that day has a known outcome
   text: string;
+  // Set when some of the day's calls have no recorded outcome: the figure counts only the known ones.
+  outcomes?: { known: number; total: number };
 }
 
 export interface CommandRow {
@@ -213,9 +215,11 @@ export function toSessionAuditViewModel(audit: SessionAudit, scope: AgentScope =
 function dayPoints(daily: AuditRollup["daily"]): DayPoint[] {
   return daily.map((day) => {
     const label = formatDay(day.date) ?? day.date;
-    if (day.toolCalls - day.unknown <= 0) return { label, value: null, text: UNKNOWN_TEXT };
+    const knownCalls = day.toolCalls - day.unknown;
+    // A listed day with no calls at all is a known 0; one whose calls all lack an outcome is unknown.
+    if (day.toolCalls > 0 && knownCalls <= 0) return { label, value: null, text: UNKNOWN_TEXT };
     const failed = failedOf(day);
-    return { label, value: failed, text: formatCount(failed) };
+    return { label, value: failed, text: formatCount(failed), ...(day.unknown > 0 ? { outcomes: { known: knownCalls, total: day.toolCalls } } : {}) };
   });
 }
 

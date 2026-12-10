@@ -180,9 +180,10 @@ flowchart LR
     domain["domain<br/>shared types, zod schemas, pure rules"]
     logger["pi-system-prompt-logger<br/>vendored pi extension, no workspace edges"]
 
-    mcp_apps -.->|"Waterfall, theme.css<br/>(known failure)"| web
+    mcp_apps -.->|"theme.css only<br/>(known failure)"| web
     mcp_apps -->|"formatters,<br/>primitives, helpers"| ui_kit
     mcp_apps -->|types| domain
+    mcp_apps -->|"chart models, layout,<br/>table data"| charts_core
     web -->|"formatters,<br/>primitives, helpers"| ui_kit
     web -->|"types, schemas"| domain
     web -->|"chart models, layout,<br/>table data"| charts_core
@@ -201,17 +202,17 @@ Each arrow points from a package to a package it depends on at build time.
 `package.json` and the imports in its `src` folder, and
 `scripts/package-boundaries.test.mjs` judges them (§11.4). The dashed arrow is
 the one known failure, `mcp-apps` to `web`, which is forbidden. It stands for
-three entries that each name one import: the `charts/Waterfall` specifier
-(until Ledger v2 phase 4), the `theme.css` specifier (until phase 5) and the
-`@agent-cost-analyzer/web` dependency in `mcp-apps`' `package.json` that
-those two need. Any other import of `web` from `mcp-apps` fails the test.
+two entries that each name one import: the `theme.css` specifier (until
+phase 5) and the `@agent-cost-analyzer/web` dependency in `mcp-apps`'
+`package.json` that it needs. Any other import of `web` from `mcp-apps` fails the test.
 
 `charts-core` (§4.6) depends on `domain` only. `web` imports it, from the first
 port of Ledger v2 phase 4 task 4.3a (the dashboard's daily columns chart); after
 4.3a the simple web charts (columns, stacked columns, bars, the sparkline and
 the replay comparison bars) render through it.
-`mcp-apps` may import it and does from task 4.4, so the diagram has no arrow
-from `mcp-apps` yet.
+`mcp-apps` imports it from task 4.4 (the chat views' columns, lines,
+partition and timeline charts, §4.6), so the diagram has the arrow
+`mcp-apps -> charts-core`.
 
 `cli` to `server` is a judged edge, not a failure: `cli` declares `server` as
 a dev dependency because the CLI bundles the server into `dist/cli.js` at
@@ -223,7 +224,7 @@ fetch a private package. The imports stay relative because `server` has no
 |---|---|
 | `domain` | Shared types, zod schemas and pure rules (§4.3) |
 | `ui-kit` | Formatters, UI primitives and view helpers shared by `web` and `mcp-apps` (§4.5) |
-| `charts-core` | Chart models, the missing-data model, scales, table data and the renderer contract (`/testing`) shared by the chart renderers of `web` and `mcp-apps`; no React, no styles (§4.6) |
+| `charts-core` | Chart models, the missing-data model, scales, table data and the renderer contract (`/testing`) shared by the chart renderers of `web` and `mcp-apps` (the chat views render through it from task 4.4); no React, no styles (§4.6) |
 | `web` | The React SPA (§4.2) |
 | `mcp-apps` | The MCP App views, built to one `dist/views.html` (§4.4) |
 | `server` | Local API, log providers, services and the MCP server (§4.1) |
@@ -726,9 +727,8 @@ is never published; the server and the extension serve the built file.
 `lib/cost/cost-format`, the `ui/Tag`, `ui/StatTile` and `ui/SegmentedControl`
 primitives, the view helpers `lib/savings/savings-view` and
 `lib/subagent-priced`, and `lib/contrast`) and on `web`'s presentational
-exports for what has not moved yet: `theme.css` and the `charts/Waterfall`
-chart, each listed in `web`'s `exports`, which keeps them free of
-any data source (constraint 3). It never imports `server`. The server in
+export for what has not moved yet: `theme.css`, listed in `web`'s `exports`,
+which keeps it free of any data source (constraint 3). It never imports `server`. The server in
 turn never imports `mcp-apps`: it reads the built HTML through `ViewSource`
 (DIP). The extension's build copies the file. The only link between a view
 and the server is the MCP tool contract, and the view checks the shape of a
@@ -736,7 +736,7 @@ result itself instead of importing the server's zod schemas, so zod stays
 out of the bundle. The build order is `domain`, `ui-kit`, `charts-core`, `web`, `mcp-apps`, then
 `server` and `vscode-extension` (`scripts/build-order.test.mjs`).
 
-The formatters, primitives and view helpers that `mcp-apps` takes from `ui-kit` are listed in §4.5. `web` re-exports them from their old paths, so its own imports and its `exports` entries keep working. `mcp-apps` still takes the `Waterfall` chart and `theme.css` from `web`, until Ledger v2 phases 4 and 5 move them.
+The formatters, primitives and view helpers that `mcp-apps` takes from `ui-kit` are listed in §4.5. `web` re-exports them from their old paths, so its own imports and its `exports` entries keep working. `mcp-apps` still takes `theme.css` from `web`, until Ledger v2 phase 5 moves it; since task 4.4 its chat views import no chart from `web`.
 
 ### 4.5 UI kit package (`packages/ui-kit`, Ledger v2 phase 1)
 
@@ -807,6 +807,13 @@ design is [plans/ledger-v2/charts-core.md](plans/ledger-v2/charts-core.md).
       between them, each drawn from the level the walk has reached; after a
       partly known or unknown step an effect is anchored backward from the
       next known total or not drawn, and connectors stop at the break;
+    - partition (`src/partition/`): a whole split into parts as one segmented
+      bar, an "Other" row for the known total minus the known parts, one
+      fixed-width marker after the segments for all unknown parts, shares
+      that round to one decimal and add up to 100.0, and a total that reads as
+      partly known when a part is unknown;
+    - timeline (`src/timeline/`): dated events on a day scale, the axis ends,
+      and which marks get a label; events carry no figure, so no missing data;
   - the table type and `toTable` (`src/table/`);
   - the scale kit (`src/scale/`): the `ScaleKit` interface in `contract.ts`
     and its implementation, the bounds-checked `ticks`, `linear`, `band` and
@@ -827,14 +834,36 @@ design is [plans/ledger-v2/charts-core.md](plans/ledger-v2/charts-core.md).
     multiples `CostSmallMultiples` (W18);
   - columns over time with price markers: `CostColumnsChart` (one series'
     cost over time, W15);
-  - waterfall: `WaterfallChart` (the project tab's cost change, W24); the
-    `Waterfall` export keeps its older props for `mcp-apps`'s cost-change
-    view and builds the model itself.
+  - waterfall: `WaterfallChart` (the project tab's cost change, W24).
 
-  The charts still on their own code (the prompt icicle, the range charts,
-  the partition and the chat views) move with task 4.4. After task 4.3b `web`
-  imports `d3-hierarchy` only in `PromptCompositionIcicle`; the `d3-scale`
-  and `d3-shape` dependencies are gone.
+  `mcp-apps` declares it too, and from task 4.4 its chat views paint the core's
+  layouts in `views/charts/` (`ColumnsChart`, `LinesChart`, `PartitionBar`,
+  `WaterfallChart`) and their own components:
+  - columns over time: the per-turn chart (C01), daily chart (C03), cost per
+    period chart (C04) and failed calls per day chart (C05);
+  - lines: the replay chart (C06);
+  - partition: the context overhead bar (C02);
+  - timeline: the price changes timeline (C07);
+  - waterfall: the cost-change view's waterfall (the chat form of W24), its
+    model built at the view (`costChangeModel`).
+
+  The chat views import no chart from `web`, only `theme.css` (until phase 5).
+  Not yet on the core in `mcp-apps`: the savings row's range bar (C08), which
+  waits for the range model (charts-core.md §3.7).
+
+  The charts still on their own code in `web` are the prompt icicle and the
+  range charts. After task 4.3b `web` imports `d3-hierarchy` only in
+  `PromptCompositionIcicle`; the `d3-scale` and `d3-shape` dependencies are
+  gone.
+- **Task 4.4 additions to the contract:** `checkPartitionLayout` (L1 to L5 plus
+  L8, the unknown marker lies after the segments, and L9, the segments run from
+  the left edge and their shares add up to 100.0), `checkPartitionRenderer`
+  (D1 to D8) and `checkTimelineLayout` (L4, L5, L8 a mark per event in date
+  order where its day puts it, L9 label spacing). The timeline has no renderer
+  check: it has no missing data and no table toggle. The rule ids L8 and L9
+  are per model family (the waterfall's and the markers' on one hand, the
+  partition's and the timeline's on the other), as each message names its
+  family. Fixtures: `contractPartitionModel` and `contractTimelineModel`.
 - **Renderer contract (task 4.2 and 4.3a):** the sub-path export
   `@agent-cost-analyzer/charts-core/testing` (`src/testing/`) holds the rules
   of [charts-core.md](plans/ledger-v2/charts-core.md) §5, one pair of checks per
@@ -3865,8 +3894,8 @@ agent-cost-analyzer/
 
 `domain` has no dependency on `server` or `web`; both of those depend on
 `domain`. This is the enforced version of constraint 3. `mcp-apps` depends
-on `domain`, on `ui-kit` and, until Ledger v2 phases 4 and 5, on `web`'s
-`Waterfall` chart and `theme.css`, never on `server` (§4.4). `ui-kit` and
+on `domain`, on `ui-kit`, on `charts-core` and, until Ledger v2 phase 5, on
+`web`'s `theme.css`, never on `server` (§4.4). `ui-kit` and
 `charts-core` depend on `domain` only, and `web` and `mcp-apps` may depend on
 them.
 
@@ -4197,8 +4226,7 @@ refactored — red-green-refactor, not tests bolted on afterward.
     folder; `scripts/package-boundaries.test.mjs` fails on an edge outside
     its `ALLOWED` list and on an edge that no longer fails but is still
     listed in `KNOWN_FAILURES` (`mcp-apps` to `web` forbidden: the
-    `Waterfall` and `theme.css` imports and the manifest dependency, each its
-    own entry). Imports from e2e, test and configuration files are
+    `theme.css` import and the manifest dependency, each its own entry). Imports from e2e, test and configuration files are
     not judged. It also pins the list of workspace packages, so a new
     package must be added on purpose. The edges are drawn in §4.0.
   - **Behavior baselines.** `packages/web/src/baselines/` holds ten

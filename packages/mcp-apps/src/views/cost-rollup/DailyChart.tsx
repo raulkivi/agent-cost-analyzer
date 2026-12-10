@@ -1,20 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { useId } from "react";
+import { columnsOverTime, known, unknown, type ColumnSlot, type ColumnsOverTimeModel, type ValueFormatter } from "@agent-cost-analyzer/charts-core";
 import type { CostRollupViewModel } from "../../view-models/index.js";
+import { TwinChart } from "../charts/chart-twin.js";
+import { ColumnsChart } from "../charts/columns-chart.js";
+import { DAILY_SPEC } from "../charts/daily-spec.js";
 
-// Daily AI Credits: one column per day. An unknown day is a hatched gap,
-// not a zero column (constraint 6). Drawn here because the shared
-// TrendColumns has no gap state (plan §5.5 board).
-
-const WIDTH = 566;
-const HEIGHT = 116;
-const LEFT = 30;
-const TOP = 10;
-const BASE = 98;
-// At the narrow 18-unit font a date like "Oct 28" is ~60 units wide; 6 labels
-// across the 532-unit plot are at least 88 apart, so they never touch.
-const MAX_LABELS = 6;
+// Daily AI Credits: one column per day, drawn from the chart core's columns
+// model. An unknown day is a hatched gap, not a zero column (constraint 6).
+// The daily rollup carries no AI Credits coverage, so a day is known or
+// unknown, never partly known.
 
 type Daily = CostRollupViewModel["daily"];
 
@@ -31,56 +26,28 @@ export function describeDailyChart(daily: Daily): string {
   return parts.join("; ");
 }
 
-export function DailyChart({ daily, formatValue }: { daily: CostRollupViewModel["daily"]; formatValue: (value: number) => string }) {
-  const hatchId = `hatch-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+// The daily figures as the core's model; the formatter is the view's own.
+export function dailyModel(daily: Daily): ColumnsOverTimeModel {
+  return columnsOverTime({
+    title: "Daily AI Credits",
+    unit: "AI_CREDITS",
+    periodLabel: "Day",
+    valueLabel: "AI Credits",
+    columns: daily.points.map((point) => ({
+      period: { key: point.date, label: point.label },
+      datum: point.value === null ? unknown("no AI Credits recorded for this day") : known(point.value),
+    })),
+  });
+}
+
+export function DailyChart({ daily, formatValue }: { daily: Daily; formatValue: ValueFormatter }) {
   const { points } = daily;
   if (points.length === 0) return <p className="text-muted chart-empty">No days in this period.</p>;
-
-  const plotWidth = WIDTH - LEFT - 4;
-  const step = plotWidth / points.length;
-  const barWidth = Math.max(1, Math.min(48, step * 0.7));
-  const max = daily.maxValue !== null && daily.maxValue > 0 ? daily.maxValue : 1;
-  const plotHeight = BASE - TOP;
-  const x = (index: number) => LEFT + index * step + (step - barWidth) / 2;
-  const labelEvery = Math.ceil(points.length / MAX_LABELS);
-
+  const model = dailyModel(daily);
+  const slotTitle = (slot: ColumnSlot, index: number) => `${points[index]!.label}: ${slot.kind === "unknown" ? "Unknown" : `${points[index]!.text} AI Credits`}`;
   return (
-    <svg className="view-chart" role="img" aria-label={describeDailyChart(daily)} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} width="100%">
-      <defs>
-        <pattern id={hatchId} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1="2.5" y1="0" x2="2.5" y2="5" stroke="var(--color-text-muted)" strokeWidth="1.4" />
-        </pattern>
-      </defs>
-      <line x1={LEFT} x2={WIDTH - 4} y1={BASE} y2={BASE} stroke="var(--color-border-tertiary, var(--color-divider))" />
-      <text x={LEFT - 5} y={BASE + 3} textAnchor="end" className="view-chart-axis">
-        0
-      </text>
-      {daily.maxValue !== null && (
-        <text x={LEFT - 5} y={TOP + 3} textAnchor="end" className="view-chart-axis">
-          {formatValue(daily.maxValue)}
-        </text>
-      )}
-      {points.map((point, index) => {
-        const height = point.value !== null && point.value > 0 ? Math.max(1, (point.value / max) * plotHeight) : 1;
-        return (
-          <g key={point.date}>
-            {point.value === null ? (
-              <rect data-unknown="" x={x(index)} y={TOP} width={barWidth} height={plotHeight} fill={`url(#${hatchId})`}>
-                <title>{`${point.label}: Unknown`}</title>
-              </rect>
-            ) : (
-              <rect x={x(index)} y={BASE - height} width={barWidth} height={height} fill="var(--brand-accent)">
-                <title>{`${point.label}: ${point.text} AI Credits`}</title>
-              </rect>
-            )}
-            {index % labelEvery === 0 && (
-              <text x={x(index) + barWidth / 2} y={HEIGHT - 4} textAnchor="middle" className="view-chart-axis">
-                {point.label}
-              </text>
-            )}
-          </g>
-        );
-      })}
-    </svg>
+    <TwinChart model={model} format={formatValue}>
+      <ColumnsChart model={model} format={formatValue} spec={DAILY_SPEC} name={describeDailyChart(daily)} slotTitle={slotTitle} />
+    </TwinChart>
   );
 }

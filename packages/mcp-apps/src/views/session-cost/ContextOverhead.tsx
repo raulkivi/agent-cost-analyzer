@@ -1,10 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
+import { layoutPartition, toTable } from "@agent-cost-analyzer/charts-core";
 import type { ContextOverheadView } from "../../view-models/index.js";
+import { PARTITION_FRAME, PartitionBar } from "../charts/partition-bar.js";
+import { useTableToggle } from "../charts/chart-twin.js";
+import { contextPartition } from "./context-partition.js";
 
 // The context-overhead bar: the system prompt split into the components the
-// log names. Segments are sized by their known counts; an unknown component
-// has no segment and reads "Unknown" in the legend (constraint 6).
+// log names, drawn from the chart core's partition (C02). Segments are sized
+// by their known counts; an unknown component has a hatched marker after them
+// and reads "Unknown" in the legend (constraint 6).
 
 // The first segment is the chart bars' data accent, so a single-segment bar
 // matches the turn chart in both themes. --brand-accent-strong is the
@@ -22,26 +27,20 @@ export function ContextOverhead({ overhead }: { overhead: ContextOverheadView })
       </p>
     );
   }
+  return <SystemPromptBar overhead={overhead} systemPrompt={systemPrompt} />;
+}
 
-  const total = systemPrompt.value;
-  const known = systemPrompt.components.filter((component) => component.value !== null && component.value > 0);
-  const knownSum = known.reduce((sum, component) => sum + (component.value ?? 0), 0);
-  const rest = total === null ? 0 : Math.max(0, total - knownSum);
-  const segments = [
-    ...known.map((component) => ({ label: component.label, value: component.value ?? 0 })),
-    ...(rest > 0 ? [{ label: "Other", value: rest }] : []),
-  ];
-  const span = total !== null && total > 0 ? Math.max(total, knownSum) : knownSum;
-  const description = `System prompt ${systemPrompt.tokens.text}: ${systemPrompt.components.map((component) => `${component.label} ${component.tokens.text}`).join(", ")}`;
-
+function SystemPromptBar({ overhead, systemPrompt }: { overhead: ContextOverheadView; systemPrompt: NonNullable<ContextOverheadView["systemPrompt"]> }) {
+  const { model, format, name } = contextPartition(systemPrompt);
+  const drawn = layoutPartition(model, PARTITION_FRAME).slots.length > 0;
+  const { button, panel } = useTableToggle(toTable(model, format));
   return (
     <>
-      {span > 0 && (
-        <div className="view-stack" role="img" aria-label={description}>
-          {segments.map((segment, index) => (
-            <span key={segment.label} style={{ width: `${(segment.value / span) * 100}%`, background: SHADES[index % SHADES.length] }} />
-          ))}
-        </div>
+      {drawn && (
+        <>
+          <div className="view-twin-tools">{button}</div>
+          <PartitionBar model={model} name={name} shades={SHADES} />
+        </>
       )}
       <div className="view-legend">
         <span>System prompt {systemPrompt.tokens.text}</span>
@@ -50,6 +49,7 @@ export function ContextOverhead({ overhead }: { overhead: ContextOverheadView })
         ))}
         {overhead.unusedToolsText !== undefined && <span>{overhead.unusedToolsText}</span>}
       </div>
+      {drawn && panel}
     </>
   );
 }

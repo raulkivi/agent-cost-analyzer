@@ -124,7 +124,9 @@ describe("SessionCostView unknown values", () => {
     expect(within(row).getAllByText("Unknown")).toHaveLength(2);
     const chart = await screen.findByRole("img", { name: /AI Credits per turn/ });
     expect(chart.querySelectorAll("[data-unknown]")).toHaveLength(1);
-    expect(chart.querySelector("[data-unknown]")!.getAttribute("fill")).toContain("url(#");
+    // The marker wraps the hatched bar of each unknown turn and says "unknown" above the run (C01).
+    expect(chart.querySelector("[data-unknown] rect[fill^='url(#']")).not.toBeNull();
+    expect(chart.querySelector("[data-unknown]")!.textContent).toContain("unknown");
   });
 });
 

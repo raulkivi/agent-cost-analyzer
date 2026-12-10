@@ -276,12 +276,15 @@ describe("ReplayView, replay mode", () => {
     expect(labels).toContain("Simulated");
   });
 
-  it("leaves a hatched gap for the turns not replayed, never a zero (Q3, Q5)", () => {
+  it("leaves a hatched band for the turns not replayed and one for the measured figure that is unknown, never a zero (Q3, Q5)", () => {
     direct();
     const chart = screen.getByRole("img", { name: /AI Credits per turn/ });
-    const gap = chart.querySelector("[data-gap]");
-    expect(gap).not.toBeNull();
-    expect(gap!.querySelector("title")).toHaveTextContent(`Turns 2 and 3: not replayed, ${NO_TRACE}`);
+    const bands = chart.querySelectorAll("[data-unknown]");
+    // One per series and run, series by series: the measured figure of turn 5, the simulated figures of turns 2 and 3.
+    expect(bands).toHaveLength(2);
+    expect(bands[0]!.querySelector("title")).toHaveTextContent("Turn 5: measured unknown");
+    expect(bands[1]!.querySelector("title")).toHaveTextContent(`Turns 2 and 3: not replayed, ${NO_TRACE}`);
+    expect(bands[0]).toHaveTextContent("unknown");
     expect(screen.getByRole("img", { name: /2 turns not replayed/ })).toBeInTheDocument();
   });
 
@@ -292,7 +295,7 @@ describe("ReplayView, replay mode", () => {
   it("paints the gap's hatching at full strength, so it holds 3:1", () => {
     direct();
     const chart = screen.getByRole("img", { name: /AI Credits per turn/ });
-    const band = chart.querySelector("[data-gap] rect")!;
+    const band = chart.querySelector("[data-unknown] rect")!;
     expect(band.getAttribute("opacity") ?? "1").toBe("1");
     expect(band.getAttribute("fill-opacity") ?? "1").toBe("1");
     const hatch = chart.querySelector("pattern line")!;
@@ -304,14 +307,14 @@ describe("ReplayView, replay mode", () => {
     direct();
     expect(screen.queryByRole("table", { name: /Per-turn/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "View as table" }));
-    const table = screen.getByRole("table", { name: "Per-turn credits, measured and simulated" });
+    const table = screen.getByRole("table", { name: "AI Credits per turn" });
     const rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(7);
     expect(rows[3]).toHaveTextContent("2");
     expect(rows[3]).toHaveTextContent("4.26 AI Credits");
-    expect(rows[3]).toHaveTextContent("Unknown");
+    expect(rows[3]).toHaveTextContent("unknown");
     expect(rows[3]).toHaveTextContent(`not replayed: ${NO_TRACE}`);
-    expect(rows[6]).toHaveTextContent("Unknown");
+    expect(rows[6]).toHaveTextContent("unknown");
     expect(rows[1]).toHaveTextContent("1.49 AI Credits");
     expect(rows[1]).toHaveTextContent("cache hit");
     fireEvent.click(screen.getByRole("button", { name: "Hide table" }));

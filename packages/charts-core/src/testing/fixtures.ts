@@ -3,6 +3,8 @@
 import { bars, type BarsModel } from "../bars/model.js";
 import { columnsOverTime, type ColumnsOverTimeModel } from "../columns-over-time/model.js";
 import { lines, type LinesModel } from "../lines/model.js";
+import { partition, type PartitionModel } from "../partition/model.js";
+import { timeline, type TimelineModel } from "../timeline/model.js";
 import { known, partial, unknown, type Datum } from "../value/datum.js";
 import type { StackPart } from "../value/stack.js";
 import { waterfall, type WaterfallModel } from "../waterfall/model.js";
@@ -157,6 +159,26 @@ export function contractReferenceBarsModel(): BarsModel {
   });
 }
 
+// The partition's fixture: a known total, whole parts, a part of 0, a run of
+// two unknown parts (one marker holds both) and a remainder row, so a
+// renderer cannot pass by luck.
+export function contractPartitionModel(): PartitionModel {
+  return partition({
+    title: "System prompt",
+    unit: "tokens",
+    partLabel: "Component",
+    valueLabel: "Tokens",
+    total: known(1000),
+    parts: [
+      { key: "instructions", label: "Instructions", datum: known(600) },
+      { key: "tools", label: "Tool definitions", datum: unknown("The log does not name the tool definitions") },
+      { key: "empty", label: "Empty", datum: known(0) },
+      { key: "skills", label: "Skills", datum: known(150) },
+      { key: "mcp", label: "MCP servers", datum: unknown("The log does not count MCP tokens") },
+    ],
+  });
+}
+
 // The waterfall's fixture: a partly known first total, an effect that cannot
 // be placed (between two breaks), a run of two unknown effects, an effect
 // drawn back from the known last total, and a zero effect.
@@ -176,6 +198,20 @@ export function contractWaterfallModel(): WaterfallModel {
       { key: "none", label: "None", kind: "effect", datum: known(0) },
       { key: "b", label: "Oct 2026", kind: "total", datum: known(100, { coverage: { known: 10, total: 10 } }) },
     ],
+  });
+}
+
+// The timeline's fixture: two kinds, events a day apart (so one label is
+// dropped) and two on one day (one x), inside a period wider than the events.
+export function contractTimelineModel(): TimelineModel {
+  const event = (key: string, date: string, kind: string) => ({ key, date, kind, label: `Day ${date.slice(5)}`, description: `Day ${date.slice(5)} (${kind})` });
+  return timeline({
+    title: "Price changes",
+    since: "2026-10-01",
+    sinceLabel: "Oct 1",
+    until: "2026-12-31",
+    untilLabel: "Dec 31",
+    events: [event("d1", "2026-10-15", "documented"), event("o1", "2026-10-16", "observed"), event("d2", "2026-11-20", "documented"), event("o2", "2026-11-20", "observed"), event("d3", "2026-12-24", "documented")],
   });
 }
 

@@ -2,9 +2,6 @@
 // SPDX-License-Identifier: MIT
 import { useId } from "react";
 import { layoutWaterfall, toTable, UNKNOWN_TEXT, waterfallSummary, waterfallValueText, type ValueFormatter, type WaterfallFrame, type WaterfallModel, type WaterfallSlot } from "@agent-cost-analyzer/charts-core";
-import { formatAmount, type DisplayUnit } from "../lib/cost/cost-format.js";
-import type { WaterfallStep } from "../lib/cost/project-model.js";
-import { waterfallModelFromSteps } from "../lib/cost/waterfall-model.js";
 import { chartTableProps } from "./chart-table-props.js";
 import { ColumnGaps } from "./column-marks.js";
 import { ViewAsTable } from "./ViewAsTable.js";
@@ -96,16 +93,4 @@ export function WaterfallChart({ model, format }: { model: WaterfallModel; forma
       </svg>
     </ViewAsTable>
   );
-}
-
-interface WaterfallProps {
-  ariaLabel: string;
-  steps: WaterfallStep[];
-  unit: DisplayUnit;
-}
-
-// The chat view's cost change result (mcp-apps) still hands its steps in
-// this shape; it renders the core's model directly from task 4.4 on.
-export function Waterfall({ ariaLabel, steps, unit }: WaterfallProps) {
-  return <WaterfallChart model={waterfallModelFromSteps(ariaLabel, steps, unit)} format={(value) => formatAmount(value, unit)} />;
 }

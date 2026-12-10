@@ -124,7 +124,7 @@ The table lists every chart in the register with how today's code draws it. File
 | W21 | horizontal bars | cost per vendor | as W03 | unknown cost drawn as 0 (`ProjectTab.tsx:180`) | yes | |
 | W22 | horizontal bars | cost per model | as W03 | unknown cost drawn as 0 | yes | |
 | W23 | horizontal bars | tokens per type | as W03 | unknown counts summed as 0 (`ProjectTab.tsx:183`) | yes | |
-| W24 | waterfall | `WaterfallStep[]` | `Waterfall.tsx:32-39` own linear map, no ticks | no chart without priced turns; note lists unexplained turns | yes | wrapped by the chat view's cost-change waterfall |
+| W24 | waterfall | `WaterfallStep[]` | `Waterfall.tsx:32-39` own linear map, no ticks | no chart without priced turns; note lists unexplained turns | yes | the chat view's cost-change waterfall paints the same model (task 4.4) |
 | W25 | range bar | p50, p90 | `EstimatePanel.tsx:85-95` percent of a max | reason text instead of a range | no | chat estimate `RangeBar` (`estimate/range-bar.ts`, not in the register) |
 | W26 | horizontal bars, reference | `{value \| null}` per model | `ReplayCompareBars.tsx:31-39` own `niceScale` (1, 2, 5 steps) | the word unknown and its reason | yes | chat `replay/CompareRows.tsx` (not in the register) Implemented in 4.3a with one addition: the number of ticks asked of the shared spec is five, or fewer (2 to 4) when the plot is too narrow for their labels, so a narrow chart keeps the old 0 to 15 look (seven labels of a top of 11.69 ran into each other at about 130 px). The measured line is `data-reference`; an unknown measured total is no line and a table note. |
 | W27 | icicle | prompt tree | d3-hierarchy sums, flex rows | malformed prompts flagged | yes | |
@@ -149,9 +149,9 @@ The smallest set of core models that covers all 37:
 | `lines` | W01, W16, W17, W18 (lines), W19, C06 | 4.3a (sparkline), 4.3b |
 | `bars` (horizontal, one series or stacked, optional reference line) | W03 to W05, W07 to W09, W11 to W14, W20 to W23, W26 | 4.3a (implemented) |
 | `waterfall` | W24 | 4.3b |
-| `partition` (segmented bar, icicle) | C02, W27 | 4.4 (C02), later (W27) |
+| `partition` (segmented bar, icicle) | C02, W27 | C02 implemented in 4.4 (`src/partition/`, flat parts only), W27 later |
 | `range` (a span on one axis, optional open end) | W25, W28, C08 | later |
-| `timeline` (dated events) | C07 | 4.4 |
+| `timeline` (dated events) | C07 | implemented in 4.4 (`src/timeline/`) |
 | none | W29 is a native range input | |
 
 Merges considered and rejected: `range` into `bars` (no axis, no categories) and `timeline` into `columns-over-time` (no values).
@@ -237,6 +237,31 @@ Markers implemented in task 4.3b (W15): the model, layout and table had them; 4.
 
 The inputs of an accessible name: `columnsOverTimeSummary(model)` returns `count`, `peak` (the first highest drawn value, or `null`), `knownCount`, `partialCount`, `unknownCount`, `idleCount`, `estimatedCount` and `simulatedCount`. Renderers word them ("Daily AI Credits, 7 days; highest 4.10 on Oct 3; 2 days unknown").
 
+### 3.1a Chat columns charts (task 4.4: C01, C03, C04, C05)
+
+Implemented in task 4.4 as thin renderers over §3.1 in `packages/mcp-apps/src/views/charts/` (`ColumnsChart`, `useTableToggle`, `daily-spec.ts`), with no change to charts-core:
+
+- Each chart passes a view box, a plot (its left edge, top and baseline) and frame options (`yAxis: "data"`, bar fraction and width bounds, label rule, `capHeight` 12 for C04). The renderer paints the layout and owns no scale, tick or missing-data rule.
+- C01's compaction and model-switch events are `ColumnMarker`s of kind `event` named after the turn's key at `position` index + 0.5; the renderer draws a diamond above the column with that key. C04's price changes are markers of kind `documented` and `observed` and the renderer draws a line and a diamond at each one's `x`. Columns needed no marker change in the core.
+- A known 0 is still drawn as a 1-unit stub in C01, C03 and C05 (`zeroStub`), as today; C04 draws none. An idle period (`slot.idle`, C04's "0 turns") draws no bar.
+- The chat views carry figures already formatted, so the formatter handed to the core is a lookup of each figure's own text (`formatFromTexts`): the axis, the tooltips and the table cannot round differently.
+- The gap marker is a `data-unknown` group holding the run's box, each unknown period's hatched bar and the word "unknown" above the plot, so adjacent unknown periods share one word.
+- The toggle is the views' own `view-link` button ("View as table", then "Hide table") and the table is the core's `ChartTable` with a screen-reader caption. C05 keeps its toggle in the section head; the other three have it on a row above the chart.
+- C05 gains `outcomes` on a day point of the view model (known and total calls) so a day with some outcomes unknown is partial, and a listed day with no calls is a known 0. C04's money views gain `coverage` (known and total turns) for the partial cap's "n of m turns known".
+- The contract test is `src/views/charts/columns-chart.contract.test.tsx`: L1 to L5 and D1 to D8 with the table twin, for each chart's own view box.
+
+### 3.3a Chat replay chart (task 4.4: C06)
+
+Implemented in task 4.4 as a thin renderer over §3.3 in `packages/mcp-apps/src/views/charts/lines-chart.tsx` (`LinesChart`) and `views/replay/ReplayChart.tsx`, with no change to charts-core:
+
+- The model has two series, `measured` and `simulated`, over the turns. A turn not replayed is an unknown simulated datum whose reason is "not replayed: <reason>"; a turn with no measured figure is an unknown measured datum.
+- The renderer paints the layout (ticks, runs, gap markers, last points) and calls the core's `scaleKit.thinLabels` for the turn labels; the component holds no scale, tick, label-thinning or missing-data rule, and `selectLabelIndices` is gone.
+- The core makes gap markers per series. The band for turns not replayed therefore no longer spans both series, and a turn whose measured figure is unknown gets a band of its own: the fixture's turn 5 now has one, where today's chart only broke the line. The band covers the plot (it no longer reaches 8 units above it).
+- The table is the core's table of the model with one extra column, `Cache` (each replayed turn's cache outcome), added by `replayTable` after the core's own columns. This deviates from the contract's D6, which compares the headers and rows with the core's table exactly: the core has no per-row free text, so the column cannot come from it without changing the core's rules. The contract test therefore runs the table twin over the core's table alone (`TwinChart`) and the Cache column is tested in `chart-model.test.ts`. The old `TurnTable` is deleted.
+- The axis ticks use the money formatter and the table the figures' own text (`replayFormat`), so a tick at a value a turn also has is not given that turn's text.
+- The legend's hatched swatch now reads "unknown, for example not replayed". The chart's name adds "n figures unknown" so D5 holds.
+- The contract test is `views/replay/ReplayChart.contract.test.tsx`: L1 to L5 and D1 to D8 over a replay with turns not replayed and unknown figures, and over the lines fixture.
+
 ### 3.2 Stacked parts (task 4.3a)
 
 `columnsOverTime` gains a second column form, `{ period, parts: StackPart[] }`, next to `{ period, datum }`. The series order is fixed by a `series: { key, label }[]` list on the model.
@@ -313,7 +338,7 @@ Implemented in task 4.3b (`src/waterfall/`, W24), as specified, with these addit
 - `layoutWaterfall(model, frame)` keeps today's geometry: a step per `width / count`, a bar `min(barMax 56, 0.6 × step)` wide and centered, at least `minBarHeight` (1) tall, a domain of 0 to the highest level (at least 1e-9) with levels below 0 clipped to the baseline. A partly known total breaks the running level like an unknown step, and its remainder is a `capHeight` (8) marker on top, with that much of the plot kept free. Effects after a break are drawn back from the next known total; an effect between two breaks is a known slot with `bar: null` (its figure is written at the baseline, never drawn on a guessed level). Connectors run at the level a step ends on, into a total or into an effect that starts there; none leaves a partly known total or an unknown step.
 - The table has a row per step with the signed figures, and Coverage and Note columns when a step needs them; it has no annotations.
 - The contract: `checkWaterfallLayout` runs L1 to L5 and a waterfall rule L8 (every drawn effect spans its value; every connector is at the level its step ends on), and `checkWaterfallRenderer` runs D1 to D8 with D7 reading an effect's figure as its signed text. The fixtures are `contractWaterfallModel` (partly known first total, an effect that cannot be placed, a run of two unknown effects, an effect drawn back from the last total, a zero effect) and `contractKnownWaterfallModel`.
-- The web export `charts/Waterfall` keeps its props (`ariaLabel`, `steps`, `unit`) for the chat view (mcp-apps), which builds the core's model from them; the web dashboard builds the model at the caller (`projectWaterfallModel`). No visible change: the chart's data is priced turns only, so every step is known, and the DOM is today's apart from the contract's `data-*` hooks.
+- The web dashboard builds the model at the caller (`projectWaterfallModel`); the chat view does too (task 4.4: `costChangeModel`, painted by its own thin renderer, `views/charts/waterfall-chart.tsx`; web's `charts/Waterfall` export and its older-props wrapper are gone). No visible change: the chart's data is priced turns only, so every step is known, and the DOM is today's apart from the contract's `data-*` hooks.
 
 ### 3.6 Partition (task 4.4 for C02)
 
@@ -321,13 +346,34 @@ Input: `title`, `unit`, `total: Datum`, `parts: { key, label, datum }[]`, option
 
 Output: segments by share of the span, an "Other" segment for the known total minus the known parts, and one fixed-width unknown marker after the known segments when any part is unknown. Shares round to one decimal and add up to 100.0%.
 
+Implemented in task 4.4 for C02 (`src/partition/`: `partition`, `layoutPartition`, `partitionTable`, `partitionSummary`), flat parts only, with these choices:
+
+- The model takes `partLabel` and `valueLabel` (table headers), `total: Datum` and `parts` that are known or unknown. A partly known part and a negative figure throw `RangeError`: no source has one. The key `other` is reserved for the remainder row, which is added after the parts when the known total exceeds the known parts.
+- The model's `total` is the whole as the chart can vouch for it. It is the given total while every part is known (or a known sum, when the given total is unknown). When a part is unknown the total is partial: the larger of the given total and the known parts, with a coverage count in components ("3 of 4 components known"). With no known part and no known total it is unknown. This is how §7's "the total reads as partly known" is met even though the caller's total is a measured figure.
+- `layoutPartition(model, { width, height?, gapWidth? })` returns a slot per model row in its order: known slots with a `rect` (x from the end of the previous segment, width 0 for a part of 0) and a `share`, unknown slots with the marker's rect and reason. The span is the larger of the total and the known parts. When any part is unknown the segments use the bar's width minus `gapWidth` (default 8), and the one gap marker (`gaps`, labeled `unknown`, holding every unknown part) sits right after them; with nothing known it sits at x 0.
+- Shares are in percent with one decimal by the largest-remainder rule, so they add up to 100.0 (ties go to the earlier part). They exist only for known slots.
+- The table has the columns `valueLabel`, Share and, when any row or the total has a note, Note; one row per slot, and a Total footer whose state is the total's kind.
+- The contract: `checkPartitionLayout` runs L1 to L5 and two rules of its own, L8 (the marker is after every segment and inside the bar) and L9 (segments run from the left edge in slot order and their shares add up to 100.0). L3 has nothing to check, as a part is never partly known. `checkPartitionRenderer` runs D1 to D8 (D3 and D7 are vacuous: no partial slot, no tick). `contractPartitionModel()` is the fixture: a known total, a part of 0, a run of two unknown parts and a remainder. There is no DOM toy renderer per rule: D1 to D8 are the generic ones the other families' toys prove.
+- The chat renderer is `views/charts/partition-bar.tsx` (`PartitionBar`, contract test `partition-bar.contract.test.tsx`) with `ContextOverhead` and `session-cost/context-partition.ts` (view model to partition, and the formatter that answers with each count's own text and formats the remainder with `formatTokens`). The bar takes `width: 100` and writes each width as a percent; it paints only segments with a width above 0, in today's shades by drawn order, and the hatched marker as `[data-unknown]` with `title="unknown"`. The bar is `data-compact`: the marker is too narrow for the word, so the chart's name says "n components unknown" and the legend keeps its "Unknown". The legend, the bar's name text and the section stay the view's own. Deviations from §7: none; the bar's segments are about 8% shorter when a component is unknown, and "View as table" sits on a row above the bar.
+
 ### 3.7 Range (later)
 
 Input: `title`, `unit`, `low: Datum`, `high: Datum`, `limit?: number`, `ticks?: number[]`. Output: the solid span to `low`, the span from `low` to `high`, an open end when `high` is partial, and the limit and warn ticks. W28's "at least" total is a partial `high`.
 
+Task 4.4 does not port C08: not ported: range model deferred (charts-core.md §3.7). The model is one for W25, W28, the chat estimate's `RangeBar` and C08, and §7 gives C08 no visible change, so porting only the savings row would build the model for one decoration. `SavingsRow` keeps its own percent arithmetic until the range model is built for all four.
+
 ### 3.8 Timeline (task 4.4)
 
 Input: `title`, `since`, `until`, `events: { key, date, kind, label, description }[]`. Output: one x per event on a day scale, the start and end labels, and which events get a label. No values, so no missing data.
+
+Implemented in task 4.4 for C07 (`src/timeline/`: `timeline`, `layoutTimeline`, `timelineTable`, `timelineSummary`), with these choices:
+
+- Dates are calendar days (`YYYY-MM-DD`); a bad day, a repeated or blank key, blank text, or `since` after `until` throws `RangeError`. `kind` is a free word ("documented", "observed") that the table writes; `label` is the date as the caller writes it ("Oct 15") and the table's row header; `description` is the hover title and the table's cell. `sinceLabel` and `untilLabel` say how the axis ends read (default the date).
+- The model sorts events oldest first, equal days in the caller's order. The axis ends are `since` and `until`, or the first and last event; an event outside the period widens it and that end is written with the event's own label, so no event is ever drawn off the axis.
+- `layoutTimeline(model, { width, pad?, minLabelGap? })` puts each event at `pad + days / span * (width - 2 pad)` (defaults 8 and 40) and marks it `labeled` unless it is nearer than `minLabelGap` to the last labeled mark. An axis of one day or none puts every mark and both ends in the middle.
+- The table has the columns Kind and Description and a row per event; `timelineTable(model)` takes no formatter, which events do not need.
+- The contract: `checkTimelineLayout` runs L4 and L5 and two rules of its own: L8 (a mark per event in date order, inside the drawing, where its day puts it) and L9 (the first mark is labeled and labeled marks keep the gap). L1 to L3 and L6 have nothing to check (no figure, so no missing data), and there is no `checkTimelineRenderer`: D1 to D4, D6 and D7 have nothing to check either, and D6 is skipped while §8 decision 2 is open. `contractTimelineModel()` is the fixture. The component test `PriceTimeline.test.tsx` runs the layout contract over the view's own model and tests the DOM.
+- The chat renderer is `PriceTimeline` with `price-changes/timeline-model.ts`, which keeps `timelineEntries` (documented and observed on one rail, documented first on a shared day) and adds `priceTimeline` (entries to the core's model; the event key gets the entry's index so two changes of one day, model and channel stay two). The SVG, the classes, the diamonds, the legend, the hover titles ("Oct 15 (documented)") and the accessible name are unchanged, so there is no visible change and no toggle. Today's chart writes its end labels centered on the first and last day, so they are cut at the edges of the view box when a change falls on an end; that is unchanged.
 
 ## 4. The table twin
 
@@ -635,7 +681,7 @@ Charts outside the register that the same tasks should move, so no chart keeps i
 
 - `mcp-apps` `views/replay/CompareRows.tsx` (U12 compare mode): bars, a duplicate of W26.
 - `mcp-apps` `views/estimate/RangeBar.tsx` and `range-bar.ts` (U15): range, a duplicate of W25's geometry; its `niceMax(164)` axis of 200 becomes 180 (**visible change**).
-- `mcp-apps` `views/cost-change/CostChangeWaterfall.tsx`: wraps W24 today; it renders the waterfall model in 4.4, which removes the last `mcp-apps` import of `web`.
+- `mcp-apps` `views/cost-change/CostChangeWaterfall.tsx`: wraps W24 today; it builds the waterfall model (`cost-change-model.ts`) and `views/charts/waterfall-chart.tsx` paints it (task 4.4); no chart of `web` is imported any more, only `theme.css`.
 
 ## 8. Open decisions for the owner
 

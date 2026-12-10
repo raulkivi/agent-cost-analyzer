@@ -16,7 +16,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe("mcp-apps imports from web", () => {
-  it("takes only the Waterfall chart and theme.css from web", () => {
+  it("takes only theme.css from web", () => {
     const specifiers = new Set<string>();
     for (const file of sourceFiles(resolve(srcRoot))) {
       // This file names the specifiers it expects, so reading it would hide a removed import.
@@ -25,8 +25,8 @@ describe("mcp-apps imports from web", () => {
         specifiers.add(match[0]);
       }
     }
-    // Formatters, primitives and view helpers come from ui-kit. Ledger v2 phase 4
-    // moves Waterfall and phase 5 moves theme.css, which empties this list.
-    expect([...specifiers].sort()).toEqual(["@agent-cost-analyzer/web/charts/Waterfall", "@agent-cost-analyzer/web/theme.css"]);
+    // Formatters, primitives and view helpers come from ui-kit and the charts from
+    // charts-core. Ledger v2 phase 5 moves theme.css, which empties this list.
+    expect([...specifiers].sort()).toEqual(["@agent-cost-analyzer/web/theme.css"]);
   });
 });

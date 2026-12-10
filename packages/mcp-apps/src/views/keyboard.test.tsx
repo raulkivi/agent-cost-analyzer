@@ -355,8 +355,8 @@ describe("U12 replay by keyboard", () => {
     await tabTo(user, toggle);
     await user.keyboard("{Enter}");
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("table", { name: /Per-turn credits/ })).toBeInTheDocument();
-    await tabTo(user, screen.getByRole("region", { name: "Per-turn credits, scrollable" }));
+    expect(screen.getByRole("table", { name: "AI Credits per turn" })).toBeInTheDocument();
+    await tabTo(user, screen.getByRole("region", { name: "AI Credits per turn, scrollable" }));
     toggle.focus();
     await user.keyboard(" ");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
