@@ -91,12 +91,13 @@ Confirmed: **step-by-step PRs**, with aliases so nothing breaks in between. Each
    *Test:* an adapter-completeness test (every role mapped) and the MCP and VS Code contrast tests against the recorded host snapshots in `docs/plans/mcp-apps-spike-results/`.
    *Change:* rewrite `theme-vscode.css` and `theme-mcp-host.css` to map roles, and drop `brand.css`'s duplicated ramp.
 5a. **Paper and High contrast in the standalone app.**
-   *Decision (owner, 2026-12-10):* the standalone app keeps Commit Mono and square corners, so `tokens.json` now carries the app's `font-mono` (Commit Mono) and `radius-sm` and `radius-md` (0) until step 6 decides the type. This step is numbered 5a so the existing step numbers stay valid.
+   *Decision (owner, 2026-12-10):* the standalone app keeps Commit Mono and square corners, so `tokens.json` now carries the app's `font-mono` (Commit Mono) and `radius-sm` and `radius-md` (0) until step 6 decides the type. Step 6 then replaced Commit Mono with IBM Plex Mono. This step is numbered 5a so the existing step numbers stay valid.
    *Test:* the theme setting offers Auto, Light, Dark, Paper and High contrast, sets `html[data-color-mode]` to `paper` or `contrast`, and Auto resolves to High contrast under `prefers-contrast: more`; the computed-style spec and the contrast tests cover both new modes.
    *Change:* the theme setting and its pre-paint script in the standalone app learn the two new modes, and `theme.css` aliases follow `tokens.css` in them.
 6. **Type.**
    *Test:* `a11y.test.tsx` asserts no computed font-size under 11px, and that `.stat-tile-value` and `td.num` have `tabular-nums`.
    *Change:* swap the `@fontsource` imports in `fonts.ts` for Plex Sans and Mono, set `--font-body` to sans, and use mono only for `.mono`, code and payload.
+   *Decision (owner, 2026-12-11):* the standalone app moves to IBM Plex Sans (UI text and figures) and IBM Plex Mono (identifiers, code, payloads). This replaces the 2026-12-10 decision to keep Commit Mono until this step. Bundled: Plex Sans 400, 500 and 600, Plex Mono 400, Latin only; Source Serif 4 stays for prose. The `a11y.test.tsx` test reads the stylesheets, because jsdom does not resolve their font sizes. Kickers, axis text and the turns-table header went from 10px to 11px.
 7. **Components.**
    *Test:* each component's existing `*.test.tsx` plus a class-contract test per component (renders the classes in `bundle.css`).
    *Change:* port `bundle.css` from this system into `theme.css`'s component section, and remove `Blueprint` from in-app cards.
