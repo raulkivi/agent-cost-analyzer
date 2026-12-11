@@ -25,6 +25,7 @@ const REQUIRED: string[] = [
   "./lib/savings/savings-view",
   "./lib/subagent-priced",
   "./lib/contrast",
+  "./tokens/adapter-roles",
   "./tokens.css",
   "./tokens.json",
 ];
