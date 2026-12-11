@@ -130,10 +130,12 @@ describe("ledger colour modes in theme.css (dense-ledger-ui.md L1)", () => {
       expect(tokens.has(token), token).toBe(true);
     });
 
-    it("sets the mono stack for the UI and the serif only for prose (D3)", () => {
-      expect(tokens.get("--font-mono")).toMatch(/^"Commit Mono", ui-monospace,/);
-      expect(tokens.get("--font-body")).toBe("var(--font-mono)");
-      expect(tokens.get("--font-heading")).toBe("var(--font-mono)");
+    // Ledger v2 step 6: Plex Sans for the UI and figures, Plex Mono only for
+    // identifiers, code and payloads; the serif stays for prose.
+    it("sets the sans stack for the UI, the mono stack for identifiers and the serif for prose", () => {
+      expect(tokens.get("--font-mono")).toMatch(/^"IBM Plex Mono", ui-monospace,/);
+      expect(tokens.get("--font-body")).toMatch(/^"IBM Plex Sans", system-ui,/);
+      expect(tokens.get("--font-heading")).toBe("var(--font-body)");
       expect(tokens.get("--font-prose")).toMatch(/^"Source Serif 4", Georgia, serif$/);
     });
 
@@ -238,10 +240,10 @@ describe("ledger component rules (dense-ledger-ui.md L3)", () => {
   });
 
   it.each([".table th", ".card-kicker", ".stat-tile-label", "h6", ".field > label"])(
-    "sets %s as a mono uppercase 11px label with 0.12em tracking",
+    "sets %s as a sans uppercase 11px label with 0.12em tracking",
     (selector) => {
       const declarations = ledger(selector);
-      expect(declarations.get("font-family"), selector).toBe("var(--font-mono)");
+      expect(declarations.get("font-family"), selector).toBe("var(--font-body)");
       expect(declarations.get("font-size")).toBe("11px");
       expect(declarations.get("letter-spacing")).toBe("0.12em");
       expect(declarations.get("text-transform")).toBe("uppercase");
@@ -261,18 +263,19 @@ describe("ledger component rules (dense-ledger-ui.md L3)", () => {
     ["h2", "18px"],
     ["h3", "15px"],
     ["h4", "13px"],
-  ])("sets %s mono at %s, weight 700, no tracking", (selector, size) => {
+  ])("sets %s in the heading font at %s, weight 600, no tracking", (selector, size) => {
     const declarations = ledger(selector);
     expect(declarations.get("font-size")).toBe(size);
-    expect(declarations.get("font-weight")).toBe("700");
+    expect(declarations.get("font-family")).toBe("var(--font-heading)");
+    expect(declarations.get("font-weight")).toBe("600");
     expect(declarations.get("letter-spacing")).toBe("0");
   });
 
   it.each([".table td", ".stat-tile-value", ".chart-axis-text", ".hbar-value", ".listbox-count"])(
-    "gives %s mono tabular numbers",
+    "gives %s sans tabular numbers",
     (selector) => {
       const declarations = ledger(selector);
-      expect(declarations.get("font-family"), selector).toBe("var(--font-mono)");
+      expect(declarations.get("font-family"), selector).toBe("var(--font-body)");
       expect(declarations.get("font-variant-numeric")).toBe("tabular-nums");
     },
   );
@@ -293,7 +296,7 @@ describe("ledger component rules (dense-ledger-ui.md L3)", () => {
 
   // L6: dialog bodies also hold radios, checkboxes, labels and previews
   // (statement export, advice export); serif is for prose only (D3).
-  it("keeps dialog controls mono: only the dialog's paragraphs are serif, the body just undimmed", () => {
+  it("keeps dialog controls in the body font: only the dialog's paragraphs are serif, the body just undimmed", () => {
     const body = ledger(".dialog-body");
     expect(body.has("font-family")).toBe(false);
     expect(body.get("opacity")).toBe("1");
@@ -317,9 +320,9 @@ describe("ledger component rules (dense-ledger-ui.md L3)", () => {
     expect(declarations.get("font-size")).toBe("12px");
   });
 
-  it("keeps the KPI footnote mono 11px muted", () => {
+  it("keeps the KPI footnote sans 11px muted", () => {
     const declarations = ledger(".stat-tiles-footnote");
-    expect(declarations.get("font-family")).toBe("var(--font-mono)");
+    expect(declarations.get("font-family")).toBe("var(--font-body)");
     expect(declarations.get("font-size")).toBe("11px");
     expect(declarations.get("color")).toBe("var(--color-text-muted)");
   });
@@ -344,7 +347,7 @@ describe("ledger component rules (dense-ledger-ui.md L3)", () => {
     expect(css).toMatch(/\.seg-opt:has\(input:checked\)\s*\{[^}]*background:\s*var\(--color-accent-fill\);\s*color:\s*var\(--color-bg\)/);
   });
 
-  // Density budgets measured with Commit Mono (Dashboard <= 1480px, KPI tiles
+  // Density budgets measured with IBM Plex Sans (Dashboard <= 1480px, KPI tiles
   // <= 80px, Learn turns table without sideways scroll at 1440).
   it("tightens tiles, panels, tables and the turns table to hold the density budgets", () => {
     expect(ledger(".stat-tile").get("padding")).toBe("3px 6px");
@@ -353,16 +356,16 @@ describe("ledger component rules (dense-ledger-ui.md L3)", () => {
     expect(ledger(".seg-opt").get("padding-inline")).toBe("7px");
     expect(ledger(".table").get("font-size")).toBe("12px");
     expect(ledger(".turns-table td").get("padding")).toBe("4px");
-    expect(ledger(".turns-table th").get("font-size")).toBe("10px");
-    expect(ledger(".turns-table th").get("letter-spacing")).toBe("0.06em");
+    expect(ledger(".turns-table th").get("font-size")).toBe("11px");
+    expect(ledger(".turns-table th").get("letter-spacing")).toBe("0.02em");
   });
 
-  // Commit Mono is bundled at 400 and 700 only (fonts.ts): 600 and 500 would
+  // IBM Plex Sans is bundled at 400, 500 and 600 only (fonts.ts): a 700 would
   // be snapped by the browser, so the ledger asks for the real weights.
-  it.each(MODES)("%s mode: heading weights ask for a bundled Commit Mono weight", (mode) => {
-    expect(modeTokens(mode).get("--font-heading-weight")).toBe("700");
+  it.each(MODES)("%s mode: heading weights ask for a bundled IBM Plex Sans weight", (mode) => {
+    expect(modeTokens(mode).get("--font-heading-weight")).toBe("600");
     for (const heading of ["h1", "h2", "h3", "h4"]) {
-      expect(ledger(heading).get("font-weight") ?? ledger("h1,h2,h3,h4").get("font-weight"), heading).toBe("700");
+      expect(ledger(heading).get("font-weight") ?? ledger("h1,h2,h3,h4").get("font-weight"), heading).toBe("600");
     }
     expect(ledger(".stat-tile-value").get("font-weight")).toBe("400");
   });

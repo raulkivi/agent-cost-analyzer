@@ -168,7 +168,8 @@
      views (whose light/dark switch is another attribute) keep the
      Industry :root above.
      Tonal approach after pi.dev: one blue accent plus rust, faint alpha
-     hairlines, square corners, no shadows; mono UI, serif only for prose.
+     hairlines, square corners, no shadows; sans UI and figures, mono
+     for identifiers, serif only for prose.
      Text-safe roles reach 4.5:1 on --color-bg, --color-surface and
      --color-accent-100; marks and boundaries 3:1 (theme-contrast.test.ts,
      standalone-light and standalone-dark). Keep these blocks top-level:
@@ -220,11 +221,11 @@ html[data-color-mode="light"] {
   --color-diverging-increase: #e34948;
   --color-diverging-decrease: #1c5cab;
 
-  --font-mono: "Commit Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-prose: "Source Serif 4", Georgia, serif;
-  --font-body: var(--font-mono);
-  --font-heading: var(--font-mono);
-  --font-heading-weight: 700;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: var(--font-body);
+  --font-heading-weight: 600;
 
   --radius-sm: 0;
   --radius-md: 0;
@@ -284,11 +285,11 @@ html[data-color-mode="dark"] {
   --color-diverging-increase: #e34948;
   --color-diverging-decrease: #3987e5;
 
-  --font-mono: "Commit Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-prose: "Source Serif 4", Georgia, serif;
-  --font-body: var(--font-mono);
-  --font-heading: var(--font-mono);
-  --font-heading-weight: 700;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: var(--font-body);
+  --font-heading-weight: 600;
 
   --radius-sm: 0;
   --radius-md: 0;
@@ -581,7 +582,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
   display: flex; flex-direction: column; gap: var(--space-2);
   padding: 8px; border-radius: var(--radius-md); background: var(--color-surface);
 }
-.card-kicker { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-accent-text); }
+.card-kicker { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-accent-text); }
 .card-title {
   font-family: var(--font-heading); font-weight: var(--font-heading-weight);
   font-size: 17px; line-height: 1.2;
@@ -703,6 +704,8 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
   font-size: inherit; text-align: left; vertical-align: baseline;
 }
 .findings-where { display: inline-block; max-width: 220px; vertical-align: bottom; }
+/* Sans text is shorter than the mono it replaced: keep the 24px target (WCAG 2.5.8). */
+.table .findings-where { display: inline-block; min-height: 24px; box-sizing: border-box; line-height: 22px; }
 .findings-table { font-size: 12px; }
 .findings-table th, .findings-table td, .ledger-table th, .ledger-table td { padding: var(--space-1) var(--space-3); }
 .findings-kind { font-size: 11px; }
@@ -748,7 +751,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .chart-svg { display: block; overflow: visible; }
 .chart-grid { stroke: var(--color-neutral-300); stroke-width: 1; }
 .chart-baseline { stroke: var(--color-neutral-500); stroke-width: 1; }
-.chart-axis-text { font-size: 10px; fill: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.chart-axis-text { font-size: 11px; fill: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .chart-column { cursor: pointer; outline: none; }
 .chart-band { fill: transparent; }
 .chart-column:hover .chart-band, .chart-column:focus-visible .chart-band { fill: var(--list-row-hover-wash); }
@@ -793,7 +796,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .stat-tile { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-divider); }
 .stat-tile-label { font-size: 11px; line-height: 1.25; color: var(--color-text-muted); }
 .stat-tile--wide { grid-column: span 2; }
-.stat-tile-value { font-size: 18px; font-weight: 500; line-height: 1.15; font-variant-numeric: proportional-nums; }
+.stat-tile-value { font-size: 18px; font-weight: 500; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .stat-tile-value--alert { color: var(--alert-text); }
 .stat-tiles-footnote { margin: var(--space-2) 0 0; font-size: 11px; color: var(--color-text-muted); }
 .stat-tile-note { font-size: 11px; line-height: 1.25; color: var(--color-text-muted); }
@@ -942,6 +945,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .cost-compare { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .cost-compare-scroll { position: relative; max-height: 420px; overflow: auto; }
 .cost-compare-table { font-size: 13px; }
+.table td.num, td.num { font-variant-numeric: tabular-nums; }
 .cost-compare-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .cost-compare-table td.num { white-space: nowrap; }
 .cost-compare-table thead th { vertical-align: bottom; }
@@ -1072,7 +1076,7 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .tag-attachment { display: inline-flex; margin: var(--space-1) var(--space-2) var(--space-1) 0; }
 .blueprint--tight { padding: var(--space-3); }
 .kicker--stacked { margin-bottom: var(--space-2); }
-.sub-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-muted); }
+.sub-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-muted); }
 .sub-label--stacked { margin-bottom: var(--space-2); }
 .panel-heading { margin: 0 0 0 var(--space-1); }
 
@@ -1098,6 +1102,45 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .inspector-reasoning { margin-top: var(--space-2); border-top: 1px solid var(--color-divider); padding-top: var(--space-2); }
 .inspector-reasoning--row { display: flex; align-items: center; gap: var(--space-2); }
 .payload-pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--font-mono); font-size: 12px; line-height: 1.6; }
+
+/* — system prompt inspector (Ledger v2 step 15: PromptPart, CompositionBar) —
+   Color marks the category in the margin and never sits behind text. The
+   old color names and literal sizes, which the webview and MCP Apps views also have, keep them readable there. */
+.composition { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6); background: var(--color-surface); border: 1px solid var(--color-divider); }
+.composition-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-6); }
+.composition-note { margin: 0; font-size: 11px; }
+.composition-bar { display: flex; gap: var(--space-1); height: 16px; }
+.composition-seg { min-width: 4px; padding: 0; border: 0; cursor: pointer; overflow: hidden; font: 600 11px/16px var(--font-mono); white-space: nowrap; text-align: center; }
+.composition-seg.is-dimmed { opacity: 0.3; }
+.composition-seg.is-dimmed .composition-seg-label { visibility: hidden; }
+.composition-seg[aria-pressed="true"] { outline: 2px solid var(--color-text); outline-offset: -2px; }
+.composition-chips { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.composition-chip { display: inline-flex; align-items: center; gap: var(--space-3); min-height: 24px; padding: 0 var(--space-4); font: inherit; font-size: 12px; line-height: 16px;
+  color: var(--color-text); background: transparent; border: 1px solid var(--color-divider); border-radius: var(--radius-sm); cursor: pointer; }
+.composition-chip[aria-pressed="true"] { background: var(--color-accent-100); border-color: var(--color-text); }
+.composition-chip-num { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.composition-swatch { width: 8px; height: 8px; flex: none; }
+.prompt { background: var(--color-surface); border: 1px solid var(--color-divider); }
+.prompt-part { display: flex; }
+.prompt-part--top { border-top: 1px solid var(--color-divider); }
+.prompt-part--top:first-child { border-top: 0; }
+.prompt-part--in-selection { box-shadow: inset -3px 0 0 var(--color-accent); }
+.prompt-rail { width: 6px; flex: none; }
+.prompt-rail--nested { width: 3px; margin-left: var(--space-6); }
+.prompt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.prompt-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-6); padding: var(--space-6) var(--space-8) var(--space-3); }
+.prompt-head[aria-current="true"] { background: var(--color-accent-100); }
+.prompt-name { font-size: 14px; font-weight: 600; line-height: 20px; }
+.prompt-part:not(.prompt-part--top) .prompt-name { font-size: 13px; }
+.prompt-tag { font: 400 12px/18px var(--font-mono); color: var(--color-text-muted); }
+.prompt-size { margin-left: auto; font-size: 12px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.prompt-body { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-2) var(--space-8) var(--space-6); max-width: 76ch; }
+.prompt-body p { margin: 0; font: 400 14px/22px var(--font-prose, var(--font-body)); white-space: pre-line; }
+.prompt-cont { padding: var(--space-4) var(--space-8) 0; font-size: 11px; line-height: 16px; color: var(--color-text-muted); }
+.prompt-raw { margin: 0; padding: var(--space-2) var(--space-8) var(--space-6); font: 400 12px/18px var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.prompt-raw b { font-weight: 700; }
+.prompt-breadcrumb { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; font-size: 11px; color: var(--color-text-muted); }
+.prompt-breadcrumb li + li::before { content: "› "; }
 
 /* — app shell — */
 .nav-logo { width: 24px; height: 24px; flex: none; background: var(--color-accent-900); }
@@ -1200,7 +1243,7 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .sim-badge {
   display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; height: 18px;
   border: 1px dashed var(--color-accent-text); color: var(--color-accent-text);
-  font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
 }
 .sim-frame { border: 1px dashed var(--color-accent-text); background: var(--sim-wash); }
 .table .sim-cell {
@@ -1385,7 +1428,7 @@ html[data-color-mode] .blueprint > .corner { display: none; }
 html[data-color-mode] h1,
 html[data-color-mode] h2,
 html[data-color-mode] h3,
-html[data-color-mode] h4 { font-family: var(--font-mono); font-weight: 700; letter-spacing: 0; }
+html[data-color-mode] h4 { font-family: var(--font-heading); font-weight: 600; letter-spacing: 0; }
 html[data-color-mode] h1 { font-size: 22px; }
 html[data-color-mode] h2 { font-size: 18px; }
 html[data-color-mode] h3 { font-size: 15px; }
@@ -1396,7 +1439,7 @@ html[data-color-mode] .card-kicker,
 html[data-color-mode] .stat-tile-label,
 html[data-color-mode] h6,
 html[data-color-mode] .field > label {
-  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+  font-family: var(--font-body); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--color-text-muted);
 }
 /* A header that is already a sentence-case group stays one (see .sim-group). */
@@ -1408,7 +1451,7 @@ html[data-color-mode] .cost-compare-table tfoot th {
   font-size: 12px; letter-spacing: normal; text-transform: none; color: var(--color-text);
 }
 /* Less tracking and a slimmer Details button keep Compare inside its scroll
-   box at 360px; the wide mono labels pushed the buttons past its edge. */
+   box at 360px; the wide labels pushed the buttons past its edge. */
 html[data-color-mode] .cost-compare-table thead th { letter-spacing: 0.06em; }
 html[data-color-mode] .cost-details-button { padding-inline: 6px; }
 
@@ -1416,7 +1459,7 @@ html[data-color-mode] .seg-opt,
 html[data-color-mode] .btn,
 html[data-color-mode] .input,
 html[data-color-mode] .filter-chip { font-size: 12px; }
-/* Mono options are wider than Barlow's: trimmed padding keeps the Analyze
+/* Trimmed padding keeps the Analyze
    toolbar (range, view, cost basis) from wrapping onto a third row. */
 html[data-color-mode] .seg-opt { padding-inline: 7px; }
 /* Keyboard focus lands on the checked option, whose accent fill hides an
@@ -1431,7 +1474,7 @@ html[data-color-mode] .insights-main { gap: var(--space-3); }
 html[data-color-mode] .stat-tile-label,
 html[data-color-mode] .stat-tile-note { line-height: 1.1; }
 
-/* 12px mono with tighter leading keeps wrapped rows within the Phase 17
+/* 12px with tighter leading keeps wrapped rows within the Phase 17
    height budget. */
 html[data-color-mode] .table { font-size: 12px; line-height: 1.3; }
 /* min-height keeps the interactive row a 24px target (WCAG 2.5.8). */
@@ -1441,14 +1484,14 @@ html[data-color-mode] .table td,
 html[data-color-mode] .stat-tile-value,
 html[data-color-mode] .chart-axis-text,
 html[data-color-mode] .hbar-value,
-html[data-color-mode] .listbox-count { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+html[data-color-mode] .listbox-count { font-family: var(--font-body); font-variant-numeric: tabular-nums; }
 html[data-color-mode] .stat-tile-value { font-size: 16px; font-weight: 400; }
-/* Fifteen mono columns must fit the 880px Learn centre without sideways
+/* Fifteen columns must fit the 880px Learn center without sideways
    scrolling: slimmer cell padding and a smaller, less tracked header. */
 html[data-color-mode] .turns-table th,
 html[data-color-mode] .turns-table td { padding: 4px; }
-html[data-color-mode] .turns-table th { font-size: 10px; letter-spacing: 0.06em; }
-html[data-color-mode] .stat-tiles-footnote { font-family: var(--font-mono); font-size: 11px; color: var(--color-text-muted); }
+html[data-color-mode] .turns-table th { font-size: 11px; letter-spacing: 0.02em; }
+html[data-color-mode] .stat-tiles-footnote { font-family: var(--font-body); font-size: 11px; color: var(--color-text-muted); }
 
 html[data-color-mode] .insights-narrative,
 html[data-color-mode] .explanation-text,
@@ -1456,7 +1499,7 @@ html[data-color-mode] .assumptions-list,
 html[data-color-mode] .dialog-body > p {
   font-family: var(--font-prose); font-size: 14px; line-height: 1.5; text-transform: none; letter-spacing: normal; opacity: 1;
 }
-/* Dialog bodies also hold radios, checkboxes and previews, which stay mono;
+/* Dialog bodies also hold radios, checkboxes and previews, which stay as they are;
    only the paragraphs above are prose. */
 html[data-color-mode] .dialog-body { opacity: 1; }
 
@@ -1488,7 +1531,7 @@ html[data-color-mode] .dialog-body { opacity: 1; }
 .allowance-meter-tick { position: absolute; top: -3px; bottom: -3px; left: calc(var(--w) * 1%); width: 1px; background: var(--color-text); }
 .allowance-meter-cap { position: absolute; right: -5px; top: -3px; bottom: -3px; width: 3px; background: var(--c); }
 .allowance-meter--large { display: block; width: 100%; height: 12px; }
-.allowance-scale { position: relative; height: 14px; margin-top: 4px; font-size: 10px; color: var(--color-text-muted); }
+.allowance-scale { position: relative; height: 14px; margin-top: 4px; font-size: 11px; color: var(--color-text-muted); }
 .allowance-scale span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .allowance-scale span:first-child { transform: none; }
 .allowance-scale span:last-child { transform: translateX(-100%); }

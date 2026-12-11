@@ -8,7 +8,7 @@ import type { PromptNode } from "./system-prompt-parser.js";
 // entries, e.g. <skills> > <skill> > — matching the "tags and subtags"
 // granularity a reader actually wants to navigate by. Anything deeper
 // (a skill's own <name>/<description>/<file>) still renders as plain text
-// within its depth-3 ancestor's colored block — see system-prompt-text.ts.
+// within its depth-3 ancestor's colored block — see lib/prompt-parts.ts.
 export const MAX_MENU_DEPTH = 3;
 
 export interface MenuEntry {
@@ -80,27 +80,32 @@ function untaggedKind(node: PromptNode, parent: PromptNode, malformed: boolean):
 }
 
 // Every node, at every depth: the icicle zooms past the menu's depth-3 cap
-// and needs a color for each. A part takes the category of its top-level
-// ancestor, so nesting never changes the color; untagged text at the top
-// level follows the mapping module's rule, and middle untagged text, which
-// that rule does not name, is "other".
-export function assignColors(root: PromptNode, malformed: boolean): Map<string, string> {
-  const colors = new Map<string, string>();
+// and needs a category for each. A part takes the category of its top-level
+// ancestor, so nesting never changes it; untagged text at the top level
+// follows the mapping module's rule, and middle untagged text, which that
+// rule does not name, is "other".
+export function assignCategories(root: PromptNode, malformed: boolean): Map<string, PromptCategoryId> {
+  const categories = new Map<string, PromptCategoryId>();
 
-  function walk(node: PromptNode, topLevelColor: string | null): void {
+  function walk(node: PromptNode, topLevel: PromptCategoryId | null): void {
     for (const child of node.children) {
-      const color =
-        topLevelColor ??
-        promptColor(
-          child.tagName === null
-            ? categoryForUntagged(untaggedKind(child, node, malformed))
-            : categoryOfTagName(child.tagName),
-        );
-      colors.set(child.id, color);
-      walk(child, color);
+      const category =
+        topLevel ??
+        (child.tagName === null
+          ? categoryForUntagged(untaggedKind(child, node, malformed))
+          : categoryOfTagName(child.tagName));
+      categories.set(child.id, category);
+      walk(child, category);
     }
   }
   walk(root, null);
+  return categories;
+}
+
+// The same assignment as var() colors, for the swatches and the icicle.
+export function assignColors(root: PromptNode, malformed: boolean): Map<string, string> {
+  const colors = new Map<string, string>();
+  for (const [id, category] of assignCategories(root, malformed)) colors.set(id, promptColor(category));
   return colors;
 }
 

@@ -97,11 +97,11 @@ export async function expectNothingCaptured(): Promise<void> {
   expect(screen.getByText("No request/response data captured for this session — enable agentDebugLog.fileLogging.enabled and reload VS Code.")).toBeInTheDocument();
 }
 
-export async function expectPromptStructureInPrettyFormat(): Promise<void> {
+export async function expectPromptStructureInReadableFormat(): Promise<void> {
   expect(await screen.findByRole("heading", { name: "System prompt inspector" })).toBeInTheDocument();
   expect(await screen.findByText("System prompt loaded.")).toBeInTheDocument();
   expect(screen.getAllByRole("button", { name: /^(Preamble|Security Requirements|Skills|graphify|Name|Description)$/ }).map((button) => button.textContent)).toEqual(["Preamble", "Security Requirements", "Skills", "graphify", "Name", "Description"]);
-  expect(screen.getByLabelText("Pretty")).toBeChecked();
+  expect(screen.getByLabelText("Readable")).toBeChecked();
   expect(screen.getByLabelText("Raw")).not.toBeChecked();
   expect(screen.getByLabelText("Icicle")).not.toBeChecked();
   expect(screen.getByText("Select a section on the left to see what it does.")).toBeInTheDocument();

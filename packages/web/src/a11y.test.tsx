@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConfigStatus, ProductProfile, Session } from "@agent-cost-analyzer/domain";
@@ -24,6 +26,7 @@ import { resetHostCapabilities, setHostCapabilities } from "./host/current-host-
 import { resetViewStateStorage } from "./state/current-view-state-storage.js";
 import { makeAuditRollup, makeSessionAudit } from "./test-support/audit-fixture.js";
 import { axeViolations } from "./test-support/axe.js";
+import { parseRules } from "./test-support/css-rules.js";
 import { sampleCostComparison, sampleCostSeries } from "./test-support/cost-fixture.js";
 import { sampleInsightsDataset } from "./test-support/insights-fixture.js";
 import { makeReplay, REPLAY_PROFILES } from "./test-support/replay-fixture.js";
@@ -901,5 +904,30 @@ describe.each(Object.keys(THEMES) as ThemeName[])("axe: no WCAG 2.2 AA violation
 
       await expectNoViolations();
     });
+  });
+});
+
+// Ledger v2 step 6 (docs/plans/ledger-v2/design-system/migration.md). jsdom
+// does not resolve a stylesheet's font sizes through the cascade, so these
+// read the declarations in the two stylesheets (the pattern of
+// theme-roles.test.ts); the computed-styles Playwright spec covers the
+// resolved values in a browser.
+describe("type", () => {
+  // `?raw` CSS imports come back empty under this vitest config, so read the files.
+  const sheets = ["theme.css", "theme-vscode.css"].map((name) => readFileSync(path.join(import.meta.dirname, name), "utf-8"));
+  const declarations = sheets.flatMap((css) => parseRules(css).flatMap((rule) => rule.declarations.map(([property, value]) => ({ rule, property, value }))));
+  const declared = (selector: string, property: string): string[] =>
+    declarations.filter((entry) => entry.rule.selectors.includes(selector) && entry.property === property).map((entry) => entry.value);
+
+  it("sets no font size under 11px", () => {
+    const sizes = declarations
+      .filter((entry) => entry.property === "font-size" && /^[\d.]+px$/.test(entry.value) && parseFloat(entry.value) < 11)
+      .map((entry) => `${entry.rule.selectors.join(", ")}: ${entry.value}`);
+    expect(sizes).toEqual([]);
+  });
+
+  it("sets the KPI value and numeric table cells in tabular figures", () => {
+    expect(declared(".stat-tile-value", "font-variant-numeric")).toEqual(["tabular-nums"]);
+    expect(declared("td.num", "font-variant-numeric")).toEqual(["tabular-nums"]);
   });
 });
