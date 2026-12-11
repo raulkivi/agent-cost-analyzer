@@ -25,12 +25,12 @@ import { AUDIT_READ_SESSION_TITLE } from "../support/fixture-home.mts";
 // Regenerate after an intended visual change, and review the diff:
 //   npm run build --workspace=packages/web
 //   UPDATE_STYLE_SNAPSHOT=1 npm run test:e2e --workspace=packages/web -- specs/computed-styles.spec.ts
-// (both projects, so light and dark are written together).
+// (all four projects, so the modes are written together).
 
 const SNAPSHOT_FILE = path.resolve(import.meta.dirname, "../snapshots/computed-styles.json");
 const UPDATE = process.env.UPDATE_STYLE_SNAPSHOT === "1";
 
-type Mode = "light" | "dark";
+type Mode = "light" | "dark" | "paper" | "contrast";
 // "<mode>/<screen>" to the packed styles of that screen in that mode.
 interface Snapshot {
   properties: readonly string[];

@@ -13,7 +13,11 @@ import { defineConfig } from "@playwright/test";
 // pre-installed build can point at it (as the UI check honours too).
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 
-export default defineConfig({
+// The specs that run under Paper and High contrast as well: the axe checks of
+// the main screens, and the computed styles of the five key screens.
+const MODE_SPECS = [/computed-styles\.spec\.ts/, /mode-screens-a11y\.spec\.ts/, /overview-a11y\.spec\.ts/];
+
+export default defineConfig<{ themeChoice: string | null }>({
   testDir: "./specs",
   outputDir: "./out",
   fullyParallel: false,
@@ -26,9 +30,18 @@ export default defineConfig({
   // app's Auto mode follows prefers-color-scheme, so the dark project covers
   // the dark ledger and the light project the light one. color-mode.spec.ts
   // emulates the scheme itself, so it runs once, in the light project.
+  //
+  // Ledger v2 phase 5 step 5a adds Paper and High contrast. "paper" stores the
+  // Paper choice before the page loads; "contrast" leaves the choice on Auto
+  // and emulates prefers-contrast: more, so it also covers Auto's resolution.
+  // They run the checks that show a color: the computed-style snapshot and the
+  // axe specs (contrast included). The rest of the suite checks behavior that
+  // does not depend on the color mode and already runs twice.
   projects: [
     { name: "light", use: { colorScheme: "light" } },
     { name: "dark", use: { colorScheme: "dark" }, testIgnore: /color-mode\.spec\.ts/ },
+    { name: "paper", use: { colorScheme: "light", themeChoice: "paper" }, testMatch: MODE_SPECS },
+    { name: "contrast", use: { colorScheme: "light", contrast: "more" }, testMatch: MODE_SPECS },
   ],
   use: {
     // The app follows the browser locale; the specs expect en-US figures whatever the machine's.

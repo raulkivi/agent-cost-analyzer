@@ -313,12 +313,25 @@ describe("AppHeader", () => {
   it("shows the colour-theme switch only when the host offers it", () => {
     const props = { mode: "learn" as const, onModeChange: vi.fn(), hasConfigWarnings: false, onConfigClick: vi.fn() };
     const { rerender } = render(<AppHeader {...props} />);
-    expect(screen.queryByRole("radiogroup", { name: "Colour theme" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Color theme" })).not.toBeInTheDocument();
 
     const onColorModeChange = vi.fn();
     rerender(<AppHeader {...props} colorMode={{ preference: "auto", onChange: onColorModeChange }} />);
-    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Color theme" }), { target: { value: "dark" } });
     expect(onColorModeChange).toHaveBeenCalledWith("dark");
+  });
+
+  it("shows the density switch only when the host offers it", () => {
+    const props = { mode: "learn" as const, onModeChange: vi.fn(), hasConfigWarnings: false, onConfigClick: vi.fn() };
+    const { rerender } = render(<AppHeader {...props} />);
+    expect(screen.queryByRole("button", { name: "Display" })).not.toBeInTheDocument();
+
+    const onDensityChange = vi.fn();
+    rerender(<AppHeader {...props} density={{ preference: "dense", onChange: onDensityChange }} />);
+    expect(screen.queryByRole("radiogroup", { name: "Density" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Display" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Comfortable" }));
+    expect(onDensityChange).toHaveBeenCalledWith("comfortable");
   });
 
   it("puts the connect-agent slot after Retention and before the status text, in both modes", () => {

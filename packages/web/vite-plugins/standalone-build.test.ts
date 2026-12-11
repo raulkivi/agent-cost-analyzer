@@ -47,26 +47,30 @@ describe("web build in standalone mode (vscode-extension.md G12)", () => {
     }
   });
 
-  // Phase 17 D3: the ledger theme's fonts, Commit Mono for the UI and
-  // Source Serif 4 for prose, each in the weights it uses and the Latin
-  // subset only. Barlow is gone from the standalone build.
-  it("bundles Commit Mono and Source Serif 4 locally, in the weights the ledger theme uses", () => {
+  // Ledger v2 step 6: IBM Plex Sans for the UI and figures, IBM Plex Mono for
+  // identifiers and payloads, Source Serif 4 for prose, each in the weights
+  // it uses and the Latin subset only. Commit Mono and Barlow are gone.
+  it("bundles IBM Plex Sans, IBM Plex Mono and Source Serif 4 locally, in the weights the ledger theme uses", () => {
     const css = files
       .filter((name) => name.endsWith(".css"))
       .map((name) => readFileSync(path.join(outDir, name), "utf-8"))
       .join("\n");
 
     for (const [family, weight] of [
-      ["Commit Mono", 400],
-      ["Commit Mono", 700],
+      ["IBM Plex Sans", 400],
+      ["IBM Plex Sans", 500],
+      ["IBM Plex Sans", 600],
+      ["IBM Plex Mono", 400],
       ["Source Serif 4", 400],
       ["Source Serif 4", 600],
     ] as const) {
       expect(css).toMatch(new RegExp(`font-family:\\s*["']?${family}["']?;[^}]*font-weight:\\s*${weight}`));
     }
     for (const file of [
-      "commit-mono-latin-400-normal",
-      "commit-mono-latin-700-normal",
+      "ibm-plex-sans-latin-400-normal",
+      "ibm-plex-sans-latin-500-normal",
+      "ibm-plex-sans-latin-600-normal",
+      "ibm-plex-mono-latin-400-normal",
       "source-serif-4-latin-400-normal",
       "source-serif-4-latin-600-normal",
     ]) {
@@ -78,7 +82,10 @@ describe("web build in standalone mode (vscode-extension.md G12)", () => {
     const fonts = files.filter((name) => /\.woff2?$/.test(name));
 
     expect(fonts.filter((name) => /barlow/i.test(name))).toEqual([]);
-    expect(fonts.filter((name) => /commit-mono-latin-(200|300|500|600)-|commit-mono-.*-italic/.test(name))).toEqual([]);
+    expect(fonts.filter((name) => /commit-mono/i.test(name))).toEqual([]);
+    expect(fonts.filter((name) => /ibm-plex-sans-latin-(100|200|300|700)-|ibm-plex-sans-.*-italic/.test(name))).toEqual([]);
+    expect(fonts.filter((name) => /ibm-plex-mono-latin-(100|200|300|500|600|700)-|ibm-plex-mono-.*-italic/.test(name))).toEqual([]);
+    expect(fonts.filter((name) => /ibm-plex-(sans|mono)-(cyrillic|greek|latin-ext|vietnamese|pi|hebrew|thai)/.test(name))).toEqual([]);
     expect(fonts.filter((name) => /source-serif-4-latin-(200|300|500|700|800|900)-|source-serif-4-.*-italic/.test(name))).toEqual([]);
     expect(fonts.filter((name) => /source-serif-4-(cyrillic|greek|latin-ext|vietnamese)/.test(name))).toEqual([]);
   });

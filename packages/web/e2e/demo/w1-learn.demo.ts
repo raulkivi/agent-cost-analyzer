@@ -17,7 +17,9 @@ export const W1: DemoScene = {
     {
       label: "Flip the header switch from Light to Dark",
       beatMs: 2200,
-      action: (page, pointer) => pointer.click(page.getByRole("radiogroup", { name: "Colour theme" }).locator("label.seg-opt", { hasText: "Dark" })),
+      action: async (page) => {
+        await page.getByRole("combobox", { name: "Color theme" }).selectOption("dark");
+      },
     },
     { label: "Pick the cache basics scenario", beatMs: 1200, action: (page, pointer) => pointer.click(scenario(page, /Cache Basics/)) },
     { label: "Step to turn 2", beatMs: 900, action: (page, pointer) => pointer.click(turn(page, 2)) },

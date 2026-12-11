@@ -1,21 +1,25 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchSystemPromptText } from "../api-client/sessions.js";
 import { PromptCompositionIcicle } from "../charts/PromptCompositionIcicle.js";
 import { useEscapeKey, useFocusReturn } from "../lib/focus.js";
 import { inspectorLayout } from "../lib/inspector-layout.js";
 import { describeTag } from "../lib/system-prompt-descriptions.js";
-import { assignColors, buildMenu } from "../lib/system-prompt-menu.js";
+import { buildComposition } from "../lib/prompt-composition.js";
+import { buildPartBlocks, partBreadcrumb, visibleBlocks } from "../lib/prompt-parts.js";
+import type { PartFormat } from "../lib/prompt-parts.js";
+import type { PromptCategoryId } from "../lib/prompt-categories.js";
+import { assignCategories, assignColors, buildMenu } from "../lib/system-prompt-menu.js";
 import type { MenuEntry } from "../lib/system-prompt-menu.js";
+import { computePartSizes } from "../lib/system-prompt-part-sizes.js";
+import type { PartSizes } from "../lib/system-prompt-part-sizes.js";
 import { parseSystemPrompt } from "../lib/system-prompt-parser.js";
 import { scrollBehavior } from "../lib/reduced-motion.js";
 import type { PromptNode } from "../lib/system-prompt-parser.js";
-import { buildPrettyTextSegments } from "../lib/system-prompt-pretty.js";
-import { buildTextSegments } from "../lib/system-prompt-text.js";
 import { useContainerWidth } from "../lib/use-container-width.js";
-import type { TextSegment } from "../lib/system-prompt-text.js";
+import { CompositionBar } from "./CompositionBar.js";
+import { promptNodeDomId, PromptPart } from "./PromptPart.js";
 import { AsyncView } from "./ui/AsyncView.js";
 import { Blueprint } from "./ui/Blueprint.js";
 import { SegmentedControl } from "./ui/SegmentedControl.js";
@@ -41,10 +45,10 @@ type LoadState =
   | { status: "error"; message: string }
   | { status: "ready"; text: string };
 
-type PromptFormat = "pretty" | "raw" | "icicle";
+type PromptFormat = PartFormat | "icicle";
 
 const FORMAT_OPTIONS = [
-  { value: "pretty", label: "Pretty" },
+  { value: "readable", label: "Readable" },
   { value: "raw", label: "Raw" },
   { value: "icicle", label: "Icicle" },
 ] as const;
@@ -60,30 +64,14 @@ function navButtonPadding(depth: number): string {
   return `4px var(--space-2) 4px ${indent}px`;
 }
 
-function nodeDomId(id: string): string {
-  return `prompt-node-${id}`;
-}
-
-function renderSegments(segments: TextSegment[], selectedNodeId: string | null): ReactNode {
-  return segments.map((segment, index) => {
-    if (segment.kind === "text") {
-      return <Fragment key={index}>{segment.text}</Fragment>;
-    }
-    const isSelected = segment.nodeId === selectedNodeId;
-    return (
-      <span
-        key={segment.nodeId}
-        id={nodeDomId(segment.nodeId)}
-        data-testid={nodeDomId(segment.nodeId)}
-        style={{
-          outline: isSelected ? "2px solid var(--color-text)" : undefined,
-          outlineOffset: isSelected ? "-2px" : undefined,
-        }}
-      >
-        {renderSegments(segment.children, selectedNodeId)}
-      </span>
-    );
-  });
+// The sizes are estimates from character offsets; a prompt the module
+// rejects (over its limits) has unknown sizes, not zero.
+function sizesOf(root: PromptNode): PartSizes | null {
+  try {
+    return computePartSizes(root);
+  } catch {
+    return null;
+  }
 }
 
 export function SystemPromptInspector({
@@ -100,7 +88,11 @@ export function SystemPromptInspector({
   const [containerRef, containerWidth] = useContainerWidth<HTMLDivElement>();
   const columns = inspectorLayout(containerWidth);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [format, setFormat] = useState<PromptFormat>("pretty");
+  const [format, setFormat] = useState<PromptFormat>("readable");
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const [category, setCategory] = useState<PromptCategoryId | null>(null);
+  // A new object per request, so selecting the same node again scrolls again.
+  const [scrollRequest, setScrollRequest] = useState<{ id: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
   // §3.5: focus starts on Back and returns to the opener; Escape closes.
   const backButton = useRef<HTMLButtonElement>(null);
@@ -111,6 +103,8 @@ export function SystemPromptInspector({
     let canceled = false;
     setState({ status: "loading" });
     setSelectedId(null);
+    setCollapsed(new Set());
+    setCategory(null);
     loadPromptText(sessionId)
       .then((text) => {
         if (!canceled) setState({ status: "ready", text });
@@ -139,21 +133,59 @@ export function SystemPromptInspector({
     () => (parsed && state.status === "ready" ? buildMenu(parsed.root, parsed.malformed, state.text) : []),
     [parsed, state],
   );
-  const segments = useMemo(() => {
-    if (!parsed || state.status !== "ready" || format === "icicle") return [];
-    return format === "pretty"
-      ? buildPrettyTextSegments(parsed.root, state.text)
-      : buildTextSegments(parsed.root, state.text);
-  }, [parsed, state, format]);
+  const blocks = useMemo(
+    () =>
+      parsed && state.status === "ready"
+        ? buildPartBlocks(parsed.root, parsed.malformed, state.text, sizesOf(parsed.root))
+        : [],
+    [parsed, state],
+  );
+  const composition = useMemo(
+    () => (parsed ? buildComposition(parsed.root, parsed.malformed, sizesOf(parsed.root)) : []),
+    [parsed],
+  );
+  const categories = useMemo(() => (parsed ? assignCategories(parsed.root, parsed.malformed) : new Map()), [parsed]);
+  const shown = useMemo(
+    () => (format === "icicle" ? [] : visibleBlocks(blocks, { format, collapsed, category })),
+    [blocks, format, collapsed, category],
+  );
 
   const icicleColors = useMemo(() => (parsed ? assignColors(parsed.root, parsed.malformed) : new Map()), [parsed]);
 
   const selectedEntry: MenuEntry | undefined = menu.find((entry) => entry.node.id === selectedId);
 
+  useEffect(() => {
+    if (!scrollRequest) return;
+    const block = blocks.find((candidate) => candidate.kind === "part" && candidate.nodeId === scrollRequest.id);
+    if (!block) return;
+    document.getElementById(promptNodeDomId(block))?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+  }, [scrollRequest, blocks]);
+
+  // A selection the filter or a collapsed ancestor would hide is made
+  // visible first, so the nav always lands on the part.
   function selectNode(node: PromptNode): void {
     setSelectedId(node.id);
-    document.getElementById(nodeDomId(node.id))?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+    const block = blocks.find((candidate) => candidate.kind === "part" && candidate.nodeId === node.id);
+    if (block) {
+      const ancestors = block.path.slice(0, -1);
+      if (ancestors.some((id) => collapsed.has(id))) {
+        setCollapsed(new Set([...collapsed].filter((id) => !ancestors.includes(id))));
+      }
+      if (category !== null && categories.get(node.id) !== category) setCategory(null);
+    }
+    setScrollRequest({ id: node.id });
   }
+
+  function toggleCollapse(nodeId: string): void {
+    setCollapsed((current) => {
+      const next = new Set(current);
+      if (!next.delete(nodeId)) next.add(nodeId);
+      return next;
+    });
+  }
+
+  const selectedBlock = blocks.find((block) => block.kind === "part" && block.nodeId === selectedId);
+  const breadcrumb = selectedId ? partBreadcrumb(blocks, selectedId) : null;
 
   return (
     <div
@@ -198,6 +230,8 @@ export function SystemPromptInspector({
         }
       >
         {state.status === "ready" && parsed && (
+          <>
+          <CompositionBar entries={composition} selected={category} onSelect={setCategory} />
           <div
             data-testid="inspector-columns"
             style={{
@@ -255,7 +289,7 @@ export function SystemPromptInspector({
                   marginBottom: "var(--space-2)",
                 }}
               >
-                <div className="card-kicker">{format === "icicle" ? "Composition" : "Raw text"}</div>
+                <div className="card-kicker">{format === "icicle" ? "Composition" : "System prompt text"}</div>
                 <SegmentedControl name="promptFormat" options={FORMAT_OPTIONS} value={format} onChange={setFormat} />
               </div>
               {format === "icicle" ? (
@@ -268,18 +302,18 @@ export function SystemPromptInspector({
                   onSelect={selectNode}
                 />
               ) : (
-                <pre
-                  style={{
-                    margin: 0,
-                    whiteSpace: "pre-wrap",
-                    wordBreak: "break-word",
-                    fontFamily: "monospace",
-                    fontSize: 12,
-                    lineHeight: 1.6,
-                  }}
-                >
-                  {renderSegments(segments, selectedId)}
-                </pre>
+                <div className="prompt">
+                  {shown.map((block) => (
+                    <PromptPart
+                      key={`${block.kind}-${block.nodeId}`}
+                      block={block}
+                      format={format}
+                      selectedId={selectedId}
+                      collapsed={collapsed.has(block.nodeId)}
+                      onToggleCollapse={toggleCollapse}
+                    />
+                  ))}
+                </div>
               )}
             </Blueprint>
 
@@ -303,9 +337,23 @@ export function SystemPromptInspector({
                   const description = describeTag(selectedEntry.node.tagName, selectedEntry.node, selectedEntry.label);
                   return (
                     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+                      {breadcrumb && (
+                        <nav aria-label="Breadcrumb">
+                          <ol className="prompt-breadcrumb">
+                            {breadcrumb.map((name, index) => (
+                              <li key={index}>{name}</li>
+                            ))}
+                          </ol>
+                        </nav>
+                      )}
                       <div className="card-title" style={{ fontSize: 15 }}>
                         {selectedEntry.label}
                       </div>
+                      {selectedBlock && (
+                        <p className="text-muted" style={{ fontSize: 12, margin: 0 }}>
+                          {selectedBlock.tag ?? "untagged"} · {selectedBlock.size}
+                        </p>
+                      )}
                       <p style={{ fontSize: 13, margin: 0 }}>{description.description}</p>
                       <span
                         className={`tag ${description.sourced ? "tag-accent" : "tag-outline"}`}
@@ -328,6 +376,7 @@ export function SystemPromptInspector({
               )}
             </Blueprint>
           </div>
+          </>
         )}
       </AsyncView>
     </div>

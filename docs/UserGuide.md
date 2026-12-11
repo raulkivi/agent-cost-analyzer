@@ -1,6 +1,6 @@
 # User Guide
 
-**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-11 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 A walkthrough of the Agent Cost Analyzer's two modes — **Learn** (guided,
 bundled example sessions) and **Analyze** (your own real sessions from VS
@@ -644,13 +644,18 @@ explanation instead of an empty table.
 
 Click **Open system prompt inspector** on the System prompt tab to
 replace the session view with a full-detail breakdown of the captured
-system prompt, in three panels:
+system prompt: a **Composition by size** bar on top (one segment and one
+chip per category, with estimated tokens and share; select one to show only
+that category, **All parts** to clear), then three panels:
 
-- **Structure** (left) — a nav tree of every tagged section, color-coded
-  to match its highlight in the raw text.
-- **Raw text** (center) — the full captured prompt, toggled between
-  **Pretty** (reformatted/indented) and **Raw** (exactly as captured);
-  clicking a Structure entry scrolls to and highlights that section.
+- **Structure** (left) — a nav tree of every tagged section, with the
+  category's color beside each entry.
+- **System prompt text** (center) — the captured prompt as one block per
+  part, in three formats: **Readable** (the tag as a label in the heading,
+  the instructions as paragraphs), **Raw** (exactly as captured, with the
+  opening and closing tags in bold) and **Icicle** (a zoomable diagram to
+  full depth). Each part shows its estimated size, and a part with subparts
+  has a **Collapse** button; clicking a Structure entry scrolls to that part.
 - **Component description** (right) — a plain-language explanation of
   the selected section's purpose, tagged **Sourced** when it's backed by
   a citation into the Copilot Chat extension's own source, or **Not

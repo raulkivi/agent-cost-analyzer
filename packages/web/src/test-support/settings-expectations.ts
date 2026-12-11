@@ -42,12 +42,12 @@ export async function expectHeaderControls(): Promise<void> {
 }
 
 export async function expectColourThemeFollowsChoice(user: User): Promise<void> {
-  const theme = screen.getByRole("radiogroup", { name: "Colour theme" }); // codespell:ignore colour
-  expect(within(theme).getByLabelText("Auto")).toBeChecked();
-  await user.click(within(theme).getByLabelText("Dark"));
+  const theme = screen.getByRole("combobox", { name: "Color theme" }); // codespell:ignore colour
+  expect(within(theme).getByRole("option", { name: "Auto" })).toHaveProperty("selected", true);
+  await user.selectOptions(theme, "dark");
 
-  expect(within(theme).getByLabelText("Dark")).toBeChecked();
-  expect(within(theme).getByLabelText("Auto")).not.toBeChecked();
+  expect(within(theme).getByRole("option", { name: "Dark" })).toHaveProperty("selected", true);
+  expect(within(theme).getByRole("option", { name: "Auto" })).toHaveProperty("selected", false);
 }
 
 export async function expectConfigBannerFlow(user: User): Promise<void> {

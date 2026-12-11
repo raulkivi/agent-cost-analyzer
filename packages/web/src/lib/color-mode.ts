@@ -1,8 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-export type ColorModePreference = "auto" | "light" | "dark";
-export type ColorMode = "light" | "dark";
+import { parseThemePreference, resolveThemeMode, type SystemPreferences, type ThemeMode, type ThemePreference } from "./theme-mode.js";
 
+// Storage and DOM side of the theme setting. What the preferences are and how
+// Auto resolves lives in theme-mode.ts, the one source of truth the pre-paint
+// script in index.html mirrors.
 export const COLOR_MODE_STORAGE_KEY = "aca.colorMode";
 
 export interface ColorModeStorage {
@@ -10,25 +12,30 @@ export interface ColorModeStorage {
   setItem(key: string, value: string): void;
 }
 
-const PREFERENCES: readonly ColorModePreference[] = ["auto", "light", "dark"];
+export const PREFERS_DARK_QUERY = "(prefers-color-scheme: dark)";
+export const PREFERS_MORE_CONTRAST_QUERY = "(prefers-contrast: more)";
 
-export function resolveColorMode(preference: ColorModePreference, prefersDark: boolean): ColorMode {
-  if (preference === "auto") return prefersDark ? "dark" : "light";
-  return preference;
+type MatchMedia = (query: string) => { matches: boolean };
+
+// jsdom and very old webviews have no matchMedia: no preference then.
+export function readSystemPreferences(matchMedia: MatchMedia | undefined): SystemPreferences {
+  return {
+    prefersDark: matchMedia?.(PREFERS_DARK_QUERY).matches ?? false,
+    prefersMoreContrast: matchMedia?.(PREFERS_MORE_CONTRAST_QUERY).matches ?? false,
+  };
 }
 
 // Storage can be missing or throw (blocked site data, private windows,
 // sandboxed iframes); the preference then just doesn't persist.
-export function readColorModePreference(storage: ColorModeStorage | null): ColorModePreference {
+export function readColorModePreference(storage: ColorModeStorage | null): ThemePreference {
   try {
-    const stored = storage?.getItem(COLOR_MODE_STORAGE_KEY);
-    return PREFERENCES.find((preference) => preference === stored) ?? "auto";
+    return parseThemePreference(storage?.getItem(COLOR_MODE_STORAGE_KEY));
   } catch {
     return "auto";
   }
 }
 
-export function writeColorModePreference(storage: ColorModeStorage | null, preference: ColorModePreference): void {
+export function writeColorModePreference(storage: ColorModeStorage | null, preference: ThemePreference): void {
   try {
     storage?.setItem(COLOR_MODE_STORAGE_KEY, preference);
   } catch {
@@ -36,7 +43,7 @@ export function writeColorModePreference(storage: ColorModeStorage | null, prefe
   }
 }
 
-export function applyColorMode(root: HTMLElement, mode: ColorMode): void {
+export function applyColorMode(root: HTMLElement, mode: ThemeMode): void {
   root.dataset.colorMode = mode;
 }
 
@@ -46,10 +53,9 @@ export function initColorMode(
   enabled: boolean,
   root: HTMLElement,
   storage: ColorModeStorage | null,
-  prefersDark: boolean,
+  system: SystemPreferences,
 ): void {
   if (!enabled) return;
-  applyColorMode(root, resolveColorMode(readColorModePreference(storage), prefersDark));
+  applyColorMode(root, resolveThemeMode(readColorModePreference(storage), system));
 }
 
-export const PREFERS_DARK_QUERY = "(prefers-color-scheme: dark)";
