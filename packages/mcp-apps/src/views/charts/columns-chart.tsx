@@ -107,12 +107,12 @@ export function ColumnsChart({ model, format, tickFormat = format, spec, name, s
         const height = stub ? 1 : slot.bar.height;
         return (
           <g key={slot.key}>
-            <rect data-bar={slot.key} x={at(left + slot.bar.x)} y={at(top + slot.bar.y + slot.bar.height - height)} width={at(slot.bar.width)} height={at(height)} fill="var(--brand-accent)">
+            <rect data-bar={slot.key} x={at(left + slot.bar.x)} y={at(top + slot.bar.y + slot.bar.height - height)} width={at(slot.bar.width)} height={at(height)} fill="var(--color-accent)">
               <title>{slotTitle(slot, index)}</title>
             </rect>
             {slot.kind === "partial" && (
               // A floor: the figure covers only some of the period, so the cap above the bar is hatched.
-              <rect data-partial={slot.key} x={at(left + slot.remainder.x)} y={at(top + slot.remainder.y)} width={at(slot.remainder.width)} height={at(slot.remainder.height)} fill={`url(#${hatchId})`} stroke="var(--brand-accent)" strokeWidth="1" />
+              <rect data-partial={slot.key} x={at(left + slot.remainder.x)} y={at(top + slot.remainder.y)} width={at(slot.remainder.width)} height={at(slot.remainder.height)} fill={`url(#${hatchId})`} stroke="var(--color-accent)" strokeWidth="1" />
             )}
           </g>
         );

@@ -31,7 +31,7 @@ const segmentBackgrounds = (overhead: ContextOverheadView): string[] => {
 describe("ContextOverhead colours", () => {
   it("colours a single segment with the chart's data accent", () => {
     const backgrounds = segmentBackgrounds(overheadOf([{ label: "Instructions", value: 1000 }]));
-    expect(backgrounds).toEqual(["var(--brand-accent)"]);
+    expect(backgrounds).toEqual(["var(--color-accent)"]);
   });
 
   it("colours the second segment differently from the first", () => {
@@ -41,7 +41,7 @@ describe("ContextOverhead colours", () => {
         { label: "Tools", value: 400 },
       ]),
     );
-    expect(first).toBe("var(--brand-accent)");
+    expect(first).toBe("var(--color-accent)");
     expect(second).toBeDefined();
     expect(second).not.toBe(first);
   });
@@ -79,8 +79,8 @@ describe("ContextOverhead unknown component", () => {
 
   it("still colors the known segments from the same shades, the marker none", () => {
     const all = spans(withUnknownTools);
-    expect(all[0]!.style.background).toBe("var(--brand-accent)");
-    expect(all[1]!.style.background).toBe("var(--brand-accent-strong)");
+    expect(all[0]!.style.background).toBe("var(--color-accent)");
+    expect(all[1]!.style.background).toBe("var(--color-accent-fill-active)");
     expect(all[2]!.style.background).toBe("");
   });
 

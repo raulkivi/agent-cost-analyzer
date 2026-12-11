@@ -12,10 +12,10 @@ import { contextPartition } from "./context-partition.js";
 // and reads "Unknown" in the legend (constraint 6).
 
 // The first segment is the chart bars' data accent, so a single-segment bar
-// matches the turn chart in both themes. --brand-accent-strong is the
-// selected/hover shade, which is pale in dark mode and reads as a glaring
-// block when it is the only colour.
-const SHADES = ["var(--brand-accent)", "var(--brand-accent-strong)", "var(--color-text-muted)", "var(--color-accent-100)"];
+// matches the turn chart in both themes. --color-accent-fill-active is the
+// strong accent shade, which is pale in dark mode and reads as a glaring
+// block when it is the only color.
+const SHADES = ["var(--color-accent)", "var(--color-accent-fill-active)", "var(--color-text-muted)", "var(--color-accent-100)"];
 
 export function ContextOverhead({ overhead }: { overhead: ContextOverheadView }) {
   const { systemPrompt } = overhead;

@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, resolveCssColor, type Rgb } from "./lib/contrast.js";
+import { PATTERN_HATCH } from "./charts/chart-parts.js";
 import { PAYLOAD_TOKEN_COLORS } from "./lib/turn-payload-pretty.js";
 
 // Text contrast of the theme's own colour pairs (vscode-extension.md §3.5:
@@ -303,13 +304,17 @@ describe("categorical series palette (cost-by-repository-and-project.md §11.7)"
   // dark green and reaches 3:1 on the ledger canvas with more margin.
   const LEDGER_LIGHT = LIGHT;
   const LEDGER_DARK = DARK.map((step, index) => (index === 5 ? "#2f9a2f" : step));
+  // Step 5 maps the webview's series to the Ledger palette of the theme kind:
+  // dark for Dark Modern (so slot 6 is #2f9a2f there too) and the contrast
+  // palette for High Contrast.
+  const LEDGER_CONTRAST = ["#6fb1ff", "#ff8f5c", "#3ddba0", "#f0c000", "#ff7fb0", "#6fdc6f", "#b3a6ff", "#ff8a8a"];
   const SERIES_THEMES: { theme: Theme; steps: string[]; light: boolean; dashed: boolean }[] = [
     { theme: "standalone", steps: LIGHT, light: true, dashed: false },
     { theme: "standalone-light", steps: LEDGER_LIGHT, light: true, dashed: false },
     { theme: "standalone-dark", steps: LEDGER_DARK, light: false, dashed: false },
-    { theme: "vscode-light-modern", steps: LIGHT, light: true, dashed: false },
-    { theme: "vscode-dark-modern", steps: DARK, light: false, dashed: false },
-    { theme: "vscode-high-contrast", steps: DARK, light: false, dashed: true },
+    { theme: "vscode-light-modern", steps: LEDGER_LIGHT, light: true, dashed: false },
+    { theme: "vscode-dark-modern", steps: LEDGER_DARK, light: false, dashed: false },
+    { theme: "vscode-high-contrast", steps: LEDGER_CONTRAST, light: false, dashed: true },
   ];
 
   describe.each(SERIES_THEMES)("$theme", ({ theme, steps, dashed }) => {
@@ -373,6 +378,56 @@ describe("categorical series palette (cost-by-repository-and-project.md §11.7)"
   it("defines no ninth series colour", () => {
     const names = [...standaloneRules, ...vscodeRules].flatMap((rule) => [...rule.declarations.keys()]);
     expect(names.filter((name) => /^--color-series-(9|\d{2,})$/.test(name))).toEqual([]);
+  });
+});
+
+// Ledger v2 phase 5, step 5: the roles theme-vscode.css maps for the webview,
+// in the editor's own default themes. Text-like roles reach 4.5:1 on the page
+// and on surfaces, and on the tint they are drawn on; marks reach WCAG
+// 1.4.11's 3:1 on the page. The series and status marks are checked above.
+describe.each(["vscode-light-modern", "vscode-dark-modern", "vscode-high-contrast"] as const)("Ledger roles in the webview, %s", (theme) => {
+  const GRAPHICS = 3;
+  const TEXT_ROLES = ["--color-danger-text", "--color-rust-text", "--color-cost-up-text", "--color-cost-down-text", "--color-json-key", "--color-json-literal", "--color-json-punct"];
+  const MARK_ROLES = [
+    "--color-prompt-identity",
+    "--color-prompt-work",
+    "--color-prompt-tools",
+    "--color-prompt-style",
+    "--color-prompt-yours",
+    "--color-prompt-skills",
+    "--color-prompt-memory",
+    "--color-prompt-agents",
+    "--color-prompt-workspace",
+    "--color-prompt-other",
+    "--color-cost-up",
+    "--color-cost-down",
+    "--color-cost-unknown",
+    "--color-rust",
+    "--color-focus",
+  ];
+
+  it.each(TEXT_ROLES.flatMap((role) => ["var(--color-bg)", "var(--color-surface)"].map((ground) => [role, ground] as const)))("%s text on %s", (role, ground) => {
+    expect(ratio(theme, `var(${role})`, ground)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it.each([
+    ["--color-danger-text", "--color-danger-tint"],
+    ["--color-rust-text", "--color-rust-tint"],
+    ["--color-on-accent", "--color-accent-fill"],
+  ])("%s text on %s", (foreground, ground) => {
+    expect(ratio(theme, `var(${foreground})`, `var(${ground})`)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it.each(MARK_ROLES)("%s reaches 3:1 against the page", (role) => {
+    expect(ratio(theme, `var(${role})`, "var(--color-bg)")).toBeGreaterThanOrEqual(GRAPHICS);
+  });
+
+  // The hatching that tells stacked series and tool-call outcomes apart
+  // (chart-parts.tsx) must show on every series and status mark. White
+  // hatching is 2.6:1 on the dark Ledger error pink.
+  const PATTERNED = [...[1, 2, 3, 4, 5, 6, 7, 8].map((slot) => `--color-series-${slot}`), ...["success", "error", "interrupted", "denied", "unknown"].map((status) => `--color-status-${status}`)];
+  it.each(PATTERNED)("the pattern hatch reaches 3:1 on %s", (role) => {
+    expect(ratio(theme, PATTERN_HATCH, `var(${role})`)).toBeGreaterThanOrEqual(GRAPHICS);
   });
 });
 

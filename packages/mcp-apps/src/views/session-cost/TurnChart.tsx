@@ -76,7 +76,7 @@ function eventMarks({ layout, spec }: MarkContext) {
     const x = spec.left + marker.x;
     const barTop = spec.top + slot.bar.y + slot.bar.height - Math.max(1, slot.bar.height);
     const y = barTop - MARKER * 2;
-    return <path key={marker.key} data-event="" d={`M${x} ${y} l${MARKER} ${MARKER} l${-MARKER} ${MARKER} l${-MARKER} ${-MARKER} z`} fill="var(--brand-accent-strong)" />;
+    return <path key={marker.key} data-event="" d={`M${x} ${y} l${MARKER} ${MARKER} l${-MARKER} ${MARKER} l${-MARKER} ${-MARKER} z`} fill="var(--color-accent-fill-active)" />;
   });
 }
 

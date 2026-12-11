@@ -61,21 +61,24 @@ describe("brand.css", () => {
     for (const selector of parseRules(BRAND_CSS).flatMap((rule) => rule.selectors)) expect(selector.startsWith(HTML_APP), selector).toBe(true);
   });
 
-  it("gives every brand token a light and a dark value", () => {
+  it("gives every brand and Ledger token a light and a dark value", () => {
     const light = declared(BRAND_CSS, HTML_APP);
     const dark = declared(BRAND_CSS, `${HTML_APP}[data-theme="dark"]`);
-    const names = [...light.keys()].filter((name) => name.startsWith("--brand-"));
-    expect(names).toEqual(expect.arrayContaining(["--brand-mark", "--brand-accent", "--brand-accent-text", "--brand-accent-fill", "--brand-on-accent", "--brand-accent-strong"]));
+    const names = [...light.keys()].filter((name) => name.startsWith("--brand-") || name.startsWith("--ledger-"));
+    expect(names).toEqual(expect.arrayContaining(["--brand-fb-text", "--brand-fb-ground", "--ledger-color-accent", "--ledger-color-accent-text", "--ledger-color-accent-fill", "--ledger-color-on-accent"]));
     for (const name of names) expect(dark.has(name), name).toBe(true);
   });
 
-  it("keeps the light brand ramp and fallbacks on the Industry palette of theme.css", () => {
+  // Ledger v2 phase 5, step 5: the accent roles take the Ledger values, so
+  // the Industry accent ramp this file duplicated is gone.
+  it("no longer carries the Industry accent ramp", () => {
+    const names = [...declared(BRAND_CSS, HTML_APP).keys(), ...declared(BRAND_CSS, `${HTML_APP}[data-theme="dark"]`).keys()];
+    expect(names.filter((name) => /^--brand-(mark|accent|on-accent)/.test(name))).toEqual([]);
+  });
+
+  it("keeps the light fallbacks on the Industry palette of theme.css", () => {
     const industry = cascadeVars([THEME_CSS], { theme: "light", hostVars: {}, markedAsApp: false });
     const light = cascadeVars(SHEETS, { theme: "light", hostVars: {} });
-    expect(light["--brand-accent"]).toBe(industry["--color-accent"]);
-    expect(light["--brand-accent-text"]).toBe(industry["--color-accent-text"]);
-    expect(light["--brand-accent-fill"]).toBe(industry["--color-accent-fill"]);
-    expect(light["--brand-accent-strong"]).toBe(industry["--color-accent-800"]);
     expect(light["--brand-fb-text"]).toBe(industry["--color-text"]);
     expect(light["--brand-fb-ground"]).toBe(industry["--color-bg"]);
     expect(light["--brand-fb-surface"]).toBe(industry["--color-surface"]);

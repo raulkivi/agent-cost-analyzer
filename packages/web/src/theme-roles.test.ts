@@ -278,6 +278,11 @@ describe("names only tokens.css defines", () => {
     ],
   };
 
+  // theme-vscode.css is the webview's adapter (step 5): it defines every role
+  // on the body theme classes and reads them only from its own definitions,
+  // which theme-vscode-adapter.test.ts checks.
+  const ADAPTERS = new Set(["theme-vscode.css"]);
+
   function sourceFiles(dir: string): string[] {
     return readdirSync(dir).flatMap((entry) => {
       const file = path.join(dir, entry);
@@ -294,6 +299,7 @@ describe("names only tokens.css defines", () => {
     const hits: string[] = [];
     for (const root of SOURCE_ROOTS) {
       for (const file of sourceFiles(root)) {
+        if (ADAPTERS.has(path.relative(srcDir, file))) continue;
         const text = readFileSync(file, "utf-8").replace(aliasBlock, "");
         const exempt = DATA_ONLY[path.relative(srcDir, file).split(path.sep).join("/")] ?? [];
         for (const name of roleOnly) {

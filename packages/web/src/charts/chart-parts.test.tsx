@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ChartLegend, patternFillStyle, patternFor, SERIES_PATTERNS } from "./chart-parts.js";
+import { ChartLegend, PATTERN_HATCH, patternFillStyle, patternFor, SeriesPatternDef, SERIES_PATTERNS } from "./chart-parts.js";
 
 // Step 10.17 G7 (check 1.8): series that colour alone cannot tell apart carry
 // a fill pattern too. The first is solid; every other differs from it and from
@@ -28,6 +28,24 @@ describe("series patterns", () => {
     });
     expect(images.every((image) => typeof image === "string" && image.length > 0)).toBe(true);
     expect(new Set(images).size).toBe(images.length);
+  });
+
+  // Ledger v2 phase 5, step 5: a host can set the hatch color (the VS Code
+  // webview uses its ground, because the dark and contrast Ledger marks are
+  // too light for white hatching); elsewhere it stays white.
+  it("draws the hatch in --pattern-hatch, white where the page does not set it", () => {
+    expect(PATTERN_HATCH).toBe("var(--pattern-hatch, rgba(255, 255, 255, 0.9))");
+    for (const pattern of SERIES_PATTERNS.slice(1)) {
+      expect(patternFillStyle("var(--color-series-1)", pattern).backgroundImage).toContain(PATTERN_HATCH);
+    }
+    const { container } = render(
+      <svg>
+        <SeriesPatternDef id="d" color="var(--color-status-error)" pattern="diagonal" />
+        <SeriesPatternDef id="o" color="var(--color-status-error)" pattern="dots" />
+      </svg>,
+    );
+    expect(container.querySelector("#d path")?.getAttribute("stroke")).toBe(PATTERN_HATCH);
+    expect(container.querySelector("#o circle")?.getAttribute("fill")).toBe(PATTERN_HATCH);
   });
 });
 

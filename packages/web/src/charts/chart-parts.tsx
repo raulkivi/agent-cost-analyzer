@@ -18,8 +18,12 @@ export function patternFor(index: number): SeriesPattern {
 }
 
 // White hatching reads on every series colour (each is mid-lightness, 3:1 or
-// more on light and dark grounds alike).
-const HATCH = "rgba(255, 255, 255, 0.9)";
+// more on light and dark grounds alike). A host may set --pattern-hatch: the
+// VS Code webview uses its page ground, because the Ledger dark and contrast
+// marks are too light for white (theme-vscode.css); every mark reaches 3:1 on
+// the page, so the ground's hatching reaches 3:1 on every mark.
+export const PATTERN_HATCH = "var(--pattern-hatch, rgba(255, 255, 255, 0.9))";
+const HATCH = PATTERN_HATCH;
 const GRADIENTS: Record<Exclude<SeriesPattern, "solid">, { image: string; size?: string }> = {
   diagonal: { image: `repeating-linear-gradient(45deg, ${HATCH} 0 2px, transparent 2px 6px)` },
   horizontal: { image: `repeating-linear-gradient(0deg, ${HATCH} 0 2px, transparent 2px 5px)` },
@@ -34,7 +38,7 @@ export function patternFillStyle(color: string, pattern: SeriesPattern): CSSProp
 }
 
 // The SVG twin of patternFillStyle: a 6px tile of the series colour (the rect
-// the UI check reads as the mark) with white hatching on top.
+// the UI check reads as the mark) with the hatching on top.
 export function SeriesPatternDef({ id, color, pattern }: { id: string; color: string; pattern: Exclude<SeriesPattern, "solid"> }) {
   const stroke = { stroke: HATCH, strokeWidth: 1.5 };
   return (

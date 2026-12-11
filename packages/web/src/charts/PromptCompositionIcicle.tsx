@@ -206,7 +206,9 @@ export function PromptCompositionIcicle({
 
   // Read per render, not memoized: the standalone app can switch color mode
   // without remounting the chart, and the label color follows the mode.
-  const promptVars = readPromptColorVars(document.documentElement);
+  // Read on <body>: the VS Code webview declares the roles there, and body
+  // inherits the ones the standalone app and the MCP views set on <html>.
+  const promptVars = readPromptColorVars(document.body);
   const otherFill = promptColor("other");
 
   return (

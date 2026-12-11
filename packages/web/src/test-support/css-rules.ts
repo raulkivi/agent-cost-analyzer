@@ -22,9 +22,14 @@ export function parseRules(css: string): Rule[] {
 
 /** Custom properties declared by rules that list `selector` exactly. */
 export function declaredCustomProperties(css: string, selector: string): Set<string> {
-  const names = parseRules(css)
+  return new Set(declaredValues(css, selector).keys());
+}
+
+/** Custom property values declared by rules that list `selector` exactly; the last one wins. */
+export function declaredValues(css: string, selector: string): Map<string, string> {
+  const entries = parseRules(css)
     .filter((rule) => rule.selectors.includes(selector))
-    .flatMap((rule) => rule.declarations.map(([name]) => name))
-    .filter((name) => name.startsWith("--"));
-  return new Set(names);
+    .flatMap((rule) => rule.declarations)
+    .filter(([name]) => name.startsWith("--"));
+  return new Map(entries);
 }
