@@ -13,7 +13,7 @@ import { setApiTransport } from "./api-client/current-transport.js";
 import { selectTransport } from "./api-client/select-transport.js";
 import { WebviewTransport } from "./api-client/webview-transport.js";
 import { setHostCapabilities } from "./host/current-host-capabilities.js";
-import { initColorMode, PREFERS_DARK_QUERY } from "./lib/color-mode.js";
+import { initColorMode, readSystemPreferences } from "./lib/color-mode.js";
 import { initDensity } from "./lib/density.js";
 import { createPerformanceMarks } from "./lib/performance-marks.js";
 import { hostCapabilitiesFor } from "./host/host-capabilities.js";
@@ -41,7 +41,7 @@ initColorMode(
       return null;
     }
   })(),
-  window.matchMedia?.(PREFERS_DARK_QUERY).matches ?? false,
+  readSystemPreferences(window.matchMedia?.bind(window)),
 );
 initDensity(hostCapabilities.colorMode === true, document.documentElement, (() => {
   try {

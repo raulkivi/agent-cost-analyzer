@@ -6,21 +6,29 @@
     <script>
       // The ledger color mode (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/dense-ledger-ui.md L2, L6), set before the
       // first paint: main.tsx is a module script that runs after it, too late
-      // to stop a light frame in dark mode. Mirrors lib/color-mode.ts (key
-      // aca.colorMode; Auto follows prefers-color-scheme), pinned by
+      // to stop a light frame in dark mode. Mirrors lib/theme-mode.ts and
+      // lib/color-mode.ts (key aca.colorMode; auto, light, dark, paper and
+      // contrast; Auto is contrast under prefers-contrast: more, else dark
+      // under prefers-color-scheme: dark, else light), pinned by
       // color-mode.test.ts. Only the standalone app loads this page: the
       // VS Code webview builds its own (panel-html.ts), so it never runs there.
       (function () {
+        var modes = ["light", "dark", "paper", "contrast"];
         var preference = "auto";
         try {
           var stored = localStorage.getItem("aca.colorMode");
-          if (stored === "light" || stored === "dark") preference = stored;
+          if (modes.indexOf(stored) !== -1) preference = stored;
         } catch (error) {
           // Blocked storage: Auto.
         }
-        var prefersDark = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-        var dark = preference === "dark" || (preference === "auto" && prefersDark);
-        document.documentElement.setAttribute("data-color-mode", dark ? "dark" : "light");
+        var mode = preference;
+        if (preference === "auto") {
+          var query = function (text) {
+            return !!(window.matchMedia && window.matchMedia(text).matches);
+          };
+          mode = query("(prefers-contrast: more)") ? "contrast" : query("(prefers-color-scheme: dark)") ? "dark" : "light";
+        }
+        document.documentElement.setAttribute("data-color-mode", mode);
 
         // The density, same reason. Mirrors lib/density.ts (key aca.density;
         // anything but "comfortable" is Dense), pinned by density.test.ts.

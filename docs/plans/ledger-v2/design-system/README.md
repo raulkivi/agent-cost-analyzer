@@ -1,6 +1,6 @@
 # Ledger
 
-**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-11 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 One design system for every surface of **Agent Cost Analyzer**: the standalone app, the **AI Credits Analyzer** VS Code extension, and the MCP App views that render inside Claude and VS Code chat.
 
@@ -64,7 +64,7 @@ Usage rules:
 
 ### Type
 
-Two families from one superfamily. **IBM Plex Sans** is for the UI and for figures, and **IBM Plex Mono** is for identifiers and payloads. Both are bundled locally through `@fontsource` (Latin, weights 400/500/600), so no network call is made. In VS Code, the families map to `--vscode-font-family` and `--vscode-editor-font-family`. In MCP hosts, they map to the host's `--font-sans` and `--font-mono`. Until step 6 of the migration, the token file's `font-mono` is the standalone app's Commit Mono, as the owner decided on 2026-12-10, and the app keeps Commit Mono for all UI text.
+Two families from one superfamily. **IBM Plex Sans** is for the UI and for figures, and **IBM Plex Mono** is for identifiers and payloads. Both are bundled locally through `@fontsource` (Latin; Sans 400/500/600, Mono 400), so no network call is made. In VS Code, the families map to `--vscode-font-family` and `--vscode-editor-font-family`. In MCP hosts, they map to the host's `--font-sans` and `--font-mono`. Step 6 of the migration moved the standalone app from Commit Mono to these two families (owner, 2026-12-11).
 
 | Style | Size / line | Weight | For |
 |---|---|---|---|

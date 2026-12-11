@@ -15,7 +15,7 @@ import {
   expectOtherRoundWithEncryptedReasoning,
   expectPrettyAndRawFormats,
   expectPromptLoadFailure,
-  expectPromptStructureInPrettyFormat,
+  expectPromptStructureInReadableFormat,
   expectSectionDescribedWhenPicked,
   expectTurnInspectorRoundZero,
   full,
@@ -135,10 +135,10 @@ describe("baseline: inspectors and session tabs", () => {
       return app;
     }
 
-    it("lists the prompt's structure and shows its text in the Pretty format", async () => {
+    it("lists the prompt's structure and shows its text in the Readable format", async () => {
       await openPromptInspector();
 
-      await expectPromptStructureInPrettyFormat();
+      await expectPromptStructureInReadableFormat();
     });
 
     it("describes a section when it is picked, and says whether the description is sourced", async () => {

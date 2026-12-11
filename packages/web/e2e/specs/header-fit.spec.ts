@@ -17,7 +17,7 @@ test.describe("with an allowance set", () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await openDashboard(page, app.baseURL);
       const header = page.locator("header.nav");
-      await expect(header.getByRole("radio", { name: "Dark" })).toBeAttached();
+      await expect(header.getByRole("combobox", { name: "Color theme" })).toBeAttached();
       const clipped = await header.evaluate((root) => [...root.querySelectorAll<HTMLElement>("label.seg-opt, .btn, select, .tag, .allowance-gauge-text")].filter((element) => element.scrollWidth > element.clientWidth + 1 && element.getBoundingClientRect().width > 0).map((element) => element.textContent?.trim().slice(0, 24)));
       expect(clipped).toEqual([]);
       const select = await header.getByRole("combobox", { name: "Log provider" }).boundingBox();
@@ -34,7 +34,7 @@ for (const density of ["dense", "comfortable"] as const) {
       await openDashboard(page, app.baseURL);
       await expect(page.locator("html")).toHaveAttribute("data-density", density);
       const header = page.locator("header.nav");
-      await expect(header.getByRole("radio", { name: "Dark" })).toBeAttached();
+      await expect(header.getByRole("combobox", { name: "Color theme" })).toBeAttached();
 
       const problems = await header.evaluate((root, selector) => {
         const box = root.getBoundingClientRect();
