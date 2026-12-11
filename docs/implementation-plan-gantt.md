@@ -106,7 +106,7 @@ gantt
     Ledger v2 phase 2 routes (100%, 5 of 5 tasks) :done, lv2, 2026-12-09, 3d
     Ledger v2 phase 3 feature split (100%, 10 of 10 tasks) :done, lv3, 2026-12-10, 4d
     Ledger v2 phase 4 chart core (100%, 9 of 9 tasks) :done, lv4, 2026-12-10, 5d
-    Ledger v2 phase 5 design tokens (29%, 5 of 17 steps) :active, lv5, 2026-12-10, 6d
+    Ledger v2 phase 5 design tokens (28%, 5 of 18 steps) :active, lv5, 2026-12-10, 6d
     Ledger v2 phase 6 server (100%, 18 of 18 tasks) :done, lv6, 2026-12-10, 5d
     Ledger v2 phase 7 documentation (100%, 3 of 3 tasks) :done, lv7, 2026-12-10, 3d
 
