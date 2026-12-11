@@ -57,6 +57,8 @@ jobs:
 
       - run: npm ci
       - run: npm run lint
+      # Component CSS holds no literal color: stylelint color-no-hex and function-disallowed-list color-mix.
+      - run: npm run lint:css
       - run: npm run headers:check
       - run: npm run test:scripts
       - run: npm run typecheck

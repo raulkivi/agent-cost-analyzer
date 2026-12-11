@@ -52,12 +52,38 @@ body.vscode-high-contrast {
   --font-mono: var(--vscode-editor-font-family, ui-monospace, monospace);
   --font-prose: var(--vscode-font-family, system-ui, sans-serif);
   font-size: var(--vscode-font-size, 15px);
+
+  /* Stand-ins (see theme.css): the VS Code colors for the component rules'
+     literals, and theme.css's washes again, because a :root wash would read
+     :root's text and accent colors, not the ones set on <body> above. */
+  --dialog-scrim: color-mix(in srgb, var(--color-neutral-900) 50%, transparent);
+  --contrast-active-outline: #f38518;
+  --sim-wash-editor: color-mix(in srgb, var(--vscode-focusBorder, #5980a6) 7%, transparent);
+  --selection-wash: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  --corner-mark-color: color-mix(in srgb, var(--color-text) 55%, transparent);
+  --control-hover-wash: color-mix(in srgb, var(--color-text) 7%, transparent);
+  --control-active-wash: color-mix(in srgb, var(--color-text) 14%, transparent);
+  --ghost-hover-wash: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  --ghost-active-wash: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  --input-hover-border: color-mix(in srgb, var(--color-text) 45%, transparent);
+  --session-row-hover-wash: color-mix(in srgb, var(--color-accent-100) 50%, transparent);
+  --table-rule: color-mix(in srgb, var(--color-text) 8%, transparent);
+  --table-row-hover-wash: color-mix(in srgb, var(--color-text) 4%, transparent);
+  --list-row-hover-wash: color-mix(in srgb, var(--color-text) 6%, transparent);
+  --bar-row-hover-wash: color-mix(in srgb, var(--color-text) 5%, transparent);
+  --soft-value-text: color-mix(in srgb, var(--color-text) 75%, transparent);
+  --listbox-rule: color-mix(in srgb, var(--color-text) 6%, transparent);
+  --sim-wash: color-mix(in srgb, var(--color-accent) 6%, transparent);
+  --savings-pressed-wash: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  --ledger-grid-major: color-mix(in srgb, var(--color-text) 4%, transparent);
+  --ledger-grid-minor: color-mix(in srgb, var(--color-text) 2%, transparent);
+  --alert-ground: color-mix(in srgb, var(--alert-text) 8%, var(--color-bg));
 }
 
 body.vscode-light .text-muted,
 body.vscode-dark .text-muted,
 body.vscode-high-contrast .text-muted {
-  color: var(--vscode-descriptionForeground, color-mix(in srgb, var(--color-text) 70%, transparent));
+  color: var(--vscode-descriptionForeground, var(--color-text-muted));
 }
 
 /* — focus: always the editor's own focus colour — */
@@ -147,8 +173,8 @@ body.vscode-high-contrast .listbox-value--selected,
 body.vscode-light .selection-chip,
 body.vscode-dark .selection-chip,
 body.vscode-high-contrast .selection-chip {
-  background: var(--vscode-list-activeSelectionBackground, #2e7d32);
-  color: var(--vscode-list-activeSelectionForeground, #ffffff);
+  background: var(--vscode-list-activeSelectionBackground, var(--selection-ground));
+  color: var(--vscode-list-activeSelectionForeground, var(--text-on-strong-ground));
 }
 /* theme.css hard-codes a white list-box ground; follow the editor's. */
 body.vscode-light .listbox,
@@ -157,7 +183,7 @@ body.vscode-high-contrast .listbox,
 body.vscode-light .listbox-value--possible,
 body.vscode-dark .listbox-value--possible,
 body.vscode-high-contrast .listbox-value--possible {
-  background: var(--vscode-editor-background, #ffffff);
+  background: var(--vscode-editor-background, var(--listbox-ground));
 }
 body.vscode-light .listbox-value--possible:hover,
 body.vscode-dark .listbox-value--possible:hover,
@@ -168,7 +194,7 @@ body.vscode-high-contrast .listbox-value--possible:hover {
 body.vscode-light .listbox-value--alternative,
 body.vscode-dark .listbox-value--alternative,
 body.vscode-high-contrast .listbox-value--alternative {
-  color: #1d1f20;
+  color: var(--text-on-pale-ground);
 }
 
 /* — alerts: the theme's error colour instead of a fixed dark red — */
@@ -176,13 +202,13 @@ body.vscode-dark .stat-tile-value--alert,
 body.vscode-high-contrast .stat-tile-value--alert,
 body.vscode-dark .failure-badge,
 body.vscode-high-contrast .failure-badge {
-  color: var(--vscode-errorForeground, #b02a2a);
+  color: var(--vscode-errorForeground, var(--alert-text));
 }
 /* Light themes' errorForeground is a bright red made for icons and squiggles
    (Light Modern's #f85149 is 3.4:1 on white), too light for text. */
 body.vscode-light .stat-tile-value--alert,
 body.vscode-light .failure-badge {
-  color: #b02a2a;
+  color: var(--alert-text);
 }
 
 /* — high contrast: the theme's contrast border on every frame — */
@@ -262,7 +288,7 @@ body.vscode-high-contrast .timeline-range::-webkit-slider-thumb {
      checked option and pressed chips get the theme's active-item outline. — */
 body.vscode-high-contrast .seg-opt:has(input:checked),
 body.vscode-high-contrast .filter-chip[aria-pressed="true"] {
-  outline: 2px solid var(--vscode-contrastActiveBorder, #f38518);
+  outline: 2px solid var(--vscode-contrastActiveBorder, var(--contrast-active-outline));
   outline-offset: -2px;
 }
 
@@ -331,7 +357,7 @@ body.vscode-light .sim-frame,
 body.vscode-dark .sim-frame,
 body.vscode-light .table .sim-cell,
 body.vscode-dark .table .sim-cell {
-  background: color-mix(in srgb, var(--vscode-focusBorder, #5980a6) 7%, transparent);
+  background: var(--sim-wash-editor);
 }
 body.vscode-high-contrast .sim-badge,
 body.vscode-high-contrast .sim-frame,
@@ -345,7 +371,7 @@ body.vscode-high-contrast .sim-badge {
   color: var(--vscode-editor-foreground, var(--color-text));
 }
 body.vscode-high-contrast .replay-channel--on {
-  outline: 2px solid var(--vscode-contrastActiveBorder, #f38518);
+  outline: 2px solid var(--vscode-contrastActiveBorder, var(--contrast-active-outline));
   outline-offset: -2px;
 }
 body.vscode-high-contrast .replay-assumption--unused {
