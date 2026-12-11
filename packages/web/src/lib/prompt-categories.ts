@@ -4,20 +4,29 @@ import { MAX_DEPTH } from "./system-prompt-part-sizes.js";
 
 // Design source: docs/plans/ledger-v2/mockups/source/SystemPrompt.dc.html
 // and packages/ui-kit/src/tokens/tokens.json (color-prompt-* entries).
+// `fallback` is the light-mode token value. The VS Code webview and the MCP
+// Apps views never match tokens.css (it keys on html[data-color-mode], which
+// only the standalone app sets), so promptColor() carries it into var().
 export const PROMPT_CATEGORIES = [
-  { id: "identity", label: "Identity and policy", token: "--color-prompt-identity" },
-  { id: "work", label: "How to work", token: "--color-prompt-work" },
-  { id: "tools", label: "Tools", token: "--color-prompt-tools" },
-  { id: "style", label: "Response style", token: "--color-prompt-style" },
-  { id: "yours", label: "Your additions", token: "--color-prompt-yours" },
-  { id: "skills", label: "Skills", token: "--color-prompt-skills" },
-  { id: "memory", label: "Memory", token: "--color-prompt-memory" },
-  { id: "agents", label: "Agents", token: "--color-prompt-agents" },
-  { id: "workspace", label: "Workspace context", token: "--color-prompt-workspace" },
-  { id: "other", label: "Other", token: "--color-prompt-other" },
+  { id: "identity", label: "Identity and policy", token: "--color-prompt-identity", fallback: "#6250d6" },
+  { id: "work", label: "How to work", token: "--color-prompt-work", fallback: "#2a78d6" },
+  { id: "tools", label: "Tools", token: "--color-prompt-tools", fallback: "#118a60" },
+  { id: "style", label: "Response style", token: "--color-prompt-style", fallback: "#c2417a" },
+  { id: "yours", label: "Your additions", token: "--color-prompt-yours", fallback: "#d4551f" },
+  { id: "skills", label: "Skills", token: "--color-prompt-skills", fallback: "#008cb3" },
+  { id: "memory", label: "Memory", token: "--color-prompt-memory", fallback: "#6d8e3f" },
+  { id: "agents", label: "Agents", token: "--color-prompt-agents", fallback: "#834da6" },
+  { id: "workspace", label: "Workspace context", token: "--color-prompt-workspace", fallback: "#9c6f00" },
+  { id: "other", label: "Other", token: "--color-prompt-other", fallback: "#767676" },
 ] as const;
 
 export type PromptCategoryId = (typeof PROMPT_CATEGORIES)[number]["id"];
+
+export function promptColor(id: PromptCategoryId): string {
+  const category = PROMPT_CATEGORIES.find((candidate) => candidate.id === id);
+  if (!category) throw new RangeError(`unknown prompt category: ${String(id)}`);
+  return `var(${category.token}, ${category.fallback})`;
+}
 
 // Same value as MAX_DEPTH in system-prompt-part-sizes.ts: the prompt tree
 // and the category path can never be deeper than the parser allows.
@@ -58,6 +67,10 @@ const TAG_CATEGORY = new Map<string, PromptCategoryId>([
   ["communicationExamples", "style"],
   ["operationalSafety", "identity"],
   ["attachment", "workspace"],
+  // Placed by the owner on 2026-12-11.
+  ["custom_instructions", "yours"],
+  ["editFileInstructions", "tools"],
+  ["reminderInstructions", "work"],
 ]);
 
 function assertTagName(tag: string): void {

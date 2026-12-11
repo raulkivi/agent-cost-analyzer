@@ -30,6 +30,8 @@ export default tseslint.config(
         projectService: {
           allowDefaultProject: [
             "*.js",
+            // The stylelint config is an ES module at the root; no tsconfig covers it.
+            "stylelint.config.mjs",
             "scripts/*.mjs",
             // The npm-package, mcp-setup and mcpb smokes' entries; their steps type-check in packages/cli.
             "scripts/npm-package-smoke.mts",

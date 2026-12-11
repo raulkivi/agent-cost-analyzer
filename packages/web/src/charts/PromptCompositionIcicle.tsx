@@ -5,7 +5,9 @@ import type { KeyboardEvent } from "react";
 import type { HierarchyNode } from "d3-hierarchy";
 import { hierarchy as d3Hierarchy } from "d3-hierarchy";
 import { readableTextOn } from "../lib/contrast.js";
-import { labelForNode, MAX_MENU_DEPTH, NEUTRAL_COLOR } from "../lib/system-prompt-menu.js";
+import { promptColor } from "../lib/prompt-categories.js";
+import { readPromptColorVars } from "../lib/prompt-color-vars.js";
+import { labelForNode, MAX_MENU_DEPTH } from "../lib/system-prompt-menu.js";
 import type { PromptNode } from "../lib/system-prompt-parser.js";
 import type { ChartDataRow } from "./ChartDataTable.js";
 import { ViewAsTable } from "./ViewAsTable.js";
@@ -75,7 +77,7 @@ function selfSpan(node: PromptNode): number {
 /**
  * Zoomable icicle diagram of a parsed system prompt's tag structure. Not
  * self-contained — `root`/`malformed` come from `parseSystemPrompt(text)`
- * and `colors` from `assignIcicleColors(root)`; build those first, then
+ * and `colors` from `assignColors(root, malformed)`; build those first, then
  * pass their output straight through as props. Click a rect to zoom into
  * it (breadcrumb trail shows the way back out) and to call `onSelect` when
  * the node is within the shared selection depth cap.
@@ -202,6 +204,11 @@ export function PromptCompositionIcicle({
     rows: tableRows(root, text, malformed),
   };
 
+  // Read per render, not memoized: the standalone app can switch color mode
+  // without remounting the chart, and the label color follows the mode.
+  const promptVars = readPromptColorVars(document.documentElement);
+  const otherFill = promptColor("other");
+
   return (
     <ViewAsTable table={table}>
       <div
@@ -269,10 +276,10 @@ export function PromptCompositionIcicle({
               <div key={rowIndex} style={{ display: "flex", width: "100%", height: ROW_HEIGHT }}>
                 {row.map((node) => {
                   const isFocusRow = !node.parent;
-                  const fill = colors.get(node.data.id) ?? NEUTRAL_COLOR;
+                  const fill = colors.get(node.data.id) ?? otherFill;
                   // Black or white, whichever reads on this fill (§3.5): the
                   // theme's text colour doesn't, on mid-tone or dark-theme cells.
-                  const labelColor = readableTextOn(fill);
+                  const labelColor = readableTextOn(fill, { vars: promptVars });
                   const label = labelFor(node);
                   const isSelected = node.data.id === selectedId;
                   const value = node.value ?? 0;

@@ -2,14 +2,12 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
 import { parseSystemPrompt } from "./system-prompt-parser.js";
-import { assignTextColors } from "./system-prompt-menu.js";
 import { buildPrettyTextSegments } from "./system-prompt-pretty.js";
 import { flattenText } from "./system-prompt-text.js";
 
 function build(text: string) {
   const { root } = parseSystemPrompt(text);
-  const colors = assignTextColors(root);
-  return buildPrettyTextSegments(root, text, colors);
+  return buildPrettyTextSegments(root, text);
 }
 
 describe("buildPrettyTextSegments", () => {
@@ -91,16 +89,5 @@ describe("buildPrettyTextSegments", () => {
     if (outer.kind !== "node") throw new Error("unreachable");
     const inner = outer.children.find((segment) => segment.kind === "node");
     expect(inner).toBeDefined();
-  });
-
-  it("colors a tagged node with its assigned text-background tint", () => {
-    const text = "<foo>hello</foo>";
-    const { root } = parseSystemPrompt(text);
-    const colors = assignTextColors(root);
-
-    const [node] = buildPrettyTextSegments(root, text, colors);
-
-    if (node.kind !== "node") throw new Error("unreachable");
-    expect(node.color).toBe(colors.get(root.children[0].id));
   });
 });

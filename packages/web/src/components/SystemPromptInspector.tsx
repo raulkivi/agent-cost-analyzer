@@ -7,7 +7,7 @@ import { PromptCompositionIcicle } from "../charts/PromptCompositionIcicle.js";
 import { useEscapeKey, useFocusReturn } from "../lib/focus.js";
 import { inspectorLayout } from "../lib/inspector-layout.js";
 import { describeTag } from "../lib/system-prompt-descriptions.js";
-import { assignIcicleColors, assignTextColors, buildMenu } from "../lib/system-prompt-menu.js";
+import { assignColors, buildMenu } from "../lib/system-prompt-menu.js";
 import type { MenuEntry } from "../lib/system-prompt-menu.js";
 import { parseSystemPrompt } from "../lib/system-prompt-parser.js";
 import { scrollBehavior } from "../lib/reduced-motion.js";
@@ -76,7 +76,6 @@ function renderSegments(segments: TextSegment[], selectedNodeId: string | null):
         id={nodeDomId(segment.nodeId)}
         data-testid={nodeDomId(segment.nodeId)}
         style={{
-          background: segment.color,
           outline: isSelected ? "2px solid var(--color-text)" : undefined,
           outlineOffset: isSelected ? "-2px" : undefined,
         }}
@@ -142,13 +141,12 @@ export function SystemPromptInspector({
   );
   const segments = useMemo(() => {
     if (!parsed || state.status !== "ready" || format === "icicle") return [];
-    const colors = assignTextColors(parsed.root);
     return format === "pretty"
-      ? buildPrettyTextSegments(parsed.root, state.text, colors)
-      : buildTextSegments(parsed.root, state.text, colors);
+      ? buildPrettyTextSegments(parsed.root, state.text)
+      : buildTextSegments(parsed.root, state.text);
   }, [parsed, state, format]);
 
-  const icicleColors = useMemo(() => (parsed ? assignIcicleColors(parsed.root) : new Map()), [parsed]);
+  const icicleColors = useMemo(() => (parsed ? assignColors(parsed.root, parsed.malformed) : new Map()), [parsed]);
 
   const selectedEntry: MenuEntry | undefined = menu.find((entry) => entry.node.id === selectedId);
 
