@@ -15,6 +15,7 @@
     "./lib/savings/savings-view": "./src/lib/savings/savings-view.ts",
     "./lib/subagent-priced": "./src/lib/subagent-priced.ts",
     "./lib/contrast": "./src/lib/contrast.ts",
+    "./tokens/adapter-roles": "./src/tokens/adapter-roles.ts",
     "./tokens.css": "./src/tokens/tokens.css",
     "./tokens.json": "./src/tokens/tokens.json"
   },

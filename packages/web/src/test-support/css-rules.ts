@@ -1,0 +1,30 @@
+// SPDX-FileCopyrightText: 2026 Raul Kivi
+// SPDX-License-Identifier: MIT
+
+export interface Rule {
+  selectors: string[];
+  declarations: [string, string][];
+}
+
+// Same flat-stylesheet reader as the other theme tests and the MCP Apps
+// css-vars helper: comments stripped, one level of `selector { declarations }`.
+export function parseRules(css: string): Rule[] {
+  const source = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  return [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => {
+    const declarations: [string, string][] = [];
+    for (const declaration of match[2]!.split(";")) {
+      const colon = declaration.indexOf(":");
+      if (colon > 0) declarations.push([declaration.slice(0, colon).trim(), declaration.slice(colon + 1).trim()]);
+    }
+    return { selectors: match[1]!.split(",").map((selector) => selector.trim()), declarations };
+  });
+}
+
+/** Custom properties declared by rules that list `selector` exactly. */
+export function declaredCustomProperties(css: string, selector: string): Set<string> {
+  const names = parseRules(css)
+    .filter((rule) => rule.selectors.includes(selector))
+    .flatMap((rule) => rule.declarations.map(([name]) => name))
+    .filter((name) => name.startsWith("--"));
+  return new Set(names);
+}
