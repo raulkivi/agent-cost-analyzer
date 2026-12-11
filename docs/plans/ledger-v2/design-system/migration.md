@@ -137,7 +137,7 @@ Each migration step has a complexity rating and the model that suits it, by the 
 | 12 | Remove the alias block | low | Haiku | [ ] |
 | 13 | Tag-to-category mapping as a pure function, from a given table (the mapping module `lib/prompt-categories.ts` and the inspector's switch to its colors are done; the owner approved the visible change on 2026-12-11) | low | setup8 | [x] |
 | 14 | Part sizes: estimates, totals and shares over the prompt tree | low | setup8 | [x] |
-| 15 | `PromptPart` and `CompositionBar` | medium | Sonnet | [ ] |
+| 15 | `PromptPart` and `CompositionBar` (done; the owner approved the visible change on 2026-12-11) | medium | Sonnet | [x] |
 | 16 | Per-round usage in the turn inspector. The same work as phase 6 step 3 (server payload done in phase 6 step 3; the `.round-usage` display beside the round switch is done; decided by the owner on 2026-12-10: token counts and AI Credits per round where the log records them, "per-round usage unknown" otherwise, no priced cost per round) | high | Opus | [x] |
 
 ## Answered in the interview
