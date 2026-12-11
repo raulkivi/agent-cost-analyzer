@@ -128,7 +128,7 @@ Each migration step has a complexity rating and the model that suits it, by the 
 | 4 | Replace literals; add stylelint and its two rules | medium | Sonnet | [ ] |
 | 5 | Rewrite the VS Code and MCP host adapters to map roles; adapter-completeness test | high | Opus | [ ] |
 | 5a | Paper and High contrast themes in the standalone app's theme setting | medium | Sonnet | [ ] |
-| 6 | Type: IBM Plex Sans and Mono, minimum size, tabular figures | medium | Sonnet | [ ] |
+| 6 | Type: IBM Plex Sans and Mono, minimum size, tabular figures (done; the owner approved the visible change on 2026-12-11) | medium | Sonnet | [x] |
 | 7 | Port the component styles from `bundle.css`, one component group per pull request | medium | Sonnet | [ ] |
 | 8 | Cost colors on the waterfall and deltas | low | Haiku | [ ] |
 | 9 | Density setting | medium | Sonnet | [ ] |
