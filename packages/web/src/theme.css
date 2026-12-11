@@ -415,11 +415,11 @@ html[data-color-mode="contrast"] {
   --color-diverging-increase: var(--color-cost-up);
   --color-diverging-decrease: var(--color-cost-down);
 
-  --font-mono: "Commit Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-prose: "Source Serif 4", Georgia, serif;
-  --font-body: var(--font-mono);
-  --font-heading: var(--font-mono);
-  --font-heading-weight: 700;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: var(--font-body);
+  --font-heading-weight: 600;
 
   --radius-sm: 0;
   --radius-md: 0;
