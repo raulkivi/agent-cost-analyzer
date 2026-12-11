@@ -21,6 +21,16 @@
         var prefersDark = !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
         var dark = preference === "dark" || (preference === "auto" && prefersDark);
         document.documentElement.setAttribute("data-color-mode", dark ? "dark" : "light");
+
+        // The density, same reason. Mirrors lib/density.ts (key aca.density;
+        // anything but "comfortable" is Dense), pinned by density.test.ts.
+        var density = "dense";
+        try {
+          if (localStorage.getItem("aca.density") === "comfortable") density = "comfortable";
+        } catch (error) {
+          // Blocked storage: Dense.
+        }
+        document.documentElement.setAttribute("data-density", density);
       })();
     </script>
   </head>

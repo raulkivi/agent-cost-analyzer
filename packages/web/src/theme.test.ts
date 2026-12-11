@@ -112,7 +112,7 @@ describe("theme.css (vscode-extension.md §3.5)", () => {
 
     it("compacts segmented options and inputs", () => {
       expect(rule(".seg-opt")).toMatch(/padding:\s*4px 10px/);
-      expect(rule(".input")).toMatch(/min-height:\s*28px/);
+      expect(rule(".input")).toMatch(/min-height:\s*var\(--size-control, 28px\)/);
     });
   });
 });

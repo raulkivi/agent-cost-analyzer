@@ -3,13 +3,14 @@
 import type { ComponentProps } from "react";
 import type { AppHeader } from "../../components/AppHeader.js";
 import { useColorMode } from "../../lib/use-color-mode.js";
+import { useDensity } from "../../lib/use-density.js";
 import { useConfigStatus, type ConfigStatusState } from "./use-config-status.js";
 
 // The header props the settings supply: the config tag and its button, the
 // retention threshold and the color theme switch.
 export type SettingsHeaderProps = Pick<
   ComponentProps<typeof AppHeader>,
-  "hasConfigWarnings" | "onConfigClick" | "minRetainedSessionLogsThreshold" | "onRetentionThresholdChange" | "colorMode"
+  "hasConfigWarnings" | "onConfigClick" | "minRetainedSessionLogsThreshold" | "onRetentionThresholdChange" | "colorMode" | "density"
 >;
 
 export interface Settings extends ConfigStatusState {
@@ -31,6 +32,8 @@ export interface SettingsOptions {
 export function useSettings({ colorModeEnabled, onError }: SettingsOptions): Settings {
   const config = useConfigStatus(onError);
   const colorMode = useColorMode(colorModeEnabled);
+  // Same host rule as the color theme: only the standalone app owns its look.
+  const density = useDensity(colorModeEnabled);
   return {
     ...config,
     header: {
@@ -39,6 +42,7 @@ export function useSettings({ colorModeEnabled, onError }: SettingsOptions): Set
       minRetainedSessionLogsThreshold: config.retentionThreshold,
       onRetentionThresholdChange: config.changeRetentionThreshold,
       colorMode: colorModeEnabled ? { preference: colorMode.preference, onChange: colorMode.setPreference } : undefined,
+      density: colorModeEnabled ? { preference: density.preference, onChange: density.setPreference } : undefined,
     },
   };
 }

@@ -228,6 +228,10 @@ describe.each(MODES)("role aliases, %s mode", (mode) => {
   });
 });
 
+// Step 9 (Density) adopts the four size tokens in theme.css's density rules: a
+// Dense page takes the same 28px from the token that the rule had before.
+const ADOPTED_BY_DENSITY = ["--size-row", "--size-row-comfortable", "--size-control", "--size-control-comfortable"];
+
 describe("the alias rule in theme.css", () => {
   const BOTH = ['html[data-color-mode="light"]', 'html[data-color-mode="dark"]'];
   const aliasRule = parseRules(themeCss).find((rule) => rule.selectors.length === 2 && rule.selectors.every((selector, index) => selector === BOTH[index]));
@@ -246,7 +250,7 @@ describe("the alias rule in theme.css", () => {
     const aliasBlock = /\/\* Role aliases[\s\S]*?\*\/\s*html\[data-color-mode="light"\],\s*html\[data-color-mode="dark"\]\s*\{[^}]*\}/;
     expect(themeCss).toMatch(aliasBlock);
     const rest = themeCss.replace(aliasBlock, "");
-    const used = [...rest.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]!).filter((name) => roleOnly.has(name));
+    const used = [...rest.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]!).filter((name) => roleOnly.has(name) && !ADOPTED_BY_DENSITY.includes(name));
     expect(used).toEqual([]);
   });
 });
@@ -298,6 +302,7 @@ describe("names only tokens.css defines", () => {
         const exempt = DATA_ONLY[path.relative(srcDir, file).split(path.sep).join("/")] ?? [];
         for (const name of roleOnly) {
           if (exempt.includes(name)) continue;
+          if (path.basename(file) === "theme.css" && ADOPTED_BY_DENSITY.includes(name)) continue;
           if (new RegExp(`${name}(?![\\w-])`).test(text)) hits.push(`${path.relative(srcDir, file)} uses ${name}`);
         }
       }
