@@ -4,8 +4,10 @@ import type { ReactNode } from "react";
 import type { LogProviderDescriptor } from "@agent-cost-analyzer/domain";
 import type { Mode } from "../routes/shell-view.js";
 import type { ThemePreference } from "../lib/theme-mode.js";
+import type { DensityPreference } from "../lib/density.js";
 import { Blueprint } from "./ui/Blueprint.js";
 import { ColorModeSwitch } from "./ColorModeSwitch.js";
+import { DisplayMenu } from "./DisplayMenu.js";
 import { SegmentedControl } from "./ui/SegmentedControl.js";
 import { Tag } from "./ui/Tag.js";
 
@@ -44,6 +46,9 @@ interface AppHeaderProps {
   statusText?: string;
   // Present only where the host offers a colour theme (standalone app).
   colorMode?: { preference: ThemePreference; onChange: (preference: ThemePreference) => void };
+  // Present only where the host offers the color theme (standalone app), as
+  // the host owns the layout everywhere else.
+  density?: { preference: DensityPreference; onChange: (preference: DensityPreference) => void };
   // The monthly allowance gauge (Analyze mode, standalone app): sits after the
   // provider select. Its presence caps the Source select and lets the server
   // status text truncate first, so the gauge keeps its room (Header.dc.html).
@@ -73,6 +78,7 @@ export function AppHeader({
   profilePending = false,
   statusText,
   colorMode,
+  density,
   allowance,
   connectAgent,
   back,
@@ -150,6 +156,7 @@ export function AppHeader({
       {statusText !== undefined && (
         <span className="text-muted app-status app-status--inline">{statusText}</span>
       )}
+      {density && <DisplayMenu density={density} />}
       {colorMode && <ColorModeSwitch {...colorMode} />}
       {hasConfigWarnings ? (
         <button

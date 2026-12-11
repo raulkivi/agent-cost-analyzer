@@ -484,7 +484,7 @@ body {
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: 13px;
-  line-height: 1.55;
+  line-height: var(--density-body-line, 1.55);
   font-weight: 400;
 }
 h1, h2, h3, h4, h5, h6 {
@@ -525,6 +525,22 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .blueprint > .corner.bl { bottom: -6px; left: -6px; }
 .blueprint > .corner.br { bottom: -6px; right: -6px; }
 
+/* — density (Ledger v2 phase 5, step 9) — Dense is today's layout and sets
+   nothing: the fallbacks above and --size-control (28px) from tokens.css are
+   its values. Comfortable swaps the row and control sizes and the body type
+   style (12px/1.55 in the ledger becomes 15px/22px) for the standalone app's Density
+   setting, which sets html[data-density]; the VS Code webview and the MCP
+   Apps views never set it. :where() keeps the control rule below the
+   specificity of rules like `.table .btn-ghost`, which opt out of a minimum. — */
+html[data-density="comfortable"] {
+  --size-row: var(--size-row-comfortable);
+  --size-control: var(--size-control-comfortable);
+  --density-body-size: 15px;
+  --density-body-line: 22px;
+}
+html[data-density="comfortable"] .table :is(th, td) { height: var(--size-row); }
+html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-control); }
+
 /* — buttons — */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -552,7 +568,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
   color: var(--color-text-muted);
 }
 .input {
-  width: 100%; min-height: 28px; padding: 3px 8px; font: inherit;
+  width: 100%; min-height: var(--size-control, 28px); padding: 3px 8px; font: inherit;
   font-size: 13px; color: var(--color-text); caret-color: var(--color-accent);
   background: var(--color-surface);
   /* The ledger sets --color-control-border: its hairlines are too faint
@@ -1016,6 +1032,27 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
   color: var(--soft-value-text);
 }
 
+/* — header Display menu (step 9): a button and a disclosure panel under it — */
+.display-menu { position: relative; flex: none; margin-left: var(--space-2); }
+.display-menu .btn { white-space: nowrap; }
+.display-menu-panel {
+  position: absolute; top: 100%; z-index: 10; margin: 4px 0 0; padding: var(--space-2) var(--space-3);
+  max-width: calc(100vw - 16px); width: max-content;
+  background: var(--color-bg); border: 1px solid var(--color-divider); box-shadow: var(--shadow-md);
+}
+.display-menu-panel--right { right: 0; }
+.display-menu-panel--left { left: 0; }
+/* A segmented control keeps its width; the server status text gives way. */
+.nav .seg { flex: none; }
+/* Room the Source select and the status text keep in Comfortable. What does not fit wraps
+   onto a second header row (Comfortable at 1440 px) rather than crushing a
+   control to its arrow. Dense keeps its single row and its caps, where the
+   status text shrinks first, as before: minimums there overflow the header
+   once the allowance gauge is shown (ma-monthly-allowance.spec.ts). */
+html[data-density="comfortable"] .nav { flex-wrap: wrap; row-gap: var(--space-2); }
+html[data-density="comfortable"] .nav .nav-field select { min-width: 14ch; }
+html[data-density="comfortable"] .nav--connect .app-status--inline, html[data-density="comfortable"] .nav--allowance .app-status--inline { min-width: 6ch; }
+
 /* — turns table column chooser (§3.5 Layout) — */
 .column-chooser { position: relative; display: inline-flex; align-items: center; gap: var(--space-2); }
 .column-chooser-panel {
@@ -1408,7 +1445,7 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
    reaches the VS Code webview or the MCP Apps views. Mono is 15-20% wider than
    Barlow, hence the 12px base; serif is reserved for running prose. */
 html[data-color-mode] body {
-  font-size: 12px;
+  font-size: var(--density-body-size, 12px);
   /* Faint graph paper on the page only: 20px fine and 100px major cells.
      Panels get an opaque ground below so the grid shows in the gutters. */
   background-image:
@@ -1458,7 +1495,7 @@ html[data-color-mode] .cost-details-button { padding-inline: 6px; }
 html[data-color-mode] .seg-opt,
 html[data-color-mode] .btn,
 html[data-color-mode] .input,
-html[data-color-mode] .filter-chip { font-size: 12px; }
+html[data-color-mode] .filter-chip { font-size: var(--density-body-size, 12px); }
 /* Trimmed padding keeps the Analyze
    toolbar (range, view, cost basis) from wrapping onto a third row. */
 html[data-color-mode] .seg-opt { padding-inline: 7px; }
@@ -1476,7 +1513,7 @@ html[data-color-mode] .stat-tile-note { line-height: 1.1; }
 
 /* 12px with tighter leading keeps wrapped rows within the Phase 17
    height budget. */
-html[data-color-mode] .table { font-size: 12px; line-height: 1.3; }
+html[data-color-mode] .table { font-size: var(--density-body-size, 12px); line-height: 1.3; }
 /* min-height keeps the interactive row a 24px target (WCAG 2.5.8). */
 html[data-color-mode] .hbars { gap: 0; }
 html[data-color-mode] .hbar-row { line-height: 1.3; padding: 2px 4px; min-height: 24px; box-sizing: border-box; }

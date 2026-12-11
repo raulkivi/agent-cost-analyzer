@@ -251,10 +251,11 @@ describe("ledger component rules (dense-ledger-ui.md L3)", () => {
     },
   );
 
+  // Dense is 12px; Comfortable sets --density-body-size (step 9).
   it("sizes body and controls at 12px", () => {
-    expect(rules.some((rule) => rule.selectors.includes("html[data-color-mode] body") && rule.declarations.get("font-size") === "12px")).toBe(true);
+    expect(rules.some((rule) => rule.selectors.includes("html[data-color-mode] body") && rule.declarations.get("font-size") === "var(--density-body-size, 12px)")).toBe(true);
     for (const selector of [".seg-opt", ".btn", ".input", ".filter-chip"]) {
-      expect(ledger(selector).get("font-size"), selector).toBe("12px");
+      expect(ledger(selector).get("font-size"), selector).toBe("var(--density-body-size, 12px)");
     }
   });
 
@@ -354,7 +355,7 @@ describe("ledger component rules (dense-ledger-ui.md L3)", () => {
     expect(ledger(".stat-tile-note").get("line-height")).toBe("1.1");
     expect(ledger(".audit-section").get("padding")).toBe("6px");
     expect(ledger(".seg-opt").get("padding-inline")).toBe("7px");
-    expect(ledger(".table").get("font-size")).toBe("12px");
+    expect(ledger(".table").get("font-size")).toBe("var(--density-body-size, 12px)");
     expect(ledger(".turns-table td").get("padding")).toBe("4px");
     expect(ledger(".turns-table th").get("font-size")).toBe("11px");
     expect(ledger(".turns-table th").get("letter-spacing")).toBe("0.02em");

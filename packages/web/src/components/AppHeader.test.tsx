@@ -321,6 +321,19 @@ describe("AppHeader", () => {
     expect(onColorModeChange).toHaveBeenCalledWith("dark");
   });
 
+  it("shows the density switch only when the host offers it", () => {
+    const props = { mode: "learn" as const, onModeChange: vi.fn(), hasConfigWarnings: false, onConfigClick: vi.fn() };
+    const { rerender } = render(<AppHeader {...props} />);
+    expect(screen.queryByRole("button", { name: "Display" })).not.toBeInTheDocument();
+
+    const onDensityChange = vi.fn();
+    rerender(<AppHeader {...props} density={{ preference: "dense", onChange: onDensityChange }} />);
+    expect(screen.queryByRole("radiogroup", { name: "Density" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Display" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Comfortable" }));
+    expect(onDensityChange).toHaveBeenCalledWith("comfortable");
+  });
+
   it("puts the connect-agent slot after Retention and before the status text, in both modes", () => {
     for (const mode of ["learn", "analyze"] as const) {
       const { unmount } = render(
