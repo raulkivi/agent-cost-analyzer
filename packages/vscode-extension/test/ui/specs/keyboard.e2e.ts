@@ -99,8 +99,8 @@ suite("Keyboard only (check 1.7)", () => {
       await press("Enter");
       await view.waitForText("System prompt inspector");
 
-      // The Pretty / Raw / Icicle radio group: arrow keys choose Icicle.
-      await tabUntil((element) => element.tag === "INPUT" && element.name === "Pretty");
+      // The Readable / Raw / Icicle radio group: arrow keys choose Icicle.
+      await tabUntil((element) => element.tag === "INPUT" && element.name === "Readable");
       await press("ArrowRight");
       await press("ArrowRight");
       expect((await focusedElement()).name).toBe("Icicle");

@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parseSystemPrompt } from "./system-prompt-parser.js";
-import { assignColors, buildMenu } from "./system-prompt-menu.js";
+import { assignCategories, assignColors, buildMenu } from "./system-prompt-menu.js";
 import { PROMPT_CATEGORIES, promptColor } from "./prompt-categories.js";
 import type { PromptCategoryId } from "./prompt-categories.js";
 import { contrastRatio, parseColor, readableTextOn, resolveCssColor } from "./contrast.js";
@@ -190,6 +190,32 @@ describe("assignColors", () => {
     const nested = root.children[0].children[0].children[0].children[0];
     expect(nested.depth).toBe(4);
     expect(colors.get(nested.id)).toBe(promptColor("skills"));
+  });
+});
+
+describe("assignCategories", () => {
+  it("gives every node, at every depth, its top-level ancestor's category id", () => {
+    const text = "Intro.\n<skills><skill><name><nested>x</nested></name></skill></skills>\n<toolUseInstructions>t</toolUseInstructions>";
+    const { root, malformed } = parseSystemPrompt(text);
+
+    const categories = assignCategories(root, malformed);
+
+    const [preamble, skills, tools] = root.children;
+    expect(categories.get(preamble.id)).toBe("identity");
+    expect(categories.get(skills.id)).toBe("skills");
+    expect(categories.get(skills.children[0].children[0].children[0].id)).toBe("skills");
+    expect(categories.get(tools.id)).toBe("tools");
+  });
+
+  it("agrees with assignColors", () => {
+    const text = "<instructions>a</instructions>\n<mystery>b</mystery>";
+    const { root, malformed } = parseSystemPrompt(text);
+
+    const categories = assignCategories(root, malformed);
+    const colors = assignColors(root, malformed);
+
+    for (const [id, category] of categories) expect(colors.get(id)).toBe(promptColor(category));
+    expect(categories.size).toBe(colors.size);
   });
 });
 

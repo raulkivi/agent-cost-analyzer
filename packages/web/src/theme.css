@@ -967,6 +967,45 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .inspector-reasoning--row { display: flex; align-items: center; gap: var(--space-2); }
 .payload-pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--font-mono); font-size: 12px; line-height: 1.6; }
 
+/* — system prompt inspector (Ledger v2 step 15: PromptPart, CompositionBar) —
+   Color marks the category in the margin and never sits behind text. The
+   old color names and literal sizes, which the webview and MCP Apps views also have, keep them readable there. */
+.composition { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6); background: var(--color-surface); border: 1px solid var(--color-divider); }
+.composition-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-6); }
+.composition-note { margin: 0; font-size: 11px; }
+.composition-bar { display: flex; gap: var(--space-1); height: 16px; }
+.composition-seg { min-width: 4px; padding: 0; border: 0; cursor: pointer; overflow: hidden; font: 600 11px/16px var(--font-mono); white-space: nowrap; text-align: center; }
+.composition-seg.is-dimmed { opacity: 0.3; }
+.composition-seg.is-dimmed .composition-seg-label { visibility: hidden; }
+.composition-seg[aria-pressed="true"] { outline: 2px solid var(--color-text); outline-offset: -2px; }
+.composition-chips { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.composition-chip { display: inline-flex; align-items: center; gap: var(--space-3); min-height: 24px; padding: 0 var(--space-4); font: inherit; font-size: 12px; line-height: 16px;
+  color: var(--color-text); background: transparent; border: 1px solid var(--color-divider); border-radius: var(--radius-sm); cursor: pointer; }
+.composition-chip[aria-pressed="true"] { background: var(--color-accent-100); border-color: var(--color-text); }
+.composition-chip-num { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.composition-swatch { width: 8px; height: 8px; flex: none; }
+.prompt { background: var(--color-surface); border: 1px solid var(--color-divider); }
+.prompt-part { display: flex; }
+.prompt-part--top { border-top: 1px solid var(--color-divider); }
+.prompt-part--top:first-child { border-top: 0; }
+.prompt-part--in-selection { box-shadow: inset -3px 0 0 var(--color-accent); }
+.prompt-rail { width: 6px; flex: none; }
+.prompt-rail--nested { width: 3px; margin-left: var(--space-6); }
+.prompt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.prompt-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-6); padding: var(--space-6) var(--space-8) var(--space-3); }
+.prompt-head[aria-current="true"] { background: var(--color-accent-100); }
+.prompt-name { font-size: 14px; font-weight: 600; line-height: 20px; }
+.prompt-part:not(.prompt-part--top) .prompt-name { font-size: 13px; }
+.prompt-tag { font: 400 12px/18px var(--font-mono); color: var(--color-text-muted); }
+.prompt-size { margin-left: auto; font-size: 12px; color: var(--color-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.prompt-body { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-2) var(--space-8) var(--space-6); max-width: 76ch; }
+.prompt-body p { margin: 0; font: 400 14px/22px var(--font-prose, var(--font-body)); white-space: pre-line; }
+.prompt-cont { padding: var(--space-4) var(--space-8) 0; font-size: 11px; line-height: 16px; color: var(--color-text-muted); }
+.prompt-raw { margin: 0; padding: var(--space-2) var(--space-8) var(--space-6); font: 400 12px/18px var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.prompt-raw b { font-weight: 700; }
+.prompt-breadcrumb { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; font-size: 11px; color: var(--color-text-muted); }
+.prompt-breadcrumb li + li::before { content: "› "; }
+
 /* — app shell — */
 .nav-logo { width: 24px; height: 24px; flex: none; background: var(--color-accent-900); }
 .nav-field { display: flex; align-items: center; gap: var(--space-1); margin-left: var(--space-2); }
