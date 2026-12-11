@@ -66,6 +66,9 @@ describe("categoryOfTag", () => {
     ["communicationExamples", "style"],
     ["operationalSafety", "identity"],
     ["attachment", "workspace"],
+    ["custom_instructions", "yours"],
+    ["editFileInstructions", "tools"],
+    ["reminderInstructions", "work"],
   ] as const)("maps %s to %s", (tag, category) => {
     expect(categoryOfTag(tag)).toBe(category);
   });

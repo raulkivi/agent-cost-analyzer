@@ -17,4 +17,4 @@ export { PromptCompositionIcicle } from "./src/charts/PromptCompositionIcicle.js
 // they're callable from the bundle global (window.CopilotCostAnalyzerUI.*),
 // not just importable inside this repo.
 export { parseSystemPrompt } from "./src/lib/system-prompt-parser.js";
-export { assignIcicleColors } from "./src/lib/system-prompt-menu.js";
+export { assignColors } from "./src/lib/system-prompt-menu.js";

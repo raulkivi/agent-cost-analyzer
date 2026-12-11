@@ -24,8 +24,7 @@ function canInline(content: string): boolean {
 // around a 2-space-per-depth indent rather than preserving the captured
 // text's original spacing — this is the pretty-printed view, so unlike
 // buildTextSegments it does not round-trip to the original bytes.
-function formatTagNode(node: PromptNode, text: string, colors: Map<string, string>, indent: string): TextSegment {
-  const color = colors.get(node.id) ?? "transparent";
+function formatTagNode(node: PromptNode, text: string, indent: string): TextSegment {
   const openTag = `<${node.tagName}${attrsToString(node.attrs)}>`;
   const closeTag = `</${node.tagName}>`;
   const elementChildren = node.children.filter((child) => child.tagName !== null);
@@ -33,11 +32,11 @@ function formatTagNode(node: PromptNode, text: string, colors: Map<string, strin
   if (elementChildren.length === 0) {
     const content = text.slice(node.contentStart, node.contentEnd).trim();
     if (canInline(content)) {
-      return { kind: "node", nodeId: node.id, color, children: [{ kind: "text", text: `${openTag}${content}${closeTag}` }] };
+      return { kind: "node", nodeId: node.id, children: [{ kind: "text", text: `${openTag}${content}${closeTag}` }] };
     }
     const childIndent = indent + INDENT_UNIT;
     const body = content ? `${openTag}\n${childIndent}${content}\n${indent}${closeTag}` : `${openTag}${closeTag}`;
-    return { kind: "node", nodeId: node.id, color, children: [{ kind: "text", text: body }] };
+    return { kind: "node", nodeId: node.id, children: [{ kind: "text", text: body }] };
   }
 
   const childIndent = indent + INDENT_UNIT;
@@ -47,21 +46,21 @@ function formatTagNode(node: PromptNode, text: string, colors: Map<string, strin
     const gap = text.slice(cursor, child.start).trim();
     if (gap) inner.push({ kind: "text", text: `${childIndent}${gap}\n` });
     inner.push({ kind: "text", text: childIndent });
-    inner.push(formatTagNode(child, text, colors, childIndent));
+    inner.push(formatTagNode(child, text, childIndent));
     inner.push({ kind: "text", text: "\n" });
     cursor = child.end;
   }
   const trailingGap = text.slice(cursor, node.contentEnd).trim();
   if (trailingGap) inner.push({ kind: "text", text: `${childIndent}${trailingGap}\n` });
   inner.push({ kind: "text", text: `${indent}${closeTag}` });
-  return { kind: "node", nodeId: node.id, color, children: inner };
+  return { kind: "node", nodeId: node.id, children: inner };
 }
 
-// Builds the pretty-printed counterpart to buildTextSegments: same colored,
-// clickable node structure the nav relies on for scroll-to/highlight, but
+// Builds the pretty-printed counterpart to buildTextSegments: same
+// addressable node structure the nav relies on for scroll-to/highlight, but
 // with 2-space indentation and re-flowed whitespace instead of a literal
 // slice of the captured text.
-export function buildPrettyTextSegments(root: PromptNode, text: string, colors: Map<string, string>): TextSegment[] {
+export function buildPrettyTextSegments(root: PromptNode, text: string): TextSegment[] {
   const segments: TextSegment[] = [];
   root.children.forEach((node, index) => {
     if (index > 0) segments.push({ kind: "text", text: "\n\n" });
@@ -71,13 +70,12 @@ export function buildPrettyTextSegments(root: PromptNode, text: string, colors: 
         segments.push({
           kind: "node",
           nodeId: node.id,
-          color: colors.get(node.id) ?? "transparent",
           children: [{ kind: "text", text: content }],
         });
       }
       return;
     }
-    segments.push(formatTagNode(node, text, colors, ""));
+    segments.push(formatTagNode(node, text, ""));
   });
   return segments;
 }
