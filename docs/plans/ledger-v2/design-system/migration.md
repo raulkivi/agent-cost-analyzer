@@ -110,8 +110,8 @@ Confirmed: **step-by-step PRs**, with aliases so nothing breaks in between. Each
    *Test:* per component, a role-only CSS lint, the a11y checks in its README (dialog focus trap, scrubber arrow keys, `aria-busy` on loading), and the contrast pairs.
    *Change:* port the classes from `bundle.css` view by view.
 11. **Rename and icon.** "Industry" appears in public docs, so the rename is a documented change, not a silent one.
-   *Test:* a docs check (`scripts/*.test.mjs`) fails if `Industry` appears in `README.md`, `docs/vision.md`, `docs/architecture.md`, `docs/architecture-reference.md` or the guides, outside a "history" note. Today `README.md` has no occurrence, `docs/architecture-reference.md` has three and `docs/vision.md` one. A snapshot test pins the icon's fill to `color-accent-fill`.
-   *Change:* in `docs/architecture-reference.md` (the `theme.css` layers and `theme/` rows) and `docs/vision.md` (the fallback-tokens line), say "Ledger" and add one sentence that Ledger v2 replaces the former Industry look. Leave the dated history in `CHANGELOG.md`, `docs/implementation-plan.md` and `implementation-plan-gantt.md` as written, and add a new CHANGELOG entry. Set `icon.svg`'s fill to `#4b607c`, then re-render `icon.png` with the existing `rsvg-convert` command.
+   *Test:* done. `scripts/ledger-rename.test.mjs` fails if `Industry` appears in `README.md`, `docs/vision.md`, `docs/architecture.md`, `docs/architecture-reference.md`, `docs/UserGuide.md` or `docs/vscode-extension-guide.md`, except on a line with "former Industry". It failed before the change with four hits (three in `docs/architecture-reference.md`, one in `docs/vision.md`) and passes now. `scripts/extension-icon.test.mjs` asserts that every painting fill in `icon.svg` is `#4b607c`; it is an assertion, not a snapshot.
+   *Change:* done. In `docs/architecture-reference.md` the `theme.css` layers row and the `theme/` row, and the e2e note that names the `:root` set, say "Ledger"; the `components/ui/*` row gains the sentence "Ledger v2 replaces the former Industry look." In `docs/vision.md` the fallback-tokens line says "Ledger". A new CHANGELOG entry under `[Unreleased]` → Changed records the rename. `CHANGELOG.md`, `docs/implementation-plan.md` and `implementation-plan-gantt.md` keep their history as written. `icon.svg`'s fill changed from `#5980a6` to `#4b607c`, and `icon.png` was re-rendered with `rsvg-convert -w 256 -h 256 icon.svg -o icon.png` (the command in the SVG's comment).
 12. **Clean-up.** Remove the alias block from step 3 once a grep for old names returns zero.
 
 ## Task ratings
@@ -132,7 +132,7 @@ Each migration step has a complexity rating and the model that suits it, by the 
 | 8 | Cost colors on the waterfall and deltas | low | Haiku | [ ] |
 | 9 | Density setting | medium | Sonnet | [ ] |
 | 10 | New component specifications, view by view | medium | Sonnet | [ ] |
-| 11 | Rename Industry to Ledger in the documents; icon fill | low | Haiku | [ ] |
+| 11 | Rename Industry to Ledger in the documents; icon fill | low | Haiku | [x] |
 | 12 | Remove the alias block | low | Haiku | [ ] |
 | 13 | Tag-to-category mapping as a pure function, from a given table (the mapping module `lib/prompt-categories.ts` and the inspector's switch to its colors are done; the owner approved the visible change on 2026-12-11) | low | setup8 | [x] |
 | 14 | Part sizes: estimates, totals and shares over the prompt tree | low | setup8 | [x] |
