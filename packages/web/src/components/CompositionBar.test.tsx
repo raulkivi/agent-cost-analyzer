@@ -51,6 +51,20 @@ describe("CompositionBar", () => {
     expect(identity.style.color).toMatch(/^(#000000|#ffffff|rgb)/i);
   });
 
+  // The VS Code webview declares the roles on <body> (theme-vscode.css), not
+  // on <html>: the label must follow the value the segment is painted with.
+  it("follows a category token the webview declares on the body when it picks a label color", () => {
+    const body = document.body;
+    try {
+      body.style.setProperty("--color-prompt-identity", "#9085e9");
+      renderBar();
+      const [identity] = within(screen.getByRole("group", { name: "Composition by category" })).getAllByRole("button");
+      expect(identity!.style.color).toBe("rgb(0, 0, 0)");
+    } finally {
+      body.style.removeProperty("--color-prompt-identity");
+    }
+  });
+
   it("states that token counts are estimates", () => {
     renderBar();
 

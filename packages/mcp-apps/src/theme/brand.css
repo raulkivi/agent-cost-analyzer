@@ -1,25 +1,61 @@
 /* SPDX-FileCopyrightText: 2026 Raul Kivi
    SPDX-License-Identifier: MIT
 */
-/* Brand tokens for the MCP App views (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/mcp-apps.md §5.2). The
-   brand marks identity and data; the host owns the structure, so this is
-   the only stylesheet with colour literals (§5.4).
+/* Color literals for the MCP App views (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/mcp-apps.md §5.2):
+   the only stylesheet with them (§5.4). The host owns the structure;
+   theme-mcp-host.css maps every Ledger role either to the host's style
+   variables or to the Ledger value here.
 
    Light is the default. The dark values apply when ext-apps'
    applyDocumentTheme has set <html data-theme="dark"> from
-   hostContext.theme: the host's theme, never the OS colour-scheme query.
-   The light ramp is theme.css's accent ramp; the dark one uses its steps
-   200, 400, 500 and 900. test/theme/theme-contrast.test.ts holds every pair
-   to 4.5:1 (text) or 3:1 (marks) in each host. */
+   hostContext.theme: the host's theme, never the OS color-scheme query.
+   test/theme/theme-contrast.test.ts holds every pair to 4.5:1 (text) or
+   3:1 (marks) in each host. */
 
 html[data-host="mcp-app"] {
-  /* Brand accent */
-  --brand-mark: #416180;            /* the product mark */
-  --brand-accent: #5980a6;          /* data marks: bars, columns, the line */
-  --brand-accent-text: #416180;     /* kicker, links */
-  --brand-accent-fill: #416180;     /* ground of primary buttons, checked segments */
-  --brand-on-accent: #ffffff;       /* label on --brand-accent-fill */
-  --brand-accent-strong: #2c455d;   /* selected and hover (--color-accent-800) */
+  /* Ledger values (Ledger v2 phase 5, step 5): tokens.json's light theme,
+     one --ledger-<role> for each role theme-mcp-host.css reads
+     (theme-mcp-host-adapter.test.ts). They replace the Industry accent ramp
+     (--brand-accent and its steps) this file used to carry. */
+  --ledger-color-surface-sunken: #e2ddd9;
+  --ledger-color-surface-overlay: #faf9f7;
+  --ledger-color-border: #cfc8c2;
+  --ledger-color-border-strong: #7d766f;
+  --ledger-color-accent: #5b7698;
+  --ledger-color-accent-text: #4b607c;
+  --ledger-color-accent-fill: #4b607c;
+  --ledger-color-accent-fill-hover: #34445a;
+  --ledger-color-accent-fill-active: #26313f;
+  --ledger-color-on-accent: #ffffff;
+  --ledger-color-rust: #b86b52;
+  --ledger-color-rust-text: #8f4f3b;
+  --ledger-color-rust-tint: #f0ddd5;
+  --ledger-color-scrim: rgba(11, 15, 20, 0.5);
+  --ledger-color-danger-text: #a6352d;
+  --ledger-color-danger-tint: #f3dcd8;
+  --ledger-color-cost-down: #1f4e85;
+  --ledger-color-cost-down-text: #1f4e85;
+  --ledger-color-cost-unknown: #767676;
+  --ledger-color-status-success: #0f6b5f;
+  --ledger-color-status-error: #c93a52;
+  --ledger-color-status-interrupted: #a67400;
+  --ledger-color-status-denied: #7a5bb5;
+  --ledger-color-status-unknown: #767676;
+  --ledger-color-series-1: #2a78d6;
+  --ledger-color-series-2: #d4551f;
+  --ledger-color-series-3: #118a60;
+  --ledger-color-series-4: #9c6f00;
+  --ledger-color-series-5: #c2417a;
+  --ledger-color-series-6: #008300;
+  --ledger-color-series-7: #6250d6;
+  --ledger-color-series-8: #e34948;
+  --ledger-color-json-key: #34445a;
+  --ledger-color-json-literal: #4b607c;
+  --ledger-color-json-punct: #615b56;
+  --ledger-color-prompt-skills: #008cb3;
+  --ledger-color-prompt-memory: #6d8e3f;
+  --ledger-color-prompt-agents: #834da6;
+  --ledger-shadow-overlay: 0 4px 16px rgba(37, 47, 61, 0.18);
 
   /* Fallbacks for a host that sends no variable: theme.css's Industry
      palette. --brand-fb-ground is the ground they are designed for (the
@@ -30,18 +66,52 @@ html[data-host="mcp-app"] {
   --brand-fb-text-muted: color-mix(in srgb, var(--brand-fb-text) 70%, transparent);
   --brand-fb-divider: color-mix(in srgb, var(--brand-fb-text) 16%, transparent);
   /* A rise and a fall (U11's waterfall) when the host sends no danger or
-     success colour. */
+     success color. */
   --brand-fb-danger: var(--color-diverging-increase);
   --brand-fb-success: var(--color-series-6);
 }
 
 html[data-host="mcp-app"][data-theme="dark"] {
-  --brand-mark: #94bce3;
-  --brand-accent: #749dc4;
-  --brand-accent-text: #94bce3;
-  --brand-accent-fill: #94bce3;
-  --brand-on-accent: #1d2d3d;
-  --brand-accent-strong: #d6ebff;
+  /* tokens.json's dark theme. */
+  --ledger-color-surface-sunken: #10161e;
+  --ledger-color-surface-overlay: #262e3a;
+  --ledger-color-border: #323b47;
+  --ledger-color-border-strong: #7d8590;
+  --ledger-color-accent: #6a9fcc;
+  --ledger-color-accent-text: #7aaad4;
+  --ledger-color-accent-fill: #6a9fcc;
+  --ledger-color-accent-fill-hover: #8ab4da;
+  --ledger-color-accent-fill-active: #b3cde6;
+  --ledger-color-on-accent: #161d27;
+  --ledger-color-rust: #dc6443;
+  --ledger-color-rust-text: #ec8a6e;
+  --ledger-color-rust-tint: #3a2a27;
+  --ledger-color-scrim: rgba(0, 0, 0, 0.6);
+  --ledger-color-danger-text: #f0907a;
+  --ledger-color-danger-tint: #3d2423;
+  --ledger-color-cost-down: #9cc8f0;
+  --ledger-color-cost-down-text: #9cc8f0;
+  --ledger-color-cost-unknown: #8b929b;
+  --ledger-color-status-success: #4fc4b0;
+  --ledger-color-status-error: #f0708a;
+  --ledger-color-status-interrupted: #e8993a;
+  --ledger-color-status-denied: #a78bfa;
+  --ledger-color-status-unknown: #8b929b;
+  --ledger-color-series-1: #3987e5;
+  --ledger-color-series-2: #d95926;
+  --ledger-color-series-3: #199e70;
+  --ledger-color-series-4: #c98500;
+  --ledger-color-series-5: #d55181;
+  --ledger-color-series-6: #2f9a2f;
+  --ledger-color-series-7: #9085e9;
+  --ledger-color-series-8: #e66767;
+  --ledger-color-json-key: #b3cde6;
+  --ledger-color-json-literal: #8ab4da;
+  --ledger-color-json-punct: #8f959d;
+  --ledger-color-prompt-skills: #2fa2ca;
+  --ledger-color-prompt-memory: #81a455;
+  --ledger-color-prompt-agents: #9862bd;
+  --ledger-shadow-overlay: 0 4px 16px rgba(0, 0, 0, 0.5);
 
   --brand-fb-text: #f5f5f8;
   --brand-fb-ground: #2b2b2d;

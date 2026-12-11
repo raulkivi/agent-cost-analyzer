@@ -21,6 +21,20 @@ import { CLAUDE_SETS, FALLBACK_SETS, SHEETS, VSCODE_SETS, type HostSet } from ".
 const TEXT = 4.5;
 const MARK = 3;
 
+// The Ledger roles theme-mcp-host.css maps (step 5): text-like roles at 4.5:1
+// and marks (series, status, prompt categories, cost direction, the strong
+// accent the turn chart's markers use) at 3:1, on every ground.
+const TEXT_ROLES = ["--color-danger-text", "--color-rust-text", "--color-cost-up-text", "--color-cost-down-text", "--color-json-key", "--color-json-literal", "--color-json-punct"];
+const MARK_ROLES = [
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((slot) => `--color-series-${slot}`),
+  ...["success", "error", "interrupted", "denied", "unknown"].map((status) => `--color-status-${status}`),
+  ...["identity", "work", "tools", "style", "yours", "skills", "memory", "agents", "workspace", "other"].map((category) => `--color-prompt-${category}`),
+  "--color-cost-up",
+  "--color-cost-down",
+  "--color-cost-unknown",
+  "--color-accent-fill-active",
+];
+
 interface Check {
   label: string;
   ratio: number;
@@ -44,9 +58,17 @@ function checksFor(set: HostSet): Check[] {
     on("--color-text", TEXT);
     on("--color-text-muted", TEXT);
     on("--color-accent-text", TEXT);
-    on("--brand-mark", MARK);
     on("--color-accent", MARK);
     on("--color-accent-fill", MARK);
+    // Ledger v2 phase 5, step 5: the roles theme-mcp-host.css maps, on the
+    // recorded hosts. The product mark is drawn in --color-accent-fill,
+    // checked above. A host that sends no variables is left out: its ground
+    // is an assumption (brand.css's Industry fallbacks), and on the dark one,
+    // #38383a, Ledger's series 5 and agents color are under 3:1.
+    if (hasHostGrounds) {
+      for (const token of TEXT_ROLES) on(token, TEXT);
+      for (const token of MARK_ROLES) on(token, MARK);
+    }
   }
 
   const pair = (foreground: string, background: string, minimum: number) => {
@@ -58,7 +80,13 @@ function checksFor(set: HostSet): Check[] {
     });
   };
   // Labels on filled controls and on the tinted tags.
-  pair("--brand-on-accent", "--color-accent-fill", TEXT);
+  pair("--color-on-accent", "--color-accent-fill", TEXT);
+  pair("--color-danger-text", "--color-danger-tint", TEXT);
+  pair("--color-rust-text", "--color-rust-tint", TEXT);
+  // Accent text on the tinted rows and tags (U1's open turn and subagent
+  // runs, U14's changed statement lines; the e2e axe checks found them).
+  pair("--color-accent-text", "--color-accent-100", TEXT);
+  pair("--color-accent-text", "--color-neutral-100", TEXT);
   pair("--color-accent-800", "--color-accent-100", TEXT);
   pair("--color-accent-2-800", "--color-accent-2-100", TEXT);
   pair("--color-neutral-800", "--color-neutral-100", TEXT);
@@ -105,9 +133,11 @@ describe.each(ALL_SETS)("contrast: $name", (set) => {
   const checks = checksFor(set);
 
   it("covers the text and mark pairs it is meant to", () => {
-    // Six tokens on every ground plus the surface, then five fill/tag pairs.
-    const grounds = "--color-background-primary" in set.hostVars ? 3 : 1;
-    expect(checks).toHaveLength(6 * (grounds + 1) + 5);
+    // Five tokens (and on a recorded host the role lists) on every ground
+    // plus the surface, then nine fill/tag pairs.
+    const recorded = "--color-background-primary" in set.hostVars;
+    const perGround = 5 + (recorded ? TEXT_ROLES.length + MARK_ROLES.length : 0);
+    expect(checks).toHaveLength(perGround * ((recorded ? 3 : 1) + 1) + 9);
   });
 
   it.each(checks.map((check) => [check.label, check] as const))("%s", (_label, check) => {

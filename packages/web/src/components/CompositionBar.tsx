@@ -19,7 +19,7 @@ interface CompositionBarProps {
 export function CompositionBar({ entries, selected, onSelect }: CompositionBarProps) {
   const toggle = (id: PromptCategoryId) => onSelect(selected === id ? null : id);
   // Read per render: the label color follows the page's color mode.
-  const vars = readPromptColorVars(document.documentElement);
+  const vars = readPromptColorVars(document.body);
   const sized = entries.length > 0 && entries.every((entry) => entry.tokens !== null);
 
   return (

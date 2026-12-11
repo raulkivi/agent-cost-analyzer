@@ -28,7 +28,7 @@ html[data-host="mcp-app"] .view-shell {
      5px (A14 visual check). */
   margin: 6px;
 }
-html[data-host="mcp-app"] .blueprint > .corner { color: var(--brand-accent); }
+html[data-host="mcp-app"] .blueprint > .corner { color: var(--color-accent); }
 
 .view-kicker { display: flex; align-items: center; gap: 7px; }
 .view-kicker .brand-mark { flex-shrink: 0; }

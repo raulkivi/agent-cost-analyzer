@@ -5,9 +5,10 @@
    Inside a VS Code webview the <body> carries the active theme kind as a
    class — vscode-light, vscode-dark or vscode-high-contrast (a light
    high-contrast theme adds vscode-high-contrast too) — and VS Code defines
-   --vscode-* variables for the theme's colours and font. Here theme.css's
+   --vscode-* variables for the theme's colors and font. Here theme.css's
    tokens are re-pointed at those variables, with the Industry palette as
-   each one's fallback.
+   each one's fallback, and every Ledger role is declared for each theme
+   kind (the "Ledger roles" rules below).
 
    Every rule is scoped under one of those body classes, so the standalone
    app, whose body has none of them, renders exactly as theme.css alone
@@ -78,6 +79,9 @@ body.vscode-high-contrast {
   --ledger-grid-major: color-mix(in srgb, var(--color-text) 4%, transparent);
   --ledger-grid-minor: color-mix(in srgb, var(--color-text) 2%, transparent);
   --alert-ground: color-mix(in srgb, var(--alert-text) 8%, var(--color-bg));
+  /* The chart patterns' hatching (chart-parts.tsx) in the page ground: the
+     Ledger dark and contrast marks are too light for its white default. */
+  --pattern-hatch: var(--color-bg);
 }
 
 body.vscode-light .text-muted,
@@ -292,26 +296,175 @@ body.vscode-high-contrast .filter-chip[aria-pressed="true"] {
   outline-offset: -2px;
 }
 
-/* — categorical series (cost-by-repository-and-project.md §11.7): fixed
-     values, not --vscode-charts-*, whose orange, green, purple and yellow
-     fall outside the lightness band on Dark Modern. Light themes keep
-     theme.css's light steps; dark themes take the palette's dark steps,
-     validated on #1f1f1f (every slot 3:1 or more). The diverging pair's
-     dark blue (#1c5cab, 2.5:1 on #1f1f1f) steps up to the blue ramp's 400
-     step in dark themes. High Contrast also varies the dash (solid, 7 4,
-     2 3, in turn), since the theme flattens colours; a light High Contrast
-     theme carries vscode-high-contrast too, so it takes the light steps
-     back. — */
+/* — Ledger roles (Ledger v2 phase 5, step 5): tokens.css declares the roles
+     only under html[data-color-mode], which a webview never has, so each
+     theme kind declares all of them here (theme-vscode-adapter.test.ts).
+     Structure reads the editor: grounds, surfaces, text, borders, the
+     button and focus colors and the widget shadow, each with the Ledger
+     value of the theme kind as its fallback. Everything that encodes data
+     keeps the Ledger palette of the kind (light, dark, or contrast for High
+     Contrast), because the editor has no equivalent that stays
+     distinguishable: the series (§11.7: --vscode-charts-* leave the
+     lightness band on Dark Modern), prompt categories, cost direction,
+     tool-call status (testing.iconPassed is 2.0:1 on Light Modern), JSON
+     keys and literals, rust, the danger pair (errorForeground is 3.4:1 on
+     Light Modern and under 4.5:1 on a dark danger tint) and the scrim.
+     The JSON punctuation is muted text, so it takes descriptionForeground.
+     High Contrast also varies the dash (solid, 7 4, 2 3, in turn), since
+     the theme flattens colors; a light High Contrast theme carries
+     vscode-high-contrast too, so it takes the light values back.
+     The diverging pair stays an old name until step 8; its dark blue
+     (#1c5cab, 2.5:1 on #1f1f1f) steps up to the blue ramp's 400 step in
+     dark themes. — */
+body.vscode-light {
+  --color-surface-sunken: var(--vscode-sideBar-background, #e2ddd9);
+  --color-surface-overlay: var(--vscode-editorWidget-background, #faf9f7);
+  --color-border: var(--vscode-panel-border, #cfc8c2);
+  --color-border-strong: var(--vscode-input-border, #7d766f);
+  --color-accent-fill-hover: var(--vscode-button-hoverBackground, #34445a);
+  --color-accent-fill-active: var(--vscode-button-hoverBackground, #26313f);
+  --color-on-accent: var(--vscode-button-foreground, #ffffff);
+  --color-accent-tint: color-mix(in srgb, var(--vscode-focusBorder, #5b7698) 20%, var(--vscode-editor-background, #ebe7e4));
+  --color-focus: var(--vscode-focusBorder, var(--color-accent));
+  --color-json-punct: var(--vscode-descriptionForeground, #615b56);
+  --shadow-overlay: 0 4px 16px var(--vscode-widget-shadow, rgba(37, 47, 61, 0.18));
+  --color-rust: #b86b52;
+  --color-rust-text: #8f4f3b;
+  --color-rust-tint: #f0ddd5;
+  --color-scrim: rgba(11, 15, 20, 0.5);
+  --color-danger-text: #a6352d;
+  --color-danger-tint: #f3dcd8;
+  --color-cost-up: var(--color-rust);
+  --color-cost-up-text: var(--color-rust-text);
+  --color-cost-down: #1f4e85;
+  --color-cost-down-text: #1f4e85;
+  --color-cost-unknown: #767676;
+  --color-status-success: #0f6b5f;
+  --color-status-error: #c93a52;
+  --color-status-interrupted: #a67400;
+  --color-status-denied: #7a5bb5;
+  --color-status-unknown: #767676;
+  --color-series-1: #2a78d6;
+  --color-series-2: #d4551f;
+  --color-series-3: #118a60;
+  --color-series-4: #9c6f00;
+  --color-series-5: #c2417a;
+  --color-series-6: #008300;
+  --color-series-7: #6250d6;
+  --color-series-8: #e34948;
+  --color-json-key: #34445a;
+  --color-json-literal: #4b607c;
+  --color-prompt-identity: var(--color-series-7);
+  --color-prompt-work: var(--color-series-1);
+  --color-prompt-tools: var(--color-series-3);
+  --color-prompt-style: var(--color-series-5);
+  --color-prompt-yours: var(--color-series-2);
+  --color-prompt-skills: #008cb3;
+  --color-prompt-memory: #6d8e3f;
+  --color-prompt-agents: #834da6;
+  --color-prompt-workspace: var(--color-series-4);
+  --color-prompt-other: var(--color-cost-unknown);
+}
+body.vscode-dark {
+  --color-surface-sunken: var(--vscode-sideBar-background, #10161e);
+  --color-surface-overlay: var(--vscode-editorWidget-background, #262e3a);
+  --color-border: var(--vscode-panel-border, #323b47);
+  --color-border-strong: var(--vscode-input-border, #7d8590);
+  --color-accent-fill-hover: var(--vscode-button-hoverBackground, #8ab4da);
+  --color-accent-fill-active: var(--vscode-button-hoverBackground, #b3cde6);
+  --color-on-accent: var(--vscode-button-foreground, #161d27);
+  --color-accent-tint: color-mix(in srgb, var(--vscode-focusBorder, #6a9fcc) 20%, var(--vscode-editor-background, #161d27));
+  --color-focus: var(--vscode-focusBorder, var(--color-accent));
+  --color-json-punct: var(--vscode-descriptionForeground, #8f959d);
+  --shadow-overlay: 0 4px 16px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.5));
+  --color-rust: #dc6443;
+  --color-rust-text: #ec8a6e;
+  --color-rust-tint: #3a2a27;
+  --color-scrim: rgba(0, 0, 0, 0.6);
+  --color-danger-text: #f0907a;
+  --color-danger-tint: #3d2423;
+  --color-cost-up: var(--color-rust);
+  --color-cost-up-text: var(--color-rust-text);
+  --color-cost-down: #9cc8f0;
+  --color-cost-down-text: #9cc8f0;
+  --color-cost-unknown: #8b929b;
+  --color-status-success: #4fc4b0;
+  --color-status-error: #f0708a;
+  --color-status-interrupted: #e8993a;
+  --color-status-denied: #a78bfa;
+  --color-status-unknown: #8b929b;
+  --color-series-1: #3987e5;
+  --color-series-2: #d95926;
+  --color-series-3: #199e70;
+  --color-series-4: #c98500;
+  --color-series-5: #d55181;
+  --color-series-6: #2f9a2f;
+  --color-series-7: #9085e9;
+  --color-series-8: #e66767;
+  --color-json-key: #b3cde6;
+  --color-json-literal: #8ab4da;
+  --color-prompt-identity: var(--color-series-7);
+  --color-prompt-work: var(--color-series-1);
+  --color-prompt-tools: var(--color-series-3);
+  --color-prompt-style: var(--color-series-5);
+  --color-prompt-yours: var(--color-series-2);
+  --color-prompt-skills: #2fa2ca;
+  --color-prompt-memory: #81a455;
+  --color-prompt-agents: #9862bd;
+  --color-prompt-workspace: var(--color-series-4);
+  --color-prompt-other: var(--color-cost-unknown);
+}
+body.vscode-high-contrast {
+  --color-surface-sunken: var(--vscode-sideBar-background, #000000);
+  --color-surface-overlay: var(--vscode-editorWidget-background, #0f0f0f);
+  --color-border: var(--vscode-panel-border, #8c8c8c);
+  --color-border-strong: var(--vscode-input-border, #ffffff);
+  --color-accent-fill-hover: var(--vscode-button-hoverBackground, #b5d9ff);
+  --color-accent-fill-active: var(--vscode-button-hoverBackground, #d6eaff);
+  --color-on-accent: var(--vscode-button-foreground, #000000);
+  --color-accent-tint: color-mix(in srgb, var(--vscode-focusBorder, #8cc4ff) 20%, var(--vscode-editor-background, #000000));
+  --color-focus: var(--vscode-focusBorder, #ffd54a);
+  --color-json-punct: var(--vscode-descriptionForeground, #d4d4d4);
+  --shadow-overlay: 0 0 0 1px var(--vscode-contrastBorder, #ffffff);
+  --color-rust: #ff8a66;
+  --color-rust-text: #ffa98c;
+  --color-rust-tint: #4a1e10;
+  --color-scrim: rgba(0, 0, 0, 0.75);
+  --color-danger-text: #ff9d94;
+  --color-danger-tint: #4d1512;
+  --color-cost-up: var(--color-rust);
+  --color-cost-up-text: var(--color-rust-text);
+  --color-cost-down: #d4e9ff;
+  --color-cost-down-text: #d4e9ff;
+  --color-cost-unknown: #b0b0b0;
+  --color-status-success: #5fe0cb;
+  --color-status-error: #ff8fa6;
+  --color-status-interrupted: #ffd166;
+  --color-status-denied: #c9b3ff;
+  --color-status-unknown: #b0b0b0;
+  --color-series-1: #6fb1ff;
+  --color-series-2: #ff8f5c;
+  --color-series-3: #3ddba0;
+  --color-series-4: #f0c000;
+  --color-series-5: #ff7fb0;
+  --color-series-6: #6fdc6f;
+  --color-series-7: #b3a6ff;
+  --color-series-8: #ff8a8a;
+  --color-json-key: #d6eaff;
+  --color-json-literal: #8cc4ff;
+  --color-prompt-identity: var(--color-series-7);
+  --color-prompt-work: var(--color-series-1);
+  --color-prompt-tools: var(--color-series-3);
+  --color-prompt-style: var(--color-series-5);
+  --color-prompt-yours: var(--color-series-2);
+  --color-prompt-skills: #60ccf5;
+  --color-prompt-memory: #a9cd7d;
+  --color-prompt-agents: #c18ae8;
+  --color-prompt-workspace: var(--color-series-4);
+  --color-prompt-other: var(--color-cost-unknown);
+}
 body.vscode-dark,
 body.vscode-high-contrast {
-  --color-series-1: #3987e5; /* blue */
-  --color-series-2: #d95926; /* orange */
-  --color-series-3: #199e70; /* aqua */
-  --color-series-4: #c98500; /* yellow */
-  --color-series-5: #d55181; /* magenta */
-  --color-series-6: #008300; /* green */
-  --color-series-7: #9085e9; /* violet */
-  --color-series-8: #e66767; /* red */
   --color-diverging-increase: #e34948;
   --color-diverging-decrease: #3987e5;
 }
@@ -326,6 +479,22 @@ body.vscode-high-contrast {
   --dash-series-8: 7 4;
 }
 body.vscode-high-contrast.vscode-high-contrast-light {
+  --color-rust: #b86b52;
+  --color-rust-text: #8f4f3b;
+  --color-rust-tint: #f0ddd5;
+  --color-scrim: rgba(11, 15, 20, 0.5);
+  --color-danger-text: #a6352d;
+  --color-danger-tint: #f3dcd8;
+  --color-cost-up: var(--color-rust);
+  --color-cost-up-text: var(--color-rust-text);
+  --color-cost-down: #1f4e85;
+  --color-cost-down-text: #1f4e85;
+  --color-cost-unknown: #767676;
+  --color-status-success: #0f6b5f;
+  --color-status-error: #c93a52;
+  --color-status-interrupted: #a67400;
+  --color-status-denied: #7a5bb5;
+  --color-status-unknown: #767676;
   --color-series-1: #2a78d6;
   --color-series-2: #d4551f;
   --color-series-3: #118a60;
@@ -334,6 +503,18 @@ body.vscode-high-contrast.vscode-high-contrast-light {
   --color-series-6: #008300;
   --color-series-7: #6250d6;
   --color-series-8: #e34948;
+  --color-json-key: #34445a;
+  --color-json-literal: #4b607c;
+  --color-prompt-identity: var(--color-series-7);
+  --color-prompt-work: var(--color-series-1);
+  --color-prompt-tools: var(--color-series-3);
+  --color-prompt-style: var(--color-series-5);
+  --color-prompt-yours: var(--color-series-2);
+  --color-prompt-skills: #008cb3;
+  --color-prompt-memory: #6d8e3f;
+  --color-prompt-agents: #834da6;
+  --color-prompt-workspace: var(--color-series-4);
+  --color-prompt-other: var(--color-cost-unknown);
   --color-diverging-increase: #e34948;
   --color-diverging-decrease: #1c5cab;
 }

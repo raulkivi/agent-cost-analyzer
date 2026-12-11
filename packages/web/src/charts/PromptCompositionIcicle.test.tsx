@@ -189,6 +189,21 @@ describe("PromptCompositionIcicle", () => {
     }
   });
 
+  // The VS Code webview declares the roles on <body> (theme-vscode.css), not
+  // on <html>: the label must follow the value the cell is painted with.
+  it("follows a token the webview declares on the body", () => {
+    const body = document.body;
+    const text = "<securityRequirements>x</securityRequirements>";
+    try {
+      body.style.setProperty("--color-prompt-identity", "#9085e9");
+      const { root } = renderIcicle(text);
+      const label = within(screen.getByTestId(`icicle-node-${root.children[0].id}`)).getByText("Security Requirements");
+      expect(label.style.color).toBe("rgb(0, 0, 0)");
+    } finally {
+      body.style.removeProperty("--color-prompt-identity");
+    }
+  });
+
   it("falls back to the light value when the host declares no token", () => {
     const text = "<securityRequirements>x</securityRequirements>";
     const { root } = renderIcicle(text);

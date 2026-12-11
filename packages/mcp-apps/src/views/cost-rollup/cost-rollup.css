@@ -10,7 +10,7 @@
 .rv-bar-row { display: grid; grid-template-columns: minmax(0, 112px) 1fr 40px 36px; align-items: center; gap: 6px; font-size: 11px; }
 .rv-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rv-bar-track { display: block; height: 9px; }
-.rv-bar-fill { display: block; height: 100%; background: var(--brand-accent); }
+.rv-bar-fill { display: block; height: 100%; background: var(--color-accent); }
 .rv-bar-value, .rv-bar-share { text-align: right; font-variant-numeric: tabular-nums; }
 /* An unknown spend: one "Unknown" across the value and share columns. */
 .rv-bar-unknown { grid-column: span 2; text-align: right; white-space: nowrap; }

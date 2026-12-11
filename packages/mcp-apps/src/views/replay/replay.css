@@ -34,8 +34,8 @@
 .rp-model::after { content: ""; position: absolute; inset: 0; }
 .rp-track { display: block; height: 12px; background: var(--color-surface); border: 1px solid var(--color-divider); }
 .rp-bar { display: block; height: 100%; box-sizing: border-box; }
-.rp-bar--measured { background: var(--brand-accent); }
-.rp-bar--simulated { background: repeating-linear-gradient(45deg, var(--brand-accent) 0 2px, transparent 2px 4px); border: 1px solid var(--brand-accent); }
+.rp-bar--measured { background: var(--color-accent); }
+.rp-bar--simulated { background: repeating-linear-gradient(45deg, var(--color-accent) 0 2px, transparent 2px 4px); border: 1px solid var(--color-accent); }
 /* A floor: known for some turns only, so the end is open. */
 .rp-bar--floor { border-right: 0; }
 .rp-figure { text-align: right; font-variant-numeric: tabular-nums; }
@@ -48,8 +48,8 @@
 .rp-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: 11px; color: var(--color-text-muted); }
 .rp-legend li { display: inline-flex; align-items: center; gap: 5px; }
 .rp-swatch { display: inline-block; width: 14px; height: 8px; flex-shrink: 0; box-sizing: border-box; }
-.rp-swatch--measured { background: var(--brand-accent); }
-.rp-swatch--simulated { background: repeating-linear-gradient(45deg, var(--brand-accent) 0 2px, transparent 2px 4px); border: 1px solid var(--brand-accent); }
+.rp-swatch--measured { background: var(--color-accent); }
+.rp-swatch--simulated { background: repeating-linear-gradient(45deg, var(--color-accent) 0 2px, transparent 2px 4px); border: 1px solid var(--color-accent); }
 .rp-swatch--gap { background: repeating-linear-gradient(45deg, var(--color-text-muted) 0 1px, transparent 1px 3px); border: 1px solid var(--color-divider); }
 
 /* Replay mode: three tiles. */
@@ -60,8 +60,8 @@
 .rp-money--increase { color: var(--view-text-rise); }
 
 /* The chart: measured solid and filled, simulated dashed and open. */
-.rp-series--measured polyline { stroke: var(--brand-accent); }
-.rp-series--measured circle { fill: var(--brand-accent); }
+.rp-series--measured polyline { stroke: var(--color-accent); }
+.rp-series--measured circle { fill: var(--color-accent); }
 .rp-series--simulated polyline { stroke: var(--color-text); }
 .rp-series--simulated path { fill: var(--color-background-primary, var(--brand-fb-ground)); stroke: var(--color-text); }
 .rp-label { font-weight: 600; paint-order: stroke; stroke: var(--color-background-primary, var(--brand-fb-ground)); stroke-width: 3px; stroke-linejoin: round; }

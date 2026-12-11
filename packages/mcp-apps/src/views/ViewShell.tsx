@@ -14,8 +14,8 @@ import type { DisplayMode } from "../host/app-host-port.js";
 function BrandMark() {
   return (
     <svg className="brand-mark" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24">
-      <rect width="24" height="24" rx="5" fill="var(--brand-mark)" />
-      <g transform="translate(3.2 3.6) scale(0.7)" fill="none" stroke="var(--brand-on-accent)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <rect width="24" height="24" rx="5" fill="var(--color-accent-fill)" />
+      <g transform="translate(3.2 3.6) scale(0.7)" fill="none" stroke="var(--color-on-accent)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
         <path d="M4 20V10" />
         <path d="M10 20V4" />
         <path d="M16 20v-7" />

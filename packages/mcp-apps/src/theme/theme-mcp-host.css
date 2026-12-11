@@ -2,18 +2,18 @@
    SPDX-License-Identifier: MIT
 */
 /* MCP App host mapping (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/mcp-apps.md §5.2), built like the web
-   package's theme-vscode.css: theme.css's Industry tokens are re-pointed at
-   the MCP Apps spec's standard host variables, with the Industry palette
-   (brand.css's --brand-fb-* tokens) as each fallback.
+   package's theme-vscode.css: every Ledger role, and the old theme.css names
+   still in use, is pointed at the MCP Apps spec's standard host variables
+   where the host has an equivalent, else at the Ledger value in brand.css.
 
    The host variables arrive on <html> at runtime (ext-apps'
-   applyHostStyleVariables), as concrete light-dark() colours from Claude
+   applyHostStyleVariables), as concrete light-dark() colors from Claude
    Desktop or var(--vscode-*) references from VS Code; both resolve through
-   the same var() here. A host may send any subset, so every token has a
-   fallback. The brand shows only in the accent tokens (brand.css).
+   the same var() here. A host may send any subset, so every host variable
+   has a fallback. The brand shows only in the accent roles.
 
    Every rule is scoped under html[data-host="mcp-app"], so the standalone
-   app, which sets no data-host, renders as theme.css alone. No colour
+   app, which sets no data-host, renders as theme.css alone. No color
    literals here (§5.4). Load order: theme.css, brand.css, this file. */
 
 html[data-host="mcp-app"] {
@@ -35,16 +35,81 @@ html[data-host="mcp-app"] {
   --radius-md: var(--border-radius-md, 4px);
   --radius-lg: var(--border-radius-lg, 7px);
 
-  /* Identity and data: the brand's. */
-  --color-accent: var(--brand-accent);
-  --color-accent-text: var(--brand-accent-text);
-  --color-accent-fill: var(--brand-accent-fill);
-  --color-accent-800: var(--brand-accent-strong);
+  /* Ledger roles (Ledger v2 phase 5, step 5): the views never get the
+     standalone app's color mode, so each role is declared here
+     (theme-mcp-host-adapter.test.ts). Structure follows the host: the
+     sunken surface is its tertiary ground, an overlay its primary ground,
+     the hairline its tertiary border, the control border its primary
+     border, focus its primary ring and JSON punctuation its secondary
+     (muted) text, each with the Ledger value as fallback. */
+  --color-surface-sunken: var(--color-background-tertiary, var(--ledger-color-surface-sunken));
+  --color-surface-overlay: var(--color-background-primary, var(--ledger-color-surface-overlay));
+  --color-border: var(--color-border-tertiary, var(--ledger-color-border));
+  --color-border-strong: var(--color-border-primary, var(--ledger-color-border-strong));
+  --color-focus: var(--color-ring-primary, var(--color-accent));
+  --color-json-punct: var(--color-text-secondary, var(--ledger-color-json-punct));
+  --color-accent-tint: color-mix(in srgb, var(--color-accent) 20%, var(--color-background-primary, var(--brand-fb-ground)));
+
+  /* Identity and data: the Ledger's. The accent is the brand. The series,
+     prompt categories, cost direction, tool-call status, JSON keys and
+     literals keep the Ledger palette so charts stay distinguishable; the
+     host's success color is 2.0:1 on VS Code Light Modern. The danger pair
+     is the Ledger's too: the host's danger text on its danger ground falls
+     under 4.5:1 on VS Code Dark Modern. The spec has no scrim or overlay
+     shadow. */
+  --color-accent: var(--ledger-color-accent);
+  --color-accent-text: var(--ledger-color-accent-text);
+  --color-accent-fill: var(--ledger-color-accent-fill);
+  --color-accent-fill-hover: var(--ledger-color-accent-fill-hover);
+  --color-accent-fill-active: var(--ledger-color-accent-fill-active);
+  --color-on-accent: var(--ledger-color-on-accent);
+  --color-rust: var(--ledger-color-rust);
+  --color-rust-text: var(--ledger-color-rust-text);
+  --color-rust-tint: var(--ledger-color-rust-tint);
+  --color-scrim: var(--ledger-color-scrim);
+  --color-danger-text: var(--ledger-color-danger-text);
+  --color-danger-tint: var(--ledger-color-danger-tint);
+  --color-cost-up: var(--color-rust);
+  --color-cost-up-text: var(--color-rust-text);
+  --color-cost-down: var(--ledger-color-cost-down);
+  --color-cost-down-text: var(--ledger-color-cost-down-text);
+  --color-cost-unknown: var(--ledger-color-cost-unknown);
+  --color-status-success: var(--ledger-color-status-success);
+  --color-status-error: var(--ledger-color-status-error);
+  --color-status-interrupted: var(--ledger-color-status-interrupted);
+  --color-status-denied: var(--ledger-color-status-denied);
+  --color-status-unknown: var(--ledger-color-status-unknown);
+  --color-series-1: var(--ledger-color-series-1);
+  --color-series-2: var(--ledger-color-series-2);
+  --color-series-3: var(--ledger-color-series-3);
+  --color-series-4: var(--ledger-color-series-4);
+  --color-series-5: var(--ledger-color-series-5);
+  --color-series-6: var(--ledger-color-series-6);
+  --color-series-7: var(--ledger-color-series-7);
+  --color-series-8: var(--ledger-color-series-8);
+  --color-json-key: var(--ledger-color-json-key);
+  --color-json-literal: var(--ledger-color-json-literal);
+  --color-prompt-identity: var(--color-series-7);
+  --color-prompt-work: var(--color-series-1);
+  --color-prompt-tools: var(--color-series-3);
+  --color-prompt-style: var(--color-series-5);
+  --color-prompt-yours: var(--color-series-2);
+  --color-prompt-skills: var(--ledger-color-prompt-skills);
+  --color-prompt-memory: var(--ledger-color-prompt-memory);
+  --color-prompt-agents: var(--ledger-color-prompt-agents);
+  --color-prompt-workspace: var(--color-series-4);
+  --color-prompt-other: var(--color-cost-unknown);
+  --shadow-overlay: var(--ledger-shadow-overlay);
+
+  /* Old theme.css names (until step 12): the selected and hover shade is
+     the Ledger's pressed fill, which holds 4.5:1 on the tint on every
+     recorded host; the hover fill falls to 4.4:1 on Claude dark. */
+  --color-accent-800: var(--color-accent-fill-active);
 
   /* The ramp steps theme.css pairs as light ground + dark text (tags,
      selected rows), re-derived from the host's ground and text so they stay
      legible on a dark host too. */
-  --color-accent-100: color-mix(in srgb, var(--brand-accent) 20%, var(--color-background-primary, var(--brand-fb-ground)));
+  --color-accent-100: var(--color-accent-tint);
   --color-accent-2-100: color-mix(in srgb, var(--color-text-secondary, var(--brand-fb-text)) 16%, var(--color-background-primary, var(--brand-fb-ground)));
   --color-accent-2-800: var(--color-text-primary, var(--brand-fb-text));
   --color-neutral-100: color-mix(in srgb, var(--color-text-primary, var(--brand-fb-text)) 8%, var(--color-background-primary, var(--brand-fb-ground)));
@@ -59,6 +124,14 @@ html[data-host="mcp-app"] {
   --view-text-rise: color-mix(in srgb, var(--color-text-danger, var(--brand-fb-danger)) 70%, var(--color-text));
   --view-text-fall: color-mix(in srgb, var(--color-text-success, var(--brand-fb-success)) 70%, var(--color-text));
   --view-mark-fall: var(--color-text-success, var(--brand-fb-success));
+}
+
+/* On a dark host, Ledger's dark accent text (#7aaad4) is drawn for its own
+   darker canvas: on Claude dark's tinted rows and tags (--color-accent-100,
+   --color-neutral-100) it falls to 3.9:1. Drawn 25% towards the host's text
+   color it holds 4.9:1 there (theme-contrast.test.ts). */
+html[data-host="mcp-app"][data-theme="dark"] {
+  --color-accent-text: color-mix(in srgb, var(--ledger-color-accent-text) 75%, var(--color-text-primary, var(--brand-fb-text)));
 }
 
 /* On a light ground, VS Code's success colour is #73c991, 2.0:1 (measured by
@@ -83,5 +156,5 @@ html[data-host="mcp-app"] .btn-primary,
 html[data-host="mcp-app"] .seg-opt:has(input:checked),
 html[data-host="mcp-app"] .filter-chip[aria-pressed="true"],
 html[data-host="mcp-app"] .replay-channel--on {
-  color: var(--brand-on-accent);
+  color: var(--color-on-accent);
 }

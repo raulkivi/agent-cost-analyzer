@@ -13,7 +13,7 @@
 .cc-line { font-weight: 600; font-variant-numeric: tabular-nums; }
 .cc-share { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 400; }
 .cc-track { display: inline-block; width: 44px; height: 6px; }
-.cc-fill { display: block; height: 100%; background: var(--brand-accent); }
+.cc-fill { display: block; height: 100%; background: var(--color-accent); }
 .cc-note { display: block; font-size: 10px; line-height: 1.3; font-weight: 400; }
 
 .cc-change-cell { text-align: right; }
