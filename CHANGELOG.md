@@ -1,6 +1,6 @@
 # Changelog
 
-**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-11 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 All notable changes to this project are documented in this file.
 
@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The MCP tool `get_turn` and the turn detail API (`GET /api/sessions/:id/turns/:turnIndex`) give a turn's usage per round, one round per model request: tokens, AI Credits where the log records them per request, and pi's own cost. A figure the log keeps only per turn, such as a VS Code Agent Host turn's AI Credits, is unknown with a reason, never 0. Model calls the turn counts that no round shows (a Copilot helper agent's request, a subagent's calls, pi's tool-result usage) are listed apart, so the rounds plus them add up to the turn's own figures. The totals say how many rounds know each figure. The app's turn inspector doesn't show these figures yet.
 
 ### Changed
+- The system prompt inspector colors each part by its category (Identity and policy, How to work, Tools, Response style, Your additions, Skills, Memory, Agents, Workspace context, Other) instead of by order of appearance, so the same kind of part has the same color in every prompt. A tag the table does not list is Other, and a nested part keeps its top-level part's color at every depth instead of a lighter shade. The text pane in Pretty and Raw is no longer tinted; the menu swatches and the icicle carry the color. In the VS Code extension the colors are the light palette in every theme.
 - The standalone app's colors move to the Ledger palette: hairlines and borders are flat grays, succeeded marks are teal and failed marks crimson, and the dark theme's accent shades, rust and sunken panels shift slightly.
 - The Dashboard's AI Credits by day chart now shows a day whose turns have no known AI Credits as a gap labeled "unknown" instead of leaving it out, and marks a partly known day with a hatched remainder on top of its bar. Its table's Note column is now Coverage ("all 2 turns known" for a complete day), and an unknown day's reason moves to a Note column.
 - The All sessions view's tool-call outcomes per day chart now says how many tool calls have no time and so are not on any day, in a note under the chart and in its table. Before, they were left out without a word.

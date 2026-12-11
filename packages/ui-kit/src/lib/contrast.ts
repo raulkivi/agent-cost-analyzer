@@ -103,8 +103,11 @@ export function resolveCssColor(value: string, options: ResolveOptions = {}): Rg
 
 // Label color for text drawn on a fill the app picks itself (the system
 // prompt icicle's hues): dark or white, whichever contrasts more.
-export function readableTextOn(background: string): typeof DARK_TEXT | typeof LIGHT_TEXT {
-  const ground = resolveCssColor(background);
+export function readableTextOn(
+  background: string,
+  options: ResolveOptions = {},
+): typeof DARK_TEXT | typeof LIGHT_TEXT {
+  const ground = resolveCssColor(background, options);
   return contrastRatio(parseColor(DARK_TEXT), ground) >= contrastRatio(parseColor(LIGHT_TEXT), ground)
     ? DARK_TEXT
     : LIGHT_TEXT;

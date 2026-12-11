@@ -4,7 +4,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { readableTextOn } from "../lib/contrast.js";
-import { assignIcicleColors } from "../lib/system-prompt-menu.js";
+import { assignColors } from "../lib/system-prompt-menu.js";
 import { parseSystemPrompt } from "../lib/system-prompt-parser.js";
 import { PromptCompositionIcicle } from "./PromptCompositionIcicle.js";
 
@@ -14,7 +14,7 @@ const SAMPLE_TEXT =
 
 function renderIcicle(text: string, overrides: Partial<Parameters<typeof PromptCompositionIcicle>[0]> = {}) {
   const { root, malformed } = parseSystemPrompt(text);
-  const colors = assignIcicleColors(root);
+  const colors = assignColors(root, malformed);
   const onSelect = vi.fn();
   render(
     <PromptCompositionIcicle
@@ -124,7 +124,7 @@ describe("PromptCompositionIcicle", () => {
   it("keeps duplicate-name counters stable across re-renders with the same focus", () => {
     const text = "<foo>a</foo><foo>b</foo><foo>c</foo>";
     const { root, malformed } = parseSystemPrompt(text);
-    const colors = assignIcicleColors(root);
+    const colors = assignColors(root, malformed);
     const props = { root, text, malformed, colors, selectedId: null, onSelect: () => {} };
 
     const { rerender } = render(<PromptCompositionIcicle {...props} />);
@@ -162,7 +162,7 @@ describe("PromptCompositionIcicle", () => {
   // (and on every hue in a dark theme), so the label follows the fill.
   it("colours each cell's label and stats line for contrast with its own fill", () => {
     const { root } = renderIcicle(SAMPLE_TEXT);
-    const colors = assignIcicleColors(root);
+    const colors = assignColors(root, false);
 
     for (const node of root.children) {
       const cell = screen.getByTestId(`icicle-node-${node.id}`);
@@ -174,9 +174,33 @@ describe("PromptCompositionIcicle", () => {
     }
   });
 
+  // The tokens change per color mode: the identity violet takes white text
+  // in the light set and black in the dark set.
+  it("follows the declared token values when it picks a label color", () => {
+    const html = document.documentElement;
+    const text = "<securityRequirements>x</securityRequirements>";
+    try {
+      html.style.setProperty("--color-prompt-identity", "#9085e9");
+      const { root } = renderIcicle(text);
+      const label = within(screen.getByTestId(`icicle-node-${root.children[0].id}`)).getByText("Security Requirements");
+      expect(label.style.color).toBe("rgb(0, 0, 0)");
+    } finally {
+      html.style.removeProperty("--color-prompt-identity");
+    }
+  });
+
+  it("falls back to the light value when the host declares no token", () => {
+    const text = "<securityRequirements>x</securityRequirements>";
+    const { root } = renderIcicle(text);
+
+    const label = within(screen.getByTestId(`icicle-node-${root.children[0].id}`)).getByText("Security Requirements");
+
+    expect(label.style.color).toBe("rgb(255, 255, 255)");
+  });
+
   it("highlights the currently selected node with a distinct border", () => {
     const { root } = parseSystemPrompt(SAMPLE_TEXT);
-    const colors = assignIcicleColors(root);
+    const colors = assignColors(root, false);
     const securityRequirements = root.children[1];
 
     render(
@@ -343,7 +367,7 @@ describe("PromptCompositionIcicle", () => {
           root={root}
           text={SAMPLE_TEXT}
           malformed={false}
-          colors={assignIcicleColors(root)}
+          colors={assignColors(root, false)}
           selectedId={root.children[1].id}
           onSelect={() => {}}
         />,

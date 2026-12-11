@@ -1,14 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parseSystemPrompt } from "./system-prompt-parser.js";
-import {
-  assignIcicleColors,
-  assignTextColors,
-  buildMenu,
-  CATEGORICAL_PALETTE,
-  NEUTRAL_COLOR,
-} from "./system-prompt-menu.js";
+import { assignColors, buildMenu } from "./system-prompt-menu.js";
+import { PROMPT_CATEGORIES, promptColor } from "./prompt-categories.js";
+import type { PromptCategoryId } from "./prompt-categories.js";
 import { contrastRatio, parseColor, readableTextOn, resolveCssColor } from "./contrast.js";
 
 describe("buildMenu labels", () => {
@@ -95,159 +94,140 @@ describe("buildMenu labels", () => {
   });
 });
 
-describe("buildMenu colors", () => {
-  it("assigns the same color to same-tag-name root siblings", () => {
-    const text = "<instructions>a</instructions><instructions>b</instructions>";
-    const { root, malformed } = parseSystemPrompt(text);
+function colorsOf(text: string): { entries: ReturnType<typeof buildMenu>; colors: Map<string, string> } {
+  const { root, malformed } = parseSystemPrompt(text);
+  return { entries: buildMenu(root, malformed, text), colors: assignColors(root, malformed) };
+}
 
-    const entries = buildMenu(root, malformed, text);
+describe("tag colors", () => {
+  it("gives a tag the var() of its category token, with that category's fallback", () => {
+    const { entries } = colorsOf("<securityRequirements>a</securityRequirements>");
+
+    expect(entries[0].color).toBe(promptColor("identity"));
+    expect(entries[0].color).toBe("var(--color-prompt-identity, #6250d6)");
+  });
+
+  it("maps every known tag to one of the ten category colors", () => {
+    const known = [
+      "securityRequirements", "coding_agent_instructions", "toolUseInstructions", "communicationStyle",
+      "instructions", "skills", "memoryInstructions", "agents", "environment_info", "attachment",
+    ];
+    const allowed = new Set(PROMPT_CATEGORIES.map((category) => promptColor(category.id)));
+    const text = known.map((tag) => `<${tag}>x</${tag}>`).join("\n");
+
+    const { entries } = colorsOf(text);
+
+    expect(entries).toHaveLength(known.length);
+    for (const entry of entries) expect(allowed.has(entry.color)).toBe(true);
+  });
+
+  it("maps an unknown tag to the other category", () => {
+    const { entries } = colorsOf("<neverHeardOfIt>x</neverHeardOfIt>");
+
+    expect(entries[0].color).toBe(promptColor("other"));
+  });
+
+  it("maps a tag name longer than the mapping accepts to other instead of throwing", () => {
+    const tag = `t${"x".repeat(300)}`;
+
+    const { entries } = colorsOf(`<${tag}>x</${tag}>`);
+
+    expect(entries[0].color).toBe(promptColor("other"));
+  });
+
+  it("gives a subpart its top-level ancestor's category, whatever its own tag is", () => {
+    const { entries } = colorsOf("<skills><skill><securityRequirements>x</securityRequirements></skill></skills>");
+
+    expect(entries.map((entry) => entry.node.tagName)).toEqual(["skills", "skill", "securityRequirements"]);
+    for (const entry of entries) expect(entry.color).toBe(promptColor("skills"));
+  });
+
+  it("does not tint by depth: a nested part has exactly its ancestor's color", () => {
+    const { entries } = colorsOf("<instructions><a><b>x</b></a></instructions>");
+
+    expect(new Set(entries.map((entry) => entry.color))).toEqual(new Set([promptColor("yours")]));
+    for (const entry of entries) expect(entry.color).not.toMatch(/color-mix/);
+  });
+
+  it("gives same-tag siblings the same color", () => {
+    const { entries } = colorsOf("<instructions>a</instructions><instructions>b</instructions>");
 
     expect(entries[0].color).toBe(entries[1].color);
-    expect(CATEGORICAL_PALETTE).toContain(entries[0].color);
   });
 
-  it("cycles through the 8-hue categorical palette in order of first appearance, wrapping after 8 distinct families", () => {
-    const tags = Array.from({ length: 9 }, (_, i) => `tag${i}`);
-    const text = tags.map((tag) => `<${tag}>x</${tag}>`).join("\n");
-    const { root, malformed } = parseSystemPrompt(text);
+  it("colors untagged text by the mapping module: a preamble is identity, trailing text is other", () => {
+    const { entries } = colorsOf("intro\n<skills>x</skills>\ntail");
 
-    const entries = buildMenu(root, malformed, text);
-
-    expect(entries.map((entry) => entry.color)).toEqual([...CATEGORICAL_PALETTE, CATEGORICAL_PALETTE[0]]);
+    expect(entries.map((entry) => entry.color)).toEqual([
+      promptColor("identity"),
+      promptColor("skills"),
+      promptColor("other"),
+    ]);
   });
 
-  it("tints depth-2/3 children with a lighter color-mix of their depth-1 ancestor's hue", () => {
-    const text = "<outer><inner><leaf>x</leaf></inner></outer>";
-    const { root, malformed } = parseSystemPrompt(text);
+  it("colors untagged text between tags as other", () => {
+    const { entries } = colorsOf("<skills>x</skills>\nmiddle\n<agents>y</agents>");
 
-    const entries = buildMenu(root, malformed, text);
-
-    const outer = entries.find((e) => e.node.tagName === "outer")!;
-    const inner = entries.find((e) => e.node.tagName === "inner")!;
-    const leaf = entries.find((e) => e.node.tagName === "leaf")!;
-    expect(outer.color).toBe(CATEGORICAL_PALETTE[0]);
-    expect(inner.color).toMatch(/^color-mix\(in srgb, #2a78d6 \d+%, white\)$/);
-    expect(leaf.color).toMatch(/^color-mix\(in srgb, #2a78d6 \d+%, white\)$/);
-    expect(inner.color).not.toBe(leaf.color);
+    expect(entries.map((entry) => entry.label)).toEqual(["Skills", "Untagged text", "Agents"]);
+    expect(entries[1].color).toBe(promptColor("other"));
   });
 
-  it("assigns the neutral color to untagged preamble/trailing nodes, outside the categorical cycle", () => {
-    const text = "intro\n<a>x</a>";
-    const { root, malformed } = parseSystemPrompt(text);
+  it("colors a malformed prompt's single fallback node as other", () => {
+    const { entries } = colorsOf("<a>x</a><a>never closes");
 
-    const entries = buildMenu(root, malformed, text);
-
-    expect(entries[0].color).toBe(NEUTRAL_COLOR);
-    expect(entries[1].color).toBe(CATEGORICAL_PALETTE[0]);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].color).toBe(promptColor("other"));
   });
 });
 
-describe("assignTextColors", () => {
-  it("tints a tagged node's own hue at 16% over the theme's own ground, uniformly regardless of nesting depth", () => {
-    const text = "<outer><inner><leaf>x</leaf></inner></outer>";
-    const { root } = parseSystemPrompt(text);
-
-    const colors = assignTextColors(root);
-
-    const [outer] = root.children;
-    const [inner] = outer.children;
-    const [leaf] = inner.children;
-    expect(colors.get(outer.id)).toBe(`color-mix(in srgb, ${CATEGORICAL_PALETTE[0]} 16%, transparent)`);
-    expect(colors.get(inner.id)).toBe(`color-mix(in srgb, ${CATEGORICAL_PALETTE[0]} 16%, transparent)`);
-    expect(colors.get(leaf.id)).toBe(`color-mix(in srgb, ${CATEGORICAL_PALETTE[0]} 16%, transparent)`);
-  });
-
-  it("tints untagged preamble/trailing nodes at 12% of the neutral color over the theme's own ground", () => {
-    const text = "intro\n<a>x</a>";
-    const { root } = parseSystemPrompt(text);
-
-    const colors = assignTextColors(root);
-
-    const [preamble] = root.children;
-    expect(colors.get(preamble.id)).toBe(`color-mix(in srgb, ${NEUTRAL_COLOR} 12%, transparent)`);
-  });
-
-  it("never returns a full-saturation (untinted) color, unlike the nav swatch scheme", () => {
-    const text = "<a>x</a>";
-    const { root } = parseSystemPrompt(text);
-
-    const colors = assignTextColors(root);
-
-    expect(colors.get(root.children[0].id)).not.toBe(CATEGORICAL_PALETTE[0]);
-  });
-
-  it("never mixes with white, which glares on a dark theme behind its light text", () => {
-    const { root } = parseSystemPrompt("intro\n<a><b>x</b></a>");
-
-    for (const color of assignTextColors(root).values()) expect(color).not.toMatch(/white/);
-  });
-});
-
-describe("assignIcicleColors", () => {
-  it("assigns a color to nodes deeper than the menu's depth-3 cap", () => {
+describe("assignColors", () => {
+  it("covers nodes deeper than the menu's depth-3 cap with their ancestor's color", () => {
     const text = "<skills><skill><name><nested>x</nested></name></skill></skills>";
     const { root } = parseSystemPrompt(text);
 
-    const colors = assignIcicleColors(root);
+    const colors = assignColors(root, false);
 
-    const skills = root.children[0];
-    const skill = skills.children[0];
-    const name = skill.children[0];
-    const nested = name.children[0];
+    const nested = root.children[0].children[0].children[0].children[0];
     expect(nested.depth).toBe(4);
-    expect(colors.get(nested.id)).toBeDefined();
-  });
-
-  it("reuses the depth-3 tint for depth 4+ instead of continuing to lighten toward white", () => {
-    const text = "<skills><skill><name><nested>x</nested></name></skill></skills>";
-    const { root } = parseSystemPrompt(text);
-
-    const colors = assignIcicleColors(root);
-
-    const skills = root.children[0];
-    const skill = skills.children[0];
-    const name = skill.children[0];
-    const nested = name.children[0];
-    expect(colors.get(nested.id)).toBe(colors.get(name.id));
-  });
-
-  it("keeps the same hue family as the shallower ancestor sharing its tag name", () => {
-    const text = "<skills><skill><name>graphify</name></skill></skills>";
-    const { root } = parseSystemPrompt(text);
-
-    const colors = assignIcicleColors(root);
-
-    const skills = root.children[0];
-    expect(colors.get(skills.id)).toBe(CATEGORICAL_PALETTE[0]);
+    expect(colors.get(nested.id)).toBe(promptColor("skills"));
   });
 });
 
-// §3.5: text on the inspector's colours stays at 4.5:1 or more in every
-// theme. The text-pane grounds are the hue mixed with transparent, so they
-// sit on the theme's own editor background, and segment text keeps the
-// theme's own text colour (VS Code's Dark Modern, Light Modern and High
-// Contrast editor colours below).
-describe("system prompt colour contrast", () => {
-  const THEMES = [
-    { name: "Dark Modern", editor: "#1f1f1f", text: "#cccccc" },
-    { name: "Light Modern", editor: "#ffffff", text: "#3b3b3b" },
-    { name: "High Contrast", editor: "#000000", text: "#ffffff" },
-  ];
-  const text = "intro<a><b><c>x</c></b></a><d>y</d><e>z</e><f>1</f><g>2</g><h>3</h><i>4</i><j>5</j><k>6</k>";
-  const { root } = parseSystemPrompt(text);
+describe("promptColor", () => {
+  const tokensCss = readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../ui-kit/src/tokens/tokens.css"), "utf8");
 
-  it.each(THEMES)("keeps the $name text colour at 4.5:1 on every text-pane ground", ({ editor, text: themeText }) => {
-    expect(assignTextColors(root).size).toBeGreaterThan(CATEGORICAL_PALETTE.length);
-    for (const ground of assignTextColors(root).values()) {
-      const painted = resolveCssColor(ground, { backdrop: parseColor(editor) });
-      expect(contrastRatio(parseColor(themeText), painted)).toBeGreaterThanOrEqual(4.5);
-    }
-  });
+  // The fallback is what the VS Code webview and MCP Apps views paint, since
+  // they set no data-color-mode and so never match tokens.css; it must stay
+  // equal to the light token or the two hosts drift apart.
+  function lightToken(name: string): string {
+    const block = /html\[data-color-mode="light"\] \{([^}]*)\}/.exec(tokensCss)![1];
+    const declared = new RegExp(`${name}:([^;\\n]+)`).exec(block)![1].trim();
+    const alias = /^var\((--[\w-]+)\)$/.exec(declared);
+    return alias ? lightToken(alias[1]) : declared;
+  }
 
-  it("gives every icicle fill, at every depth, a label colour at 4.5:1 or more", () => {
-    const fills = [...assignIcicleColors(root).values(), ...CATEGORICAL_PALETTE, NEUTRAL_COLOR];
-    for (const fill of fills) {
-      expect(contrastRatio(parseColor(readableTextOn(fill)), resolveCssColor(fill))).toBeGreaterThanOrEqual(4.5);
-    }
+  it.each(PROMPT_CATEGORIES.map((category) => [category.id, category.token, category.fallback] as const))(
+    "keeps the %s fallback equal to its light-mode token",
+    (_id, token, fallback) => {
+      expect(fallback).toBe(lightToken(token));
+    },
+  );
+
+  it("wraps the token and fallback in one var()", () => {
+    const id: PromptCategoryId = "tools";
+    expect(promptColor(id)).toBe("var(--color-prompt-tools, #118a60)");
   });
+});
+
+// §3.5: label text on a category fill stays at 4.5:1 or more. The fallback
+// is the fill in a host without tokens; the icicle picks black or white per
+// fill (readableTextOn).
+describe("category fill contrast", () => {
+  it.each(PROMPT_CATEGORIES.map((category) => [category.id, category.fallback] as const))(
+    "gives the %s fill a label color at 4.5:1 or more",
+    (_id, fallback) => {
+      const label = readableTextOn(fallback);
+      expect(contrastRatio(parseColor(label), resolveCssColor(fallback))).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 });
