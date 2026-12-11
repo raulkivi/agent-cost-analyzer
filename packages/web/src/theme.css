@@ -954,6 +954,7 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 
 /* — turn inspector — */
 .inspector { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
+.round-usage { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--color-text); }
 .inspector-row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .inspector-columns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
 .inspector-tool-calls { margin-bottom: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
