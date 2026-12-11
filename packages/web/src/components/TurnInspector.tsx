@@ -14,6 +14,7 @@ import { fetchTurnInspectorDetail } from "../api-client/sessions.js";
 import { TURN_INSPECTOR_UNAVAILABLE_TITLE } from "../lib/agent-host-unavailable.js";
 import { useEscapeKey, useFocusReturn } from "../lib/focus.js";
 import { useCancellableLoad } from "../lib/use-cancellable-load.js";
+import { roundUsageView } from "../lib/round-usage-view.js";
 import { subagentInspectorNote } from "../lib/subagent-runs.js";
 import { TRIGGER_LABELS } from "../lib/trigger-labels.js";
 import { buildPrettyTokens, PAYLOAD_TOKEN_COLORS, unescapeText } from "../lib/turn-payload-pretty.js";
@@ -206,6 +207,26 @@ function ToolCallsView({
   );
 }
 
+// The selected round's usage beside the round switch. A live region, like the
+// loading status above it, so a screen reader hears the new figures when the
+// round changes.
+function RoundUsage({ index, usage }: { index: number; usage: TurnInspectorDetail["rounds"][number]["usage"] }) {
+  const view = roundUsageView(usage);
+  return (
+    <div className="round-usage" role="group" aria-label={`Round ${index} usage`} aria-live="polite">
+      {view.kind === "unavailable" ? (
+        <span className="text-muted">{view.text}</span>
+      ) : (
+        view.figures.map((figure) => (
+          <span key={figure.label} className="round-usage-figure">
+            {figure.unknown ? `${figure.label} unknown (${figure.reason})` : `${figure.label} ${figure.text}`}
+          </span>
+        ))
+      )}
+    </div>
+  );
+}
+
 export function TurnInspector({
   sessionId,
   turnIndex,
@@ -327,6 +348,8 @@ export function TurnInspector({
                     </span>
                   </div>
                 )}
+
+                <RoundUsage index={round.request.index} usage={round.usage} />
 
                 <div className="inspector-columns">
                   <Blueprint className="blueprint--tight">

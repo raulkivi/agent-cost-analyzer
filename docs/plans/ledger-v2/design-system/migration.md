@@ -136,7 +136,7 @@ Each migration step has a complexity rating and the model that suits it, by the 
 | 13 | Tag-to-category mapping as a pure function, from a given table (the mapping module `lib/prompt-categories.ts` and the inspector's switch to its colors are done; the owner approved the visible change on 2026-12-11) | low | setup8 | [x] |
 | 14 | Part sizes: estimates, totals and shares over the prompt tree | low | setup8 | [x] |
 | 15 | `PromptPart` and `CompositionBar` | medium | Sonnet | [ ] |
-| 16 | Per-round usage in the turn inspector. The same work as phase 6 step 3 (server payload done in phase 6 step 3; the `.round-usage` display beside the round switch is open; decided by the owner on 2026-12-10: token counts and AI Credits per round where the log records them, "per-round usage unknown" otherwise, no priced cost per round) | high | Opus | [ ] |
+| 16 | Per-round usage in the turn inspector. The same work as phase 6 step 3 (server payload done in phase 6 step 3; the `.round-usage` display beside the round switch is done; decided by the owner on 2026-12-10: token counts and AI Credits per round where the log records them, "per-round usage unknown" otherwise, no priced cost per round) | high | Opus | [x] |
 
 ## Answered in the interview
 
@@ -186,6 +186,7 @@ The maintainer accepted the turn inspector and system prompt inspector mockups. 
 16. **Per-round usage in the turn inspector.**
    *Test:* the turn inspector builders (`turn-inspector-builder.test.ts`, `agent-host-turn-inspector-builder.test.ts`) return usage per round, and the rounds sum to the turn's figures.
    *Change:* add usage to each round in the server payload and show it as `.round-usage` beside the round switch. Where a source has no per-round usage, show "per-round usage unknown", not zeros.
+   *Display done (2026-12-11):* the web turn inspector shows the selected round's figures as `.round-usage` below the round switch (`lib/round-usage-view.ts`), in a labeled live group so a round change is announced. A figure the log keeps only per turn reads "unknown (reason)"; a round without usage reads "per-round usage unknown". The calls outside the rounds (`usageOutsideRounds`) are not shown. The MCP Apps views show no rounds.
    *Decided by the owner on 2026-12-10:* the inspector shows token counts per round and AI Credits per round where the log records them (Copilot Agent Host sessions), "per-round usage unknown" where a source has none, and no priced cost per round.
 
 ## Still open
