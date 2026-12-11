@@ -28,7 +28,7 @@ const good = [
   "README.md",
   "dist/chunk-ABC123.js",
   "dist/web/assets/index-1a2b.js",
-  "dist/web/assets/commit-mono-latin-400-normal.woff2",
+  "dist/web/assets/ibm-plex-sans-latin-400-normal.woff2",
   "dist/data/learn-scripts/cache-basics.json",
   "dist/data/vendor-profiles/anthropic.json",
   "dist/data/price-book/price-book.json",

@@ -1,19 +1,20 @@
 # Third-party notices
 
-**Last changed:** 2026-11-14 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-11 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 The standalone app's web build bundles the fonts below (`packages/web/src/fonts.ts`, through `@fontsource` packages). The VS Code extension and the MCP App views ship neither: their builds leave the fonts out and use the host's fonts.
 
 | Font | Package | Licence | Copyright notice | Upstream |
 |---|---|---|---|---|
-| Commit Mono | `@fontsource/commit-mono` 5.3.0 | SIL Open Font License 1.1 | The package's `LICENSE` names no copyright holder; its `metadata.json` attributes the font to Eigil Nikolajsen | https://github.com/eigilnikolajsen/commit-mono |
+| IBM Plex Sans | `@fontsource/ibm-plex-sans` 5.3.1 | SIL Open Font License 1.1 | "Copyright 2019 IBM Corp. All rights reserved." (the package's `LICENSE`) | https://github.com/IBM/plex |
+| IBM Plex Mono | `@fontsource/ibm-plex-mono` 5.3.2 | SIL Open Font License 1.1 | "Copyright 2017 IBM Corp. All rights reserved." (the package's `LICENSE`) | https://github.com/IBM/plex |
 | Source Serif 4 | `@fontsource/source-serif-4` 5.3.1 | SIL Open Font License 1.1 | "Google Inc." (the package's `LICENSE`) | https://github.com/google/fonts |
 
-Only the Latin subset of each is bundled: Commit Mono 400 and 700, Source Serif 4 400 and 600. The font files are unmodified.
+Only the Latin subset of each is bundled: IBM Plex Sans 400, 500 and 600, IBM Plex Mono 400, Source Serif 4 400 and 600. The font files are unmodified.
 
 ## SIL Open Font License 1.1
 
-Both fonts are licensed under this text, copied from the packages' `LICENSE` files.
+All three fonts are licensed under this text, copied from the packages' `LICENSE` files.
 
 ```text
 This Font Software is licensed under the SIL Open Font License, Version 1.1.

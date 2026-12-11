@@ -24,7 +24,7 @@ before deviating from this document:
    store or any network service. Only local sources reachable through a
    configured log provider — the SQLite session store, local `main.jsonl`
    debug-log files, and local mitmproxy captures — are read (vision §4, §6).
-   Fonts are bundled through `@fontsource` imports (Commit Mono, Source Serif 4; OFL-1.1, notices in `THIRD-PARTY-NOTICES.md`), never fetched from a CDN.
+   Fonts are bundled through `@fontsource` imports (IBM Plex Sans, IBM Plex Mono, Source Serif 4; OFL-1.1, notices in `THIRD-PARTY-NOTICES.md`), never fetched from a CDN.
 2. **A local server is required.** The browser cannot read arbitrary local
    files (SQLite DB, `.jsonl` logs) directly, so a small local process must
    read them and serve normalized data to the UI (vision §5).
