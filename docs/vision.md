@@ -1,6 +1,6 @@
 # Vision: Agent Cost Analyzer and AI Credits Analyzer
 
-**Last changed:** 2026-11-22 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-11 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 ## 1. Problem
 
@@ -123,7 +123,7 @@ panel between Explanation, System prompt breakdown, and Tool inventory.
 Visual treatment: the standalone app uses the "ledger" theme (monospace
 interface and numbers, serif explanations, square hairline panels, light,
 dark or auto; Phase 17). The VS Code panel and the MCP views keep their host
-themes with the "Industry" tokens (Phase 8) as the fallback.
+themes with the "Ledger" tokens (Phase 8) as the fallback.
 
 ## 4. Data sources for Analyze mode
 
