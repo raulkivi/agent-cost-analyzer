@@ -38,10 +38,14 @@ function parseRules(css: string): Rule[] {
 
 const css = readFileSync(path.join(srcDir, "theme.css"), "utf-8");
 const rules = parseRules(css);
+// The app loads the generated roles before theme.css (main.tsx): since step 4
+// of the Ledger v2 migration, an old name in theme.css is an alias of a role,
+// and the status colors come from tokens.css alone.
+const roleRules = parseRules(readFileSync(path.join(srcDir, "../../ui-kit/src/tokens/tokens.css"), "utf-8"));
 const root = rules.find((rule) => rule.selectors.includes(":root"))!.declarations;
 
 function modeTokens(mode: (typeof MODES)[number]): Map<string, string> {
-  return new Map(rules.filter((rule) => rule.selectors.includes(scopeOf(mode))).flatMap((rule) => [...rule.declarations]));
+  return new Map([...roleRules, ...rules].filter((rule) => rule.selectors.includes(scopeOf(mode))).flatMap((rule) => [...rule.declarations]));
 }
 
 describe("ledger colour modes in theme.css (dense-ledger-ui.md L1)", () => {
@@ -316,9 +320,10 @@ describe("ledger component rules (dense-ledger-ui.md L3)", () => {
 describe("ledger control boundaries reach 3:1 (dense-ledger-ui.md L4)", () => {
   it.each(MODES)("%s mode: --color-control-border reaches 3:1 on the ground and on surfaces", (mode) => {
     const tokens = modeTokens(mode);
-    const border = resolveCssColor(tokens.get("--color-control-border")!);
+    const vars = Object.fromEntries(tokens);
+    const border = resolveCssColor(tokens.get("--color-control-border")!, { vars });
     for (const ground of ["--color-bg", "--color-surface"]) {
-      const ratio = contrastRatio(border, resolveCssColor(tokens.get(ground)!));
+      const ratio = contrastRatio(border, resolveCssColor(tokens.get(ground)!, { vars }));
       expect(ratio, `${mode} ${ground}`).toBeGreaterThanOrEqual(3);
     }
   });

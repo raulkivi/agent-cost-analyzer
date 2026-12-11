@@ -140,13 +140,9 @@ html[data-color-mode="light"] {
   --color-text: #252f3d;
   --color-text-muted: #5c5752;
   --color-accent: #5b7698;
-  --color-accent-2: #b86b52; /* rust */
   --color-accent-text: #4b607c;
   --color-accent-fill: #4b607c;
-  --color-divider: color-mix(in srgb, #8b847d 40%, transparent);
-  --color-control-border: #7d766f;
 
-  --color-neutral-100: #e2ddd9;
   --color-neutral-200: #d6d0cb;
   --color-neutral-300: #c4bdb7;
   --color-neutral-400: #aaa39c;
@@ -159,15 +155,11 @@ html[data-color-mode="light"] {
   --color-accent-300: #aebdcc;
   --color-accent-400: #8fa3b8;
   --color-accent-500: #6f87a1;
-  --color-accent-700: #4b607c;
-  --color-accent-800: #34445a;
-  --color-accent-900: #26313f;
 
   --color-accent-2-200: #e5c3b6;
   --color-accent-2-300: #d6a491;
   --color-accent-2-400: #c7856e;
   --color-accent-2-500: #b86b52;
-  --color-accent-2-600: #9b5641;
   --color-accent-2-700: #7f4432;
   --color-accent-2-800: #6e3423;
   --color-accent-2-900: #4a2318;
@@ -182,8 +174,6 @@ html[data-color-mode="light"] {
   --color-series-6: #008300;
   --color-series-7: #6250d6;
   --color-series-8: #e34948;
-  --color-status-success: #2f7fb0;
-  --color-status-error: #d6453d;
   --color-status-interrupted: #a67400;
   --color-status-denied: #7a5bb5;
   --color-status-unknown: #767676;
@@ -211,16 +201,12 @@ html[data-color-mode="dark"] {
   --color-text: #ebe7e4;
   --color-text-muted: #9fa4ab;
   --color-accent: #6a9fcc;
-  --color-accent-2: #e8704f; /* rust */
   --color-accent-text: #7aaad4;
   --color-accent-fill: #6a9fcc;
-  --color-divider: color-mix(in srgb, #495059 50%, transparent);
-  --color-control-border: #6b737e;
 
   /* Ramps run from the ground up: the 100 steps are dark tints (selected
      rows, tag grounds) and the 800 steps light text on them, as in the
      VS Code dark mapping. 900 stays near-black: it is the dialog scrim. */
-  --color-neutral-100: #252f3d; /* soft panel */
   --color-neutral-200: #2e3846;
   --color-neutral-300: #3a4452;
   --color-neutral-400: #4f5865;
@@ -233,15 +219,11 @@ html[data-color-mode="dark"] {
   --color-accent-300: #36506e;
   --color-accent-400: #4a6d91;
   --color-accent-500: #5d88b3;
-  --color-accent-700: #8ab4da;
-  --color-accent-800: #b3cde6;
-  --color-accent-900: #d4e3f1;
 
   --color-accent-2-200: #4e332c;
   --color-accent-2-300: #6b3f32;
   --color-accent-2-400: #a4533b;
   --color-accent-2-500: #e8704f;
-  --color-accent-2-600: #ec8a6e;
   --color-accent-2-700: #efa08a;
   --color-accent-2-800: #f0b4a0;
   --color-accent-2-900: #f6d3c7;
@@ -253,15 +235,11 @@ html[data-color-mode="dark"] {
   --color-series-3: #199e70;
   --color-series-4: #c98500;
   --color-series-5: #d55181;
-  --color-series-6: #008300;
   --color-series-7: #9085e9;
   --color-series-8: #e66767;
-  /* Same hue per status as in light (success stays blue), lifted for the
-     dark canvas. */
-  --color-status-success: #5d9fd6;
-  --color-status-error: #e8704f;
+  /* Success, error, denied and series 6 come from tokens.css (see the role
+     aliases below). */
   --color-status-interrupted: #e8993a;
-  --color-status-denied: #9085e9;
   --color-status-unknown: #8b929b;
   --color-diverging-increase: #e34948;
   --color-diverging-decrease: #3987e5;
@@ -280,11 +258,14 @@ html[data-color-mode="dark"] {
   --shadow-lg: none;
 }
 
-/* Role aliases (Ledger v2 phase 5, step 3): the old ramp names that equal a
-   role from tokens.css in both modes, so the names now follow the role.
-   The other old names stay literals above: they differ from their role in
-   at least one mode, and aliasing them would change what a user sees (step 4
-   lists them). Step 12 removes this rule once nothing uses the old names.
+/* Role aliases (Ledger v2 phase 5, steps 3 and 4): the old ramp names follow
+   the role from tokens.css in both modes. Step 3 aliased the four that already
+   equalled their role. Step 4 aliased the eight that differed, so the app's
+   colors moved to the Ledger values (the owner reviewed before/after
+   screenshots first), and removed this file's own status and series
+   declarations, so tokens.css supplies those too. The cost-direction colors
+   (--color-diverging-*) stay literals until step 8. Step 12 removes this rule
+   once nothing uses the old names.
    Keep it top-level and flat: the contrast harness reads flat rules only. */
 html[data-color-mode="light"],
 html[data-color-mode="dark"] {
@@ -292,6 +273,14 @@ html[data-color-mode="dark"] {
   --color-accent-100: var(--color-accent-tint);
   --color-accent-600: var(--color-accent);
   --color-accent-2-100: var(--color-rust-tint);
+  --color-accent-2: var(--color-rust);
+  --color-accent-2-600: var(--color-rust-text);
+  --color-control-border: var(--color-border-strong);
+  --color-neutral-100: var(--color-surface-sunken);
+  --color-accent-700: var(--color-accent-text);
+  --color-accent-800: var(--color-accent-fill-hover);
+  --color-accent-900: var(--color-accent-fill-active);
+  --color-divider: var(--color-border);
 }
 
 /* Colours theme.css hard-codes for a light page (the alert red, the

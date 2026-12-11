@@ -1,8 +1,8 @@
 # 0009. Ledger design tokens
 
-**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-11 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
-- **Status:** Accepted (partly implemented: token source, emitter, contrast tests, and role aliases for the old names that equal a role; the other old names move in step 4)
+- **Status:** Accepted (partly implemented: token source, emitter, contrast tests, and role aliases for the old names that equal a role; the colors moved to the Ledger values in step 4, which the owner approved on 2026-12-11 from before and after screenshots)
 - **Date:** 2026-12-09
 
 ## Context
@@ -17,7 +17,8 @@ Apply the planned Ledger token migration rather than redesign the styles again.
 ## Consequences
 
 - Done: `packages/ui-kit/src/tokens/tokens.json` is the single source, and `tokens.css` is generated from it by an emitter and checked by a test.
-- Done (step 3): the standalone app loads the generated file before `theme.css`, and four old color names are aliases of roles. The pairs that differ stay literals and wait for the owner's look in step 4.
+- Done (step 3): the standalone app loads the generated file before `theme.css`, and four old color names are aliases of roles. The pairs that differ waited for the owner's look in step 4.
+- Done (step 4, color move, approved by the owner on 2026-12-11): the remaining old names are aliases of roles and the status colors come from `tokens.css`, so the app's colors move to the Ledger values. The owner decided on 2026-12-10 that the app keeps Commit Mono and square corners, so `tokens.json` carries those values until step 6.
 - Not done: `packages/web/src/theme.css` still holds most of the tokens the app uses, and the MCP Apps views and the extension do not load the generated file.
 - The migration steps are in `docs/plans/ledger-v2/design-system/migration.md`.
 - The phase exit criterion is that no component stylesheet holds a literal color and the contrast tests pass in all four themes.

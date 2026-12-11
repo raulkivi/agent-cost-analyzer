@@ -8,11 +8,13 @@ import { describe, expect, it } from "vitest";
 
 // Ledger v2 phase 5, step 3 (docs/plans/ledger-v2/design-system/migration.md):
 // the generated tokens.css (roles, from tokens.json) is loaded before
-// theme.css, and theme.css defines an old color name as `var(--role)` only
-// where the two agree in every color mode the app has today, light and dark.
-// Everything else stays a literal until step 4, because aliasing it would
-// change what a user sees. computed-styles.spec.ts proves the same in a
-// browser; this file pins the lists and the load order.
+// theme.css, and theme.css defines an old color name as `var(--role)`. Step 3
+// aliased only the names that already agreed with their role in light and dark
+// (no visible change). Step 4 aliases the rest, so the app's colors move to the
+// Ledger values, and drops theme.css's own status and series declarations.
+// Only the two cost-direction names stay literals (step 8).
+// computed-styles.spec.ts shows the change in a browser; this file pins the
+// lists and the load order.
 
 const srcDir = path.dirname(fileURLToPath(import.meta.url));
 const read = (...parts: string[]): string => readFileSync(path.join(srcDir, ...parts), "utf-8");
@@ -79,48 +81,91 @@ function resolve(value: string, vars: Map<string, string>, depth = 0): string {
     .toLowerCase();
 }
 
+// The names theme.css declares as literals in its color-mode blocks (not :root), per mode.
+function modeBlockNames(mode: Mode): Set<string> {
+  const names = new Set<string>();
+  for (const rule of parseRules(themeCss)) {
+    if (!rule.selectors.some((selector) => weight(selector, mode) === 11)) continue;
+    // A var() is an alias, not a literal of its own.
+    for (const [name, value] of rule.declarations) if (name.startsWith("--") && !value.startsWith("var(")) names.add(name);
+  }
+  return names;
+}
+
 const themeOnly = (mode: Mode) => cascade([themeCss], mode);
 const tokensOnly = (mode: Mode) => cascade([tokensCss], mode);
 const loaded = (mode: Mode) => cascade([tokensCss, themeCss], mode);
 
-// What theme.css declared for each old name before this step, per mode, and
-// the role it is meant to be an alias of (migration.md, step 3). Pinned as
-// literals because an aliased name no longer carries its old value.
+// What theme.css declared for each old name before step 3 (`was`), what the
+// name is meant to be an alias of, and the role's value it follows now
+// (`now`, migration.md steps 3 and 4). Pinned as literals because an aliased
+// name no longer carries a value of its own.
 interface Pair {
   old: string;
   role: string;
   was: Record<Mode, string>;
+  now: Record<Mode, string>;
 }
-const pair = (old: string, role: string, light: string, dark: string): Pair => ({ old, role, was: { light, dark } });
+const pair = (old: string, role: string, light: string, dark: string, now: [string, string] = [light, dark]): Pair => ({
+  old,
+  role,
+  was: { light, dark },
+  now: { light: now[0], dark: now[1] },
+});
 
-// Equal to the role in light and in dark: aliased.
-const ALIASED: Pair[] = [
+// Equal to the role in light and in dark already: aliased in step 3, no change.
+const UNCHANGED_ALIASES: Pair[] = [
   pair("--color-neutral-700", "--color-text-muted", "#5c5752", "#9fa4ab"),
   pair("--color-accent-100", "--color-accent-tint", "#dde3ea", "#243246"),
   pair("--color-accent-600", "--color-accent", "#5b7698", "#6a9fcc"),
   pair("--color-accent-2-100", "--color-rust-tint", "#f0ddd5", "#3a2a27"),
 ];
 
-// Differ from the role in at least one mode: kept as literals, and listed in
-// migration.md under step 4 as visible changes that need the owner's look.
+// Differed from the role in at least one mode: aliased in step 4, so the app's
+// colors move to the Ledger value (the owner approved the before/after
+// screenshots). The divider was a mix with transparency and is now the flat
+// border role.
+const MOVED_ALIASES: Pair[] = [
+  pair("--color-accent-2", "--color-rust", "#b86b52", "#e8704f", ["#b86b52", "#dc6443"]),
+  pair("--color-accent-2-600", "--color-rust-text", "#9b5641", "#ec8a6e", ["#8f4f3b", "#ec8a6e"]),
+  pair("--color-control-border", "--color-border-strong", "#7d766f", "#6b737e", ["#7d766f", "#7d8590"]),
+  pair("--color-neutral-100", "--color-surface-sunken", "#e2ddd9", "#252f3d", ["#e2ddd9", "#10161e"]),
+  pair("--color-accent-700", "--color-accent-text", "#4b607c", "#8ab4da", ["#4b607c", "#7aaad4"]),
+  pair("--color-accent-800", "--color-accent-fill-hover", "#34445a", "#b3cde6", ["#34445a", "#8ab4da"]),
+  pair("--color-accent-900", "--color-accent-fill-active", "#26313f", "#d4e3f1", ["#26313f", "#b3cde6"]),
+  pair(
+    "--color-divider",
+    "--color-border",
+    "color-mix(in srgb, #8b847d 40%, transparent)",
+    "color-mix(in srgb, #495059 50%, transparent)",
+    ["#cfc8c2", "#323b47"],
+  ),
+];
+
+const ALIASED: Pair[] = [...UNCHANGED_ALIASES, ...MOVED_ALIASES];
+
+// The cost-direction colors differ from their role and stay literals until
+// step 8 (cost colors), which has its own visible change.
 const DIFFERING: Pair[] = [
-  pair("--color-accent-2", "--color-rust", "#b86b52", "#e8704f"),
-  pair("--color-accent-2-600", "--color-rust-text", "#9b5641", "#ec8a6e"),
-  pair("--color-control-border", "--color-border-strong", "#7d766f", "#6b737e"),
-  pair("--color-neutral-100", "--color-surface-sunken", "#e2ddd9", "#252f3d"),
-  pair("--color-accent-700", "--color-accent-text", "#4b607c", "#8ab4da"),
-  pair("--color-accent-800", "--color-accent-fill-hover", "#34445a", "#b3cde6"),
-  pair("--color-accent-900", "--color-accent-fill-active", "#26313f", "#d4e3f1"),
-  pair("--color-divider", "--color-border", "color-mix(in srgb, #8b847d 40%, transparent)", "color-mix(in srgb, #495059 50%, transparent)"),
   pair("--color-diverging-increase", "--color-cost-up", "#e34948", "#e34948"),
   pair("--color-diverging-decrease", "--color-cost-down", "#1c5cab", "#3987e5"),
 ];
 
-// Names both stylesheets declare with different values in a mode. theme.css
-// is loaded last and wins, so each keeps today's value in the app.
-const SAME_NAME_DIFFERENCES: Record<Mode, string[]> = {
-  light: ["--color-status-error", "--color-status-success", "--font-mono", "--radius-md", "--radius-sm"],
-  dark: ["--color-series-6", "--color-status-denied", "--color-status-error", "--color-status-success", "--font-mono", "--radius-md", "--radius-sm"],
+// Status and series names both stylesheets declare. Step 4 removes theme.css's
+// own declarations from the mode blocks, so these take the tokens.css value;
+// `was` is the value the app showed before. The :root Industry set keeps its
+// own copy for the VS Code webview and the MCP Apps views.
+const TAKEN_FROM_TOKENS: Record<Mode, [string, string][]> = {
+  light: [
+    ["--color-status-success", "#2f7fb0"],
+    ["--color-status-error", "#d6453d"],
+  ],
+  dark: [
+    ["--color-status-success", "#5d9fd6"],
+    ["--color-status-error", "#e8704f"],
+    ["--color-status-denied", "#9085e9"],
+    ["--color-series-6", "#008300"],
+  ],
 };
 
 describe("tokens.css in the standalone app", () => {
@@ -132,19 +177,29 @@ describe("tokens.css in the standalone app", () => {
   });
 
   describe.each(MODES)("%s mode", (mode) => {
-    it("pins the names the two stylesheets declare with different values", () => {
-      const theirs = themeOnly(mode);
-      const ours = tokensOnly(mode);
-      const differing = [...ours.keys()]
-        .filter((name) => theirs.has(name) && resolve(theirs.get(name)!, theirs) !== resolve(ours.get(name)!, ours))
-        .sort();
-      expect(differing).toEqual(SAME_NAME_DIFFERENCES[mode]);
+    it("declares no status or series color of its own in the mode block: tokens.css supplies it", () => {
+      const own = modeBlockNames(mode);
+      for (const [name] of TAKEN_FROM_TOKENS[mode]) expect(own.has(name), `${name} in ${mode}`).toBe(false);
+      for (const [name, was] of TAKEN_FROM_TOKENS[mode]) {
+        expect(resolve(loaded(mode).get(name)!, loaded(mode)), `${name} in ${mode}`).toBe(resolve(tokensOnly(mode).get(name)!, tokensOnly(mode)));
+        expect(resolve(tokensOnly(mode).get(name)!, tokensOnly(mode)), `${name} changed in ${mode}`).not.toBe(was);
+      }
+    });
+
+    it("takes the Ledger value for each moved status color", () => {
+      const NOW: Record<Mode, Record<string, string>> = {
+        light: { "--color-status-success": "#0f6b5f", "--color-status-error": "#c93a52" },
+        dark: { "--color-status-success": "#4fc4b0", "--color-status-error": "#f0708a", "--color-status-denied": "#a78bfa", "--color-series-6": "#2f9a2f" },
+      };
+      for (const [name, value] of Object.entries(NOW[mode])) expect(resolve(loaded(mode).get(name)!, loaded(mode)), `${name} in ${mode}`).toBe(value);
     });
 
     it("leaves every custom property theme.css declares at its own value", () => {
       const after = loaded(mode);
-      const aliased = new Map(ALIASED.map((one) => [one.old, one.was[mode]]));
+      const aliased = new Map(ALIASED.map((one) => [one.old, one.now[mode]]));
+      const fromTokens = new Set(TAKEN_FROM_TOKENS[mode].map(([name]) => name));
       for (const [name, value] of themeOnly(mode)) {
+        if (fromTokens.has(name)) continue;
         const expected = aliased.get(name) ?? (value.includes("var(") ? resolve(value, themeOnly(mode)) : value);
         expect(resolve(after.get(name)!, after), `${name} in ${mode}`).toBe(expected.toLowerCase());
       }
@@ -153,16 +208,19 @@ describe("tokens.css in the standalone app", () => {
 });
 
 describe.each(MODES)("role aliases, %s mode", (mode) => {
-  it.each(ALIASED.map((one) => [one.old, one] as const))("%s equals its role's value from tokens.json", (_old, one) => {
-    const roles = tokensOnly(mode);
-    expect(resolve(`var(${one.role})`, roles), one.role).toBe(one.was[mode].toLowerCase());
+  it.each(UNCHANGED_ALIASES.map((one) => [one.old, one] as const))("%s equals its role's value from tokens.json and kept its value", (_old, one) => {
+    expect(resolve(`var(${one.role})`, tokensOnly(mode)), one.role).toBe(one.was[mode].toLowerCase());
   });
 
-  it.each(DIFFERING.map((one) => [one.old, one] as const))("%s differs from its role, so it stays a literal", (_old, one) => {
-    const roles = tokensOnly(mode);
+  it.each(MOVED_ALIASES.map((one) => [one.old, one] as const))("%s now follows its role and shows the Ledger value", (_old, one) => {
+    expect(resolve(`var(${one.role})`, tokensOnly(mode)), one.role).toBe(one.now[mode].toLowerCase());
+    expect(resolve(loaded(mode).get(one.old)!, loaded(mode)), one.old).toBe(one.now[mode].toLowerCase());
+    expect(modeBlockNames(mode).has(one.old), `${one.old} keeps no literal in the ${mode} block`).toBe(false);
+  });
+
+  it.each(DIFFERING.map((one) => [one.old, one] as const))("%s differs from its role, so it stays a literal until step 8", (_old, one) => {
     const both = MODES.map((other) => resolve(`var(${one.role})`, tokensOnly(other)) === one.was[other].toLowerCase());
     expect(both.every(Boolean), `${one.old} equals ${one.role} in every mode`).toBe(false);
-    expect(resolve(`var(${one.role})`, roles)).toEqual(expect.any(String));
     expect(themeOnly(mode).get(one.old), one.old).toBe(one.was[mode]);
   });
 });

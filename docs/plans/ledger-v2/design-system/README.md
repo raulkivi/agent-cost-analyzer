@@ -64,7 +64,7 @@ Usage rules:
 
 ### Type
 
-Two families from one superfamily. **IBM Plex Sans** is for the UI and for figures, and **IBM Plex Mono** is for identifiers and payloads. Both are bundled locally through `@fontsource` (Latin, weights 400/500/600), so no network call is made. In VS Code, the families map to `--vscode-font-family` and `--vscode-editor-font-family`. In MCP hosts, they map to the host's `--font-sans` and `--font-mono`.
+Two families from one superfamily. **IBM Plex Sans** is for the UI and for figures, and **IBM Plex Mono** is for identifiers and payloads. Both are bundled locally through `@fontsource` (Latin, weights 400/500/600), so no network call is made. In VS Code, the families map to `--vscode-font-family` and `--vscode-editor-font-family`. In MCP hosts, they map to the host's `--font-sans` and `--font-mono`. Until step 6 of the migration, the token file's `font-mono` is the standalone app's Commit Mono, as the owner decided on 2026-12-10, and the app keeps Commit Mono for all UI text.
 
 | Style | Size / line | Weight | For |
 |---|---|---|---|
@@ -86,7 +86,7 @@ Rules: every number takes `font-variant-numeric: tabular-nums`. Mono is for thin
 
 - **Spacing** is `space-N = 2N px`, which matches the names the code already uses: `space-1` 2px up to `space-16` 32px. Dense views use `space-2`/`space-4` cell padding (4×8). Panels use `space-6` (12px) padding and gaps.
 - **Sizes:** controls and rows are `size-control` / `size-row` (28px), and every target is at least `size-target-min` (24px). Icons are `size-icon` (16px) and status dots `size-dot` (8px). Bars are `size-bar` (12px) thick, and columns at most 20px wide.
-- **Radius:** `radius-none` for frames, panels, tables, buttons and inputs, `radius-sm` (2px) for tags, chips and swatches, `radius-md` (4px) for a bar's data end only, and `radius-full` for dots.
+- **Radius:** `radius-none` for frames, panels, tables, buttons and inputs, `radius-sm` and `radius-md` (both 0 since the owner's decision of 2026-12-10: the app stays square) for tags, chips, swatches and a bar's data end, and `radius-full` for dots.
 - **Elevation:** `shadow-overlay` on overlays only. Everything else is flat.
 
 ### Layout and density

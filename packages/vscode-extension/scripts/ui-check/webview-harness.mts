@@ -290,6 +290,11 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
           setState: () => undefined,
         });
         document.addEventListener("DOMContentLoaded", () => {
+          // The real webview page (panel-html.ts) has no pre-paint script, so
+          // it never carries the standalone app's color-mode attribute. The
+          // served index.html sets it; with it, tokens.css would apply the
+          // light palette under a dark editor theme.
+          document.documentElement.removeAttribute("data-color-mode");
           document.body.classList.add(${JSON.stringify(theme.bodyClass)});
           const style = document.createElement("style");
           style.textContent = ${JSON.stringify(webviewDefaultCss(theme))};
