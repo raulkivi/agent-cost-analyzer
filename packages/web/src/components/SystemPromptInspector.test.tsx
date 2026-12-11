@@ -7,6 +7,10 @@ import { SystemPromptInspector } from "./SystemPromptInspector.js";
 const SAMPLE_TEXT =
   "Intro text.\n<securityRequirements>Follow OWASP.</securityRequirements>\n<skills><skill><name>graphify</name><description>Graph things.</description></skill></skills>";
 
+const PARENT_TEXT =
+  "<Frontend_guidance>\nLead text.\n<build_with_empathy>Design for people.</build_with_empathy>\nAfter text.\n</Frontend_guidance>\n" +
+  "<toolSearchInstructions>Describe it.</toolSearchInstructions>";
+
 function stubFetchText(text: string, ok = true, status = 200) {
   vi.stubGlobal(
     "fetch",
@@ -32,7 +36,7 @@ describe("SystemPromptInspector", () => {
     expect(screen.getByText(/loading/i)).toBeInTheDocument();
 
     expect(await screen.findByRole("button", { name: /security requirements/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /graphify/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^graphify$/ })).toBeInTheDocument();
     // The raw-text panel renders adjacent tag-markup/content as sibling text
     // nodes with no per-run element boundary, so assert via the colored
     // section's own container rather than RTL's own-text getByText.
@@ -57,16 +61,18 @@ describe("SystemPromptInspector", () => {
     expect(screen.getByText("claude-sonnet-5")).toBeInTheDocument();
   });
 
-  it("defaults to the Pretty format and re-indents nested tags onto their own lines", async () => {
+  it("defaults to the Readable format: the tag as a label in the heading, no tag in the body", async () => {
     stubFetchText(SAMPLE_TEXT);
     render(<SystemPromptInspector sessionId="session-1" onClose={() => {}} />);
     await screen.findByRole("button", { name: /security requirements/i });
 
-    expect(screen.getByRole("radio", { name: "Pretty" })).toBeChecked();
-    expect(screen.getByTestId("prompt-node-root.2").textContent).toContain("\n  <skill>");
+    expect(screen.getByRole("radio", { name: "Readable" })).toBeChecked();
+    const part = screen.getByTestId("prompt-node-root.1");
+    expect(within(part).getByText("<securityRequirements>")).toBeInTheDocument();
+    expect(part.querySelector(".prompt-body")!.textContent).toBe("Follow OWASP.");
   });
 
-  it("switches to the Raw format, showing the literal captured text with no inserted indentation", async () => {
+  it("switches to the Raw format, showing the opening and the closing tag around the exact text", async () => {
     stubFetchText(SAMPLE_TEXT);
     render(<SystemPromptInspector sessionId="session-1" onClose={() => {}} />);
     await screen.findByRole("button", { name: /security requirements/i });
@@ -74,9 +80,122 @@ describe("SystemPromptInspector", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Raw" }));
 
     expect(screen.getByRole("radio", { name: "Raw" })).toBeChecked();
-    expect(screen.getByTestId("prompt-node-root.2").textContent).toBe(
-      "<skills><skill><name>graphify</name><description>Graph things.</description></skill></skills>",
-    );
+    const raw = screen.getByTestId("prompt-node-root.1").querySelector("pre")!;
+    expect(raw.textContent).toBe("<securityRequirements>Follow OWASP.</securityRequirements>");
+    expect([...raw.querySelectorAll("b")].map((b) => b.textContent)).toEqual([
+      "<securityRequirements>",
+      "</securityRequirements>",
+    ]);
+  });
+
+  it("labels the text that follows a part's subparts as continued, in Readable and Raw", async () => {
+    stubFetchText(PARENT_TEXT);
+    render(<SystemPromptInspector sessionId="session-1" onClose={() => {}} />);
+    await screen.findByRole("button", { name: /^Frontend Guidance$/ });
+
+    expect(screen.getByText("Frontend Guidance, continued after its subparts")).toBeInTheDocument();
+    expect(screen.getByText("After text.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Raw" }));
+    expect(screen.getByText("Frontend Guidance, continued after its subparts")).toBeInTheDocument();
+    expect(screen.getByText("</Frontend_guidance>")).toBeInTheDocument();
+  });
+
+  it("hides a parent's subparts and continued text when collapsed, and keeps its heading and size", async () => {
+    stubFetchText(PARENT_TEXT);
+    render(<SystemPromptInspector sessionId="session-1" onClose={() => {}} />);
+    await screen.findByRole("button", { name: /^Frontend Guidance$/ });
+    expect(screen.getByText("Design for people.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Collapse Frontend Guidance" }));
+
+    expect(screen.queryByText("Design for people.")).not.toBeInTheDocument();
+    expect(screen.queryByText("After text.")).not.toBeInTheDocument();
+    expect(screen.getByText("<Frontend_guidance>")).toBeInTheDocument();
+    expect(screen.getByText(/tok total/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Expand Frontend Guidance" }));
+    expect(screen.getByText("Design for people.")).toBeInTheDocument();
+  });
+
+  it("expands a collapsed parent when the nav selects one of its subparts", async () => {
+    stubFetchText(PARENT_TEXT);
+    render(<SystemPromptInspector sessionId="session-1" onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Collapse Frontend Guidance" }));
+
+    fireEvent.click(screen.getByRole("button", { name: /^Build With Empathy$/ }));
+
+    expect(screen.getByText("Design for people.")).toBeInTheDocument();
+  });
+
+  it("filters the parts to one category from a chip, dims the other segments, and clears with All parts", async () => {
+    stubFetchText(PARENT_TEXT);
+    render(<SystemPromptInspector sessionId="session-1" onClose={() => {}} />);
+    await screen.findByRole("button", { name: /^Frontend Guidance$/ });
+    const chips = within(screen.getByRole("group", { name: "Filter by category" }));
+
+    fireEvent.click(chips.getByRole("button", { name: /^Tools/ }));
+
+    expect(chips.getByRole("button", { name: /^Tools/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByText("Design for people.")).not.toBeInTheDocument();
+    expect(screen.getByText("Describe it.")).toBeInTheDocument();
+    const bar = within(screen.getByRole("group", { name: "Composition by category" }));
+    expect(bar.getByRole("button", { name: /^How to work/ })).toHaveClass("is-dimmed");
+
+    fireEvent.click(chips.getByRole("button", { name: "All parts" }));
+    expect(screen.getByText("Design for people.")).toBeInTheDocument();
+  });
+
+  it("filters from a composition segment too", async () => {
+    stubFetchText(PARENT_TEXT);
+    render(<SystemPromptInspector sessionId="session-1" onClose={() => {}} />);
+    await screen.findByRole("button", { name: /^Frontend Guidance$/ });
+
+    fireEvent.click(within(screen.getByRole("group", { name: "Composition by category" })).getByRole("button", { name: /^Tools/ }));
+
+    expect(screen.queryByText("Design for people.")).not.toBeInTheDocument();
+  });
+
+  it("clears the filter when the nav selects a part the filter hides", async () => {
+    stubFetchText(PARENT_TEXT);
+    render(<SystemPromptInspector sessionId="session-1" onClose={() => {}} />);
+    await screen.findByRole("button", { name: /^Frontend Guidance$/ });
+    fireEvent.click(within(screen.getByRole("group", { name: "Filter by category" })).getByRole("button", { name: /^Tools/ }));
+
+    fireEvent.click(screen.getByRole("button", { name: /^Build With Empathy$/ }));
+
+    expect(screen.getByText("Design for people.")).toBeInTheDocument();
+  });
+
+  it("shows the breadcrumb, tag and size of a level-three part in the description panel", async () => {
+    stubFetchText(SAMPLE_TEXT);
+    render(<SystemPromptInspector sessionId="session-1" onClose={() => {}} />);
+    const name = await screen.findByRole("button", { name: /^Name$/ });
+
+    fireEvent.click(name);
+
+    const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(breadcrumb).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Skills",
+      "Skills",
+      "graphify",
+      "Name",
+    ]);
+    expect(screen.getByText(/^<name> · ≈ \d+ tok · \d+\.\d%$/)).toBeInTheDocument();
+  });
+
+  it("shows the composition bar with a chip per category in the prompt, estimates labeled", async () => {
+    stubFetchText(SAMPLE_TEXT);
+    render(<SystemPromptInspector sessionId="session-1" onClose={() => {}} />);
+    await screen.findByRole("button", { name: /security requirements/i });
+
+    const chips = within(screen.getByRole("group", { name: "Filter by category" }));
+    expect(chips.getAllByRole("button").map((chip) => chip.textContent?.replace(/\d.*$/, "").trim())).toEqual([
+      "All parts",
+      "Identity and policy",
+      "Skills",
+    ]);
+    expect(screen.getByText(/estimates from text length/i)).toBeInTheDocument();
   });
 
   it("shows a not-captured message when the session has no system-prompt artifact", async () => {
@@ -135,7 +254,7 @@ describe("SystemPromptInspector", () => {
     render(<SystemPromptInspector sessionId="session-1" providerId="pi-agent" onClose={() => {}} />);
 
     expect(await screen.findByRole("button", { name: /security requirements/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /graphify/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^graphify$/ })).toBeInTheDocument();
   });
 
   it("shows a placeholder in the description panel until a section is selected", async () => {
@@ -177,7 +296,7 @@ describe("SystemPromptInspector", () => {
     render(<SystemPromptInspector sessionId="session-1" onClose={() => {}} />);
 
     const security = await screen.findByRole("button", { name: /security requirements/i });
-    const graphify = screen.getByRole("button", { name: /graphify/i });
+    const graphify = screen.getByRole("button", { name: /^graphify$/ });
 
     expect(security.querySelector<HTMLElement>("span")!.style.background).toBe("var(--color-prompt-identity, #6250d6)");
     expect(graphify.querySelector<HTMLElement>("span")!.style.background).toBe("var(--color-prompt-skills, #008cb3)");
@@ -207,7 +326,7 @@ describe("SystemPromptInspector", () => {
   it("indents a depth-2 nav entry via a single padding shorthand, not a separate paddingLeft a later padding could clobber", async () => {
     stubFetchText(SAMPLE_TEXT);
     render(<SystemPromptInspector sessionId="session-1" onClose={() => {}} />);
-    const depth2Item = await screen.findByRole("button", { name: /graphify/i });
+    const depth2Item = await screen.findByRole("button", { name: /^graphify$/ });
 
     // depth 2 -> (2 - 1) * 14 + 8 = 22px, per the design spec's indent formula.
     // Asserted via the shorthand string (not .style.paddingLeft): a shorthand

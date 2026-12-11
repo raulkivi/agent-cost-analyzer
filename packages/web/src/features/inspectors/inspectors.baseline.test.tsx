@@ -13,7 +13,7 @@ import {
   expectOtherRoundWithEncryptedReasoning,
   expectPrettyAndRawFormats,
   expectPromptLoadFailure,
-  expectPromptStructureInPrettyFormat,
+  expectPromptStructureInReadableFormat,
   expectSectionDescribedWhenPicked,
   expectTurnInspectorRoundZero,
   full,
@@ -104,10 +104,10 @@ describe("feature baseline: inspectors, alone over an in-memory transport and ro
   });
 
   describe("system prompt inspector", () => {
-    it("lists the prompt's structure and shows its text in the Pretty format", async () => {
+    it("lists the prompt's structure and shows its text in the Readable format", async () => {
       const { transport } = mountInspector(PROMPT_INSPECTOR);
 
-      await expectPromptStructureInPrettyFormat();
+      await expectPromptStructureInReadableFormat();
 
       expect(transport.calls).toEqual([
         { method: "getSession", params: { id: "s1" } },
