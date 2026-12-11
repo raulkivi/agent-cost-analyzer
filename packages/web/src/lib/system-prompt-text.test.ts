@@ -5,17 +5,15 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSystemPrompt } from "./system-prompt-parser.js";
-import { assignTextColors } from "./system-prompt-menu.js";
 import { buildTextSegments, flattenText } from "./system-prompt-text.js";
 
 function build(text: string) {
   const { root } = parseSystemPrompt(text);
-  const colors = assignTextColors(root);
-  return buildTextSegments(root, text, colors);
+  return buildTextSegments(root, text);
 }
 
 describe("buildTextSegments", () => {
-  it("wraps a single top-level tag's markup and content as one colored node segment", () => {
+  it("wraps a single top-level tag's markup and content as one node segment", () => {
     const text = "<foo>hello world</foo>";
 
     const segments = build(text);
@@ -47,7 +45,7 @@ describe("buildTextSegments", () => {
 
     const segments = build(text);
 
-    // skills > skill > name are colored nodes (depth 1-3); name's child
+    // skills > skill > name are node segments (depth 1-3); name's child
     // "nested" (depth 4) must not appear as its own "node" segment.
     const skills = segments[0];
     if (skills.kind !== "node") throw new Error("unreachable");
@@ -59,7 +57,7 @@ describe("buildTextSegments", () => {
     expect(flattenText(name.children)).toBe("<name><nested>x</nested></name>");
   });
 
-  it("keeps whitespace-only gaps between siblings as plain text, not a colored node", () => {
+  it("keeps whitespace-only gaps between siblings as plain text, not a node", () => {
     const text = "<a>1</a>\n\n<b>2</b>";
 
     const segments = build(text);
@@ -73,15 +71,6 @@ describe("buildTextSegments", () => {
     const segments = build(text);
 
     expect(flattenText(segments)).toBe(text);
-  });
-
-  it("uses a faint, uniform text-background tint over the theme's own ground rather than the nav swatch's full-saturation hue", () => {
-    const text = "<foo>hello world</foo>";
-
-    const [node] = build(text);
-
-    if (node.kind !== "node") throw new Error("unreachable");
-    expect(node.color).toMatch(/^color-mix\(in srgb, #2a78d6 16%, transparent\)$/);
   });
 });
 

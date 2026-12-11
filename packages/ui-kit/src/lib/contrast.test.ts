@@ -59,5 +59,11 @@ describe("contrast (WCAG 2.2 relative luminance)", () => {
       expect(readableTextOn("#4a3aa7")).toBe("#ffffff");
       expect(readableTextOn("color-mix(in srgb, #4a3aa7 38%, white)")).toBe("#000000");
     });
+
+    it("reads a var() from the given values before its fallback", () => {
+      const fill = "var(--fill, #4a3aa7)";
+      expect(readableTextOn(fill)).toBe("#ffffff");
+      expect(readableTextOn(fill, { vars: { "--fill": "#eda100" } })).toBe("#000000");
+    });
   });
 });

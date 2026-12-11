@@ -1,23 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
+import { categoryOfTag, categoryOfUntagged, MAX_TAG_LENGTH, promptColor } from "./prompt-categories.js";
+import type { PromptCategoryId, UntaggedKind } from "./prompt-categories.js";
 import type { PromptNode } from "./system-prompt-parser.js";
-
-// Validated 8-hue categorical palette (dataviz skill's reference instance,
-// light-mode column) — fixed order, never cycled within a single family of
-// 8; a 9th distinct tag family wraps back to slot 1 rather than inventing a
-// new hue, same rule a chart legend would follow.
-export const CATEGORICAL_PALETTE = [
-  "#2a78d6", // blue
-  "#eb6834", // orange
-  "#1baf7a", // aqua
-  "#eda100", // yellow
-  "#e87ba4", // magenta
-  "#008300", // green
-  "#4a3aa7", // violet
-  "#e34948", // red
-];
-
-export const NEUTRAL_COLOR = "#7a7a7d"; // matches theme.css --color-neutral-600
 
 // Menu/coloring stops at depth 3 (root tag > its subtag > that subtag's own
 // entries, e.g. <skills> > <skill> > — matching the "tags and subtags"
@@ -87,105 +72,50 @@ export function labelForNode(
   return { label: count > 1 ? `${base} (${count})` : base };
 }
 
-interface HueAssignment {
-  hue: string;
-  tagged: boolean;
+function untaggedKind(node: PromptNode, parent: PromptNode, malformed: boolean): UntaggedKind | null {
+  if (malformed) return "unparsed";
+  if (parent.children[0] === node) return "preamble";
+  if (parent.children[parent.children.length - 1] === node) return "trailing";
+  return null;
 }
 
-// One hue-family per node, assigned by walking depth-1 first: a new distinct
-// tagName claims the next categorical slot (cycling); a repeated tagName
-// (e.g. two root-level <instructions>) reuses its family's slot. Depth-2/3
-// descendants inherit their depth-1 ancestor's hue. Shared by both color
-// schemes below — the nav swatch dots and the raw/pretty text backgrounds —
-// so a given tag family reads as the same hue everywhere, just tinted
-// differently for each use.
-function assignHues(root: PromptNode, maxDepth: number): Map<string, HueAssignment> {
-  const hues = new Map<string, HueAssignment>();
-  const hueByTagName = new Map<string, string>();
-  let nextHueIndex = 0;
+// Every node, at every depth: the icicle zooms past the menu's depth-3 cap
+// and needs a color for each. A part takes the category of its top-level
+// ancestor, so nesting never changes the color; untagged text at the top
+// level follows the mapping module's rule, and middle untagged text, which
+// that rule does not name, is "other".
+export function assignColors(root: PromptNode, malformed: boolean): Map<string, string> {
+  const colors = new Map<string, string>();
 
-  function hueForDepth1(node: PromptNode): string {
-    if (node.tagName === null) return NEUTRAL_COLOR;
-    const existing = hueByTagName.get(node.tagName);
-    if (existing) return existing;
-    const hue = CATEGORICAL_PALETTE[nextHueIndex % CATEGORICAL_PALETTE.length];
-    hueByTagName.set(node.tagName, hue);
-    nextHueIndex += 1;
-    return hue;
-  }
-
-  function walk(node: PromptNode, depth1Hue: string | null): void {
+  function walk(node: PromptNode, topLevelColor: string | null): void {
     for (const child of node.children) {
-      if (child.depth > maxDepth) continue;
-      const hue = child.depth === 1 ? hueForDepth1(child) : (depth1Hue ?? NEUTRAL_COLOR);
-      hues.set(child.id, { hue, tagged: child.tagName !== null });
-      walk(child, child.depth === 1 ? hue : depth1Hue);
+      const color =
+        topLevelColor ??
+        promptColor(
+          child.tagName === null
+            ? categoryForUntagged(untaggedKind(child, node, malformed))
+            : categoryOfTagName(child.tagName),
+        );
+      colors.set(child.id, color);
+      walk(child, color);
     }
   }
   walk(root, null);
-  return hues;
-}
-
-// Nav swatch-dot colors: depth-1 shows the full hue, depth-2/3 are
-// progressively lightened via color-mix so nesting reads as "same family,
-// more specific," not as an unrelated color. These swatches are small,
-// standalone chips — full saturation is legible at that size.
-function tintForDepth(hue: string, depth: number): string {
-  if (depth <= 1 || hue === NEUTRAL_COLOR) return hue;
-  const mixPercent = depth === 2 ? 62 : 38;
-  return `color-mix(in srgb, ${hue} ${mixPercent}%, white)`;
-}
-
-export function assignColors(root: PromptNode): Map<string, string> {
-  const hues = assignHues(root, MAX_MENU_DEPTH);
-  const colors = new Map<string, string>();
-  for (const [id, node] of allNodesById(root)) {
-    const assignment = hues.get(id);
-    if (assignment) colors.set(id, tintForDepth(assignment.hue, node.depth));
-  }
   return colors;
 }
 
-// Same hue-family assignment as assignColors, but unbounded in depth — the
-// composition icicle chart zooms past the menu's depth-3 cap, so it needs a
-// color for every node, not just the ones the flat nav list shows. Depth 3's
-// tint (38%) is reused for depth 4+ rather than continuing to lighten toward
-// white, so a family stays legible arbitrarily deep instead of washing out.
-export function assignIcicleColors(root: PromptNode): Map<string, string> {
-  const hues = assignHues(root, Infinity);
-  const colors = new Map<string, string>();
-  for (const [id, node] of allNodesById(root)) {
-    const assignment = hues.get(id);
-    if (assignment) colors.set(id, tintForDepth(assignment.hue, Math.min(node.depth, MAX_MENU_DEPTH)));
-  }
-  return colors;
+// The parser accepts any tag length; the mapping rejects an over-long one,
+// which for display purposes is just an unknown tag.
+function categoryOfTagName(tagName: string): PromptCategoryId {
+  return tagName.length > MAX_TAG_LENGTH ? "other" : categoryOfTag(tagName);
 }
 
-// Raw/pretty-print text-pane background colors: a faint, uniform tint
-// regardless of nesting depth — full-saturation hue directly behind 12px
-// monospace body text reads poorly, so every block gets the same light
-// treatment, just distinguishing tagged blocks (16%) from untagged
-// preamble/trailing free text (12%). Mixed with transparent, not white, so
-// the tint sits on the theme's own ground and the theme's own text colour
-// reads on it in light, dark and high-contrast themes alike (§3.5).
-export function assignTextColors(root: PromptNode): Map<string, string> {
-  const hues = assignHues(root, MAX_MENU_DEPTH);
-  const colors = new Map<string, string>();
-  for (const [id, { hue, tagged }] of hues) {
-    colors.set(id, `color-mix(in srgb, ${hue} ${tagged ? 16 : 12}%, transparent)`);
-  }
-  return colors;
-}
-
-function* allNodesById(node: PromptNode): Generator<[string, PromptNode]> {
-  for (const child of node.children) {
-    yield [child.id, child];
-    yield* allNodesById(child);
-  }
+function categoryForUntagged(kind: UntaggedKind | null): PromptCategoryId {
+  return kind === null ? "other" : categoryOfUntagged(kind);
 }
 
 export function buildMenu(root: PromptNode, malformed: boolean, text: string): MenuEntry[] {
-  const colors = assignColors(root);
+  const colors = assignColors(root, malformed);
   const entries: MenuEntry[] = [];
   const labelCounts = new Map<string, number>();
 
@@ -193,7 +123,7 @@ export function buildMenu(root: PromptNode, malformed: boolean, text: string): M
     for (const child of node.children) {
       if (child.depth > MAX_MENU_DEPTH) continue;
       const { label, fullPath } = labelForNode(child, node, malformed, text, labelCounts);
-      entries.push({ node: child, label, fullPath, color: colors.get(child.id) ?? NEUTRAL_COLOR });
+      entries.push({ node: child, label, fullPath, color: colors.get(child.id) ?? promptColor("other") });
       walk(child);
     }
   }

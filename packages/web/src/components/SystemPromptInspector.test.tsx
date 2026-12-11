@@ -157,10 +157,9 @@ describe("SystemPromptInspector", () => {
     expect(screen.getByText(/owasp top 10/i)).toBeInTheDocument();
   });
 
-  // §3.5, step 10.11: the segment tints sit on the theme's own ground, so
-  // their text keeps the theme's own colour (light in a dark theme, dark in
-  // a light one) instead of a fixed dark that glares on a dark editor.
-  it("keeps the theme's text colour on every text-pane segment", async () => {
+  // Step 13: the text pane is no longer tinted; the category color lives on
+  // the menu swatches and the icicle.
+  it("leaves every text-pane segment untinted and in the theme's text color", async () => {
     stubFetchText(SAMPLE_TEXT);
     render(<SystemPromptInspector sessionId="session-1" onClose={() => {}} />);
     await screen.findByRole("button", { name: /security requirements/i });
@@ -169,8 +168,19 @@ describe("SystemPromptInspector", () => {
     expect(segments.length).toBeGreaterThan(0);
     for (const segment of segments) {
       expect(segment.style.color).toBe("");
-      expect(segment.style.background).toMatch(/transparent/);
+      expect(segment.style.background).toBe("");
     }
+  });
+
+  it("paints each menu swatch with its category token and fallback", async () => {
+    stubFetchText(SAMPLE_TEXT);
+    render(<SystemPromptInspector sessionId="session-1" onClose={() => {}} />);
+
+    const security = await screen.findByRole("button", { name: /security requirements/i });
+    const graphify = screen.getByRole("button", { name: /graphify/i });
+
+    expect(security.querySelector<HTMLElement>("span")!.style.background).toBe("var(--color-prompt-identity, #6250d6)");
+    expect(graphify.querySelector<HTMLElement>("span")!.style.background).toBe("var(--color-prompt-skills, #008cb3)");
   });
 
   // Step 10.11: at 600 px the fixed three columns pushed the page 83 px past

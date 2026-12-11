@@ -44,6 +44,7 @@
     "test:cli": "vitest run --root packages/cli",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p packages/cli/tsconfig.json && tsc --noEmit -p packages/cli-alias/tsconfig.json",
     "lint": "eslint .",
+    "lint:css": "stylelint \"packages/web/src/**/*.css\" \"packages/mcp-apps/src/**/*.css\"",
     "headers:check": "node scripts/spdx-headers.mjs --check",
     "headers:fix": "node scripts/spdx-headers.mjs --fix",
     "test:real-data": "npm run test:real-data --workspace=packages/server",
@@ -71,7 +72,9 @@
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "fast-check": "^4.11.0",
+    "postcss": "^8.5.34",
     "prettier": "^3.10.1",
+    "stylelint": "^17.16.0",
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.74.0",
     "yaml": "^2.9.1"

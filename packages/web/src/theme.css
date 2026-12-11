@@ -120,6 +120,46 @@
   --shadow-sm: 0 1px 2px color-mix(in srgb, #2b2b2d 14%, transparent);
   --shadow-md: 0 3px 10px color-mix(in srgb, #2b2b2d 16%, transparent);
   --shadow-lg: 0 12px 32px color-mix(in srgb, #2b2b2d 22%, transparent);
+
+  /* Stand-ins (Ledger v2 phase 5, step 4): colors that component rules used
+     as literals or as color-mix() and that no role in tokens.css equals yet.
+     Component rules read these names, so the stylesheet lint (color-no-hex,
+     no color-mix) holds there; each becomes a role or goes when the step
+     that owns its component moves it. A stand-in that reads another token
+     is declared again on <body> by the editor-theme stylesheet, and a test there
+     checks that. */
+  --alert-text: #b02a2a;
+  --dialog-scrim: color-mix(in srgb, var(--color-neutral-900) 50%, transparent);
+  --text-on-strong-ground: #ffffff;
+  --text-on-pale-ground: #1d1f20;
+  --selection-ground: #2e7d32;
+  --listbox-ground: #ffffff;
+  --listbox-alternative-ground: #dcdcde;
+  --listbox-excluded-ground: #a9a9ac;
+  --listbox-excluded-text: var(--text-on-pale-ground);
+  --severity-critical-ground: #7a1616;
+  --severity-high-ground: #d03b3b;
+  --severity-medium-ground: #eba524;
+  --severity-low-ground: #b5d9fd;
+  --selection-wash: color-mix(in srgb, var(--color-accent) 30%, transparent);
+  --corner-mark-color: color-mix(in srgb, var(--color-text) 55%, transparent);
+  --control-hover-wash: color-mix(in srgb, var(--color-text) 7%, transparent);
+  --control-active-wash: color-mix(in srgb, var(--color-text) 14%, transparent);
+  --ghost-hover-wash: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  --ghost-active-wash: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  --input-hover-border: color-mix(in srgb, var(--color-text) 45%, transparent);
+  --session-row-hover-wash: color-mix(in srgb, var(--color-accent-100) 50%, transparent);
+  --table-rule: color-mix(in srgb, var(--color-text) 8%, transparent);
+  --table-row-hover-wash: color-mix(in srgb, var(--color-text) 4%, transparent);
+  --list-row-hover-wash: color-mix(in srgb, var(--color-text) 6%, transparent);
+  --bar-row-hover-wash: color-mix(in srgb, var(--color-text) 5%, transparent);
+  --soft-value-text: color-mix(in srgb, var(--color-text) 75%, transparent);
+  --listbox-rule: color-mix(in srgb, var(--color-text) 6%, transparent);
+  --sim-wash: color-mix(in srgb, var(--color-accent) 6%, transparent);
+  --savings-pressed-wash: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  --ledger-grid-major: color-mix(in srgb, var(--color-text) 4%, transparent);
+  --ledger-grid-minor: color-mix(in srgb, var(--color-text) 2%, transparent);
+  --alert-ground: color-mix(in srgb, var(--alert-text) 8%, var(--color-bg));
 }
 
 /* — Ledger theme (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/dense-ledger-ui.md L1, D1): the standalone app's light and
@@ -256,6 +296,13 @@ html[data-color-mode="dark"] {
   --shadow-sm: none;
   --shadow-md: none;
   --shadow-lg: none;
+
+  /* Stand-ins with a dark value: the alert red and the list box's alternative
+     and excluded grays, corrected for the dark canvas. */
+  --alert-text: #e8704f;
+  --listbox-alternative-ground: #323c4a;
+  --listbox-excluded-ground: #4f5865;
+  --listbox-excluded-text: var(--color-text);
 }
 
 /* Role aliases (Ledger v2 phase 5, steps 3 and 4): the old ramp names follow
@@ -283,23 +330,14 @@ html[data-color-mode="dark"] {
   --color-divider: var(--color-border);
 }
 
-/* Colours theme.css hard-codes for a light page (the alert red, the
-   list box's QlikView greys), corrected for the dark canvas. */
-html[data-color-mode="dark"] .stat-tile-value--alert,
-html[data-color-mode="dark"] .failure-badge,
-html[data-color-mode="dark"] .async-error-icon {
-  color: #e8704f;
-}
-html[data-color-mode="dark"] .async-error-message {
-  border-color: #e8704f; background: color-mix(in srgb, #e8704f 8%, var(--color-bg));
-}
+/* The list box's light grounds, corrected for the dark canvas. The alert red
+   and the alternative and excluded grays have dark values of their own
+   (--alert-text and the --listbox-* properties above). */
 html[data-color-mode="dark"] .listbox,
 html[data-color-mode="dark"] .listbox-value--possible {
   background: var(--color-surface);
 }
 html[data-color-mode="dark"] .listbox-value--possible:hover { background: var(--color-accent-100); }
-html[data-color-mode="dark"] .listbox-value--alternative { background: #323c4a; color: var(--color-text); }
-html[data-color-mode="dark"] .listbox-value--excluded { background: #4f5865; color: var(--color-text); }
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -327,7 +365,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .text-muted { color: var(--color-text-muted); }
 :focus { outline: none; }
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-::selection { background: color-mix(in srgb, var(--color-accent) 30%, transparent); }
+::selection { background: var(--selection-wash); }
 
 /* — blueprint frame: 1px hairline border + four "+" registration marks at
      the corners, drawn via ::before/::after on empty <i class="corner ..."> — */
@@ -338,7 +376,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 }
 .blueprint > .corner {
   position: absolute; width: 11px; height: 11px;
-  color: color-mix(in srgb, var(--color-text) 55%, transparent);
+  color: var(--corner-mark-color);
 }
 .blueprint > .corner::before, .blueprint > .corner::after {
   content: ""; position: absolute; background: currentColor;
@@ -365,11 +403,11 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .btn-primary:hover { background: var(--color-accent-800); }
 .btn-primary:active { background: var(--color-accent-900); }
 .btn-secondary { border-color: var(--color-control-border, var(--color-divider)); }
-.btn-secondary:hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
-.btn-secondary:active { background: color-mix(in srgb, var(--color-text) 14%, transparent); }
+.btn-secondary:hover { background: var(--control-hover-wash); }
+.btn-secondary:active { background: var(--control-active-wash); }
 .btn-ghost { color: var(--color-accent-text); padding-inline: var(--space-2); }
-.btn-ghost:hover { background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
-.btn-ghost:active { background: color-mix(in srgb, var(--color-accent) 18%, transparent); }
+.btn-ghost:hover { background: var(--ghost-hover-wash); }
+.btn-ghost:active { background: var(--ghost-active-wash); }
 
 /* — forms — */
 .field > label {
@@ -384,7 +422,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
      to mark a field (3:1, WCAG 1.4.11). */
   border: 1px solid var(--color-control-border, var(--color-divider)); border-radius: var(--radius-md);
 }
-.input:hover { border-color: color-mix(in srgb, var(--color-text) 45%, transparent); }
+.input:hover { border-color: var(--input-hover-border); }
 .input:focus-visible { border-color: var(--color-accent); outline-offset: 0; }
 .seg {
   display: inline-flex; overflow: hidden;
@@ -399,7 +437,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 }
 .seg-opt + .seg-opt { border-left: 1px solid var(--color-divider); }
 .seg-opt:has(input:checked) { background: var(--color-accent-fill); color: var(--color-bg); }
-.seg-opt:not(:has(input:checked)):hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+.seg-opt:not(:has(input:checked)):hover { background: var(--control-hover-wash); }
 .seg-opt:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 
 /* — cards — */
@@ -472,7 +510,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
   position: relative; border-bottom: 1px solid var(--color-divider);
   border-left: 2px solid transparent;
 }
-.session-row:hover { background: color-mix(in srgb, var(--color-accent-100) 50%, transparent); }
+.session-row:hover { background: var(--session-row-hover-wash); }
 .session-row--selected, .session-row--selected:hover {
   background: var(--color-accent-100); border-left-color: var(--color-accent);
 }
@@ -496,7 +534,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .dialog-backdrop {
   position: fixed; inset: 0; z-index: 30; display: grid; place-items: center;
   padding: var(--space-4);
-  background: color-mix(in srgb, var(--color-neutral-900) 50%, transparent);
+  background: var(--dialog-scrim);
 }
 .dialog {
   width: min(440px, 100%); display: flex; flex-direction: column; gap: var(--space-3);
@@ -519,7 +557,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 }
 .table td {
   padding: 4px 8px;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+  border-bottom: 1px solid var(--table-rule);
 }
 .turns-table th, .turns-table td { padding: var(--space-2) var(--space-3); }
 /* A link-button in a cell is text, not a 26px control: it must not make the
@@ -538,7 +576,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
    its vertical padding so the row stays one line tall. */
 .table td.cell-session { padding-block: 0; }
 .table .cell-session .btn-ghost { display: inline-block; min-height: 24px; line-height: 22px; }
-.table tbody tr:hover { background: color-mix(in srgb, var(--color-text) 4%, transparent); }
+.table tbody tr:hover { background: var(--table-row-hover-wash); }
 
 /* — truncation helper, applied per-spec to card titles, table Trigger/Model
      cells, tool names, and file paths — pair with a native title attribute
@@ -577,7 +615,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .chart-axis-text { font-size: 10px; fill: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .chart-column { cursor: pointer; outline: none; }
 .chart-band { fill: transparent; }
-.chart-column:hover .chart-band, .chart-column:focus-visible .chart-band { fill: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.chart-column:hover .chart-band, .chart-column:focus-visible .chart-band { fill: var(--list-row-hover-wash); }
 .chart-band--selected, .chart-column:hover .chart-band--selected { fill: var(--color-accent-100); }
 .chart-column:focus-visible .chart-band { stroke: var(--color-accent); stroke-width: 2; }
 /* The system-prompt icicle's cells take focus (arrow keys, §3.5): the global
@@ -597,7 +635,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
   display: grid; grid-template-columns: minmax(80px, 34%) 1fr; align-items: center; gap: var(--space-2);
   padding: 3px 4px; font-size: 12px; cursor: pointer;
 }
-.hbar-row:hover { background: color-mix(in srgb, var(--color-text) 5%, transparent); }
+.hbar-row:hover { background: var(--bar-row-hover-wash); }
 .hbar-row--selected, .hbar-row--selected:hover { background: var(--color-accent-100); }
 .hbar-label { font-family: var(--font-mono); font-size: 12px; }
 .hbar-track { display: flex; align-items: center; gap: 2px; min-width: 0; }
@@ -609,7 +647,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .hbar-unknown { display: inline-flex; align-items: center; gap: 6px; font-style: italic; color: var(--color-text-muted); }
 .hbar-gap { display: inline-block; height: 12px; min-width: 6px; box-sizing: border-box; border: 1px dashed var(--color-text-muted); }
 .hbar-remainder { height: 12px; min-width: 4px; box-sizing: border-box; border: 1px solid var(--color-text-muted); background: repeating-linear-gradient(45deg, var(--color-text-muted) 0 2px, transparent 2px 5px); }
-.hbar-value { margin-left: 6px; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--color-text) 75%, transparent); }
+.hbar-value { margin-left: 6px; font-variant-numeric: tabular-nums; color: var(--soft-value-text); }
 /* Step 15.10: on the selected row's tint the muted value fell to 4.4:1 in
    Light Modern (found by the UI check), so it takes the full text colour. */
 .hbar-row--selected .hbar-value { color: var(--color-text); }
@@ -620,7 +658,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .stat-tile-label { font-size: 11px; line-height: 1.25; color: var(--color-text-muted); }
 .stat-tile--wide { grid-column: span 2; }
 .stat-tile-value { font-size: 18px; font-weight: 500; line-height: 1.15; font-variant-numeric: proportional-nums; }
-.stat-tile-value--alert { color: #b02a2a; }
+.stat-tile-value--alert { color: var(--alert-text); }
 .stat-tiles-footnote { margin: var(--space-2) 0 0; font-size: 11px; color: var(--color-text-muted); }
 .stat-tile-note { font-size: 11px; line-height: 1.25; color: var(--color-text-muted); }
 .status-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 2px 8px; border: 1px solid var(--color-divider); white-space: nowrap; }
@@ -637,7 +675,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .audit-section { display: flex; flex-direction: column; gap: var(--space-2); padding: 8px; }
 .audit-grid-2 { align-items: start; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-4); }
 .mono { font-family: var(--font-mono); font-size: 12px; }
-.failure-badge { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; font-size: 11px; color: #b02a2a; font-weight: 500; }
+.failure-badge { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; font-size: 11px; color: var(--alert-text); font-weight: 500; }
 
 /* — Insights dashboard (Phase 9.11, https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/insights-dashboard.md):
      QlikView's associative colours — selected green, possible white,
@@ -774,7 +812,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .cost-compare-table th, .cost-compare-table td { padding: var(--space-2) var(--space-1); }
 .cost-compare-table tbody th, .cost-compare-table tfoot th {
   font-size: 13px; letter-spacing: normal; text-transform: none; color: var(--color-text); font-weight: 400;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+  border-bottom: 1px solid var(--table-rule);
 }
 .cost-compare-table tfoot th, .cost-compare-table tfoot td { font-weight: 600; border-top: 1px solid var(--color-divider); }
 .cost-compare-table tr[aria-selected="true"] { background: var(--color-accent-100); }
@@ -784,7 +822,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .cost-details-entry { display: flex; justify-content: space-between; gap: var(--space-3); }
 .cost-details-entry dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 
-.listbox { border: 1px solid var(--color-divider); background: #ffffff; }
+.listbox { border: 1px solid var(--color-divider); background: var(--listbox-ground); }
 .listbox-header {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
   padding: 2px var(--space-2); background: var(--color-surface); border-bottom: 1px solid var(--color-divider);
@@ -798,14 +836,14 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .listbox-value {
   display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); min-height: 24px; box-sizing: border-box;
   padding: 2px var(--space-2); font-size: 12px; cursor: pointer; user-select: none;
-  border-bottom: 1px solid color-mix(in srgb, var(--color-text) 6%, transparent);
+  border-bottom: 1px solid var(--listbox-rule);
 }
 .listbox-value:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-.listbox-value--selected { background: #2e7d32; color: #ffffff; }
-.listbox-value--possible { background: #ffffff; color: var(--color-text); }
+.listbox-value--selected { background: var(--selection-ground); color: var(--text-on-strong-ground); }
+.listbox-value--possible { background: var(--listbox-ground); color: var(--color-text); }
 .listbox-value--possible:hover { background: var(--color-accent-100); }
-.listbox-value--alternative { background: #dcdcde; color: var(--color-text); }
-.listbox-value--excluded { background: #a9a9ac; color: #1d1f20; }
+.listbox-value--alternative { background: var(--listbox-alternative-ground); color: var(--color-text); }
+.listbox-value--excluded { background: var(--listbox-excluded-ground); color: var(--listbox-excluded-text); }
 .listbox-count { font-variant-numeric: tabular-nums; }
 .listbox-empty { font-size: 12px; margin: 0; padding: 2px var(--space-2); }
 .listbox-legend { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; font-size: 11px; }
@@ -820,22 +858,22 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .current-selections-list { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; }
 .selection-chip {
   display: inline-flex; align-items: center; gap: 4px; max-width: 360px;
-  background: #2e7d32; color: #ffffff; padding: 2px 2px 2px 8px; font-size: 12px;
+  background: var(--selection-ground); color: var(--text-on-strong-ground); padding: 2px 2px 2px 8px; font-size: 12px;
 }
 .selection-chip-clear { background: none; border: 0; color: inherit; cursor: pointer; padding: 0 4px; font-size: 11px; }
-.selection-chip-clear:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }
+.selection-chip-clear:focus-visible { outline: 2px solid var(--text-on-strong-ground); outline-offset: -2px; }
 .current-selections-actions { margin-left: auto; display: flex; gap: var(--space-2); }
 
 .severity-tag { display: inline-block; padding: 1px 6px; font-size: 11px; font-weight: 600; white-space: nowrap; }
-.severity-tag--critical { background: #7a1616; color: #ffffff; }
-.severity-tag--high { background: #d03b3b; color: #ffffff; }
-.severity-tag--medium { background: #eba524; color: #1d1f20; }
-.severity-tag--low { background: #b5d9fd; color: #1d1f20; }
+.severity-tag--critical { background: var(--severity-critical-ground); color: var(--text-on-strong-ground); }
+.severity-tag--high { background: var(--severity-high-ground); color: var(--text-on-strong-ground); }
+.severity-tag--medium { background: var(--severity-medium-ground); color: var(--text-on-pale-ground); }
+.severity-tag--low { background: var(--severity-low-ground); color: var(--text-on-pale-ground); }
 .severity-tag--info { background: var(--color-neutral-200); color: var(--color-text); }
 .findings-table td { vertical-align: top; }
 .findings-evidence {
   display: block; margin-top: 2px; max-width: 420px; white-space: pre-wrap; word-break: break-all;
-  color: color-mix(in srgb, var(--color-text) 75%, transparent);
+  color: var(--soft-value-text);
 }
 
 /* — turns table column chooser (§3.5 Layout) — */
@@ -960,9 +998,9 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .async-error { display: flex; flex-direction: column; gap: var(--space-3); font-size: 13px; }
 .async-error-message {
   display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-2) var(--space-3);
-  border: 1px solid #b02a2a; background: color-mix(in srgb, #b02a2a 8%, var(--color-bg));
+  border: 1px solid var(--alert-text); background: var(--alert-ground);
 }
-.async-error-icon { color: #b02a2a; font-weight: 700; }
+.async-error-icon { color: var(--alert-text); font-weight: 700; }
 .async-error-details { margin: 2px 0; word-break: break-word; }
 .async-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .async-partial {
@@ -1026,10 +1064,10 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
   border: 1px dashed var(--color-accent-text); color: var(--color-accent-text);
   font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
 }
-.sim-frame { border: 1px dashed var(--color-accent-text); background: color-mix(in srgb, var(--color-accent) 6%, transparent); }
+.sim-frame { border: 1px dashed var(--color-accent-text); background: var(--sim-wash); }
 .table .sim-cell {
   border-left: 1px dashed var(--color-accent-text);
-  background: color-mix(in srgb, var(--color-accent) 6%, transparent);
+  background: var(--sim-wash);
 }
 .table th.sim-group { text-transform: none; letter-spacing: normal; }
 .sim-group-label { display: inline-flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
@@ -1122,8 +1160,8 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .savings-row { border-bottom: 1px solid var(--color-divider); }
 /* Capped title column keeps the amount beside the title on wide screens. */
 .savings-row-button { display: grid; grid-template-columns: auto minmax(0, 52rem) minmax(0, auto); gap: var(--space-2) var(--space-4); align-items: center; width: 100%; padding: var(--space-2) var(--space-3); font: inherit; color: inherit; text-align: left; background: transparent; border: 0; border-left: 3px solid transparent; cursor: pointer; outline-offset: -2px; }
-.savings-row-button:hover { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
-.savings-row-button[aria-pressed="true"] { border-left-color: var(--color-accent-text); background: color-mix(in srgb, var(--color-accent) 12%, transparent); outline: 1px solid var(--color-accent-text); outline-offset: -1px; }
+.savings-row-button:hover { background: var(--list-row-hover-wash); }
+.savings-row-button[aria-pressed="true"] { border-left-color: var(--color-accent-text); background: var(--savings-pressed-wash); outline: 1px solid var(--color-accent-text); outline-offset: -1px; }
 .savings-rank { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1px solid var(--color-divider); border-radius: 50%; font-size: 12px; }
 .savings-row-main, .savings-row-amount { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .savings-row-amount { align-items: flex-end; text-align: right; }
@@ -1193,10 +1231,10 @@ html[data-color-mode] body {
   /* Faint graph paper on the page only: 20px fine and 100px major cells.
      Panels get an opaque ground below so the grid shows in the gutters. */
   background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--color-text) 4%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--color-text) 4%, transparent) 1px, transparent 1px),
-    linear-gradient(to right, color-mix(in srgb, var(--color-text) 2%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--color-text) 2%, transparent) 1px, transparent 1px);
+    linear-gradient(to right, var(--ledger-grid-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--ledger-grid-major) 1px, transparent 1px),
+    linear-gradient(to right, var(--ledger-grid-minor) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--ledger-grid-minor) 1px, transparent 1px);
   background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
 }
 html[data-color-mode] .blueprint,
@@ -1395,7 +1433,7 @@ main[data-layout="narrow"] .nav--allowance .nav-field select { max-width: 210px;
   text-align: left; padding: 3px 8px; font: inherit; font-size: 12px; line-height: 1.6;
   color: var(--color-text); background: transparent; border: 0; border-left: 3px solid transparent; cursor: pointer;
 }
-.mcp-tab:hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+.mcp-tab:hover { background: var(--control-hover-wash); }
 .mcp-tab[aria-selected="true"] { font-weight: 700; background: var(--color-accent-100); border-left-color: var(--color-accent); }
 .mcp-agent-select { display: flex; flex-direction: column; gap: 4px; }
 .mcp-agent-select select { width: 100%; }
