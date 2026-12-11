@@ -91,7 +91,75 @@ function stubFetchJson(body: unknown, ok = true, status = 200) {
   );
 }
 
+const known = (value: number) => ({ known: true as const, value });
+const roundUsage = (overrides: Record<string, unknown> = {}) => ({
+  model: "gpt-x",
+  uncachedInput: known(1200),
+  cacheWrite: known(0),
+  cacheRead: known(48_000),
+  tool: known(0),
+  vision: known(0),
+  reasoning: known(310),
+  output: known(950),
+  costAiCredits: known(0.4213),
+  ...overrides,
+});
+
+function withUsage(detail: TurnInspectorDetail, usages: (Record<string, unknown> | undefined)[]): TurnInspectorDetail {
+  return {
+    ...detail,
+    rounds: detail.rounds.map((round, index) => {
+      const usage = usages[index];
+      return usage ? { ...round, usage } : round;
+    }),
+  } as TurnInspectorDetail;
+}
+
 describe("TurnInspector", () => {
+  describe("per-round usage", () => {
+    it("shows the selected round's figures in a labeled group and follows the round switch", async () => {
+      stubFetchJson(
+        withUsage(TWO_ROUND_DETAIL, [
+          roundUsage(),
+          roundUsage({ output: known(77), costAiCredits: { known: false, reason: "The log keeps AI Credits per turn only." } }),
+        ]),
+      );
+      render(<TurnInspector sessionId="s" turnIndex={3} usageDataAvailable={true} onClose={() => {}} />);
+      await screen.findByText("Request · round 0");
+
+      const first = screen.getByRole("group", { name: "Round 0 usage" });
+      expect(within(first).getByText("Uncached input 1.2k")).toBeInTheDocument();
+      expect(within(first).getByText("Cache read 48k")).toBeInTheDocument();
+      expect(within(first).getByText("AI Credits 0.42")).toBeInTheDocument();
+      expect(first).toHaveAttribute("aria-live", "polite");
+
+      fireEvent.click(screen.getByRole("radio", { name: "Round 1" }));
+      const second = screen.getByRole("group", { name: "Round 1 usage" });
+      expect(within(second).getByText("Output 77")).toBeInTheDocument();
+      expect(
+        within(second).getByText("AI Credits unknown (The log keeps AI Credits per turn only.)"),
+      ).toBeInTheDocument();
+      expect(within(second).queryByText(/AI Credits 0/)).not.toBeInTheDocument();
+    });
+
+    it("says per-round usage is unknown when the round has none", async () => {
+      stubFetchJson(withUsage(TWO_ROUND_DETAIL, [undefined, undefined]));
+      render(<TurnInspector sessionId="s" turnIndex={3} usageDataAvailable={true} onClose={() => {}} />);
+      await screen.findByText("Request · round 0");
+      const group = screen.getByRole("group", { name: "Round 0 usage" });
+      expect(within(group).getByText("per-round usage unknown")).toBeInTheDocument();
+    });
+
+    it("shows the figures for a turn with one round, without a round switch", async () => {
+      stubFetchJson(withUsage(ONE_ROUND_DETAIL, [roundUsage()]));
+      render(<TurnInspector sessionId="s" turnIndex={0} usageDataAvailable={true} onClose={() => {}} />);
+      await screen.findByText("Request · round 0");
+      expect(screen.queryByRole("radio", { name: "Round 0" })).not.toBeInTheDocument();
+      expect(within(screen.getByRole("group", { name: "Round 0 usage" })).getByText("Output 950")).toBeInTheDocument();
+    });
+  });
+
+
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
