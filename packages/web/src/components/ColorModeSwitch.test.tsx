@@ -1,23 +1,36 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ColorModeSwitch } from "./ColorModeSwitch.js";
 
 describe("ColorModeSwitch", () => {
-  it("is a named radiogroup with Auto, Light and Dark, the preference selected", () => {
-    render(<ColorModeSwitch preference="light" onChange={vi.fn()} />);
-    const group = screen.getByRole("radiogroup", { name: "Colour theme" });
-    expect(group).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
-    expect(screen.getByRole("radio", { name: "Auto" })).not.toBeChecked();
-    expect(screen.getByRole("radio", { name: "Dark" })).not.toBeChecked();
+  it("is a select named Color theme offering Auto, Light, Dark, Paper and High contrast, in that order", () => {
+    render(<ColorModeSwitch preference="auto" onChange={vi.fn()} />);
+    const select = screen.getByRole("combobox", { name: "Color theme" });
+    expect(within(select).getAllByRole("option").map((option) => option.textContent)).toEqual(["Auto", "Light", "Dark", "Paper", "High contrast"]);
   });
 
-  it("reports the chosen preference", () => {
+  it.each([
+    ["auto", "Auto"],
+    ["light", "Light"],
+    ["dark", "Dark"],
+    ["paper", "Paper"],
+    ["contrast", "High contrast"],
+  ] as const)("shows the %s preference as selected", (preference, label) => {
+    render(<ColorModeSwitch preference={preference} onChange={vi.fn()} />);
+    expect(screen.getByRole("option", { name: label })).toHaveProperty("selected", true);
+  });
+
+  it("reports Paper and High contrast as paper and contrast", () => {
     const onChange = vi.fn();
     render(<ColorModeSwitch preference="auto" onChange={onChange} />);
-    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
-    expect(onChange).toHaveBeenCalledWith("dark");
+    const select = screen.getByRole("combobox", { name: "Color theme" });
+    fireEvent.change(select, { target: { value: "paper" } });
+    expect(onChange).toHaveBeenLastCalledWith("paper");
+    fireEvent.change(select, { target: { value: "contrast" } });
+    expect(onChange).toHaveBeenLastCalledWith("contrast");
+    fireEvent.change(select, { target: { value: "dark" } });
+    expect(onChange).toHaveBeenLastCalledWith("dark");
   });
 });

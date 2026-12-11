@@ -51,6 +51,8 @@ type Theme =
   | "standalone"
   | "standalone-light"
   | "standalone-dark"
+  | "standalone-paper"
+  | "standalone-contrast"
   | "vscode-fallback"
   | "vscode-dark-modern"
   | "vscode-light-modern"
@@ -58,7 +60,14 @@ type Theme =
 
 // The ledger's colour modes: theme.css rules under html[data-color-mode],
 // which only the standalone app sets (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/dense-ledger-ui.md D1).
-const COLOR_MODES: Partial<Record<Theme, "light" | "dark">> = { "standalone-light": "light", "standalone-dark": "dark" };
+// Paper and High contrast joined in Ledger v2 phase 5 step 5a.
+const COLOR_MODES: Partial<Record<Theme, "light" | "dark" | "paper" | "contrast">> = {
+  "standalone-light": "light",
+  "standalone-dark": "dark",
+  "standalone-paper": "paper",
+  "standalone-contrast": "contrast",
+};
+const LEDGER_THEMES = ["standalone-light", "standalone-dark", "standalone-paper", "standalone-contrast"] as const;
 
 function colorModeScope(theme: Theme): string | undefined {
   const mode = COLOR_MODES[theme];
@@ -188,7 +197,7 @@ function ruleRatio(theme: Theme, selector: string, ground?: string, colorPropert
   return ratio(theme, foreground, background);
 }
 
-const THEMES: Theme[] = ["standalone", "standalone-light", "standalone-dark", "vscode-fallback", "vscode-dark-modern", "vscode-light-modern", "vscode-high-contrast"];
+const THEMES: Theme[] = ["standalone", ...LEDGER_THEMES, "vscode-fallback", "vscode-dark-modern", "vscode-light-modern", "vscode-high-contrast"];
 // Every ground muted or accent text sits on: the page, inputs and list-box
 // headers, and selected rows, cards and the config banner.
 const GROUNDS = ["var(--color-bg)", "var(--color-surface)", "var(--color-accent-100)"];
@@ -303,10 +312,17 @@ describe("categorical series palette (cost-by-repository-and-project.md §11.7)"
   // dark green and reaches 3:1 on the ledger canvas with more margin.
   const LEDGER_LIGHT = LIGHT;
   const LEDGER_DARK = DARK.map((step, index) => (index === 5 ? "#2f9a2f" : step));
+  // Paper reuses the light steps on white (lowest: red); High contrast takes
+  // its own brighter steps from tokens.json, patterned like the VS Code High
+  // Contrast theme, where colors alone flatten.
+  const PAPER = LIGHT;
+  const CONTRAST = ["#6fb1ff", "#ff8f5c", "#3ddba0", "#f0c000", "#ff7fb0", "#6fdc6f", "#b3a6ff", "#ff8a8a"];
   const SERIES_THEMES: { theme: Theme; steps: string[]; light: boolean; dashed: boolean }[] = [
     { theme: "standalone", steps: LIGHT, light: true, dashed: false },
     { theme: "standalone-light", steps: LEDGER_LIGHT, light: true, dashed: false },
     { theme: "standalone-dark", steps: LEDGER_DARK, light: false, dashed: false },
+    { theme: "standalone-paper", steps: PAPER, light: true, dashed: false },
+    { theme: "standalone-contrast", steps: CONTRAST, light: false, dashed: true },
     { theme: "vscode-light-modern", steps: LIGHT, light: true, dashed: false },
     { theme: "vscode-dark-modern", steps: DARK, light: false, dashed: false },
     { theme: "vscode-high-contrast", steps: DARK, light: false, dashed: true },
@@ -362,7 +378,7 @@ describe("categorical series palette (cost-by-repository-and-project.md §11.7)"
   // Tool-call status marks (step 10.17 G7): one value per status that reaches
   // 3:1 on every ground, so the same hex serves light, dark and both High
   // Contrast themes. Status is also told by pattern and icon, never colour alone.
-  const STATUS_THEMES = ["standalone", "standalone-light", "standalone-dark", "vscode-light-modern", "vscode-dark-modern", "vscode-high-contrast"] as const;
+  const STATUS_THEMES = ["standalone", ...LEDGER_THEMES, "vscode-light-modern", "vscode-dark-modern", "vscode-high-contrast"] as const;
   describe.each(STATUS_THEMES)("status colours in %s", (theme) => {
     it.each(["success", "error", "interrupted", "denied", "unknown"])("%s reaches 3:1 against the page", (status) => {
       expect(ratio(theme, `var(--color-status-${status})`, "var(--color-bg)")).toBeGreaterThanOrEqual(GRAPHICS);
@@ -405,7 +421,7 @@ describe("savings bars (SR16)", () => {
 // needs to find a control or the focus carry WCAG 1.4.11's 3:1 instead: the
 // input border and the accent (focus outline, caret, marks) on the page and
 // on panels.
-describe.each(["standalone-light", "standalone-dark"] as const)("ledger boundaries, %s", (theme) => {
+describe.each(LEDGER_THEMES)("ledger boundaries, %s", (theme) => {
   const GRAPHICS = 3;
   const PANEL_GROUNDS = ["var(--color-bg)", "var(--color-surface)"];
 
@@ -438,7 +454,7 @@ describe.each(["standalone-light", "standalone-dark"] as const)("ledger boundari
 // them, or a colour they set goes unchecked and the base rule's is checked
 // instead.
 describe("contrast harness resolves the ledger's shared component rules", () => {
-  it.each(["standalone-light", "standalone-dark"] as const)("reads html[data-color-mode] .card-kicker in %s", (theme) => {
+  it.each(LEDGER_THEMES)("reads html[data-color-mode] .card-kicker in %s", (theme) => {
     expect(declared(theme, ".card-kicker", "color")).toBe("var(--color-text-muted)");
   });
 

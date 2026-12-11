@@ -21,6 +21,10 @@ const read = (...parts: string[]): string => readFileSync(path.join(srcDir, ...p
 const themeCss = read("theme.css");
 const tokensCss = read("../../ui-kit/src/tokens/tokens.css");
 const mainTsx = read("main.tsx");
+// Paper and High contrast (step 5a) have no earlier value to keep, so their
+// blocks use the roles directly; the rule below is about the light and dark
+// aliases, which must not change what a var() fallback resolves to.
+const NEW_MODE_BLOCKS = /html\[data-color-mode="(?:paper|contrast)"\](?:,\s*html\[data-color-mode="(?:paper|contrast)"\])?\s*\{[^}]*\}/g;
 
 const MODES = ["light", "dark"] as const;
 type Mode = (typeof MODES)[number];
@@ -228,11 +232,33 @@ describe.each(MODES)("role aliases, %s mode", (mode) => {
   });
 });
 
-describe("the alias rule in theme.css", () => {
-  const BOTH = ['html[data-color-mode="light"]', 'html[data-color-mode="dark"]'];
-  const aliasRule = parseRules(themeCss).find((rule) => rule.selectors.length === 2 && rule.selectors.every((selector, index) => selector === BOTH[index]));
+// Step 5a: the same aliases in Paper and High contrast, where they have no
+// older value to keep, so each simply follows its role in tokens.css.
+describe.each(["paper", "contrast"] as const)("role aliases, %s mode", (mode) => {
+  const roleValues = (): Map<string, string> => {
+    const winning = new Map<string, string>();
+    for (const sheet of [tokensCss, themeCss]) {
+      for (const rule of parseRules(sheet)) {
+        if (!rule.selectors.some((selector) => selector === `html[data-color-mode="${mode}"]`)) continue;
+        for (const [name, value] of rule.declarations) if (name.startsWith("--")) winning.set(name, value);
+      }
+    }
+    return winning;
+  };
 
-  it("is one rule for both modes", () => {
+  it.each(ALIASED.map((one) => [one.old, one] as const))("%s follows %s", (_old, one) => {
+    const vars = roleValues();
+    expect(vars.get(one.old), one.old).toBe(`var(${one.role})`);
+    expect(resolve(`var(${one.old})`, vars), one.old).toBe(resolve(`var(${one.role})`, vars));
+  });
+});
+
+describe("the alias rule in theme.css", () => {
+  // Step 5a adds Paper and High contrast to the same rule.
+  const BOTH = ['html[data-color-mode="light"]', 'html[data-color-mode="dark"]', 'html[data-color-mode="paper"]', 'html[data-color-mode="contrast"]'];
+  const aliasRule = parseRules(themeCss).find((rule) => rule.selectors.length === BOTH.length && rule.selectors.every((selector, index) => selector === BOTH[index]));
+
+  it("is one rule for all four modes", () => {
     expect(aliasRule?.selectors).toEqual(BOTH);
   });
 
@@ -243,9 +269,9 @@ describe("the alias rule in theme.css", () => {
   it("is the only place theme.css uses a role that tokens.css alone defines", () => {
     const own = new Set([...themeOnly("light").keys(), ...themeOnly("dark").keys()]);
     const roleOnly = new Set([...tokensOnly("light").keys(), ...tokensOnly("dark").keys()].filter((name) => !own.has(name)));
-    const aliasBlock = /\/\* Role aliases[\s\S]*?\*\/\s*html\[data-color-mode="light"\],\s*html\[data-color-mode="dark"\]\s*\{[^}]*\}/;
+    const aliasBlock = /\/\* Role aliases[\s\S]*?\*\/\s*html\[data-color-mode="light"\],\s*html\[data-color-mode="dark"\],\s*html\[data-color-mode="paper"\],\s*html\[data-color-mode="contrast"\]\s*\{[^}]*\}/;
     expect(themeCss).toMatch(aliasBlock);
-    const rest = themeCss.replace(aliasBlock, "");
+    const rest = themeCss.replace(aliasBlock, "").replace(NEW_MODE_BLOCKS, "");
     const used = [...rest.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]!).filter((name) => roleOnly.has(name));
     expect(used).toEqual([]);
   });
@@ -290,11 +316,11 @@ describe("names only tokens.css defines", () => {
     const own = new Set([...themeOnly("light").keys(), ...themeOnly("dark").keys()]);
     const roleOnly = [...new Set([...tokensOnly("light").keys(), ...tokensOnly("dark").keys()])].filter((name) => !own.has(name));
     expect(roleOnly.length).toBeGreaterThan(30);
-    const aliasBlock = /\/\* Role aliases[\s\S]*?\*\/\s*html\[data-color-mode="light"\],\s*html\[data-color-mode="dark"\]\s*\{[^}]*\}/;
+    const aliasBlock = /\/\* Role aliases[\s\S]*?\*\/\s*html\[data-color-mode="light"\],\s*html\[data-color-mode="dark"\],\s*html\[data-color-mode="paper"\],\s*html\[data-color-mode="contrast"\]\s*\{[^}]*\}/;
     const hits: string[] = [];
     for (const root of SOURCE_ROOTS) {
       for (const file of sourceFiles(root)) {
-        const text = readFileSync(file, "utf-8").replace(aliasBlock, "");
+        const text = readFileSync(file, "utf-8").replace(aliasBlock, "").replace(NEW_MODE_BLOCKS, "");
         const exempt = DATA_ONLY[path.relative(srcDir, file).split(path.sep).join("/")] ?? [];
         for (const name of roleOnly) {
           if (exempt.includes(name)) continue;

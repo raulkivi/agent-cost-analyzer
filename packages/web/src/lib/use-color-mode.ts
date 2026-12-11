@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 import {
   applyColorMode,
   PREFERS_DARK_QUERY,
+  PREFERS_MORE_CONTRAST_QUERY,
   readColorModePreference,
-  resolveColorMode,
+  readSystemPreferences,
   writeColorModePreference,
-  type ColorModePreference,
 } from "./color-mode.js";
+import { resolveThemeMode, type ThemePreference } from "./theme-mode.js";
 
 function localStorageOrNull(): Storage | null {
   try {
@@ -21,24 +22,27 @@ function localStorageOrNull(): Storage | null {
 // `enabled` is false where the host owns the colours (VS Code webview):
 // nothing is read, applied or listened to there.
 export function useColorMode(enabled = true) {
-  const [preference, setPreferenceState] = useState<ColorModePreference>(() =>
+  const [preference, setPreferenceState] = useState<ThemePreference>(() =>
     enabled ? readColorModePreference(localStorageOrNull()) : "auto",
   );
 
   useEffect(() => {
     if (!enabled) return;
     const root = document.documentElement;
-    // jsdom and very old webviews have no matchMedia: treat as light.
-    const query = window.matchMedia?.(PREFERS_DARK_QUERY);
-    applyColorMode(root, resolveColorMode(preference, query?.matches ?? false));
+    const matchMedia = window.matchMedia?.bind(window);
+    applyColorMode(root, resolveThemeMode(preference, readSystemPreferences(matchMedia)));
     // Only Auto tracks the OS; an explicit choice must not flip under it.
-    if (preference !== "auto" || !query) return;
-    const onChange = (event: { matches: boolean }) => applyColorMode(root, resolveColorMode("auto", event.matches));
-    query.addEventListener("change", onChange);
-    return () => query.removeEventListener("change", onChange);
+    if (preference !== "auto" || !matchMedia) return;
+    // Auto depends on two OS preferences, so either one re-resolves it.
+    const queries = [matchMedia(PREFERS_DARK_QUERY), matchMedia(PREFERS_MORE_CONTRAST_QUERY)];
+    const onChange = () => applyColorMode(root, resolveThemeMode("auto", readSystemPreferences(matchMedia)));
+    for (const query of queries) query.addEventListener("change", onChange);
+    return () => {
+      for (const query of queries) query.removeEventListener("change", onChange);
+    };
   }, [enabled, preference]);
 
-  const setPreference = (next: ColorModePreference) => {
+  const setPreference = (next: ThemePreference) => {
     writeColorModePreference(localStorageOrNull(), next);
     setPreferenceState(next);
   };

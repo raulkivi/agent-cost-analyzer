@@ -56,7 +56,10 @@ async function startServer(home: string, noProjects: boolean, allowance: Allowan
 // Step 15.11: `home` and `appSettingsDir` let a scenario change files the
 // way a user would (a late log, a price-book update); `noProjects` starts
 // with no projects file (S1).
-export const test = base.extend<{ noProjects: boolean; allowance: AllowanceSeed; allowanceSessions: boolean; auditSessions: boolean; claudeSubagentSessions: boolean; demo: boolean; app: { baseURL: string; home: string; appSettingsDir: string } }>({
+export const test = base.extend<{ themeChoice: string | null; noProjects: boolean; allowance: AllowanceSeed; allowanceSessions: boolean; auditSessions: boolean; claudeSubagentSessions: boolean; demo: boolean; app: { baseURL: string; home: string; appSettingsDir: string } }>({
+  // The theme setting stored before the page loads (a value of aca.colorMode,
+  // such as "paper"); null leaves it on Auto. The Paper project sets it.
+  themeChoice: [null, { option: true }],
   noProjects: [false, { option: true }],
   allowance: [null, { option: true }],
   allowanceSessions: [false, { option: true }],
@@ -75,8 +78,15 @@ export const test = base.extend<{ noProjects: boolean; allowance: AllowanceSeed;
       rmSync(home, { recursive: true, force: true });
     }
   },
-  page: async ({ page }, use) => {
+  page: async ({ page, themeChoice }, use) => {
     await page.clock.setFixedTime(new Date(FIXTURE_NOW));
+    if (themeChoice !== null) await page.addInitScript((choice) => {
+      try {
+        window.localStorage.setItem("aca.colorMode", choice);
+      } catch {
+        // about:blank and other opaque origins have no storage.
+      }
+    }, themeChoice);
     await use(page);
   },
 });
