@@ -14,7 +14,10 @@ import { contrastRatio, resolveCssColor } from "./lib/contrast.js";
 // them (mirrors theme-vscode.test.ts's scoping check).
 
 const srcDir = path.dirname(fileURLToPath(import.meta.url));
-const MODES = ["light", "dark"] as const;
+// Light and Dark since Phase 17; Paper and High contrast since Ledger v2
+// phase 5 step 5a. The scheme is what each tells native controls to draw.
+const MODES = ["light", "dark", "paper", "contrast"] as const;
+const SCHEME: Record<(typeof MODES)[number], "light" | "dark"> = { light: "light", dark: "dark", paper: "light", contrast: "dark" };
 const scopeOf = (mode: (typeof MODES)[number]) => `html[data-color-mode="${mode}"]`;
 
 interface Rule {
@@ -49,14 +52,14 @@ function modeTokens(mode: (typeof MODES)[number]): Map<string, string> {
 }
 
 describe("ledger colour modes in theme.css (dense-ledger-ui.md L1)", () => {
-  it("scopes every rule that mentions data-color-mode under html[data-color-mode=\"light\" or \"dark\"]", () => {
+  it("scopes every rule that mentions data-color-mode under html[data-color-mode=\"light\", \"dark\", \"paper\" or \"contrast\"]", () => {
     const scoped = rules.filter((rule) => rule.selectors.some((selector) => selector.includes("data-color-mode")));
 
     expect(scoped.length).toBeGreaterThan(0);
     for (const selector of scoped.flatMap((rule) => rule.selectors)) {
       // Either one mode, or the attribute-presence form the ledger component
       // rules use (L3): any mode, so light and dark share one rule.
-      expect(selector).toMatch(/^html\[data-color-mode(="(light|dark)")?\](?![\w-])/);
+      expect(selector).toMatch(/^html\[data-color-mode(="(light|dark|paper|contrast)")?\](?![\w-])/);
     }
   });
 
@@ -140,7 +143,7 @@ describe("ledger colour modes in theme.css (dense-ledger-ui.md L1)", () => {
     });
 
     it("tells native controls and scrollbars which scheme to draw", () => {
-      expect(tokens.get("color-scheme")).toBe(mode);
+      expect(tokens.get("color-scheme")).toBe(SCHEME[mode]);
     });
   });
 
@@ -149,6 +152,73 @@ describe("ledger colour modes in theme.css (dense-ledger-ui.md L1)", () => {
     expect(modeTokens("light").get("--color-surface")).toBe("#f4f2f0");
     expect(modeTokens("dark").get("--color-bg")).toBe("#161d27");
     expect(modeTokens("dark").get("--color-surface")).toBe("#212730");
+  });
+
+  it("takes Paper's and High contrast's grounds from the roles in tokens.css", () => {
+    expect(modeTokens("paper").get("--color-bg")).toBe("#ffffff");
+    expect(modeTokens("paper").get("--color-surface")).toBe("#f4f6f8");
+    expect(modeTokens("contrast").get("--color-bg")).toBe("#000000");
+    expect(modeTokens("contrast").get("--color-surface")).toBe("#0f0f0f");
+  });
+
+  // Ledger v2 step 5a: every custom property the light and dark blocks both
+  // define by hand (the ramps, the cost direction, the fonts) needs a value in
+  // Paper and High contrast too, or the :root Industry value would show through.
+  describe.each(["paper", "contrast"] as const)("%s mode completeness", (mode) => {
+    const handWritten = (target: "light" | "dark") =>
+      new Set(rules.filter((rule) => rule.selectors.includes(scopeOf(target))).flatMap((rule) => [...rule.declarations.keys()]).filter((name) => name.startsWith("--")));
+    const own = new Set(rules.filter((rule) => rule.selectors.includes(scopeOf(mode))).flatMap((rule) => [...rule.declarations.keys()]));
+    const viaTokens = new Set(roleRules.filter((rule) => rule.selectors.includes(scopeOf(mode))).flatMap((rule) => [...rule.declarations.keys()]));
+    const aliasNames = new Set(
+      rules
+        .filter((rule) => rule.selectors.includes(scopeOf("light")) && rule.selectors.includes(scopeOf(mode)))
+        .flatMap((rule) => [...rule.declarations.keys()]),
+    );
+
+    it("declares or aliases every name both the light and dark blocks declare", () => {
+      const shared = [...handWritten("light")].filter((name) => handWritten("dark").has(name));
+      expect(shared.length).toBeGreaterThan(30);
+      const missing = shared.filter((name) => !own.has(name) && !viaTokens.has(name) && !aliasNames.has(name));
+      expect(missing).toEqual([]);
+    });
+
+    // Colors a component rule reads as a stand-in (migration.md step 4) and
+    // that name a ground or its text: each needs its own value per mode.
+    it.each([
+      "--alert-text",
+      "--dialog-scrim",
+      "--text-on-strong-ground",
+      "--text-on-pale-ground",
+      "--selection-ground",
+      "--listbox-ground",
+      "--listbox-alternative-ground",
+      "--listbox-excluded-ground",
+      "--listbox-excluded-text",
+      "--severity-critical-ground",
+      "--severity-high-ground",
+      "--severity-medium-ground",
+      "--severity-low-ground",
+    ])("gives the stand-in %s a value of its own", (name) => {
+      expect(own.has(name), name).toBe(true);
+    });
+
+    it("follows the cost-direction roles for the waterfall colors", () => {
+      const tokens = modeTokens(mode);
+      expect(tokens.get("--color-diverging-increase")).toBe("var(--color-cost-up)");
+      expect(tokens.get("--color-diverging-decrease")).toBe("var(--color-cost-down)");
+    });
+  });
+
+  it("patterns the series strokes in High contrast, where colors alone flatten, and leaves Paper solid", () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 8].map((slot) => modeTokens("contrast").get(`--dash-series-${slot}`))).toEqual(["none", "7 4", "2 3", "none", "7 4", "2 3", "none", "7 4"]);
+    for (const slot of [1, 2, 3, 4, 5, 6, 7, 8]) expect(modeTokens("paper").get(`--dash-series-${slot}`) ?? "none").toBe("none");
+  });
+
+  it("keeps the list box dark-ground rules for High contrast as for Dark", () => {
+    for (const mode of ["dark", "contrast"]) {
+      const rule = rules.find((one) => one.selectors.includes(`html[data-color-mode="${mode}"] .listbox`));
+      expect(rule?.declarations.get("background"), mode).toBe("var(--color-surface)");
+    }
   });
 });
 

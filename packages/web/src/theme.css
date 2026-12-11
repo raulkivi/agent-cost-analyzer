@@ -305,6 +305,129 @@ html[data-color-mode="dark"] {
   --listbox-excluded-text: var(--color-text);
 }
 
+/* Paper and High contrast (Ledger v2 phase 5, step 5a): the two further modes
+   of the standalone app's theme setting. tokens.css supplies their roles
+   (grounds, text, borders, accent, status, series); these blocks add what
+   theme.css keeps by hand for light and dark: the tonal ramps, the stand-ins
+   that name a ground or its text, the cost-direction pair, the series dashes
+   and the ledger shape. Paper is a white, cool-gray light mode; High contrast
+   is black with white text, 7:1 and up for text, white borders, a yellow focus
+   ring and patterned series strokes. Contrast tests: theme-contrast.test.ts,
+   standalone-paper and standalone-contrast. Keep these blocks top-level. */
+html[data-color-mode="paper"] {
+  color-scheme: light;
+
+  --color-neutral-200: #dde1e6;
+  --color-neutral-300: #c9ced6;
+  --color-neutral-400: #aab2bd;
+  --color-neutral-500: #8a94a1;
+  --color-neutral-600: #6c7684;
+  --color-neutral-800: #3b4552;
+  --color-neutral-900: #1b2430;
+
+  --color-accent-200: #c9d6e6;
+  --color-accent-300: #aebfd6;
+  --color-accent-400: #8ea5c3;
+  --color-accent-500: #6c88ac;
+
+  --color-accent-2-200: #efcdbf;
+  --color-accent-2-300: #e0ac98;
+  --color-accent-2-400: #cc8468;
+  --color-accent-2-500: #b3593c;
+  --color-accent-2-700: #77392a;
+  --color-accent-2-800: #642d20;
+  --color-accent-2-900: #431e16;
+
+  --alert-text: var(--color-danger-text);
+  --dialog-scrim: var(--color-scrim);
+  --text-on-strong-ground: var(--color-on-accent);
+  --text-on-pale-ground: var(--color-text);
+  --selection-ground: #2e7d32;
+  --listbox-ground: var(--color-bg);
+  --listbox-alternative-ground: var(--color-neutral-200);
+  --listbox-excluded-ground: var(--color-neutral-400);
+  --listbox-excluded-text: var(--color-text);
+  --severity-critical-ground: #7a1616;
+  --severity-high-ground: #d03b3b;
+  --severity-medium-ground: #eba524;
+  --severity-low-ground: var(--color-accent-300);
+}
+
+html[data-color-mode="contrast"] {
+  color-scheme: dark;
+
+  /* Ramps run from the ground up, as in dark: 100 steps are dark tints and the
+     800 steps light text on them. 900 is the black ground. */
+  --color-neutral-200: #262626;
+  --color-neutral-300: #4d4d4d;
+  --color-neutral-400: #6e6e6e;
+  --color-neutral-500: #8c8c8c;
+  --color-neutral-600: #b0b0b0;
+  --color-neutral-800: #ebebeb;
+  --color-neutral-900: #000000;
+
+  --color-accent-200: #1c4268;
+  --color-accent-300: #2b5a8c;
+  --color-accent-400: #5b9bd8;
+  --color-accent-500: #7ab6f0;
+
+  --color-accent-2-200: #5c2614;
+  --color-accent-2-300: #8a3f26;
+  --color-accent-2-400: #d9663f;
+  --color-accent-2-500: #ff8a66;
+  --color-accent-2-700: #ffb199;
+  --color-accent-2-800: #ffc8b6;
+  --color-accent-2-900: #ffe0d6;
+
+  /* Grounds that carry black text here (the bright status colors), where the
+     light and dark modes carry white or dark text. */
+  --alert-text: var(--color-danger-text);
+  --dialog-scrim: var(--color-scrim);
+  --text-on-strong-ground: var(--color-on-accent);
+  --text-on-pale-ground: var(--color-on-accent);
+  --selection-ground: var(--color-status-success);
+  --listbox-ground: var(--color-surface);
+  --listbox-alternative-ground: var(--color-neutral-200);
+  --listbox-excluded-ground: var(--color-neutral-300);
+  --listbox-excluded-text: var(--color-text);
+  --severity-critical-ground: var(--color-status-error);
+  --severity-high-ground: var(--color-rust);
+  --severity-medium-ground: var(--color-status-interrupted);
+  --severity-low-ground: var(--color-accent);
+
+  /* Colors alone flatten in High Contrast: each series also gets a stroke
+     pattern, solid, 7 4, 2 3 in turn (as the VS Code High Contrast theme). */
+  --dash-series-1: none;
+  --dash-series-2: 7 4;
+  --dash-series-3: 2 3;
+  --dash-series-4: none;
+  --dash-series-5: 7 4;
+  --dash-series-6: 2 3;
+  --dash-series-7: none;
+  --dash-series-8: 7 4;
+}
+
+/* What Paper and High contrast share with light and dark: the ledger's mono
+   type, square corners, no shadows, and the cost direction from the roles. */
+html[data-color-mode="paper"],
+html[data-color-mode="contrast"] {
+  --color-diverging-increase: var(--color-cost-up);
+  --color-diverging-decrease: var(--color-cost-down);
+
+  --font-mono: "Commit Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-prose: "Source Serif 4", Georgia, serif;
+  --font-body: var(--font-mono);
+  --font-heading: var(--font-mono);
+  --font-heading-weight: 700;
+
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+}
+
 /* Role aliases (Ledger v2 phase 5, steps 3 and 4): the old ramp names follow
    the role from tokens.css in both modes. Step 3 aliased the four that already
    equalled their role. Step 4 aliased the eight that differed, so the app's
@@ -315,7 +438,9 @@ html[data-color-mode="dark"] {
    once nothing uses the old names.
    Keep it top-level and flat: the contrast harness reads flat rules only. */
 html[data-color-mode="light"],
-html[data-color-mode="dark"] {
+html[data-color-mode="dark"],
+html[data-color-mode="paper"],
+html[data-color-mode="contrast"] {
   --color-neutral-700: var(--color-text-muted);
   --color-accent-100: var(--color-accent-tint);
   --color-accent-600: var(--color-accent);
@@ -338,6 +463,17 @@ html[data-color-mode="dark"] .listbox-value--possible {
   background: var(--color-surface);
 }
 html[data-color-mode="dark"] .listbox-value--possible:hover { background: var(--color-accent-100); }
+html[data-color-mode="contrast"] .listbox,
+html[data-color-mode="contrast"] .listbox-value--possible {
+  background: var(--color-surface);
+}
+html[data-color-mode="contrast"] .listbox-value--possible:hover { background: var(--color-accent-100); }
+
+/* In High contrast the hairline role is a bright gray (6:1 on black), which
+   leaves the accent marks drawn over a divider-colored track at 1.8:1. Those
+   tracks take a dark ground instead, so the marks reach 3:1. */
+html[data-color-mode="contrast"] .savings-bar,
+html[data-color-mode="contrast"] .async-progress { background: var(--color-neutral-200); }
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -966,6 +1102,8 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 /* — app shell — */
 .nav-logo { width: 24px; height: 24px; flex: none; background: var(--color-accent-900); }
 .nav-field { display: flex; align-items: center; gap: var(--space-1); margin-left: var(--space-2); }
+/* The theme select carries five options, the longest "High contrast": tighter padding keeps the status text its room at 1440px. */
+.nav-field--theme select { padding-inline: 3px; }
 .fetch-error { font-size: 12px; margin: var(--space-2) var(--space-4) 0; color: var(--color-accent-800); }
 .empty-state-wrap { padding: var(--space-8) var(--space-4); display: flex; justify-content: center; }
 .empty-state-card { max-width: 460px; }

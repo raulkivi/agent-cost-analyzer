@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import type { LogProviderDescriptor } from "@agent-cost-analyzer/domain";
 import type { Mode } from "../routes/shell-view.js";
-import type { ColorModePreference } from "../lib/color-mode.js";
+import type { ThemePreference } from "../lib/theme-mode.js";
 import { Blueprint } from "./ui/Blueprint.js";
 import { ColorModeSwitch } from "./ColorModeSwitch.js";
 import { SegmentedControl } from "./ui/SegmentedControl.js";
@@ -43,7 +43,7 @@ interface AppHeaderProps {
   // Server health line; sits in the header so it costs no row of its own.
   statusText?: string;
   // Present only where the host offers a colour theme (standalone app).
-  colorMode?: { preference: ColorModePreference; onChange: (preference: ColorModePreference) => void };
+  colorMode?: { preference: ThemePreference; onChange: (preference: ThemePreference) => void };
   // The monthly allowance gauge (Analyze mode, standalone app): sits after the
   // provider select. Its presence caps the Source select and lets the server
   // status text truncate first, so the gauge keeps its room (Header.dc.html).
