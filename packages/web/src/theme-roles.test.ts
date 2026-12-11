@@ -198,9 +198,12 @@ describe("tokens.css in the standalone app", () => {
       const after = loaded(mode);
       const aliased = new Map(ALIASED.map((one) => [one.old, one.now[mode]]));
       const fromTokens = new Set(TAKEN_FROM_TOKENS[mode].map(([name]) => name));
+      // A stand-in that reads an aliased name (a wash of --color-accent-100) is
+      // expected at that name's moved value, since the alias has no value of its own here.
+      const before = new Map([...themeOnly(mode), ...aliased]);
       for (const [name, value] of themeOnly(mode)) {
         if (fromTokens.has(name)) continue;
-        const expected = aliased.get(name) ?? (value.includes("var(") ? resolve(value, themeOnly(mode)) : value);
+        const expected = aliased.get(name) ?? (value.includes("var(") ? resolve(value, before) : value);
         expect(resolve(after.get(name)!, after), `${name} in ${mode}`).toBe(expected.toLowerCase());
       }
     });
