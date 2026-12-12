@@ -88,6 +88,10 @@
     "external-editor": {
       "tmp": "^0.2.7"
     },
+    "minimatch@^11.0.0": "^11.0.12",
+    "@earendil-works/pi-coding-agent": {
+      "minimatch": "^11.0.12"
+    },
     "glob@^13.0.0": "^14.0.6"
   }
 }
