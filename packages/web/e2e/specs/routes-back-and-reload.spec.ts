@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import type { Page } from "@playwright/test";
-import { chooseOption, expect, test } from "../support/app-fixture.js";
+import { chooseDashboardView, expect, test } from "../support/app-fixture.js";
 
 // Ledger v2 task 2.2 (docs/plans/ledger-v2/route-grammar.md §7): every view
 // has a URL. Walk Learn, Analyze, a session, one of its turns, the Dashboard
@@ -45,14 +45,14 @@ test("routes: Back steps through each view, reload keeps the session and turn, a
   await page.getByRole("tab", { name: "Dashboard", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Insights across all providers" })).toBeVisible();
   await expectHash(page, "#/analyze/dashboard");
-  await chooseOption(page, "Dashboard view", "Compare");
+  await chooseDashboardView(page, "Compare");
   await expectHash(page, "#/analyze/dashboard/compare");
-  await expect(page.getByRole("radiogroup", { name: "Dashboard view" }).getByRole("radio", { name: "Compare" })).toBeChecked();
+  await expect(page.getByRole("tablist", { name: "Dashboard views" }).getByRole("tab", { name: "Compare" })).toHaveAttribute("aria-selected", "true");
 
   // Back, one view at a time.
   await page.goBack();
   await expectHash(page, "#/analyze/dashboard");
-  await expect(page.getByRole("radiogroup", { name: "Dashboard view" }).getByRole("radio", { name: "Overview" })).toBeChecked();
+  await expect(page.getByRole("tablist", { name: "Dashboard views" }).getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
   await page.goBack();
   await expectHash(page, `${sessionHash}/turn/1`);
   await expect(sessionHeading).toBeVisible();

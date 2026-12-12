@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { axeViolations } from "../support/axe.js";
-import { chooseOption, expect, openDashboard, selectListValue, test } from "../support/app-fixture.js";
+import { chooseDashboardView, chooseOption, expect, openDashboard, selectListValue, test } from "../support/app-fixture.js";
 
 // Scenario S2, "One project over time" (plan §12.4.2, board 1): select the
 // project, week buckets, last 90 days → Tab to the price marker → its
@@ -38,7 +38,7 @@ const EXPECTED_WEEKS: Record<string, string> = {
 test("S2: one project over time, with a price marker and the table view", async ({ page, app }) => {
   await openDashboard(page, app.baseURL);
   await selectListValue(page, "Project", /Customer portal/);
-  await chooseOption(page, "Dashboard view", "Cost over time");
+  await chooseDashboardView(page, "Cost over time");
   await chooseOption(page, "Bucket", "Week");
   await chooseOption(page, "Date range", "Last 90 days");
 

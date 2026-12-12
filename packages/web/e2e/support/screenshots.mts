@@ -29,10 +29,6 @@ const port = await new Promise<number>((resolve) => {
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 const browser = await chromium.launch(executablePath ? { executablePath } : {});
 
-async function radio(page: Page, group: string, option: string) {
-  await page.getByRole("radiogroup", { name: group }).locator("label.seg-opt", { hasText: option }).click();
-}
-
 async function dashboard(width: number, height: number): Promise<Page> {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
   await page.clock.setFixedTime(new Date(FIXTURE_NOW));
@@ -48,7 +44,7 @@ async function dashboard(width: number, height: number): Promise<Page> {
 async function openView(page: Page, view: "Cost over time" | "Compare" | "Project" | "Billing" | "Savings") {
   const select = page.getByRole("combobox", { name: "Dashboard view" });
   if (await select.isVisible().catch(() => false)) await select.selectOption({ label: view });
-  else await radio(page, "Dashboard view", view);
+  else await page.getByRole("tablist", { name: "Dashboard views" }).getByRole("tab", { name: view, exact: true }).click();
 }
 
 // §11.6: nothing may push the page wider than the viewport.

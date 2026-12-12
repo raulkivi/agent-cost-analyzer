@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { axeViolations } from "../support/axe.js";
-import { chooseOption, expect, openDashboard, selectListValue, test } from "../support/app-fixture.js";
+import { chooseDashboardView, expect, openDashboard, selectListValue, test } from "../support/app-fixture.js";
 
 // Scenario S5, "Bill a month" (plan §12.4.2, board 4; step 15.11): October
 // draft → Issue statement → confirm → export CSV and Markdown → a price-book
@@ -18,7 +18,7 @@ import { chooseOption, expect, openDashboard, selectListValue, test } from "../s
 
 test("S5: bill a month, freeze it, export it, and see the diff after a price change", async ({ page, app }) => {
   await openDashboard(page, app.baseURL);
-  await chooseOption(page, "Dashboard view", "Billing");
+  await chooseDashboardView(page, "Billing");
   await page.getByRole("button", { name: "Edit projects" }).click();
   await page.getByRole("region", { name: "Customer portal" }).getByRole("checkbox", { name: /Include subscription use/ }).check();
   await page.getByRole("button", { name: "Save" }).click();
@@ -26,7 +26,7 @@ test("S5: bill a month, freeze it, export it, and see the diff after a price cha
   await page.getByRole("button", { name: /Back to the Dashboard/ }).click();
 
   await selectListValue(page, "Project", /Customer portal/);
-  await chooseOption(page, "Dashboard view", "Billing");
+  await chooseDashboardView(page, "Billing");
   await expect(page.getByRole("combobox", { name: "Period" })).toHaveValue("2026-10");
   const card = page.getByRole("region", { name: /^Customer portal · 2026-10-01 to 2026-10-31/ });
   await expect(card).toBeVisible();
@@ -74,7 +74,7 @@ test("S5: bill a month, freeze it, export it, and see the diff after a price cha
   await page.reload();
   await openDashboard(page, app.baseURL);
   await selectListValue(page, "Project", /Customer portal/);
-  await chooseOption(page, "Dashboard view", "Billing");
+  await chooseDashboardView(page, "Billing");
   await expect(card.getByText("Frozen")).toBeVisible();
   await expect(totals).toHaveText(before!);
   await expect(page.getByText("Differs from issued")).toBeVisible();

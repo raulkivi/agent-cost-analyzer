@@ -62,8 +62,9 @@ export class PanelView {
   }
 
   // One option of the center view tabs (Turns, Tool audit, All sessions,
-  // Dashboard, Savings) or of a segmented control (Analyze, Learn; the
-  // Dashboard's views). Radios are visually hidden, so their label is clicked.
+  // Dashboard, Savings) or of a segmented control (Analyze, Learn). Radios are
+  // visually hidden, so their label is clicked. The Dashboard's views are also
+  // role=tab, and "Savings" is both: use chooseDashboardView for those.
   // The right column's tabs are also role=tab but sit later in the page: use showTab.
   async chooseOption(label: string): Promise<void> {
     const clicked = await browser.execute((text) => {
@@ -74,8 +75,9 @@ export class PanelView {
     if (!clicked) throw new Error(`No option "${label}" in the panel`);
   }
 
-  // Step 15.14: the Dashboard's view switch, radios or (below 700 px of the
-  // Dashboard's width) a select.
+  // Step 15.14: the Dashboard's view switch, tabs or (below 700 px of the
+  // Dashboard's width) a select. The tabs are found through their own tablist,
+  // as the center views are tabs too.
   // The switch renders after the Dashboard's own heading, so wait for the
   // option before choosing it (a single check raced the render in CI).
   async chooseDashboardView(label: string): Promise<void> {
@@ -84,7 +86,7 @@ export class PanelView {
         browser.execute((text) => {
           const select = document.querySelector<HTMLSelectElement>("select[aria-label='Dashboard view']");
           if (Array.from(select?.options ?? []).some((candidate) => candidate.text === text)) return true;
-          return Array.from(document.querySelectorAll<HTMLElement>("label.seg-opt")).some((element) => (element.textContent ?? "").trim() === text);
+          return Array.from(document.querySelectorAll<HTMLElement>("[role='tablist'][aria-label='Dashboard views'] [role='tab']")).some((element) => (element.textContent ?? "").trim() === text);
         }, label),
       { timeout: WAIT_MS, timeoutMsg: `No option "${label}" in the Dashboard's view switch` },
     );
@@ -96,7 +98,14 @@ export class PanelView {
       select.dispatchEvent(new Event("change", { bubbles: true }));
       return true;
     }, label);
-    if (!viaSelect) await this.chooseOption(label);
+    if (viaSelect) return;
+    const clicked = await browser.execute((text) => {
+      const tabs = document.querySelectorAll<HTMLElement>("[role='tablist'][aria-label='Dashboard views'] [role='tab']");
+      const tab = Array.from(tabs).find((element) => (element.textContent ?? "").trim() === text);
+      tab?.click();
+      return tab !== undefined;
+    }, label);
+    if (!clicked) throw new Error(`No tab "${label}" in the Dashboard's view switch`);
   }
 
   // The right column's tabs (Explanation, System prompt, Tools): role="tab" buttons.

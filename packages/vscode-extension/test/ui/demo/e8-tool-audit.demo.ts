@@ -19,7 +19,7 @@ const fixture = parseDemoFixture(process.env.AICA_DEMO_FIXTURE);
 const panel = new AnalyzerPanel(host);
 const sidebar = new SidebarViews();
 const WAIT_MS = 30_000;
-// The center view tabs are role=tab buttons; the Dashboard's own views are still radio labels.
+// The center view tabs are role=tab buttons.
 const tab = (label: string): string => `//*[@role='tab' or (self::label and contains(@class,'seg-opt'))][normalize-space()='${label}']`;
 const chip = (label: string): string => `//div[@aria-label='Agent']//button[normalize-space()='${label}']`;
 const SUCCEEDED_CHIP = "//button[contains(@class,'filter-chip')][contains(normalize-space(),'Succeeded')]";

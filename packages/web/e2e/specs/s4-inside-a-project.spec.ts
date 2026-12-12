@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { axeViolations } from "../support/axe.js";
-import { chooseOption, expect, openDashboard, selectListValue, test } from "../support/app-fixture.js";
+import { chooseDashboardView, chooseOption, expect, openDashboard, selectListValue, test } from "../support/app-fixture.js";
 
 // Scenario S4, "Inside a project" (plan §12.4.2, board 3; step 15.10):
 // select the project → Project tab → click Anthropic → its models → choose
@@ -30,7 +30,7 @@ async function barValues(group: import("@playwright/test").Locator): Promise<num
 test("S4: inside a project, vendors and models add up, and the effects add up to the change", async ({ page, app }) => {
   await openDashboard(page, app.baseURL);
   await selectListValue(page, "Project", /Customer portal/);
-  await chooseOption(page, "Dashboard view", "Project");
+  await chooseDashboardView(page, "Project");
   await chooseOption(page, "Date range", "Last 90 days");
 
   const vendors = page.getByRole("group", { name: /^Cost by vendor/ });

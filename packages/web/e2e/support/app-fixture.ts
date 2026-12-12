@@ -119,6 +119,11 @@ export async function chooseOption(page: Page, group: string, option: string): P
   await page.getByRole("radiogroup", { name: group }).locator("label.seg-opt", { hasText: option }).click();
 }
 
+// The Dashboard's view row is tabs (the center views are a tablist too): scope to its own tablist.
+export async function chooseDashboardView(page: Page, view: string): Promise<void> {
+  await page.getByRole("tablist", { name: "Dashboard views" }).getByRole("tab", { name: view, exact: true }).click();
+}
+
 export async function selectListValue(page: Page, listBox: string, value: RegExp, additive = false): Promise<void> {
   await page
     .getByRole("listbox", { name: listBox })

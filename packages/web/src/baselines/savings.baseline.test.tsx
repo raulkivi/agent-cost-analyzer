@@ -31,7 +31,7 @@ async function openSavings(report: SavingsReport = makeSavingsReport()) {
   await app.user.click(await screen.findByLabelText("Analyze"));
   await app.user.click(await screen.findByRole("tab", { name: "Dashboard" }));
   await screen.findByRole("heading", { name: "Insights across all providers" });
-  await app.user.click(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByLabelText("Savings"));
+  await app.user.click(within(screen.getByRole("tablist", { name: "Dashboard views" })).getByRole("tab", { name: "Savings" }));
   await screen.findByText("Savings report ready");
   return app;
 }
@@ -94,7 +94,7 @@ describe("baseline: savings report", () => {
     const app = renderBaselineApp({ profile: dashboardProfile, routes: routesFor(emptyReport()) });
     await app.user.click(await screen.findByLabelText("Analyze"));
     await app.user.click(await screen.findByRole("tab", { name: "Dashboard" }));
-    await app.user.click(within(await screen.findByRole("radiogroup", { name: "Dashboard view" })).getByLabelText("Savings"));
+    await app.user.click(within(await screen.findByRole("tablist", { name: "Dashboard views" })).getByRole("tab", { name: "Savings" }));
 
     await expectWiderWindowOffer();
   });
