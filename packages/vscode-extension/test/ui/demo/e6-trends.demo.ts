@@ -16,7 +16,8 @@ import { saveStill } from "./support/stills.ts";
 const fixture = parseDemoFixture(process.env.AICA_DEMO_FIXTURE);
 const panel = new AnalyzerPanel(host);
 const sidebar = new SidebarViews();
-const tab = (label: string): string => `//label[contains(@class,'seg-opt')][normalize-space()='${label}']`;
+// The center view tabs are role=tab buttons; the Dashboard's own views are still radio labels.
+const tab = (label: string): string => `//*[@role='tab' or (self::label and contains(@class,'seg-opt'))][normalize-space()='${label}']`;
 const GROUP_ACTION = "Group Sessions by Repository";
 
 async function chooseDashboardTab(driver: DemoDriver, label: string): Promise<void> {

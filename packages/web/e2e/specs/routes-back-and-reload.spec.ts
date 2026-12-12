@@ -42,7 +42,7 @@ test("routes: Back steps through each view, reload keeps the session and turn, a
   await turnRows(page).nth(1).click();
   await expect(turnRows(page).nth(1)).toHaveAttribute("aria-selected", "true");
   await expectHash(page, `${sessionHash}/turn/1`);
-  await page.locator("label.seg-opt", { hasText: "Dashboard" }).click();
+  await page.getByRole("tab", { name: "Dashboard", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Insights across all providers" })).toBeVisible();
   await expectHash(page, "#/analyze/dashboard");
   await chooseOption(page, "Dashboard view", "Compare");

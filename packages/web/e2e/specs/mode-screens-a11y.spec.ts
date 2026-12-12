@@ -64,7 +64,7 @@ test.describe("tool audit", () => {
 
   test("calls, runs and failures", async ({ page, app }) => {
     await openSession(page, app.baseURL, AUDIT_READ_SESSION_TITLE);
-    await page.locator("label.seg-opt", { hasText: "Tool audit" }).click();
+    await page.getByRole("tab", { name: "Tool audit", exact: true }).click();
     await expect(page.getByRole("table", { name: "Tool calls" })).toBeVisible();
     await expectMode(page);
     await expectNoViolations(page);

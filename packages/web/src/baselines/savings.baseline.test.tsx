@@ -29,7 +29,7 @@ const routesFor = (report: SavingsReport) => standaloneBaselineRoutes({ "/api/se
 async function openSavings(report: SavingsReport = makeSavingsReport()) {
   const app = renderBaselineApp({ profile: dashboardProfile, routes: routesFor(report) });
   await app.user.click(await screen.findByLabelText("Analyze"));
-  await app.user.click(await screen.findByLabelText("Dashboard"));
+  await app.user.click(await screen.findByRole("tab", { name: "Dashboard" }));
   await screen.findByRole("heading", { name: "Insights across all providers" });
   await app.user.click(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByLabelText("Savings"));
   await screen.findByText("Savings report ready");
@@ -93,7 +93,7 @@ describe("baseline: savings report", () => {
   it("offers a wider window when nothing is found at all", async () => {
     const app = renderBaselineApp({ profile: dashboardProfile, routes: routesFor(emptyReport()) });
     await app.user.click(await screen.findByLabelText("Analyze"));
-    await app.user.click(await screen.findByLabelText("Dashboard"));
+    await app.user.click(await screen.findByRole("tab", { name: "Dashboard" }));
     await app.user.click(within(await screen.findByRole("radiogroup", { name: "Dashboard view" })).getByLabelText("Savings"));
 
     await expectWiderWindowOffer();

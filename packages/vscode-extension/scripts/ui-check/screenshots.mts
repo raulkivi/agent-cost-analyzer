@@ -58,7 +58,7 @@ async function openDashboard(page: Page, harness: Harness): Promise<void> {
 async function openSavings(page: Page, harness: Harness): Promise<void> {
   await page.locator("label.seg-opt", { hasText: /^Analyze$/ }).click();
   await harness.settle(page);
-  await page.locator("label.seg-opt", { hasText: /^Savings$/ }).click();
+  await page.getByRole("tab", { name: "Savings", exact: true }).click();
   await page.locator("[data-testid='savings-row']").first().waitFor({ timeout: 30_000 });
   await harness.settle(page);
 }

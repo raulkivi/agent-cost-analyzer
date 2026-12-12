@@ -27,7 +27,7 @@ import { dashboardProfile } from "./dashboard-profile.js";
 async function openDashboard(dataset: InsightsDataset = sampleInsightsDataset()) {
   const app = renderBaselineApp({ profile: dashboardProfile, routes: standaloneBaselineRoutes({ "/api/sessions": [sessionSummary], "/api/insights": dataset }) });
   await app.user.click(await screen.findByLabelText("Analyze"));
-  await app.user.click(await screen.findByLabelText("Dashboard"));
+  await app.user.click(await screen.findByRole("tab", { name: "Dashboard" }));
   await screen.findByRole("heading", { name: "Insights across all providers" });
   return app;
 }

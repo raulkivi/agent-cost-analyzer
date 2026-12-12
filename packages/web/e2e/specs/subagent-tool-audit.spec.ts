@@ -31,7 +31,7 @@ async function openToolAudit(page: Page, baseURL: string, title: string): Promis
   await switched;
   await page.getByRole("button", { name: title }).click();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
-  await page.locator("label.seg-opt", { hasText: "Tool audit" }).click();
+  await page.getByRole("tab", { name: "Tool audit", exact: true }).click();
   await expect(page.getByRole("table", { name: "Tool calls" })).toBeVisible();
 }
 
@@ -109,7 +109,7 @@ test("10.20: the all-sessions rollup splits main and subagent calls and counts u
   const switched = page.waitForResponse((response) => response.url().endsWith("/api/log-providers/active") && response.ok());
   await page.getByRole("combobox", { name: "Log provider" }).selectOption(PROVIDER);
   await switched;
-  await page.locator("label.seg-opt", { hasText: "All sessions" }).click();
+  await page.getByRole("tab", { name: "All sessions", exact: true }).click();
 
   await expect(page.getByRole("group", { name: "Tool calls", exact: true })).toContainText("from subagent runs");
   await expect(page.getByRole("group", { name: "Sessions with unread runs" })).toContainText("1 of");

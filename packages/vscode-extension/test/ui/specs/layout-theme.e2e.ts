@@ -313,9 +313,9 @@ suite("Narrow panel (check 1.9)", () => {
         if (scrollWidth > clientWidth) console.log(`1.9 overflow ${JSON.stringify((await probe(view)).overflowing)}`);
         expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
         if (expected === "narrow") {
-          // The centre views become a <select> (mock-up 4), not the radio group.
+          // The center views become a <select> (mock-up 4), not the tablist.
           expect(await browser.execute(() => document.querySelectorAll("select").length)).toBeGreaterThan(0);
-          expect(await browser.execute(() => document.querySelectorAll("input[name='center-view']").length)).toBe(0);
+          expect(await browser.execute(() => document.querySelectorAll("[role='tablist'][aria-label='Center views']").length)).toBe(0);
         }
       });
       await saveScreenshot(`1.9-${target}`);

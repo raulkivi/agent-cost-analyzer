@@ -40,7 +40,7 @@ async function dashboard(width: number, height: number): Promise<Page> {
   await page.getByText("Analyze", { exact: true }).click();
   const view = page.getByRole("combobox", { name: /^view$/i });
   if (await view.isVisible().catch(() => false)) await view.selectOption({ label: "Dashboard" });
-  else await page.locator("label.seg-opt", { hasText: "Dashboard" }).click();
+  else await page.getByRole("tab", { name: "Dashboard", exact: true }).click();
   await page.getByRole("group", { name: "AI Credits", exact: true }).waitFor();
   return page;
 }

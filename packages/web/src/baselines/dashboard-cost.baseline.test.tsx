@@ -36,7 +36,7 @@ async function openTab(tab: string, projects: string[] = []) {
     }),
   });
   await app.user.click(await screen.findByLabelText("Analyze"));
-  await app.user.click(await screen.findByLabelText("Dashboard"));
+  await app.user.click(await screen.findByRole("tab", { name: "Dashboard" }));
   await screen.findByRole("heading", { name: "Insights across all providers" });
   await chooseProjectsAndTab(app.user, tab, projects);
   return app;

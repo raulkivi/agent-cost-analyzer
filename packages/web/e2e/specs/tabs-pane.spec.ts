@@ -9,6 +9,9 @@ import { expect, test } from "../support/app-fixture.js";
 // arrow keys.
 test.use({ viewport: { width: 1440, height: 900 } });
 
+// The center view tabs are also tabs: the pane's own are found through its tablist.
+const pane = (page: Page) => page.getByRole("tablist", { name: "Right column views" });
+
 async function openSession(page: Page, baseURL: string): Promise<void> {
   await page.goto(baseURL);
   await page.getByText("Analyze", { exact: true }).click();
@@ -33,7 +36,7 @@ test("Comfortable: the tab row takes the spec's 36px", async ({ page, app }) => 
 
 test("the selected tab has a 2px underline in a color the others lack", async ({ page, app }) => {
   await openSession(page, app.baseURL);
-  const underlines = await page.getByRole("tab").evaluateAll((tabs) =>
+  const underlines = await pane(page).getByRole("tab").evaluateAll((tabs) =>
     tabs.map((tab) => {
       const style = getComputedStyle(tab);
       return { selected: tab.getAttribute("aria-selected"), width: style.borderBottomWidth, color: style.borderBottomColor };
@@ -64,13 +67,13 @@ test("arrow keys move and select, Home and End jump, and only the selected tab i
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: "System prompt" })).toBeFocused();
   await expect(page.getByRole("tab", { name: "System prompt" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel")).toContainText("System prompt breakdown");
+  await expect(page.getByRole("tabpanel", { name: "System prompt" })).toContainText("System prompt breakdown");
   await page.keyboard.press("End");
   await expect(page.getByRole("tab", { name: "Tools" })).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(explanation).toBeFocused();
-  await expect(page.getByRole("tab")).toHaveCount(3);
-  expect(await page.getByRole("tab").evaluateAll((tabs) => tabs.map((tab) => (tab as HTMLElement).tabIndex))).toEqual([0, -1, -1]);
+  await expect(pane(page).getByRole("tab")).toHaveCount(3);
+  expect(await pane(page).getByRole("tab").evaluateAll((tabs) => tabs.map((tab) => (tab as HTMLElement).tabIndex))).toEqual([0, -1, -1]);
 });
 
 test("the focused tab shows a 2px ring", async ({ page, app }) => {

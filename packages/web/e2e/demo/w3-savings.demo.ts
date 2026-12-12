@@ -32,7 +32,7 @@ export const W3: DemoScene = {
       action: async (page, pointer) => {
         const view = page.getByRole("combobox", { name: /^view$/i });
         if (await view.isVisible().catch(() => false)) await pointer.select(view, "Dashboard");
-        else await pointer.click(page.locator("label.seg-opt", { hasText: "Dashboard" }));
+        else await pointer.click(page.getByRole("tab", { name: "Dashboard", exact: true }));
       },
     },
     {
