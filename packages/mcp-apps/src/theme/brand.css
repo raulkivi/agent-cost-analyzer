@@ -65,9 +65,9 @@ html[data-host="mcp-app"] {
   --brand-fb-surface: #e9e9ea;
   --brand-fb-text-muted: color-mix(in srgb, var(--brand-fb-text) 70%, transparent);
   --brand-fb-divider: color-mix(in srgb, var(--brand-fb-text) 16%, transparent);
-  /* A rise and a fall (U11's waterfall) when the host sends no danger or
-     success color. */
-  --brand-fb-danger: var(--color-diverging-increase);
+  /* A rise (U11's waterfall, the failure icon) when the host sends no danger
+     color: the cost-up role, the rise the view names. */
+  --brand-fb-danger: var(--color-cost-up);
   --brand-fb-success: var(--color-series-6);
 }
 

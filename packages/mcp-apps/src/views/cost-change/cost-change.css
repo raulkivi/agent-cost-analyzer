@@ -2,8 +2,9 @@
    SPDX-License-Identifier: MIT
 */
 /* U11 CostChangeView (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/mcp-apps.md §4.5, board CostChange.dc.html).
-   Host tokens for structure; no colour literals (§5.4). A rise is the host's
-   danger colour, a fall its success colour, and the sign is always written too. */
+   Host tokens for structure; no color literals (§5.4). A rise is the
+   cost-up role, a fall the cost-down role (Ledger v2 step 8), and the sign is
+   always written too. */
 
 .cv-block { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .cv-block > h2 { margin: 0; font-size: 13px; font-weight: 600; }
@@ -12,14 +13,14 @@
 .cv-note { margin: 0; font-size: 11px; line-height: 1.4; }
 
 .cv-waterfall .waterfall-total { fill: var(--color-accent); }
-.cv-waterfall .waterfall-increase { fill: var(--color-text-danger, var(--brand-fb-danger)); }
-.cv-waterfall .waterfall-decrease { fill: var(--view-mark-fall); }
+.cv-waterfall .waterfall-increase { fill: var(--color-cost-up); }
+.cv-waterfall .waterfall-decrease { fill: var(--color-cost-down); }
 .cv-key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; }
 .cv-key span { display: inline-flex; align-items: center; gap: 5px; }
 .cv-swatch { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
 .cv-swatch--total { background: var(--color-accent); }
-.cv-swatch--increase { background: var(--color-text-danger, var(--brand-fb-danger)); }
-.cv-swatch--decrease { background: var(--view-mark-fall); }
+.cv-swatch--increase { background: var(--color-cost-up); }
+.cv-swatch--decrease { background: var(--color-cost-down); }
 
 .cv-total td { font-weight: 600; }
 .cv-detail { display: flex; flex-direction: column; gap: 6px; }

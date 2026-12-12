@@ -1,5 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -9,7 +12,7 @@ import { WaterfallChart } from "./Waterfall.js";
 
 // Phase 15 step 15.10 (plan §11.4; board 3): the price-versus-usage
 // waterfall. Each step carries its signed amount as text, increases and
-// decreases use the diverging pair plus the sign (never colour alone), and
+// decreases use the cost-direction roles plus the sign (never color alone), and
 // "View as table" gives the same figures.
 
 const model = waterfall({
@@ -25,6 +28,8 @@ const model = waterfall({
     { key: "b", label: "Oct 2026", kind: "total", datum: known(21120) },
   ],
 });
+
+const themeCss = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "theme.css"), "utf-8");
 
 function renderChart() {
   return render(<WaterfallChart model={model} format={(value) => formatAmount(value, "AI_CREDITS")} />);
@@ -72,5 +77,20 @@ describe("Waterfall", () => {
       "Mix+610.00",
       "Oct 202621,120.00",
     ]);
+  });
+
+  it("writes a sign beside every effect and none beside a total", () => {
+    const { container } = renderChart();
+    const labels = Object.fromEntries([...container.querySelectorAll("text[data-value]")].map((text) => [text.getAttribute("data-value"), text.textContent]));
+    expect(labels.usage).toMatch(/^\+/);
+    expect(labels.price).toMatch(/^−/);
+    expect(labels.mix).toMatch(/^\+/);
+    expect(labels.a).not.toMatch(/^[+−]/);
+    expect(labels.b).not.toMatch(/^[+−]/);
+  });
+
+  it("fills increases with cost-up and decreases with cost-down", () => {
+    expect(themeCss).toMatch(/\.waterfall-increase \{ fill: var\(--color-cost-up\); \}/);
+    expect(themeCss).toMatch(/\.waterfall-decrease \{ fill: var\(--color-cost-down\); \}/);
   });
 });

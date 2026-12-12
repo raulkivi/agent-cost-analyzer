@@ -120,8 +120,6 @@ describe("ledger colour modes in theme.css (dense-ledger-ui.md L1)", () => {
       "--color-series-1",
       "--color-series-8",
       "--color-status-success",
-      "--color-diverging-increase",
-      "--color-diverging-decrease",
       "--font-body",
       "--font-heading",
       "--font-mono",
@@ -204,11 +202,6 @@ describe("ledger colour modes in theme.css (dense-ledger-ui.md L1)", () => {
       expect(own.has(name), name).toBe(true);
     });
 
-    it("follows the cost-direction roles for the waterfall colors", () => {
-      const tokens = modeTokens(mode);
-      expect(tokens.get("--color-diverging-increase")).toBe("var(--color-cost-up)");
-      expect(tokens.get("--color-diverging-decrease")).toBe("var(--color-cost-down)");
-    });
   });
 
   it("patterns the series strokes in High contrast, where colors alone flatten, and leaves Paper solid", () => {
