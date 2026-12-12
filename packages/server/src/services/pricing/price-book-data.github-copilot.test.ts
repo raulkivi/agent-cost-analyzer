@@ -26,7 +26,7 @@ const ADDED = { "claude-haiku-5.5": "2026-10-07", "gemini-4-argon": "2026-10-13"
   "gpt-6.2-sol": "2026-11-17", "gemini-4-neon": "2026-11-18" } as const;
 
 // Models in the table on 2026-10-01 that GitHub removed later, with the
-// date of the commit that removed them (9c7da1a, 4dd188c, 623045c). They
+// date of the commit that removed them (9c7da1a, 4dd188c, 623045c, 4582b5e). They
 // stay in the book so October turns on them are priced (owner, 2026-11-05).
 const REMOVED = {
   "claude-opus-4.7": "2026-10-02",
@@ -40,6 +40,7 @@ const REMOVED = {
   "gemini-3.7-flash": "2026-10-19",
   "claude-opus-5": "2026-11-16",
   "gpt-5.6-terra": "2026-11-16",
+  "claude-opus-4.8-fast": "2026-12-01",
 } as const;
 
 describe("GitHub Copilot price history (step 15.5, D8 from 2026-10-01)", () => {
@@ -111,6 +112,29 @@ describe("GitHub Copilot price history (step 15.5, D8 from 2026-10-01)", () => {
     });
   });
 
+  it("raises Gemini 4 Argon and Carbon to their list prices when the promotion ends on 2026-12-01", () => {
+    for (const modelId of ["gemini-4-argon", "gemini-4-carbon"]) {
+      expect(versionAt(modelId, "2026-11-30T23:59:59Z"), modelId).toMatchObject({
+        kind: "promo",
+        effectiveTo: "2026-12-01",
+        tiers: [{ inputUsdPerM: 2, cachedInputUsdPerM: 0.1, cacheWriteUsdPerM: null, outputUsdPerM: 10 }],
+      });
+      expect(versionAt(modelId, "2026-12-01T00:00:00Z"), modelId).toMatchObject({
+        id: `github-copilot:${modelId}:2026-12-01`,
+        kind: "list",
+        tiers: [{ inputUsdPerM: 4, cachedInputUsdPerM: 0.2, cacheWriteUsdPerM: null, outputUsdPerM: 20 }],
+      });
+      expect(book.newestVersion("github-copilot", modelId)?.id).toBe(`github-copilot:${modelId}:2026-12-01`);
+    }
+  });
+
+  it("keeps Claude Opus 4.8 (fast mode)'s prices until GitHub removed it on 2026-12-01 (4582b5e)", () => {
+    expect(versionAt("claude-opus-4.8-fast", "2026-11-30T23:59:59Z")).toMatchObject({
+      tiers: [{ inputUsdPerM: 10, cachedInputUsdPerM: 1, cacheWriteUsdPerM: 12.5, outputUsdPerM: 50 }],
+    });
+    expect(book.priceFor("github-copilot", "claude-opus-4.8-fast", "2026-12-01T00:00:00Z").known).toBe(false);
+  });
+
   it("halves Claude Sonnet 5.5's cached input price on 2026-10-07 (eb975b9)", () => {
     expect(versionAt("claude-sonnet-5.5", "2026-10-06T23:59:59Z")).toMatchObject({
       id: "github-copilot:claude-sonnet-5.5:2026-10-01",
@@ -153,7 +177,7 @@ describe("GitHub Copilot price history (step 15.5, D8 from 2026-10-01)", () => {
   it("has one version per model except where a price changed", () => {
     const counts = new Map<string, number>();
     for (const version of copilot) counts.set(version.modelId, (counts.get(version.modelId) ?? 0) + 1);
-    expect([...counts].filter(([, count]) => count > 1)).toEqual([["claude-sonnet-5.5", 2]]);
+    expect([...counts].filter(([, count]) => count > 1)).toEqual([["claude-sonnet-5.5", 2], ["gemini-4-argon", 2], ["gemini-4-carbon", 2]]);
   });
 
   it("cites, first, the price table pinned at the github/docs commit that proves each version's start", () => {
@@ -167,6 +191,7 @@ describe("GitHub Copilot price history (step 15.5, D8 from 2026-10-01)", () => {
       "2026-11-10": "d8541d452854274e2d37ddaba9613dc8c4fa524d",
       "2026-11-13": "63ea423926305be335413f4cbafb72766f1e6100",
       "2026-11-18": "240664c0875ef93e33e4e39d518cfb8574cc0a5e",
+      "2026-12-01": "d5bfb215fa90a4e177c2e7f84f59dd2b9e4ceb55",
     };
     for (const version of copilot) {
       const first = byId.get(version.sourceIds[0]!);
@@ -176,7 +201,7 @@ describe("GitHub Copilot price history (step 15.5, D8 from 2026-10-01)", () => {
       expect(first?.url, version.id).toBe(
         `https://github.com/github/docs/blob/${commit}/data/tables/copilot/models-and-pricing.yml`,
       );
-      expect(first?.checkedAt, version.id).toBe(version.effectiveFrom >= "2026-11-17" ? "2026-11-30" : version.effectiveFrom >= "2026-11-09" ? "2026-11-16" : "2026-11-05");
+      expect(first?.checkedAt, version.id).toBe(version.effectiveFrom >= "2026-12-01" ? "2026-12-12" : version.effectiveFrom >= "2026-11-17" ? "2026-11-30" : version.effectiveFrom >= "2026-11-09" ? "2026-11-16" : "2026-11-05");
       expect(first?.quote ?? "", version.id).not.toBe("");
       // A version still in force also cites the table as of its last commit (cc0c29a).
       if (!(version.modelId in REMOVED) && (version.effectiveTo === undefined || version.kind === "promo")) expect(version.sourceIds, version.id).toContain("gh-pricing-table");
