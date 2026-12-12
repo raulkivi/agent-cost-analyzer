@@ -184,26 +184,6 @@ describe("ledger colour modes in theme.css (dense-ledger-ui.md L1)", () => {
       expect(missing).toEqual([]);
     });
 
-    // Colors a component rule reads as a stand-in (migration.md step 4) and
-    // that name a ground or its text: each needs its own value per mode.
-    it.each([
-      "--alert-text",
-      "--dialog-scrim",
-      "--text-on-strong-ground",
-      "--text-on-pale-ground",
-      "--selection-ground",
-      "--listbox-ground",
-      "--listbox-alternative-ground",
-      "--listbox-excluded-ground",
-      "--listbox-excluded-text",
-      "--severity-critical-ground",
-      "--severity-high-ground",
-      "--severity-medium-ground",
-      "--severity-low-ground",
-    ])("gives the stand-in %s a value of its own", (name) => {
-      expect(own.has(name), name).toBe(true);
-    });
-
     it("follows the cost-direction roles for the waterfall colors", () => {
       const tokens = modeTokens(mode);
       expect(tokens.get("--color-diverging-increase")).toBe("var(--color-cost-up)");
@@ -216,10 +196,10 @@ describe("ledger colour modes in theme.css (dense-ledger-ui.md L1)", () => {
     for (const slot of [1, 2, 3, 4, 5, 6, 7, 8]) expect(modeTokens("paper").get(`--dash-series-${slot}`) ?? "none").toBe("none");
   });
 
-  it("keeps the list box dark-ground rules for High contrast as for Dark", () => {
-    for (const mode of ["dark", "contrast"]) {
-      const rule = rules.find((one) => one.selectors.includes(`html[data-color-mode="${mode}"] .listbox`));
-      expect(rule?.declarations.get("background"), mode).toBe("var(--color-surface)");
+  it("draws the list box on the surface ground in Dark and High contrast, from the role alone", () => {
+    for (const mode of ["dark", "contrast"] as const) {
+      expect(modeTokens(mode).get("--color-listbox-ground"), mode).toBe(modeTokens(mode).get("--color-surface"));
+      expect(rules.some((one) => one.selectors.includes(`html[data-color-mode="${mode}"] .listbox`)), mode).toBe(false);
     }
   });
 });

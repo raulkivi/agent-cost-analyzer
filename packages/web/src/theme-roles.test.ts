@@ -5,6 +5,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { ADOPTED_ROLES } from "./test-support/stand-in-roles";
 
 // Ledger v2 phase 5, step 3 (docs/plans/ledger-v2/design-system/migration.md):
 // the generated tokens.css (roles, from tokens.json) is loaded before
@@ -276,7 +277,7 @@ describe("the alias rule in theme.css", () => {
     const aliasBlock = /\/\* Role aliases[\s\S]*?\*\/\s*html\[data-color-mode="light"\],\s*html\[data-color-mode="dark"\],\s*html\[data-color-mode="paper"\],\s*html\[data-color-mode="contrast"\]\s*\{[^}]*\}/;
     expect(themeCss).toMatch(aliasBlock);
     const rest = themeCss.replace(aliasBlock, "").replace(NEW_MODE_BLOCKS, "");
-    const used = [...rest.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]!).filter((name) => roleOnly.has(name) && !ADOPTED_BY_DENSITY.includes(name));
+    const used = [...rest.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]!).filter((name) => roleOnly.has(name) && !ADOPTED_BY_DENSITY.includes(name) && !ADOPTED_ROLES.includes(name));
     expect(used).toEqual([]);
   });
 });
@@ -334,6 +335,7 @@ describe("names only tokens.css defines", () => {
         const exempt = DATA_ONLY[path.relative(srcDir, file).split(path.sep).join("/")] ?? [];
         for (const name of roleOnly) {
           if (exempt.includes(name)) continue;
+          if (ADOPTED_ROLES.includes(name)) continue;
           if (path.basename(file) === "theme.css" && ADOPTED_BY_DENSITY.includes(name)) continue;
           if (new RegExp(`${name}(?![\\w-])`).test(text)) hits.push(`${path.relative(srcDir, file)} uses ${name}`);
         }

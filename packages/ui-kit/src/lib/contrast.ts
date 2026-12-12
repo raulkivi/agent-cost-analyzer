@@ -68,6 +68,20 @@ function functionArguments(value: string, name: string): string[] | undefined {
   return value.startsWith(prefix) && value.endsWith(")") ? splitArguments(value.slice(prefix.length, -1)) : undefined;
 }
 
+// rgba(r, g, b, a) as the browser would paint it over `backdrop`.
+function resolveRgba(args: string[], value: string, backdrop: Rgb | undefined): Rgb {
+  if (args.length !== 4) throw new Error(`rgba() takes four comma-separated values: ${value}`);
+  const channels = args.slice(0, 3).map(Number);
+  if (channels.some((channel) => !Number.isFinite(channel) || channel < 0 || channel > 255)) {
+    throw new Error(`rgba() channel outside 0 to 255: ${value}`);
+  }
+  const alpha = Number(args[3]);
+  if (!Number.isFinite(alpha) || alpha < 0 || alpha > 1) throw new Error(`rgba() alpha outside 0 to 1: ${value}`);
+  if (alpha === 1) return channels as Rgb;
+  if (!backdrop) throw new Error(`A translucent color needs a backdrop: ${value}`);
+  return mix(channels as Rgb, backdrop, alpha);
+}
+
 export interface ResolveOptions {
   // Custom properties in scope, name → declared value.
   vars?: Record<string, string>;
@@ -88,6 +102,8 @@ export function resolveCssColor(value: string, options: ResolveOptions = {}): Rg
     if (fallback !== undefined) return resolveCssColor(fallback, options);
     throw new Error(`Undefined custom property ${name}`);
   }
+  const rgbaArgs = functionArguments(color, "rgba");
+  if (rgbaArgs) return resolveRgba(rgbaArgs, color, options.backdrop);
   const mixArgs = functionArguments(color, "color-mix");
   if (mixArgs) {
     const [, first, second] = mixArgs as [string, string, string];

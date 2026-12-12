@@ -142,7 +142,9 @@ const VSCODE_THEME_VARS: Partial<Record<Theme, { bodyClass: string; vars: Record
 
 function bodyClassOf(theme: Theme): string | undefined {
   if (theme.startsWith("standalone")) return undefined;
-  return VSCODE_THEME_VARS[theme]?.bodyClass ?? "vscode-dark";
+  // The fallback theme has no --vscode-* variables, so its colors are the
+  // Industry light set; the light class gives it the matching Ledger roles.
+  return VSCODE_THEME_VARS[theme]?.bodyClass ?? "vscode-light";
 }
 
 // The last declaration of `property` for `selector`; in a webview,
@@ -171,7 +173,12 @@ function tokens(theme: Theme): Record<string, string> {
     return { ...root, ...Object.fromEntries(mode) };
   }
   const bodyClass = bodyClassOf(theme);
-  if (!bodyClass) return root;
+  // No color mode and no webview: the Industry :root alone. The roles that
+  // component rules now read directly (stand-in roles) take their light value.
+  if (!bodyClass) {
+    const light = roleRules.filter((rule) => rule.selectors.includes('html[data-color-mode="light"]')).flatMap((rule) => [...rule.declarations]);
+    return { ...Object.fromEntries(light), ...root };
+  }
   // Every rule on the bare body class, in source order: the shared token
   // rule first, then per-theme ones such as the series steps (§11.7).
   const body = vscodeRules
@@ -252,6 +259,27 @@ describe.each(THEMES)("theme contrast, %s", (theme) => {
     ".severity-tag--info",
   ])("%s text on its background", (selector) => {
     expect(ruleRatio(theme, selector)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  // Stand-in roles (migration.md step 4 follow-up): each text role against the
+  // ground it is drawn on, in every mode and theme.
+  it.each([
+    ["danger text on the danger tint", "--color-danger-text", "--color-danger-tint"],
+    ["strong-ground text on the critical severity ground", "--color-on-severity-strong", "--color-severity-critical"],
+    ["strong-ground text on the high severity ground", "--color-on-severity-strong", "--color-severity-high"],
+    ["strong-ground text on the selection ground", "--color-on-severity-strong", "--color-selection-ground"],
+    ["pale-ground text on the medium severity ground", "--color-on-severity-pale", "--color-severity-medium"],
+    ["pale-ground text on the low severity ground", "--color-on-severity-pale", "--color-severity-low"],
+    ["excluded value text on the excluded ground", "--color-on-surface-excluded", "--color-surface-excluded"],
+    ["text on the alternative ground", "--color-text", "--color-surface-alternative"],
+    ["text on the list box ground", "--color-text", "--color-listbox-ground"],
+    ["text on the hover wash", "--color-text", "--color-wash-hover"],
+    ["muted text on the hover wash", "--color-text-muted", "--color-wash-hover"],
+    ["text on the pressed wash", "--color-text", "--color-wash-pressed"],
+    ["accent text on the accent hover wash", "--color-accent-text", "--color-wash-accent-hover"],
+    ["muted text on the tint a hovered session row takes", "--color-text-muted", "--color-accent-tint"],
+  ])("%s", (_label, text, ground) => {
+    expect(ratio(theme, `var(${text})`, `var(${ground})`)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
   // White at 75% on the selected value's green is 3.6:1.
