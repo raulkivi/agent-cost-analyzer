@@ -201,6 +201,15 @@ body.vscode-high-contrast .listbox-value--alternative {
   color: var(--text-on-pale-ground);
 }
 
+/* KPI tiles stay on the editor ground in the webview: the theme's error color
+   (the alert value below) holds 4.5:1 there but not on the input ground that
+   --color-surface maps to. */
+body.vscode-light .stat-tile,
+body.vscode-dark .stat-tile,
+body.vscode-high-contrast .stat-tile {
+  background: var(--color-bg);
+}
+
 /* — alerts: the theme's error colour instead of a fixed dark red — */
 body.vscode-dark .stat-tile-value--alert,
 body.vscode-high-contrast .stat-tile-value--alert,

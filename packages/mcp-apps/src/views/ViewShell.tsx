@@ -55,8 +55,8 @@ export function ViewShell({
     // <main>, not Blueprint's <div role="region">: the view is the whole
     // document in the host's frame, so it is the page's one main landmark,
     // and the footer inside it is not a nested contentinfo landmark (A14:
-    // axe landmark-contentinfo-is-top-level). Same classes and corner marks
-    // as Blueprint.
+    // axe landmark-contentinfo-is-top-level). Same classes as Blueprint, plus
+    // the four corner marks, which only this outer frame keeps.
     <main className="blueprint card view-shell" aria-labelledby="view-title" data-display-mode={displayMode}>
       <i className="corner tl" />
       <i className="corner tr" />

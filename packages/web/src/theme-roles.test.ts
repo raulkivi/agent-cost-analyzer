@@ -235,6 +235,15 @@ describe.each(MODES)("role aliases, %s mode", (mode) => {
 // Step 9 (Density) adopts the four size tokens in theme.css's density rules: a
 // Dense page takes the same 28px from the token that the rule had before.
 const ADOPTED_BY_DENSITY = ["--size-row", "--size-row-comfortable", "--size-control", "--size-control-comfortable"];
+// Step 7, group "data" (DataTable, StatTile, Banner, AllowanceMeter,
+// PayloadView): the component section reads these roles directly. Names the
+// alias rule does not cover and that no stand-in replaces.
+const ADOPTED_BY_DATA_COMPONENTS = [
+  "--color-accent-text", "--color-accent-tint", "--color-border", "--color-border-strong",
+  "--color-danger-text", "--color-danger-tint", "--color-focus", "--color-json-key", "--color-json-literal", "--color-json-punct",
+  "--color-surface-sunken", "--size-icon", "--space-1", "--space-2", "--space-4", "--space-6", "--space-8",
+];
+const ADOPTED = [...ADOPTED_BY_DENSITY, ...ADOPTED_BY_DATA_COMPONENTS];
 
 // Step 5a: the same aliases in Paper and High contrast, where they have no
 // older value to keep, so each simply follows its role in tokens.css.
@@ -276,7 +285,7 @@ describe("the alias rule in theme.css", () => {
     const aliasBlock = /\/\* Role aliases[\s\S]*?\*\/\s*html\[data-color-mode="light"\],\s*html\[data-color-mode="dark"\],\s*html\[data-color-mode="paper"\],\s*html\[data-color-mode="contrast"\]\s*\{[^}]*\}/;
     expect(themeCss).toMatch(aliasBlock);
     const rest = themeCss.replace(aliasBlock, "").replace(NEW_MODE_BLOCKS, "");
-    const used = [...rest.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]!).filter((name) => roleOnly.has(name) && !ADOPTED_BY_DENSITY.includes(name));
+    const used = [...rest.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]!).filter((name) => roleOnly.has(name) && !ADOPTED.includes(name));
     expect(used).toEqual([]);
   });
 });
@@ -334,7 +343,8 @@ describe("names only tokens.css defines", () => {
         const exempt = DATA_ONLY[path.relative(srcDir, file).split(path.sep).join("/")] ?? [];
         for (const name of roleOnly) {
           if (exempt.includes(name)) continue;
-          if (path.basename(file) === "theme.css" && ADOPTED_BY_DENSITY.includes(name)) continue;
+          if (path.basename(file) === "theme.css" && ADOPTED.includes(name)) continue;
+          if (path.basename(file) === "turn-payload-pretty.ts" && name.startsWith("--color-json-")) continue;
           if (new RegExp(`${name}(?![\\w-])`).test(text)) hits.push(`${path.relative(srcDir, file)} uses ${name}`);
         }
       }
