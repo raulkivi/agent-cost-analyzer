@@ -235,6 +235,7 @@ export {
   costReconciliationRowSchema,
   unknownCost,
   preferredCostFigure,
+  preferredSessionBasis,
   costFigureFor,
   toUsd,
   sumCostFigures,
@@ -256,6 +257,7 @@ export {
   type CostReconciliationRow,
   type ReconciliationInput,
 } from "./cost-figure.js";
+export { billedFigure, reportedFigure, usageCostFigures } from "./turn-usage-cost.js";
 export { isPricedProvider } from "./priced-provider.js";
 export { turnViewRoundUsageSchema, turnViewToolCallSchema, turnViewSchema, type TurnView, type TurnViewRoundUsage } from "./turn-view.js";
 export {

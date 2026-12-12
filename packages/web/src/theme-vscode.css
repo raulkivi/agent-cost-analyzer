@@ -98,6 +98,9 @@ body.vscode-high-contrast :focus-visible {
 body.vscode-light .tab:focus-visible,
 body.vscode-dark .tab:focus-visible,
 body.vscode-high-contrast .tab:focus-visible,
+body.vscode-light .scrubber-track:focus-visible,
+body.vscode-dark .scrubber-track:focus-visible,
+body.vscode-high-contrast .scrubber-track:focus-visible,
 body.vscode-light .seg-opt:has(input:focus-visible),
 body.vscode-dark .seg-opt:has(input:focus-visible),
 body.vscode-high-contrast .seg-opt:has(input:focus-visible),
@@ -262,36 +265,13 @@ body.vscode-high-contrast .card-kicker {
   font-weight: 600;
 }
 
-/* — the timeline: Chromium draws a light track beside any accent colour
-     (glaring in a dark theme), and High Contrast's button colour is black
-     (an invisible thumb), so the track and thumb come from theme colours. — */
-body.vscode-light .timeline-range,
-body.vscode-dark .timeline-range,
-body.vscode-high-contrast .timeline-range {
-  appearance: none;
-  height: 16px;
-  background: transparent;
-}
-body.vscode-light .timeline-range::-webkit-slider-runnable-track,
-body.vscode-dark .timeline-range::-webkit-slider-runnable-track,
-body.vscode-high-contrast .timeline-range::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--vscode-scrollbarSlider-background, var(--color-divider));
-}
-body.vscode-high-contrast .timeline-range::-webkit-slider-runnable-track {
-  outline: 1px solid var(--vscode-contrastBorder, var(--color-divider));
-}
-body.vscode-light .timeline-range::-webkit-slider-thumb,
-body.vscode-dark .timeline-range::-webkit-slider-thumb,
-body.vscode-high-contrast .timeline-range::-webkit-slider-thumb {
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
-  border-radius: 50%;
-  background: var(--vscode-focusBorder, var(--color-accent));
-}
+/* — the timeline scrubber: High Contrast's button color (the accent and
+     accent fill roles) is black, the page's own, so the columns take the
+     link color and the current turn the focus color; its ring stays. An
+     unknown turn keeps its hatch (these rules outrank theme.css's). — */
+body.vscode-high-contrast .scrubber-turn { background: var(--color-accent-text); }
+body.vscode-high-contrast .scrubber-turn[aria-current="true"] { background: var(--color-focus); }
+body.vscode-high-contrast .scrubber-turn.is-unknown { background: repeating-linear-gradient(135deg, var(--color-cost-unknown) 0 2px, transparent 2px 6px); }
 
 /* — High Contrast: its button background is black, like the page, so the
      checked option and pressed chips get the theme's active-item outline. — */

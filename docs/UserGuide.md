@@ -365,9 +365,18 @@ not offered in the narrow layout; see
 
 ### Stepping through turns
 
-Click any row, or drag the **Timeline** scrubber at the bottom of the
-table, to select a turn. Both stay in sync — dragging the scrubber
-highlights the matching row, and clicking a row moves the scrubber:
+Click any row, or click or drag along the **Timeline** strip at the bottom
+of the table, to select a turn. The strip has one column per turn, its
+height the turn's cost: AI Credits where the log has them, else the cost
+the log reports, else the priced cost, one basis for the whole session.
+The most expensive turn fills the strip. A turn whose cost is unknown is
+a hatched column at half height, never an empty one, and a compaction turn
+has a cap in the text color. The head reads "Turn 3 of 8 · 5.37 AI Credits"; the
+current turn is ringed, and **Previous** and **Next** step one turn. In a
+long session every turn still fits: columns lose their gaps, and below
+one pixel a turn, neighbors share a column that shows the highest cost
+among them. Both stay in sync — moving the strip highlights the matching
+row, and clicking a row moves the strip:
 
 ![The timeline scrubber mid-session, with the matching row highlighted and its explanation shown](images/guide-scrubber.png)
 
@@ -1812,7 +1821,9 @@ The layout works down to 360 px wide.
 - **Session list and turns table** — one Tab stop each. Use Up/Down,
   Home and End to move, and Enter or Space to select. In the medium and
   narrow layouts, Enter on a turn also opens its Details drawer.
-- **Timeline scrubber** — a slider: arrow keys step through turns.
+- **Timeline scrubber** — one slider (the columns are not Tab stops):
+  Left and Right step through turns, Home and End jump to the first and
+  last. Screen readers hear the turn and its cost, or "cost unknown".
 - **Column chooser** — Tab to **Columns**, Enter to open, Esc to close and
   return to the button.
 - **Replay on** — a standard select; **Compare models** is a toggle

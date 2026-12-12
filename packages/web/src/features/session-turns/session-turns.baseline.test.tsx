@@ -83,6 +83,23 @@ describe("feature baseline: session turns, alone over an in-memory transport and
     expectNarrowKpiTiles(container);
   });
 
+  // Ledger v2 step 10: the timeline is the session's AI Credits per turn (its
+  // one basis), the unknown turn hatched, and moving it selects the turn.
+  it("draws the timeline from the session's AI Credits and selects turns from it", async () => {
+    const { container, user, source } = await mountTurns();
+
+    const slider = screen.getByRole("slider", { name: "Timeline" });
+    expect(slider).toHaveAttribute("aria-valuetext", "Turn 1 of 4: 0.50 AI Credits");
+    const columns = [...container.querySelectorAll<HTMLElement>(".scrubber-turn")];
+    expect(columns.map((column) => column.title)).toEqual(["Turn 1: 0.50 AI Credits", "Turn 2: 1.25 AI Credits", "Turn 3: cost unknown", "Turn 4: 0.25 AI Credits"]);
+    expect(columns[2]).toHaveClass("is-unknown");
+
+    slider.focus();
+    await user.keyboard("{End}");
+    expect(source.entries).toEqual(["#/analyze/session/s-turns/turn/3"]);
+    expect(screen.getByText("Turn 3 · why")).toBeInTheDocument();
+  });
+
   it("asks the API for the route's session once, and for nothing else", async () => {
     const { transport, user } = await mountTurns();
 

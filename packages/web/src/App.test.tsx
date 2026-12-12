@@ -264,7 +264,7 @@ describe("App", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Cache Basics" }));
     await screen.findByText("first turn explanation");
 
-    fireEvent.change(screen.getByRole("slider"), { target: { value: "1" } });
+    fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowRight" });
 
     expect(await screen.findByText("second turn explanation")).toBeInTheDocument();
     expect(screen.getAllByRole("row")[2]).toHaveAttribute("aria-selected", "true");
