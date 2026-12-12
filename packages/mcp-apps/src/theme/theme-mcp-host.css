@@ -130,7 +130,6 @@ html[data-host="mcp-app"] {
      selected rows), re-derived from the host's ground and text so they stay
      legible on a dark host too. */
   --color-accent-100: var(--color-accent-tint);
-  --color-accent-2-100: color-mix(in srgb, var(--color-text-secondary, var(--brand-fb-text)) 16%, var(--color-background-primary, var(--brand-fb-ground)));
   --color-accent-2-800: var(--color-text-primary, var(--brand-fb-text));
   --color-neutral-100: color-mix(in srgb, var(--color-text-primary, var(--brand-fb-text)) 8%, var(--color-background-primary, var(--brand-fb-ground)));
   --color-neutral-200: color-mix(in srgb, var(--color-text-primary, var(--brand-fb-text)) 14%, var(--color-background-primary, var(--brand-fb-ground)));

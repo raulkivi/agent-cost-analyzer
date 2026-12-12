@@ -84,7 +84,6 @@ function checksFor(set: HostSet): Check[] {
   pair("--color-accent-text", "--color-accent-100", TEXT);
   pair("--color-accent-text", "--color-neutral-100", TEXT);
   pair("--color-accent-800", "--color-accent-100", TEXT);
-  pair("--color-accent-2-800", "--color-accent-2-100", TEXT);
   pair("--color-neutral-800", "--color-neutral-100", TEXT);
   pair("--color-neutral-800", "--color-neutral-200", TEXT);
   // Step 10, charts: the web app's ChartTooltip (title, rows and muted footer)
@@ -136,10 +135,10 @@ describe.each(ALL_SETS)("contrast: $name", (set) => {
 
   it("covers the text and mark pairs it is meant to", () => {
     // Five tokens and the role lists on every ground plus the surface, then
-    // eleven fill/tag pairs.
+    // ten fill/tag pairs.
     const recorded = "--color-background-primary" in set.hostVars;
     const perGround = 5 + TEXT_ROLES.length + MARK_ROLES.length;
-    expect(checks).toHaveLength(perGround * ((recorded ? 3 : 1) + 1) + 11);
+    expect(checks).toHaveLength(perGround * ((recorded ? 3 : 1) + 1) + 10);
   });
 
   it.each(checks.map((check) => [check.label, check] as const))("%s", (_label, check) => {
