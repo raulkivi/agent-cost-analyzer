@@ -10,7 +10,7 @@ import { longDate } from "../lib/cost/date-ranges.js";
 import type { ChartLine, PriceMarkerGroup } from "../lib/cost/series-model.js";
 import { useContainerWidth } from "../lib/use-container-width.js";
 import { chartTableProps } from "./chart-table-props.js";
-import { ChartLegend, roundedTopRectPath } from "./chart-parts.js";
+import { ChartLegend, DATA_END_RADIUS, roundedTopRectPath } from "./chart-parts.js";
 import { ViewAsTable } from "./ViewAsTable.js";
 
 // Phase 15 step 15.9 (plan §11.2, dataviz), on the chart core since Ledger
@@ -109,8 +109,10 @@ function ObservedMarkerTooltip({ id, group, left, top }: { id: string; group: Pr
           ))}
         </tbody>
       </table>
-      <div className="text-muted">Check the price book: a change it doesn't have yet?</div>
-      <div className="text-muted">Escape closes</div>
+      <div className="chart-tooltip-foot">
+        <div>Check the price book: a change it doesn't have yet?</div>
+        <div>Escape closes</div>
+      </div>
     </div>
   );
 }
@@ -151,12 +153,14 @@ function PriceMarkerTooltip({ id, group, left, top }: { id: string; group: Price
           </tbody>
         ))}
       </table>
-      <div className="text-muted">
-        Sources: {sources.slice(0, 2).join(", ")}
-        {sources.length > 2 ? ` and ${sources.length - 2} more` : ""}
+      <div className="chart-tooltip-foot">
+        <div>
+          Sources: {sources.slice(0, 2).join(", ")}
+          {sources.length > 2 ? ` and ${sources.length - 2} more` : ""}
+        </div>
+        <div>Price version: {group.markers.map((marker) => marker.toVersionId).join(", ")}</div>
+        <div>Escape closes</div>
       </div>
-      <div className="text-muted">Price version: {group.markers.map((marker) => marker.toVersionId).join(", ")}</div>
-      <div className="text-muted">Escape closes</div>
     </div>
   );
 }
@@ -298,8 +302,10 @@ function CostChartShell({ measure, width, height, margin, compact, kind, name, d
       Escape: () => setActive(null),
     };
     const action = keys[event.key];
-    if (action) {
+    // An Escape with no tooltip open is left to the page (a dialog around the chart closes on it).
+    if (action && !(event.key === "Escape" && active === null)) {
       event.preventDefault();
+      if (event.key === "Escape") event.stopPropagation();
       action();
     }
   }
@@ -395,12 +401,12 @@ function CostChartShell({ measure, width, height, margin, compact, kind, name, d
                 <span>{row.value}</span>
               </div>
             ))}
-            <div className="text-muted">Coverage: {info.coverage}</div>
-            {info.notes.map((note) => (
-              <div key={note} className="text-muted">
-                {note}
-              </div>
-            ))}
+            <div className="chart-tooltip-foot">
+              <div>Coverage: {info.coverage}</div>
+              {info.notes.map((note) => (
+                <div key={note}>{note}</div>
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -508,7 +514,7 @@ export function CostColumnsChart({ model, format, formatTick = format, series, m
             <g key={slot.key}>
               {slot.bar.height > 0 && (
                 <g data-column={slot.key}>
-                  <path d={roundedTopRectPath(left + slot.bar.x, top + slot.bar.y, slot.bar.width, slot.bar.height, 4)} fill={series.color} data-bar={slot.key} />
+                  <path d={roundedTopRectPath(left + slot.bar.x, top + slot.bar.y, slot.bar.width, slot.bar.height, DATA_END_RADIUS)} fill={series.color} data-bar={slot.key} />
                 </g>
               )}
               {slot.kind === "partial" && (

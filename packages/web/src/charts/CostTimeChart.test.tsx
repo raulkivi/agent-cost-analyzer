@@ -95,6 +95,8 @@ describe("CostTimeChart (plan §11.2)", () => {
     expect(tooltip).toHaveTextContent("Anthropic API");
     expect(tooltip).toHaveTextContent("Sources: gh-pricing-table");
     expect(tooltip).toHaveTextContent("github-copilot:claude-sonnet-5.5:2026-10-07");
+    // The sources, version and the way out sit in the muted footer (ChartTooltip).
+    expect(tooltip.querySelector(".chart-tooltip-foot")).toHaveTextContent(/Sources: gh-pricing-table.*Price version:.*Escape closes/);
     fireEvent.keyDown(marker, { key: "Escape" });
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
     expect(marker.getAttribute("aria-describedby")?.split(" ")).not.toContain(tooltip.id);

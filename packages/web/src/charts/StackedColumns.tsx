@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { layoutColumnsOverTime, toTable, type ColumnsFrame, type ColumnsOverTimeModel, type ValueFormatter } from "@agent-cost-analyzer/charts-core";
 import { STATUS_META, type ChartedStatus } from "../lib/audit-format.js";
 import { chartTableProps } from "./chart-table-props.js";
-import { activateOnEnterOrSpace, ChartLegend, patternFillStyle, roundedTopRectPath, SeriesPatternDef } from "./chart-parts.js";
+import { activateOnEnterOrSpace, ChartLegend, DATA_END_RADIUS, patternFillStyle, roundedTopRectPath, SeriesPatternDef } from "./chart-parts.js";
 import { ColumnGaps, columnsChartName } from "./column-marks.js";
 import { ViewAsTable } from "./ViewAsTable.js";
 
@@ -55,6 +55,7 @@ const metaOf = (series: string) => STATUS_META[series as ChartedStatus];
 export function StackedColumns({ model, format, selectedKey, onSelect, emptyText, note }: StackedColumnsProps) {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const patternBase = useId().replace(/:/g, "");
+  const tooltipId = `${patternBase}-tooltip`;
 
   if (model.columns.length === 0) {
     return <p className="text-muted chart-empty">{emptyText ?? "No data."}</p>;
@@ -118,7 +119,17 @@ export function StackedColumns({ model, format, selectedKey, onSelect, emptyText
                   aria-pressed={selected}
                   className="chart-column"
                   onClick={select}
-                  onKeyDown={activateOnEnterOrSpace(select)}
+                  aria-describedby={hoveredKey === slot.key ? tooltipId : undefined}
+                  onKeyDown={(event) => {
+                    // Escape closes the tooltip and stays with the chart; with none open it goes on to the page.
+                    if (event.key === "Escape" && hoveredKey !== null) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setHoveredKey(null);
+                      return;
+                    }
+                    activateOnEnterOrSpace(select)(event);
+                  }}
                   onMouseEnter={() => setHoveredKey(slot.key)}
                   onMouseLeave={() => setHoveredKey(null)}
                   onFocus={() => setHoveredKey(slot.key)}
@@ -134,7 +145,7 @@ export function StackedColumns({ model, format, selectedKey, onSelect, emptyText
                         key={segment.series}
                         data-status={segment.series}
                         data-bar={slot.key}
-                        d={roundedTopRectPath(left + segment.rect.x, top + segment.rect.y, segment.rect.width, height, isTop ? 4 : 0)}
+                        d={roundedTopRectPath(left + segment.rect.x, top + segment.rect.y, segment.rect.width, height, isTop ? DATA_END_RADIUS : 0)}
                         fill={pattern === "solid" ? color : `url(#${patternBase}-${segment.series})`}
                       />
                     );
@@ -162,7 +173,7 @@ export function StackedColumns({ model, format, selectedKey, onSelect, emptyText
             <line x1={left} x2={width - right} y1={plotBottom} y2={plotBottom} className="chart-baseline" />
           </svg>
           {hovered && (
-            <div role="tooltip" className="chart-tooltip" style={{ left: Math.min(left + layout.slots[hoveredIndex]!.band.x + layout.slots[hoveredIndex]!.band.width, width - 150), top }}>
+            <div id={tooltipId} role="tooltip" className="chart-tooltip" style={{ left: Math.min(left + layout.slots[hoveredIndex]!.band.x + layout.slots[hoveredIndex]!.band.width, width - 150), top }}>
               <div className="chart-tooltip-title">
                 {noun} {hovered.period.label}
               </div>
@@ -174,6 +185,7 @@ export function StackedColumns({ model, format, selectedKey, onSelect, emptyText
                 </div>
               ))}
               {segmentsOf(hoveredIndex).length === 0 && <div className="text-muted">No tool calls</div>}
+              <div className="chart-tooltip-foot">Tool calls by outcome</div>
             </div>
           )}
         </div>

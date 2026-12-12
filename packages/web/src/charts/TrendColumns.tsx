@@ -11,7 +11,7 @@ import {
 } from "@agent-cost-analyzer/charts-core";
 import { useContainerWidth } from "../lib/use-container-width.js";
 import { chartTableProps } from "./chart-table-props.js";
-import { roundedTopRectPath } from "./chart-parts.js";
+import { DATA_END_RADIUS, roundedTopRectPath } from "./chart-parts.js";
 import { ColumnGaps, columnsChartName } from "./column-marks.js";
 import { ViewAsTable } from "./ViewAsTable.js";
 
@@ -136,7 +136,7 @@ export function TrendColumns({ model, format, selectedKeys = [], onSelect, empty
                   className={selected ? "chart-band chart-band--selected" : "chart-band"}
                 />
                 {slot.kind !== "unknown" && slot.bar.height > 0 && (
-                  <path d={roundedTopRectPath(left + slot.bar.x, top + slot.bar.y, slot.bar.width, slot.bar.height, 4)} fill={COLOR} data-bar={slot.key} />
+                  <path d={roundedTopRectPath(left + slot.bar.x, top + slot.bar.y, slot.bar.width, slot.bar.height, DATA_END_RADIUS)} fill={COLOR} data-bar={slot.key} />
                 )}
                 {slot.kind === "partial" && (
                   <rect

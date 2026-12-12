@@ -717,25 +717,29 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
 .chart-scroll { overflow-x: auto; }
 .chart-table-wrap { max-height: 260px; overflow: auto; }
 .chart-svg { display: block; overflow: visible; }
-.chart-grid { stroke: var(--color-neutral-300); stroke-width: 1; }
-.chart-baseline { stroke: var(--color-neutral-500); stroke-width: 1; }
+.chart-grid { stroke: var(--color-border); stroke-width: 1; }
+.chart-baseline { stroke: var(--color-border-strong); stroke-width: 1; }
 .chart-axis-text { font-size: 11px; fill: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .chart-column { cursor: pointer; outline: none; }
 .chart-band { fill: transparent; }
 .chart-column:hover .chart-band, .chart-column:focus-visible .chart-band { fill: var(--color-wash-hover); }
-.chart-band--selected, .chart-column:hover .chart-band--selected { fill: var(--color-accent-100); }
-.chart-column:focus-visible .chart-band { stroke: var(--color-accent); stroke-width: 2; }
+.chart-band--selected, .chart-column:hover .chart-band--selected { fill: var(--color-accent-tint); }
+.chart-column:focus-visible .chart-band { stroke: var(--color-focus); stroke-width: 2; }
 /* The system-prompt icicle's cells take focus (arrow keys, §3.5): the global
    focus ring, drawn inside the cell so a neighbour or the clipped row edge
    can't hide it. */
 .icicle-cell:focus-visible { outline-offset: -3px; }
+/* ChartTooltip (components/ChartTooltip): the overlay ground with a strong edge
+   and the overlay shadow, a title, value rows and a muted footer. It opens on
+   hover and on keyboard focus, and Escape closes it (the components do that). */
 .chart-tooltip {
   position: absolute; z-index: 5; min-width: 140px; pointer-events: none;
-  padding: var(--space-2) var(--space-3); font-size: 12px;
-  background: var(--color-bg); border: 1px solid var(--color-divider); box-shadow: var(--shadow-md);
+  padding: var(--space-4) var(--space-6); font-size: 12px; line-height: 18px; color: var(--color-text);
+  background: var(--color-surface-overlay); border: 1px solid var(--color-border-strong); box-shadow: var(--shadow-overlay);
 }
-.chart-tooltip-title { font-family: var(--font-heading); font-weight: var(--font-heading-weight); margin-bottom: 4px; }
-.chart-tooltip-row { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.chart-tooltip-title { font-weight: 600; margin-bottom: var(--space-2); }
+.chart-tooltip-row { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: var(--space-3); font-variant-numeric: tabular-nums; }
+.chart-tooltip-foot { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-border); color: var(--color-text-muted); font-size: 11px; line-height: 16px; }
 .chart-empty { font-size: 13px; margin: 0; }
 .hbars { display: flex; flex-direction: column; gap: 2px; }
 .hbar-row {
@@ -743,17 +747,18 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
   padding: 3px 4px; font-size: 12px; cursor: pointer;
 }
 .hbar-row:hover { background: var(--color-wash-hover); }
-.hbar-row--selected, .hbar-row--selected:hover { background: var(--color-accent-100); }
+.hbar-row--selected, .hbar-row--selected:hover { background: var(--color-accent-tint); }
 .hbar-label { font-family: var(--font-mono); font-size: 12px; }
 .hbar-track { display: flex; align-items: center; gap: 2px; min-width: 0; }
-.hbar-segment { height: 12px; min-width: 2px; }
-.hbar-segment:last-of-type { border-radius: 0 4px 4px 0; }
+/* size-bar is 12px in both densities (owner decision 2026-12-12: Dense keeps its height budget, Comfortable takes the spec bar). */
+.hbar-segment { height: var(--size-bar); min-width: 2px; }
+.hbar-segment:last-of-type { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
 /* The renderer's half of the missing-data rule for bars (charts-core): a dashed
    outline for an unknown row's gap and a hatched end for a partly known one,
    both in the muted text color, neither resting on color alone. */
 .hbar-unknown { display: inline-flex; align-items: center; gap: 6px; font-style: italic; color: var(--color-text-muted); }
-.hbar-gap { display: inline-block; height: 12px; min-width: 6px; box-sizing: border-box; border: 1px dashed var(--color-text-muted); }
-.hbar-remainder { height: 12px; min-width: 4px; box-sizing: border-box; border: 1px solid var(--color-text-muted); background: repeating-linear-gradient(45deg, var(--color-text-muted) 0 2px, transparent 2px 5px); }
+.hbar-gap { display: inline-block; height: var(--size-bar); min-width: 6px; box-sizing: border-box; border: 1px dashed var(--color-text-muted); }
+.hbar-remainder { height: var(--size-bar); min-width: 4px; box-sizing: border-box; border: 1px solid var(--color-text-muted); background: repeating-linear-gradient(45deg, var(--color-text-muted) 0 2px, transparent 2px 5px); }
 .hbar-value { margin-left: 6px; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 /* Step 15.10: on the selected row's tint the muted value fell to 4.4:1 in
    Light Modern (found by the UI check), so it takes the full text colour. */
