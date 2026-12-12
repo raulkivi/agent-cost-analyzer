@@ -81,12 +81,23 @@ body.vscode-high-contrast .session-row--selected, body.vscode-high-contrast .ses
   box-shadow: inset 2px 0 0 var(--color-accent-text);
 }
 
+/* The selected tab's underline takes the editor's link color: the button color
+   is black in High Contrast (invisible on the black ground). */
+body.vscode-light .tab[aria-selected="true"],
+body.vscode-dark .tab[aria-selected="true"],
+body.vscode-high-contrast .tab[aria-selected="true"] {
+  border-bottom-color: var(--color-accent-text);
+}
+
 /* — focus: always the editor's own focus colour — */
 body.vscode-light :focus-visible,
 body.vscode-dark :focus-visible,
 body.vscode-high-contrast :focus-visible {
   outline-color: var(--vscode-focusBorder, var(--color-accent));
 }
+body.vscode-light .tab:focus-visible,
+body.vscode-dark .tab:focus-visible,
+body.vscode-high-contrast .tab:focus-visible,
 body.vscode-light .seg-opt:has(input:focus-visible),
 body.vscode-dark .seg-opt:has(input:focus-visible),
 body.vscode-high-contrast .seg-opt:has(input:focus-visible),

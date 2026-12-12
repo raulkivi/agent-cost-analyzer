@@ -61,9 +61,9 @@ export class PanelView {
     await browser.execute((position) => (document.querySelectorAll("table tbody tr")[position] as HTMLElement).click(), index);
   }
 
-  // One option of a segmented control: the right column's tabs (Explanation,
-  // System prompt, Tools) and the centre views (Turns, Tool audit, All
+  // One option of a segmented control: the center views (Turns, Tool audit, All
   // sessions, Dashboard). Radios are visually hidden, so the label is clicked.
+  // The right column's tabs are not radios: use showTab.
   async chooseOption(label: string): Promise<void> {
     const clicked = await browser.execute((text) => {
       const option = Array.from(document.querySelectorAll<HTMLElement>("label.seg-opt")).find((element) => (element.textContent ?? "").trim() === text);
@@ -98,8 +98,14 @@ export class PanelView {
     if (!viaSelect) await this.chooseOption(label);
   }
 
-  showTab(label: string): Promise<void> {
-    return this.chooseOption(label);
+  // The right column's tabs (Explanation, System prompt, Tools): role="tab" buttons.
+  async showTab(label: string): Promise<void> {
+    const clicked = await browser.execute((text) => {
+      const tab = Array.from(document.querySelectorAll<HTMLElement>("[role='tab']")).find((element) => (element.textContent ?? "").trim() === text);
+      tab?.click();
+      return tab !== undefined;
+    }, label);
+    if (!clicked) throw new Error(`No tab "${label}" in the panel`);
   }
 
   explanationText(): Promise<string> {

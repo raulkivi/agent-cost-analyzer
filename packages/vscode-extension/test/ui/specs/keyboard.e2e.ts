@@ -90,8 +90,8 @@ suite("Keyboard only (check 1.7)", () => {
     await panel.inside(async (view) => {
       await view.focusPanel();
 
-      // The System prompt tab is a radio group: reach it, and choose with the arrow keys.
-      await tabUntil((element) => element.tag === "INPUT" && element.name === "Explanation");
+      // The right column's tabs: the selected one (Explanation) is the only tab stop; ArrowRight selects System prompt.
+      await tabUntil((element) => element.role === "tab" && element.name === "Explanation");
       await press("ArrowRight");
       await view.waitForText("System prompt breakdown");
 
