@@ -1,6 +1,6 @@
 # Changelog
 
-**Last changed:** 2026-12-11 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-12 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 All notable changes to AI Credits Analyzer, the VS Code extension, are
 documented in this file. The standalone app, Agent Cost Analyzer, has its
@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The MCP tool `get_turn` gives a turn's usage per round, one round per model request: tokens, and AI Credits where Copilot Chat's debug log records them per request. A figure the log keeps only per turn, such as an Agent Host turn's AI Credits, is unknown with a reason, never 0. Requests the turn counts that no round shows (a helper agent's request, a subagent's calls) are listed apart, so the rounds plus them add up to the turn's own figures.
 
 ### Changed
+- The panel's tables, KPI tiles, config banner and payload blocks follow the Ledger design system: table headers sit on the surface with a strong underline, rows are 28px with flat hairlines and a tinted, ruled selected row, KPI values are 24px, and the turn inspector's payload blocks sit on a sunken ground in the JSON colors. Cards no longer carry blueprint corner marks.
 - Tool-call status marks, chart series and the system prompt inspector's category colors now use the Ledger palette that matches the editor's theme kind (light, dark or high contrast). Succeeded marks are teal and failed marks crimson in every theme; a dark theme gets the dark status, prompt-category and green series colors, and High Contrast gets brighter series, status and category colors. The chat views' accent (chart bars and lines, links, primary buttons, the product mark) moves to the Ledger accent blue. Grounds, text, borders, buttons and focus still follow the editor. The hatching that tells stacked series and tool-call outcomes apart is drawn in the editor's background color instead of white, so it shows on the lighter dark and high-contrast marks, and the system prompt inspector's labels pick black or white for the color the cell really has.
 - Copilot Chat sessions load faster when you view them again: the extension keeps each parsed session in memory, up to 500 detailed sessions and 128 MiB of log files, until its debug log folder, its rows in the session store or `agent-traces.db` change. Set `AGENT_COST_ANALYZER_SESSION_CACHE=off` in the environment VS Code starts with to read every file on every view, as before.
 - The Savings view's filters (window, prices, include simulated) are kept when the panel is hidden and shown again.

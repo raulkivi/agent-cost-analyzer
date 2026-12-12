@@ -223,6 +223,15 @@ describe.each(MODES)("role aliases, %s mode", (mode) => {
 // Step 9 (Density) adopts the four size tokens in theme.css's density rules: a
 // Dense page takes the same 28px from the token that the rule had before.
 const ADOPTED_BY_DENSITY = ["--size-row", "--size-row-comfortable", "--size-control", "--size-control-comfortable"];
+// Step 7, group "data" (DataTable, StatTile, Banner, AllowanceMeter,
+// PayloadView): the component section reads these roles directly. Names the
+// alias rule does not cover and that no stand-in replaces.
+const ADOPTED_BY_DATA_COMPONENTS = [
+  "--color-accent-text", "--color-accent-tint", "--color-border", "--color-border-strong",
+  "--color-danger-text", "--color-danger-tint", "--color-focus", "--color-json-key", "--color-json-literal", "--color-json-punct",
+  "--color-surface-sunken", "--size-icon", "--space-1", "--space-2", "--space-4", "--space-6", "--space-8",
+];
+const ADOPTED = [...ADOPTED_BY_DENSITY, ...ADOPTED_BY_DATA_COMPONENTS];
 
 // Step 7 (components, controls group): the Button, FormControls, SegmentedControl,
 // Tabs and Tag rules name roles directly. Every host adapter maps every role
@@ -245,7 +254,7 @@ const ADOPTED_BY_CONTROLS = [
   "--size-icon",
   "--size-target-min",
 ];
-const isAdopted = (name: string): boolean => ADOPTED_BY_DENSITY.includes(name) || ADOPTED_BY_CONTROLS.includes(name);
+const isAdopted = (name: string): boolean => ADOPTED.includes(name) || ADOPTED_BY_CONTROLS.includes(name);
 // Step 8: the waterfall and the invalid-field borders read these roles directly.
 // theme-vscode.css and theme-mcp-host.css define them on every host, so they
 // resolve without tokens.css.
@@ -350,6 +359,7 @@ describe("names only tokens.css defines", () => {
         for (const name of roleOnly) {
           if (exempt.includes(name)) continue;
           if (path.basename(file) === "theme.css" && isAdopted(name)) continue;
+          if (path.basename(file) === "turn-payload-pretty.ts" && name.startsWith("--color-json-")) continue;
           if (new RegExp(`${name}(?![\\w-])`).test(text)) hits.push(`${path.relative(srcDir, file)} uses ${name}`);
         }
       }

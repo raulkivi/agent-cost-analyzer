@@ -278,10 +278,7 @@ export function TurnsTable({
             }}
             aria-selected={turnIndex === selectedTurnIndex}
             tabIndex={turnIndex === tabStop ? 0 : -1}
-            style={{
-              cursor: "pointer",
-              background: turnIndex === selectedTurnIndex ? "var(--color-accent-100)" : undefined,
-            }}
+            style={{ cursor: "pointer" }}
             onClick={() => onSelectTurn(turnIndex)}
             onKeyDown={(event) => handleKeyDown(event, turnIndex)}
           >

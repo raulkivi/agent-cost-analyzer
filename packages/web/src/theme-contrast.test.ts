@@ -142,7 +142,8 @@ const VSCODE_THEME_VARS: Partial<Record<Theme, { bodyClass: string; vars: Record
 
 function bodyClassOf(theme: Theme): string | undefined {
   if (theme.startsWith("standalone")) return undefined;
-  return VSCODE_THEME_VARS[theme]?.bodyClass ?? "vscode-dark";
+  // The fallback has no --vscode-* values, so its ground is the light :root: pair it with the light roles.
+  return VSCODE_THEME_VARS[theme]?.bodyClass ?? "vscode-light";
 }
 
 // The last declaration of `property` for `selector`; in a webview,
@@ -171,7 +172,9 @@ function tokens(theme: Theme): Record<string, string> {
     return { ...root, ...Object.fromEntries(mode) };
   }
   const bodyClass = bodyClassOf(theme);
-  if (!bodyClass) return root;
+  // No mode and no editor class: main.tsx still loads tokens.css, whose roles
+  // sit under a mode, so the light ones stand in for the bare :root.
+  if (!bodyClass) return { ...Object.fromEntries(roleRules.filter((rule) => rule.selectors.includes('html[data-color-mode="light"]')).flatMap((rule) => [...rule.declarations])), ...root };
   // Every rule on the bare body class, in source order: the shared token
   // rule first, then per-theme ones such as the series steps (§11.7).
   const body = vscodeRules

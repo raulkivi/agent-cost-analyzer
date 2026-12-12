@@ -95,8 +95,8 @@ describe("theme.css (vscode-extension.md §3.5)", () => {
     });
 
     it("keeps table cells to 4px 8px padding", () => {
-      expect(rule(".table th")).toMatch(/padding:\s*4px 8px/);
-      expect(rule(".table td")).toMatch(/padding:\s*4px 8px/);
+      expect(rule(".table th")).toMatch(/padding:\s*var\(--space-2\) var\(--space-4\)/);
+      expect(rule(".table td")).toMatch(/padding:\s*var\(--space-2\) var\(--space-4\)/);
     });
 
     it("keeps KPI tiles to an 18px value and 11px label", () => {

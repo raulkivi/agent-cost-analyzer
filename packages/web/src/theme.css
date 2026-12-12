@@ -710,7 +710,7 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
 }
 .session-row-check { position: absolute; top: var(--space-2); right: var(--space-3); line-height: 0; }
 /* — turns table rows take focus (arrow keys, §3.5) — */
-.table tbody tr:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.table tbody tr:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 
 /* — dialog — */
 .dialog-backdrop {
@@ -733,14 +733,30 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
 /* — tables — */
 .table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.35; }
 .table th {
-  text-align: left; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase;
+  text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--color-text-muted);
-  padding: 4px 8px; border-bottom: 1px solid var(--color-divider);
+  padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-divider);
 }
+/* Column headers: the overline on the surface with a strong underline, never
+   wrapped (Ledger v2 DataTable). Row headers in tbody and tfoot keep the plain
+   ground. */
+.table thead th {
+  position: sticky; top: 0;
+  background: var(--color-surface); border-bottom: 1px solid var(--color-border-strong);
+}
+.table th.num, .table td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .table td {
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--table-rule);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
 }
+.table .unknown { color: var(--color-text-muted); font-style: italic; }
+/* Below a table's natural width its .table-scroll box scrolls sideways and
+   the first column stays put (the spec's .table-wrap). Selected and hovered
+   rows tint the sticky cell too, since it is opaque. */
+.table-scroll .table th:first-child, .table-scroll .table td:first-child { position: sticky; left: 0; background: var(--color-bg); }
+.table-scroll .table thead th:first-child { background: var(--color-surface); z-index: 1; }
+.table-scroll .table tbody tr:hover td:first-child { background: var(--color-surface); }
+.table-scroll .table tbody tr[aria-selected="true"] td:first-child { background: var(--color-accent-tint); }
 .turns-table th, .turns-table td { padding: var(--space-2) var(--space-3); }
 /* A link-button in a cell is text, not a 26px control: it must not make the
    row taller than its one line. */
@@ -760,7 +776,8 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
    its vertical padding so the row stays one line tall. */
 .table td.cell-session { padding-block: 0; }
 .table .cell-session .btn-ghost { display: inline-block; min-height: 24px; line-height: 22px; }
-.table tbody tr:hover { background: var(--table-row-hover-wash); }
+.table tbody tr:hover { background: var(--color-surface); }
+.table tbody tr[aria-selected="true"] { background: var(--color-accent-tint); box-shadow: inset 2px 0 0 var(--color-accent); }
 
 /* — truncation helper, applied per-spec to card titles, table Trigger/Model
      cells, tool names, and file paths — pair with a native title attribute
@@ -835,11 +852,14 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
 
 /* — audit stat tiles and status tags — */
 .stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: var(--space-2); }
-.stat-tile { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-divider); }
+.stat-tile {
+  display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) var(--space-3);
+  background: var(--color-surface); border: 1px solid var(--color-border);
+}
 .stat-tile-label { font-size: 11px; line-height: 1.25; color: var(--color-text-muted); }
 .stat-tile--wide { grid-column: span 2; }
 .stat-tile-value { font-size: 18px; font-weight: 500; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.stat-tile-value--alert { color: var(--alert-text); }
+.stat-tile-value--alert { color: var(--color-danger-text); }
 .stat-tiles-footnote { margin: var(--space-2) 0 0; font-size: 11px; color: var(--color-text-muted); }
 .stat-tile-note { font-size: 11px; line-height: 1.25; color: var(--color-text-muted); }
 .status-tag { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 12px; font-weight: 500; line-height: 16px; padding: var(--space-1) var(--space-4); border: 1px solid var(--color-border-strong); white-space: nowrap; }
@@ -988,7 +1008,7 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
 .cost-compare { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .cost-compare-scroll { position: relative; max-height: 420px; overflow: auto; }
 .cost-compare-table { font-size: 13px; }
-.table td.num, td.num { font-variant-numeric: tabular-nums; }
+td.num { font-variant-numeric: tabular-nums; }
 .cost-compare-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .cost-compare-table td.num { white-space: nowrap; }
 .cost-compare-table thead th { vertical-align: bottom; }
@@ -998,7 +1018,6 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
   border-bottom: 1px solid var(--table-rule);
 }
 .cost-compare-table tfoot th, .cost-compare-table tfoot td { font-weight: 600; border-top: 1px solid var(--color-divider); }
-.cost-compare-table tr[aria-selected="true"] { background: var(--color-accent-100); }
 .cost-row-name { display: inline-flex; align-items: center; gap: var(--space-2); }
 .cost-details-button { font-size: 12px; padding: 2px 8px; }
 .cost-details { margin: 0; display: flex; flex-direction: column; gap: var(--space-2); font-size: 13px; }
@@ -1169,7 +1188,14 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .inspector-tool-call { display: flex; flex-direction: column; gap: var(--space-2); }
 .inspector-reasoning { margin-top: var(--space-2); border-top: 1px solid var(--color-divider); padding-top: var(--space-2); }
 .inspector-reasoning--row { display: flex; align-items: center; gap: var(--space-2); }
-.payload-pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--font-mono); font-size: 12px; line-height: 1.6; }
+/* The spec's .payload. Its height cap sits on the wrapper that holds one or
+   more blocks (args/result 140px, added messages 260px, response 320px,
+   reasoning 200px), and lines wrap instead of scrolling sideways. */
+.payload-pre {
+  margin: 0; padding: var(--space-4) var(--space-6); white-space: pre-wrap; word-break: break-word;
+  font: 400 12px/18px var(--font-mono);
+  background: var(--color-surface-sunken); border: 1px solid var(--color-border);
+}
 
 /* — system prompt inspector (Ledger v2 step 15: PromptPart, CompositionBar) —
    Color marks the category in the margin and never sits behind text. The
@@ -1242,6 +1268,16 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
   padding: var(--space-6) var(--space-4); text-align: center; font-size: 13px;
 }
 .async-empty-body { max-width: 420px; }
+/* Banner (Ledger v2): info on the accent tint, errors on the danger tint. */
+.banner { padding: var(--space-6); background: var(--color-accent-tint); border: 1px solid var(--color-border); }
+.banner--error { background: var(--color-danger-tint); }
+.banner-title { font-weight: 600; }
+.banner-icon {
+  width: var(--size-icon); height: var(--size-icon); flex: none; display: flex; align-items: center; justify-content: center;
+  border: 1px solid currentColor; font-size: 12px; line-height: 1; color: var(--color-accent-text);
+}
+.banner-icon[data-severity="optional"] { color: var(--color-text-muted); }
+.banner--error .banner-icon { color: var(--color-danger-text); }
 .async-error { display: flex; flex-direction: column; gap: var(--space-3); font-size: 13px; }
 .async-error-message {
   display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-2) var(--space-3);
@@ -1486,8 +1522,12 @@ html[data-color-mode] body {
 html[data-color-mode] .blueprint,
 html[data-color-mode] .card,
 html[data-color-mode] .audit-section,
-html[data-color-mode] .stat-tile,
 html[data-color-mode] .table-scroll { background: var(--color-bg); }
+/* Dense KPI tiles keep the Phase 17 budget (80px high): tighter padding and
+   leading than the spec's Comfortable tile. */
+html[data-color-mode] .stat-tile { padding: 3px 6px; }
+html[data-color-mode] .stat-tile-label,
+html[data-color-mode] .stat-tile-note { line-height: 1.1; }
 html[data-color-mode] .blueprint > .corner { display: none; }
 
 html[data-color-mode] h1,
@@ -1499,11 +1539,16 @@ html[data-color-mode] h2 { font-size: 18px; }
 html[data-color-mode] h3 { font-size: 15px; }
 html[data-color-mode] h4 { font-size: 13px; }
 
-html[data-color-mode] .table th,
 html[data-color-mode] .card-kicker,
-html[data-color-mode] .stat-tile-label,
 html[data-color-mode] h6 {
   font-family: var(--font-body); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+/* The data components' headers and labels are the spec's overline (11px, 600,
+   0.08em), not the 0.12em kicker above. */
+html[data-color-mode] .table th,
+html[data-color-mode] .stat-tile-label {
+  font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--color-text-muted);
 }
 /* A header that is already a sentence-case group stays one (see .sim-group). */
@@ -1532,11 +1577,8 @@ html[data-color-mode] .seg-opt { padding-inline: 7px; }
    (and needs no VS Code focus mapping: this never reaches the webview). */
 html[data-color-mode] .seg-opt:has(input:checked) { outline-color: var(--color-bg); }
 /* Tighter note and label leading keeps wrapped KPI tiles within 80px. */
-html[data-color-mode] .stat-tile { padding: 3px 6px; }
 html[data-color-mode] .audit-section { padding: 6px; }
 html[data-color-mode] .insights-main { gap: var(--space-3); }
-html[data-color-mode] .stat-tile-label,
-html[data-color-mode] .stat-tile-note { line-height: 1.1; }
 
 /* 12px with tighter leading keeps wrapped rows within the Phase 17
    height budget. */
@@ -1549,7 +1591,11 @@ html[data-color-mode] .stat-tile-value,
 html[data-color-mode] .chart-axis-text,
 html[data-color-mode] .hbar-value,
 html[data-color-mode] .listbox-count { font-family: var(--font-body); font-variant-numeric: tabular-nums; }
-html[data-color-mode] .stat-tile-value { font-size: 16px; font-weight: 400; }
+html[data-color-mode] .stat-tile-value { font-size: 16px; font-weight: 500; }
+/* After the ledger's dense sizes above, so Comfortable wins at equal specificity. */
+html[data-density="comfortable"] .stat-tile { padding: var(--space-6) var(--space-8); gap: var(--space-2); }
+html[data-density="comfortable"] .stat-tile-value { font-size: 28px; line-height: 34px; }
+html[data-density="comfortable"] .stat-tile-note { font-size: 12px; line-height: 18px; }
 /* Fifteen columns must fit the 880px Learn center without sideways
    scrolling: slimmer cell padding and a smaller, less tracked header. */
 html[data-color-mode] .turns-table th,
@@ -1582,17 +1628,19 @@ html[data-color-mode] .dialog-body { opacity: 1; }
 
 .allowance-meter {
   --c: var(--color-accent);
-  position: relative; display: inline-block; flex: none; width: 56px; height: 10px;
-  border: 1px solid var(--color-control-border, var(--color-divider)); background: var(--color-surface);
+  position: relative; display: inline-block; flex: none; width: 56px; height: 6px;
+  background: var(--color-surface-sunken); box-shadow: inset 0 0 0 1px var(--color-border);
 }
-.allowance-meter--near { --c: var(--color-status-interrupted); }
-.allowance-meter--over { --c: var(--color-status-error); }
+/* Near the limit deliberately avoids the status colors and rust: the fill
+   turns to the text color and the words beside it say so. */
+.allowance-meter--near { --c: var(--color-text); }
+.allowance-meter--over { --c: var(--color-danger-text); }
 .allowance-meter-fill { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p) * 1%); background: var(--c); }
 .allowance-meter-open {
   position: absolute; top: 0; bottom: 0; left: calc(var(--p) * 1%); width: 12px; max-width: calc(100% - var(--p) * 1%);
   background: repeating-linear-gradient(135deg, var(--c) 0 1px, transparent 1px 4px); border-left: 1px dashed var(--c);
 }
-.allowance-meter-tick { position: absolute; top: -3px; bottom: -3px; left: calc(var(--w) * 1%); width: 1px; background: var(--color-text); }
+.allowance-meter-tick { position: absolute; top: -3px; bottom: -3px; left: calc(var(--w) * 1%); width: 1px; background: var(--color-border-strong); }
 .allowance-meter-cap { position: absolute; right: -5px; top: -3px; bottom: -3px; width: 3px; background: var(--c); }
 .allowance-meter--large { display: block; width: 100%; height: 12px; }
 .allowance-scale { position: relative; height: 14px; margin-top: 4px; font-size: 11px; color: var(--color-text-muted); }
