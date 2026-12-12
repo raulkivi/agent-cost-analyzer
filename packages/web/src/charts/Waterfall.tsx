@@ -10,7 +10,7 @@ import { ViewAsTable } from "./ViewAsTable.js";
 // waterfall, from period A's cost through the usage, price and mix effects
 // to period B's. Totals stand on the axis; effects float between the levels
 // they move between, joined by dashed connectors. Increases and decreases
-// use the diverging pair and always carry their written sign (never color
+// use the cost-direction roles and always carry their written sign (never color
 // alone); "View as table" gives the same figures. A thin renderer: the
 // levels, the missing-data rule and the table come from the chart core.
 

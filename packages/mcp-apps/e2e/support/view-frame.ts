@@ -325,13 +325,14 @@ export class PriceChangesView {
     return dash !== "" && dash !== "none";
   }
 
-  // The colour family of a percentage written in an entry ("+25.00 %" red, "−20.00 %" green).
+  // The color family of a percentage written in an entry ("+25.00 %" red, "−20.00 %" blue).
   async percentHue(percent: Locator): Promise<Hue> {
     const colour = await percent.evaluate((element) => getComputedStyle(element).color);
     const [red, green, blue] = (colour.match(/[\d.]+/g) ?? []).map(Number);
     if (red === undefined || green === undefined || blue === undefined) return "other";
     if (red > green * 1.3 && red > blue * 1.3) return "red";
     if (green > red * 1.15 && green > blue * 1.15) return "green";
+    if (blue > red * 1.3 && blue > green * 1.15) return "blue";
     return "other";
   }
 }
