@@ -232,7 +232,10 @@ const ADOPTED_BY_DATA_COMPONENTS = [
   "--color-danger-text", "--color-danger-tint", "--color-focus", "--color-json-key", "--color-json-literal", "--color-json-punct",
   "--color-surface-sunken", "--size-icon", "--space-1", "--space-2", "--space-4", "--space-6", "--space-8",
 ];
-const ADOPTED = [...ADOPTED_BY_DENSITY, ...ADOPTED_BY_DATA_COMPONENTS];
+// Step 10 (empty, loading and error states): the dashed frame's padding and the
+// help line's measure.
+const ADOPTED_BY_ASYNC_STATES = ["--space-12", "--space-16", "--size-measure"];
+const ADOPTED = [...ADOPTED_BY_DENSITY, ...ADOPTED_BY_DATA_COMPONENTS, ...ADOPTED_BY_ASYNC_STATES];
 
 // Step 7 (components, controls group): the Button, FormControls, SegmentedControl,
 // Tabs and Tag rules name roles directly. Every host adapter maps every role
