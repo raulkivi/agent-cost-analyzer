@@ -72,6 +72,15 @@ body.vscode-high-contrast .text-muted {
 /* The HC button color is black, which vanishes on the sunken (black) track. */
 body.vscode-high-contrast .async-progress-bar { background: var(--color-focus); }
 
+/* The current session row's rule takes the editor's link color: the button color
+   is black in High Contrast (invisible on the black ground) and only 2.7:1 on the
+   row's tint in the fallback and Dark Modern. */
+body.vscode-light .session-row--selected, body.vscode-light .session-row--selected:hover,
+body.vscode-dark .session-row--selected, body.vscode-dark .session-row--selected:hover,
+body.vscode-high-contrast .session-row--selected, body.vscode-high-contrast .session-row--selected:hover {
+  box-shadow: inset 2px 0 0 var(--color-accent-text);
+}
+
 /* — focus: always the editor's own focus colour — */
 body.vscode-light :focus-visible,
 body.vscode-dark :focus-visible,

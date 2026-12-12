@@ -123,6 +123,8 @@ export function SessionList({
                     )}
                     {session.turnCount} {session.turnCount === 1 ? "turn" : "turns"}
                     {session.costAiCredits.known && <> · {formatAiCredits(session.costAiCredits)} AI Credits</>}
+                    {/* Learn scenarios carry no cost, so only sessions say it is unknown. */}
+                    {!session.costAiCredits.known && mode === "analyze" && <> · cost unknown</>}
                   </span>
                   {/* A cost explanation, so it stays visible (never hide estimate/unknown labels). */}
                   {session.subagentSpend && (

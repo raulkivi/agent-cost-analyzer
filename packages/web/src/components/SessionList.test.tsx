@@ -44,7 +44,7 @@ describe("SessionList", () => {
     const sessions = [makeSession({ id: "s1", title: "Real session", turns: [], turnCount: 7 })];
     render(<SessionList mode="analyze" sessions={sessions} selectedSessionId={null} onSelect={vi.fn()} />);
 
-    expect(screen.getByText("7 turns")).toBeInTheDocument();
+    expect(screen.getByText(/^7 turns/)).toBeInTheDocument();
   });
 
   it("renders a session's AI Credits total, rounded to 2 decimal places, when known", () => {
@@ -62,7 +62,7 @@ describe("SessionList", () => {
     ];
     render(<SessionList mode="analyze" sessions={sessions} selectedSessionId={null} onSelect={vi.fn()} />);
 
-    expect(screen.getByText("2 turns")).toBeInTheDocument();
+    expect(screen.getByText("2 turns · cost unknown")).toBeInTheDocument();
     expect(screen.queryByText(/AI Credits/)).not.toBeInTheDocument();
   });
 
