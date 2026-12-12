@@ -38,7 +38,6 @@ body.vscode-high-contrast {
      dark editor background too. */
   --color-accent-100: color-mix(in srgb, var(--vscode-focusBorder, #5980a6) 20%, var(--vscode-editor-background, #f2f2f3));
   --color-accent-800: var(--vscode-editor-foreground, #2c455d);
-  --color-accent-2-100: color-mix(in srgb, var(--vscode-descriptionForeground, #728fab) 16%, var(--vscode-editor-background, #f2f2f3));
   --color-accent-2-800: var(--vscode-descriptionForeground, #314457);
   --color-neutral-100: color-mix(in srgb, var(--vscode-editor-foreground, #1d1f20) 8%, var(--vscode-editor-background, #f2f2f3));
   --color-neutral-200: color-mix(in srgb, var(--vscode-editor-foreground, #1d1f20) 14%, var(--vscode-editor-background, #f2f2f3));

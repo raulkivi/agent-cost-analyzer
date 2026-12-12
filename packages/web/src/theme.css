@@ -15,7 +15,6 @@
   --color-surface: #e9e9ea;
   --color-text: #1d1f20;
   --color-accent: #5980a6;
-  --color-accent-2: #728fab;
   --color-divider: color-mix(in srgb, #1d1f20 16%, transparent);
 
   /* Text-safe roles (WCAG AA, 4.5:1 — theme-contrast.test.ts): muted text,
@@ -34,7 +33,6 @@
   --color-neutral-400: #b7b7ba;
   --color-neutral-500: #98989b;
   --color-neutral-600: #7a7a7d;
-  --color-neutral-700: #5d5d60;
   --color-neutral-800: #424244;
   --color-neutral-900: #2b2b2d;
 
@@ -44,16 +42,12 @@
   --color-accent-400: #94bce3;
   --color-accent-500: #749dc4;
   --color-accent-600: #597ea3;
-  --color-accent-700: #416180;
   --color-accent-800: #2c455d;
-  --color-accent-900: #1d2d3d;
 
-  --color-accent-2-100: #eef6ff;
   --color-accent-2-200: #d6ebff;
   --color-accent-2-300: #bdd8f2;
   --color-accent-2-400: #9ebbd8;
   --color-accent-2-500: #7e9cb8;
-  --color-accent-2-600: #627d98;
   --color-accent-2-700: #486077;
   --color-accent-2-800: #314457;
   --color-accent-2-900: #1f2d3a;
@@ -346,31 +340,22 @@ html[data-color-mode="contrast"] {
   --shadow-lg: none;
 }
 
-/* Role aliases (Ledger v2 phase 5, steps 3 and 4): the old ramp names follow
-   the role from tokens.css in both modes. Step 3 aliased the four that already
-   equalled their role. Step 4 aliased the eight that differed, so the app's
-   colors moved to the Ledger values (the owner reviewed before/after
-   screenshots first), and removed this file's own status and series
-   declarations, so tokens.css supplies those too. Step 8 moved the cost
-   direction to --color-cost-up and --color-cost-down, and the waterfall reads
-   them directly. Step 12 removes this rule
-   once nothing uses the old names.
+/* Role aliases (Ledger v2 phase 5, steps 3, 4 and 12): five old ramp names
+   still follow the role from tokens.css in the standalone app's four modes.
+   Step 12 removed the other seven (nothing read them in the standalone app).
+   These five stay because the VS Code webview and the MCP Apps views set no
+   data-color-mode and compute the old name to a different color than the
+   role; replacing a use would move it there (theme-old-names.test.ts lists
+   why). Remove one when its last use goes.
    Keep it top-level and flat: the contrast harness reads flat rules only. */
 html[data-color-mode="light"],
 html[data-color-mode="dark"],
 html[data-color-mode="paper"],
 html[data-color-mode="contrast"] {
-  --color-neutral-700: var(--color-text-muted);
   --color-accent-100: var(--color-accent-tint);
-  --color-accent-600: var(--color-accent);
-  --color-accent-2-100: var(--color-rust-tint);
-  --color-accent-2: var(--color-rust);
-  --color-accent-2-600: var(--color-rust-text);
   --color-control-border: var(--color-border-strong);
   --color-neutral-100: var(--color-surface-sunken);
-  --color-accent-700: var(--color-accent-text);
   --color-accent-800: var(--color-accent-fill-hover);
-  --color-accent-900: var(--color-accent-fill-active);
   --color-divider: var(--color-border);
 }
 

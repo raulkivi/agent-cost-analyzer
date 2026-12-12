@@ -118,26 +118,16 @@ const pair = (old: string, role: string, light: string, dark: string, now: [stri
   now: { light: now[0], dark: now[1] },
 });
 
-// Equal to the role in light and in dark already: aliased in step 3, no change.
-const UNCHANGED_ALIASES: Pair[] = [
-  pair("--color-neutral-700", "--color-text-muted", "#5c5752", "#9fa4ab"),
-  pair("--color-accent-100", "--color-accent-tint", "#dde3ea", "#243246"),
-  pair("--color-accent-600", "--color-accent", "#5b7698", "#6a9fcc"),
-  pair("--color-accent-2-100", "--color-rust-tint", "#f0ddd5", "#3a2a27"),
-];
-
-// Differed from the role in at least one mode: aliased in step 4, so the app's
-// colors move to the Ledger value (the owner approved the before/after
+// The five aliases step 12 keeps (theme-old-names.test.ts says why). They
+// differed from the role in at least one mode: aliased in step 4, so the app's
+// colors moved to the Ledger value (the owner approved the before/after
 // screenshots). The divider was a mix with transparency and is now the flat
 // border role.
 const MOVED_ALIASES: Pair[] = [
-  pair("--color-accent-2", "--color-rust", "#b86b52", "#e8704f", ["#b86b52", "#dc6443"]),
-  pair("--color-accent-2-600", "--color-rust-text", "#9b5641", "#ec8a6e", ["#8f4f3b", "#ec8a6e"]),
+  pair("--color-accent-100", "--color-accent-tint", "#dde3ea", "#243246"),
   pair("--color-control-border", "--color-border-strong", "#7d766f", "#6b737e", ["#7d766f", "#7d8590"]),
   pair("--color-neutral-100", "--color-surface-sunken", "#e2ddd9", "#252f3d", ["#e2ddd9", "#10161e"]),
-  pair("--color-accent-700", "--color-accent-text", "#4b607c", "#8ab4da", ["#4b607c", "#7aaad4"]),
   pair("--color-accent-800", "--color-accent-fill-hover", "#34445a", "#b3cde6", ["#34445a", "#8ab4da"]),
-  pair("--color-accent-900", "--color-accent-fill-active", "#26313f", "#d4e3f1", ["#26313f", "#b3cde6"]),
   pair(
     "--color-divider",
     "--color-border",
@@ -147,7 +137,7 @@ const MOVED_ALIASES: Pair[] = [
   ),
 ];
 
-const ALIASED: Pair[] = [...UNCHANGED_ALIASES, ...MOVED_ALIASES];
+const ALIASED: Pair[] = MOVED_ALIASES;
 
 // Status and series names both stylesheets declare. Step 4 removes theme.css's
 // own declarations from the mode blocks, so these take the tokens.css value;
@@ -209,10 +199,6 @@ describe("tokens.css in the standalone app", () => {
 });
 
 describe.each(MODES)("role aliases, %s mode", (mode) => {
-  it.each(UNCHANGED_ALIASES.map((one) => [one.old, one] as const))("%s equals its role's value from tokens.json and kept its value", (_old, one) => {
-    expect(resolve(`var(${one.role})`, tokensOnly(mode)), one.role).toBe(one.was[mode].toLowerCase());
-  });
-
   it.each(MOVED_ALIASES.map((one) => [one.old, one] as const))("%s now follows its role and shows the Ledger value", (_old, one) => {
     expect(resolve(`var(${one.role})`, tokensOnly(mode)), one.role).toBe(one.now[mode].toLowerCase());
     expect(resolve(loaded(mode).get(one.old)!, loaded(mode)), one.old).toBe(one.now[mode].toLowerCase());
