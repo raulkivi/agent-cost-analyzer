@@ -6,7 +6,6 @@ import { AdviceExportDialog } from "../components/AdviceExportDialog.js";
 import { AdviceExportTriggerBar } from "../components/AdviceExportTriggerBar.js";
 import { SessionList } from "../components/SessionList.js";
 import { AsyncView } from "../components/ui/AsyncView.js";
-import { Blueprint } from "../components/ui/Blueprint.js";
 import type { HostCapabilities } from "../host/host-capabilities.js";
 import type { Mode } from "../routes/shell-view.js";
 import { EMPTY_STATES } from "./empty-states.js";
@@ -109,20 +108,18 @@ interface EmptyListProps {
 function EmptyList({ mode, acrossProviders, onOpenDashboard }: EmptyListProps) {
   return (
     <div className="empty-state-wrap">
-      <Blueprint className="empty-state-card">
-        <AsyncView
-          status="empty"
-          loadingText=""
-          empty={{
-            title: EMPTY_STATES[mode].title,
-            body: EMPTY_STATES[mode].body,
-            action:
-              mode === "analyze"
-                ? { label: acrossProviders ? "Open the dashboard across all providers" : "Open the dashboard", onClick: onOpenDashboard }
-                : undefined,
-          }}
-        />
-      </Blueprint>
+      <AsyncView
+        status="empty"
+        loadingText=""
+        empty={{
+          title: EMPTY_STATES[mode].title,
+          body: EMPTY_STATES[mode].body,
+          action:
+            mode === "analyze"
+              ? { label: acrossProviders ? "Open the dashboard across all providers" : "Open the dashboard", onClick: onOpenDashboard }
+              : undefined,
+        }}
+      />
     </div>
   );
 }

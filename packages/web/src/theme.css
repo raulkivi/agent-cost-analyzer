@@ -377,8 +377,7 @@ html[data-color-mode="contrast"] {
 /* In High contrast the hairline role is a bright gray (6:1 on black), which
    leaves the accent marks drawn over a divider-colored track at 1.8:1. Those
    tracks take a dark ground instead, so the marks reach 3:1. */
-html[data-color-mode="contrast"] .savings-bar,
-html[data-color-mode="contrast"] .async-progress { background: var(--color-neutral-200); }
+html[data-color-mode="contrast"] .savings-bar { background: var(--color-neutral-200); }
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -1151,7 +1150,6 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .nav-field { display: flex; align-items: center; gap: var(--space-1); margin-left: var(--space-2); }
 .fetch-error { font-size: 12px; margin: var(--space-2) var(--space-4) 0; color: var(--color-accent-800); }
 .empty-state-wrap { padding: var(--space-8) var(--space-4); display: flex; justify-content: center; }
-.empty-state-card { max-width: 460px; }
 .app-grid { display: grid; gap: var(--space-4); padding: var(--space-4); align-items: start; }
 .learn-simulation-bar { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3); }
 .session-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3); }
@@ -1165,19 +1163,31 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 
 /* — AsyncView (§3.5 States, mock-up board 5): skeleton after 300 ms, empty,
      error and partial-data states — */
+.async-view { display: contents; }
 .async-skeleton { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) 0; }
-.async-progress { height: 2px; overflow: hidden; background: var(--color-divider); }
-.async-progress-bar { width: 35%; height: 100%; background: var(--color-accent); animation: async-progress 1.2s ease-in-out infinite; }
-@keyframes async-progress { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
-.async-skeleton-blocks { display: flex; flex-direction: column; gap: 6px; }
-.async-skeleton-line { height: 14px; background: var(--color-neutral-200); }
-.async-skeleton-row { height: 22px; background: var(--color-neutral-100); }
-.async-skeleton-card { height: 64px; background: var(--color-neutral-100); }
-.async-empty {
-  display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
-  padding: var(--space-6) var(--space-4); text-align: center; font-size: 13px;
+.async-progress { height: 2px; overflow: hidden; background: var(--color-surface-sunken); }
+.async-progress-bar { width: 40%; height: 100%; background: var(--color-accent); }
+/* The bar slides only when the user allows motion; otherwise it is a static
+   40% mark. The skeleton never animates. */
+@media (prefers-reduced-motion: no-preference) {
+  .async-progress-bar { animation: async-progress 1.4s ease-in-out infinite; }
 }
-.async-empty-body { max-width: 420px; }
+@keyframes async-progress { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.async-skeleton-blocks { display: flex; flex-direction: column; gap: var(--space-3); }
+.async-skeleton-line { width: 60%; height: 12px; background: var(--color-surface-sunken); }
+.async-skeleton-row { height: var(--size-row); background: var(--color-surface-sunken); }
+.async-skeleton-card { height: 64px; background: var(--color-surface-sunken); }
+/* Sunken is black on black in High contrast, so the blocks keep an edge. */
+html[data-color-mode="contrast"] .async-skeleton-line,
+html[data-color-mode="contrast"] .async-skeleton-row,
+html[data-color-mode="contrast"] .async-skeleton-card { outline: 1px solid var(--color-border); }
+.async-empty {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4);
+  padding: var(--space-16) var(--space-12); border: 1px dashed var(--color-border-strong); max-width: 560px;
+}
+.async-empty-icon { width: 24px; height: 24px; flex: none; color: var(--color-text-muted); }
+.async-empty-title { font: 600 15px/20px var(--font-body); margin: 0; color: var(--color-text); }
+.async-empty-body { margin: 0; color: var(--color-text-muted); max-width: var(--size-measure); }
 /* Banner (Ledger v2): info on the accent tint, errors on the danger tint. */
 .banner { padding: var(--space-6); background: var(--color-accent-tint); border: 1px solid var(--color-border); }
 .banner--error { background: var(--color-danger-tint); }
@@ -1191,14 +1201,14 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .async-error { display: flex; flex-direction: column; gap: var(--space-3); font-size: 13px; }
 .async-error-message {
   display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-danger-text); background: var(--color-danger-tint);
+  border: 1px solid var(--color-danger-text); background: var(--color-danger-tint); color: var(--color-text);
 }
 .async-error-icon { color: var(--color-danger-text); font-weight: 700; }
 .async-error-details { margin: 2px 0; word-break: break-word; }
 .async-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .async-partial {
   display: flex; gap: var(--space-2); align-items: flex-start; margin-bottom: var(--space-2);
-  padding: var(--space-2) var(--space-3); font-size: 12px; border: 1px solid var(--color-divider);
+  padding: var(--space-2) var(--space-3); font-size: 12px; border: 1px solid var(--color-border);
 }
 
 /* — reduced motion (Phase 10 plan §3.5 Accessibility): no transition,
