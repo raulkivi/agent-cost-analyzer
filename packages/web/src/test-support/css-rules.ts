@@ -33,3 +33,16 @@ export function declaredValues(css: string, selector: string): Map<string, strin
     .filter(([name]) => name.startsWith("--"));
   return new Map(entries);
 }
+
+/**
+ * Declarations (custom properties excluded) of every rule that lists `selector`
+ * exactly, in source order; a later declaration of a property replaces an earlier one.
+ * Class-contract tests read the component section of theme.css with it.
+ */
+export function declaredProperties(css: string, selector: string): Map<string, string> {
+  const entries = parseRules(css)
+    .filter((rule) => rule.selectors.includes(selector))
+    .flatMap((rule) => rule.declarations)
+    .filter(([name]) => !name.startsWith("--"));
+  return new Map(entries);
+}

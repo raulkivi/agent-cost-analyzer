@@ -109,6 +109,7 @@ Confirmed: **step-by-step PRs**, with aliases so nothing breaks in between. Each
 7. **Components.**
    *Test:* each component's existing `*.test.tsx` plus a class-contract test per component (renders the classes in `bundle.css`).
    *Change:* port `bundle.css` from this system into `theme.css`'s component section, and remove `Blueprint` from in-app cards.
+   *Done, controls group (2026-12-12, owner screenshot approval pending):* Button, FormControls, SegmentedControl, Tabs and Tag. Class-contract tests: `components/ui/{Button,FormControls,SegmentedControl,Tag}.contract.test.tsx` and `components/mcp-setup/ClientNav.contract.test.tsx` (Tabs). App names kept: `.btn-secondary` is the plain `.btn`, `.tag-accent-2` is the spec's `.tag-rust`, `.tag-mono` is `.tag-code`, `.field > label` is `.field-label`, `select.input` is `.select`, and a checked radio is the spec's `aria-pressed`. Not ported: the preview-only `.is-*` classes and `.search`. `.tabs`, `.tab` and `.tab-count` are ported with no markup using them yet. The segmented option keeps the app's 10px (7px standalone) side padding because 12px does not fit the Analyze toolbar.
 8. **Cost colors.**
    *Test:* waterfall and delta tests assert that the sign is present in the text and that the color comes from `color-cost-up` or `color-cost-down`.
    *Change:* replace `--color-diverging-*` and `--view-text-rise/fall`.

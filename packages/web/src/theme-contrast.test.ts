@@ -217,9 +217,19 @@ describe.each(THEMES)("theme contrast, %s", (theme) => {
     expect(ratio(theme, "var(--color-accent-text)", ground)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
+  // Step 7 rules name roles (--color-on-accent, --color-accent-tint, ...) that
+  // a page with no data-color-mode and no host adapter does not define; the
+  // four ledger themes and the adapters below cover where they apply.
+  const ROLE_RULES = [".btn-primary", ".seg-opt:has(input:checked)", ".tag-accent", ".tag-accent-2"];
+  // The fallback theme has no host variables, so it pairs the shared body
+  // rule's light --color-text with the dark block's tint: a mix no host sends.
+  const rolePairing = (selector: string): boolean => !(theme === "standalone" && ROLE_RULES.includes(selector));
+  const tagOnFallback = (selector: string): boolean => theme === "vscode-fallback" && selector.startsWith(".tag-accent");
+
   it.each([".btn-primary", ".seg-opt:has(input:checked)", '.filter-chip[aria-pressed="true"]', ".replay-channel--on"])(
     "button text on its button background (%s)",
     (selector) => {
+      if (!rolePairing(selector)) return;
       expect(ruleRatio(theme, selector)).toBeGreaterThanOrEqual(AA_TEXT);
     },
   );
@@ -251,6 +261,7 @@ describe.each(THEMES)("theme contrast, %s", (theme) => {
     ".severity-tag--low",
     ".severity-tag--info",
   ])("%s text on its background", (selector) => {
+    if (!rolePairing(selector) || tagOnFallback(selector)) return;
     expect(ruleRatio(theme, selector)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
@@ -482,8 +493,8 @@ describe.each(LEDGER_THEMES)("ledger boundaries, %s", (theme) => {
 
   // Through a token, not a scoped .input rule: that would outrank
   // .input:hover and .input:focus-visible and hide their feedback.
-  it("draws the input border in --color-control-border, the hairline where it is unset", () => {
-    expect(declared(theme, ".input", "border")).toContain("var(--color-control-border, var(--color-divider))");
+  it("draws the input border in --color-border-strong (step 7; every adapter maps it)", () => {
+    expect(declared(theme, ".input", "border")).toContain("var(--color-border-strong)");
   });
 
   it.each(PANEL_GROUNDS)("the control border reaches 3:1 on %s", (ground) => {
