@@ -44,6 +44,8 @@ export interface ShellBootstrap {
   // The profile's flags, or the fallback until it settles.
   features: ProductFeatures;
   health: HealthResponse | null;
+  // The health request failed; health stays null, so only this tells that from still waiting.
+  healthFailed: boolean;
   // The vendor profiles behind Learn's model picker and the replay's:
   // fetched here because both features share them.
   vendorProfiles: VendorProfileSummary[];
@@ -55,6 +57,7 @@ export interface ShellBootstrap {
 // requests they make: the providers, the profile, then the health.
 export function useShellBootstrap({ performanceMarks, routeSource, lastRouteStorage, onError }: ShellBootstrapOptions): ShellBootstrap {
   const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [healthFailed, setHealthFailed] = useState(false);
   const [vendorProfiles, setVendorProfiles] = useState<VendorProfileSummary[]>([]);
   const [productProfile, setProductProfile] = useState<ProductProfile | null>(null);
   const [profileSettled, setProfileSettled] = useState(false);
@@ -93,9 +96,12 @@ export function useShellBootstrap({ performanceMarks, routeSource, lastRouteStor
   useEffect(() => {
     fetchHealth()
       .then(setHealth)
-      .catch((error: Error) => onError(error.message));
+      .catch((error: Error) => {
+        setHealthFailed(true);
+        onError(error.message);
+      });
   }, []);
 
   const currentRoute = () => parseRoute(source.current());
-  return { route, currentRoute, nav, notice, notify, logProviders, productProfile, profileSettled, features, health, vendorProfiles };
+  return { route, currentRoute, nav, notice, notify, logProviders, productProfile, profileSettled, features, health, healthFailed, vendorProfiles };
 }

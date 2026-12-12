@@ -13,6 +13,8 @@ import { DensitySwitch } from "./DensitySwitch.js";
 interface DisplayMenuProps {
   colorMode?: { preference: ThemePreference; onChange: (preference: ThemePreference) => void };
   density?: { preference: DensityPreference; onChange: (preference: DensityPreference) => void };
+  // The muted last line, e.g. "Server: ok · v1.0.0"; omitted, no line.
+  serverLine?: string;
 }
 
 // The header's one "Display" button: the header has no room for the display
@@ -20,7 +22,7 @@ interface DisplayMenuProps {
 // panel open, so a theme and a density can be tried in turn. Like the column
 // chooser: Escape closes it, back on its button, and a press outside closes it
 // without moving the focus.
-export function DisplayMenu({ colorMode, density }: DisplayMenuProps) {
+export function DisplayMenu({ colorMode, density, serverLine }: DisplayMenuProps) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -80,6 +82,7 @@ export function DisplayMenu({ colorMode, density }: DisplayMenuProps) {
               <DensitySwitch {...density} />
             </div>
           )}
+          {serverLine && <p className="display-menu-server">{serverLine}</p>}
         </div>
       )}
     </div>

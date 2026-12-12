@@ -36,7 +36,7 @@ export async function expectHeaderControls(): Promise<void> {
   expect(await screen.findByText("Agent Cost Analyzer")).toBeInTheDocument();
   expect(screen.getByLabelText("Retention threshold")).toHaveValue(200);
   expect(screen.getByRole("button", { name: "Connect an agent" })).toBeInTheDocument();
-  expect(await screen.findByText("status: ok · v0.1.0")).toBeInTheDocument();
+  expect(screen.queryByText(/status: ok/)).not.toBeInTheDocument();
   expect(screen.getByText(/Config ✓/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Config" })).not.toBeInTheDocument();
 }

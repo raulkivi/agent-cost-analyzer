@@ -238,13 +238,13 @@ describe("App", () => {
     resetViewStateStorage();
   });
 
-  it("renders a successful health check from the server, including the app version", async () => {
+  it("renders a successful health check from the server in the Display panel, with the app version", async () => {
     render(<App />);
 
-    await waitFor(() => expect(screen.getByText(/status: ok/i)).toBeInTheDocument());
-    expect(screen.getByText(/v0\.1\.0/)).toBeInTheDocument();
-    // Lives in the header, not as its own row below it (Phase 17 P2).
-    expect(within(screen.getByRole("banner")).getByText(/status: ok/i)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Display" }));
+    await waitFor(() => expect(screen.getByText("Server: ok · v0.1.0")).toBeInTheDocument());
+    // Not in the header any more; the header warns only when the server is not ok (owner decision 2026-12-12).
+    expect(within(screen.getByRole("banner")).queryByText(/status: ok/i)).not.toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith("/api/health");
   });
 

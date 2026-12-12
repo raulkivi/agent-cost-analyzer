@@ -23,7 +23,7 @@ export function SettingsInShell({ onFixSetting, onError = () => undefined }: { o
         displayName="Agent Cost Analyzer"
         allowance={mode === "analyze" ? <SettingsAllowance narrow={false} /> : undefined}
         connectAgent={<ConnectAgent />}
-        statusText="status: ok · v0.1.0"
+        server={{ kind: "reported", status: "ok", version: "0.1.0" }}
       />
       <ConfigBanner settings={settings} onFixSetting={onFixSetting} />
     </>

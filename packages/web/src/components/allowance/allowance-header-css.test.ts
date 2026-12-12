@@ -25,10 +25,8 @@ describe("the header's allowance CSS", () => {
     expect(body).toContain("text-overflow: ellipsis");
   });
 
-  it("lets the server status text shrink and truncate first", () => {
-    const body = rule(".nav--allowance .app-status--inline");
-    expect(body).toContain("min-width: 0");
-    expect(body).toContain("text-overflow: ellipsis");
+  it("no longer has a status text rule: the server line moved into the Display panel", () => {
+    expect(themeCss).not.toContain("app-status--inline");
   });
 
   it("lets the gauge take the whole row at the narrow layout, wrapping its figure", () => {

@@ -239,17 +239,15 @@ test.describe("a set allowance", () => {
     await expect(gauge(page)).toBeFocused();
   });
 
-  test("The Source select is capped at 150 px and the status text gives way before the gauge at 1440 px", async ({ page, app }) => {
+  test("The Source select is capped at 150 px and the gauge keeps its text at 1440 px", async ({ page, app }) => {
     await openDashboard(page, app.baseURL);
     await expect(gauge(page)).toContainText("at least 24.86 of 1,000 AI Credits");
     const select = await page.getByRole("combobox", { name: "Log provider" }).boundingBox();
     expect(select!.width).toBeLessThanOrEqual(150.5);
     const header = page.locator("header.nav");
     expect(await header.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-    // The gauge keeps its whole text; the server status line is what truncates.
+    // The gauge keeps its whole text.
     expect(await gauge(page).locator(".allowance-gauge-text").evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-    const status = page.locator(".app-status--inline");
-    expect(await status.evaluate((element) => getComputedStyle(element).textOverflow)).toBe("ellipsis");
   });
 
   test("320 px: no horizontal scroll and the figure is visible", async ({ page, app }) => {
