@@ -55,6 +55,19 @@ html[data-host="mcp-app"] {
   --ledger-color-prompt-skills: #008cb3;
   --ledger-color-prompt-memory: #6d8e3f;
   --ledger-color-prompt-agents: #834da6;
+  --ledger-color-listbox-ground: #ffffff;
+  --ledger-color-selection-ground: #2e7d32;
+  --ledger-color-surface-alternative: #dcdcde;
+  --ledger-color-surface-excluded: #a9a9ac;
+  --ledger-color-on-surface-excluded: #1d1f20;
+  --ledger-color-severity-critical: #7a1616;
+  --ledger-color-severity-high: #d03b3b;
+  --ledger-color-severity-medium: #eba524;
+  --ledger-color-severity-low: #b5d9fd;
+  --ledger-color-on-severity-strong: #ffffff;
+  --ledger-color-on-severity-pale: #1d1f20;
+  --ledger-color-wash-accent-hover: rgba(91, 118, 152, 0.1);
+  --ledger-color-selection-wash: rgba(91, 118, 152, 0.3);
   --ledger-shadow-overlay: 0 4px 16px rgba(37, 47, 61, 0.18);
 
   /* Fallbacks for a host that sends no variable: theme.css's Industry
@@ -111,6 +124,19 @@ html[data-host="mcp-app"][data-theme="dark"] {
   --ledger-color-prompt-skills: #2fa2ca;
   --ledger-color-prompt-memory: #81a455;
   --ledger-color-prompt-agents: #9862bd;
+  --ledger-color-listbox-ground: #212730;
+  --ledger-color-selection-ground: #2e7d32;
+  --ledger-color-surface-alternative: #323c4a;
+  --ledger-color-surface-excluded: #4f5865;
+  --ledger-color-on-surface-excluded: #ebe7e4;
+  --ledger-color-severity-critical: #7a1616;
+  --ledger-color-severity-high: #d03b3b;
+  --ledger-color-severity-medium: #eba524;
+  --ledger-color-severity-low: #b5d9fd;
+  --ledger-color-on-severity-strong: #ffffff;
+  --ledger-color-on-severity-pale: #1d1f20;
+  --ledger-color-wash-accent-hover: rgba(106, 159, 204, 0.1);
+  --ledger-color-selection-wash: rgba(106, 159, 204, 0.3);
   --ledger-shadow-overlay: 0 4px 16px rgba(0, 0, 0, 0.5);
 
   --brand-fb-text: #f5f5f8;

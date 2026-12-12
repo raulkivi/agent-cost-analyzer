@@ -268,6 +268,26 @@ describe.each(THEMES)("theme contrast, %s", (theme) => {
     expect(ruleRatio(theme, selector)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
+  // Stand-in roles (migration.md step 4 follow-up): each text role against the
+  // ground it is drawn on, in every mode and theme.
+  it.each([
+    ["danger text on the danger tint", "--color-danger-text", "--color-danger-tint"],
+    ["strong-ground text on the critical severity ground", "--color-on-severity-strong", "--color-severity-critical"],
+    ["strong-ground text on the high severity ground", "--color-on-severity-strong", "--color-severity-high"],
+    ["strong-ground text on the selection ground", "--color-on-severity-strong", "--color-selection-ground"],
+    ["pale-ground text on the medium severity ground", "--color-on-severity-pale", "--color-severity-medium"],
+    ["pale-ground text on the low severity ground", "--color-on-severity-pale", "--color-severity-low"],
+    ["excluded value text on the excluded ground", "--color-on-surface-excluded", "--color-surface-excluded"],
+    ["text on the alternative ground", "--color-text", "--color-surface-alternative"],
+    ["text on the list box ground", "--color-text", "--color-listbox-ground"],
+    ["text on the hover wash", "--color-text", "--color-wash-hover"],
+    ["muted text on the hover wash", "--color-text-muted", "--color-wash-hover"],
+    ["accent text on the accent hover wash", "--color-accent-text", "--color-wash-accent-hover"],
+    ["muted text on the tint a hovered session row takes", "--color-text-muted", "--color-accent-tint"],
+  ])("%s", (_label, text, ground) => {
+    expect(ratio(theme, `var(${text})`, `var(${ground})`)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
   // White at 75% on the selected value's green is 3.6:1.
   it("list-box counts aren't dimmed with opacity on the coloured value grounds", () => {
     expect(declared(theme, ".listbox-count", "opacity")).toBeUndefined();

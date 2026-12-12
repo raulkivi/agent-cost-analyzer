@@ -106,8 +106,27 @@ const LIGHTNESS_PAIRS: readonly [string, string, number][] = [
 // subject. A new token is covered by a pair or listed here, never silently skipped.
 const NOT_CHECKED: Record<string, string> = {
   "color-border": "A decorative hairline between regions; the control edge color-border-strong carries the 3:1 rule.",
+  "color-wash-hover": "A translucent hover wash over any ground; rgba is not parsed. The component contrast tests in web check text on it.",
+  "color-wash-accent-hover": "A translucent accent wash over any ground; rgba is not parsed. The component contrast tests in web check text on it.",
+  "color-selection-wash": "The highlight behind selected text, a translucent accent; text keeps its own color on it and the browser draws it.",
+  "color-grid-major": "A decorative graph-paper line at 4%, below any contrast threshold by design.",
+  "color-grid-minor": "A decorative graph-paper line at 2%, below any contrast threshold by design.",
   "color-scrim": "A translucent layer behind dialogs and drawers, not text or a mark; rgba is not parsed.",
 };
+
+// Stand-in roles (migration.md step 4 follow-up): the text each opaque ground
+// of the list box, the selection and the severity tags carries. Kept apart from
+// TEXT_PAIRS, whose count is pinned to the Python tool's.
+const STAND_IN_TEXT_PAIRS: Pair[] = [
+  ["color-on-severity-strong", "color-severity-critical"],
+  ["color-on-severity-strong", "color-severity-high"],
+  ["color-on-severity-strong", "color-selection-ground"],
+  ["color-on-severity-pale", "color-severity-medium"],
+  ["color-on-severity-pale", "color-severity-low"],
+  ["color-on-surface-excluded", "color-surface-excluded"],
+  ["color-text", "color-surface-alternative"],
+  ["color-text", "color-listbox-ground"],
+];
 
 interface PairCheck {
   checked: number;
@@ -192,6 +211,14 @@ describe.each(THEMES)("contrast in the %s theme", (theme) => {
   });
 });
 
+describe.each(THEMES)("stand-in text pairs in the %s theme", (theme) => {
+  it("keeps the text on each list box, selection and severity ground at 4.5:1", () => {
+    const result = checkPairs(theme, STAND_IN_TEXT_PAIRS, 4.5);
+    expect(result.checked).toBe(8);
+    expect(result.failures).toEqual([]);
+  });
+});
+
 describe("contrast in the High contrast theme", () => {
   it("reaches 7:1 for text and 4.5:1 for every mark and control edge", () => {
     const text = checkPairs("contrast", HC_TEXT_PAIRS, 7);
@@ -206,6 +233,7 @@ describe("coverage of the color tokens", () => {
     ...TEXT_PAIRS.flat(),
     ...MARK_PAIRS.flat(),
     ...HC_TEXT_PAIRS.flat(),
+    ...STAND_IN_TEXT_PAIRS.flat(),
     ...PROMPT,
     ...Object.values(MEANING_GROUPS).flat(),
     ...LIGHTNESS_PAIRS.flatMap(([a, b]) => [a, b]),

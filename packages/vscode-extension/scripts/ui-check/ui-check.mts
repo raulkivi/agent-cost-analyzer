@@ -416,6 +416,27 @@ const SCENARIOS: Scenario[] = [
       await harness.settle(page);
     },
   },
+  // The Dashboard's list boxes with all four value states at once (selected,
+  // possible, alternative, excluded): the colors the webview takes for each
+  // theme kind. One click in a list box makes the other boxes' values
+  // alternative or excluded; the scenario fails if a state is missing.
+  {
+    name: "dashboard-listbox-states",
+    costTabs: true,
+    widths: [600, 1200],
+    run: async (page, harness) => {
+      await openDashboardView(page, harness, "Project");
+      await page.getByRole("listbox", { name: "Project" }).getByRole("option").first().click();
+      await harness.settle(page);
+      const missing: string[] = [];
+      for (const state of ["selected", "possible", "alternative", "excluded"]) {
+        if ((await page.locator(`.listbox-value--${state}`).count()) === 0) missing.push(state);
+      }
+      if (missing.length > 0) throw new Error(`no list-box value in state: ${missing.join(", ")}`);
+      await page.locator(".listbox-value--excluded").first().scrollIntoViewIfNeeded();
+      await harness.settle(page);
+    },
+  },
 ];
 
 // --only <text>: run just the combinations whose "scenario · theme · width"

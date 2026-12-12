@@ -53,6 +53,23 @@ describe("contrast (WCAG 2.2 relative luminance)", () => {
     });
   });
 
+  describe("rgba()", () => {
+    it("composites over the backdrop", () => {
+      expect(resolveCssColor("rgba(0, 0, 0, 0.5)", { backdrop: [255, 255, 255] })).toEqual([127.5, 127.5, 127.5]);
+      expect(resolveCssColor("rgba(37, 47, 61, 1)")).toEqual([37, 47, 61]);
+    });
+
+    it("needs a backdrop when it is translucent", () => {
+      expect(() => resolveCssColor("rgba(0, 0, 0, 0.5)")).toThrow(/backdrop/);
+    });
+
+    it("rejects an alpha outside 0 to 1 and a malformed list", () => {
+      expect(() => resolveCssColor("rgba(0, 0, 0, 1.5)", { backdrop: [0, 0, 0] })).toThrow(/alpha/);
+      expect(() => resolveCssColor("rgba(0, 0, 0)", { backdrop: [0, 0, 0] })).toThrow(/rgba/);
+      expect(() => resolveCssColor("rgba(300, 0, 0, 1)")).toThrow(/channel/);
+    });
+  });
+
   describe("readableTextOn", () => {
     it("picks dark text on light fills and white text on dark fills, whichever contrasts more", () => {
       expect(readableTextOn("#eda100")).toBe("#000000");
