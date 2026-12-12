@@ -122,3 +122,15 @@ html[data-host="mcp-app"][data-theme="dark"] {
   --brand-fb-danger: #f07a78;
   --brand-fb-success: #5fb85f;
 }
+
+/* A dark host that sends no variables: the assumed surface, #38383a, is
+   lighter than the ground the Ledger dark marks were drawn on, so series 5
+   (and the style prompt category that follows it), the agents prompt color
+   and JSON punctuation fall under 3:1 (4.5:1 for the text). Lighter steps
+   apply only while the host's secondary ground, which sets the surface, is
+   absent; a recorded host keeps the Ledger values. */
+html[data-host="mcp-app"][data-theme="dark"]:not([style*="--color-background-secondary"]) {
+  --ledger-color-series-5: #da5a89;
+  --ledger-color-prompt-agents: #a56dc9;
+  --ledger-color-json-punct: #a0a5ad;
+}
