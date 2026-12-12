@@ -89,9 +89,9 @@
     {
       "id": "gh-pricing-table",
       "title": "GitHub Copilot price table (github/docs models-and-pricing.yml)",
-      "url": "https://github.com/github/docs/blob/240664c0875ef93e33e4e39d518cfb8574cc0a5e/data/tables/copilot/models-and-pricing.yml",
+      "url": "https://github.com/github/docs/blob/d5bfb215fa90a4e177c2e7f84f59dd2b9e4ceb55/data/tables/copilot/models-and-pricing.yml",
       "quote": "provider: microsoft",
-      "checkedAt": "2026-11-30"
+      "checkedAt": "2026-12-12"
     },
     {
       "id": "gh-models-pricing-mai-promo",

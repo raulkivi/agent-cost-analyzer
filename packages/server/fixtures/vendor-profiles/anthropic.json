@@ -208,25 +208,6 @@
       ]
     },
     {
-      "modelId": "claude-opus-4.8-fast",
-      "displayName": "Claude Opus 4.8 (fast mode) (preview)",
-      "vendorId": "anthropic",
-      "releaseStatus": "GA",
-      "cachingKind": {
-        "kind": "breakpoints",
-        "defaultTtlMinutes": 5,
-        "refreshOnHit": true,
-        "minCacheableTokens": 1024,
-        "layers": ["tools", "system", "messages"]
-      },
-      "cheaperSiblingId": "claude-opus-4.8",
-      "sourceIds": [
-        "gh-pricing-table",
-        "gh-models-pricing-anthropic",
-        "anthropic-pc-limitations-1024"
-      ]
-    },
-    {
       "modelId": "claude-fable-5",
       "displayName": "Claude Fable 5",
       "vendorId": "anthropic",
@@ -313,15 +294,6 @@
         "claude-code-effort-exceptions",
         "claude-code-effort-fable"
       ]
-    },
-    {
-      "text": "Claude Opus 4.8 (fast mode): Anthropic publishes no fast-mode minimum cacheable length. The profile uses Claude Opus 4.8's 1,024 tokens.",
-      "confidence": "inferred",
-      "sourceIds": ["anthropic-pc-limitations-1024", "anthropic-pc-speed"]
-    },
-    {
-      "text": "Claude Opus 4.8 (fast mode): Anthropic publishes no fast-mode 1-hour cache-write price or 1-hour TTL statement, so the profile lists neither.",
-      "confidence": "unknown"
     },
     {
       "text": "On Claude Haiku 5.5 the long-context tier applies to prompts over 100,000 tokens, and cache reads and writes count toward the prompt length.",

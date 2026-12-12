@@ -12,14 +12,14 @@ exports[`golden simulations (scenario × vendor default model) > cache-basics on
 `;
 
 exports[`golden simulations (scenario × vendor default model) > cache-basics on google 1`] = `
-"1 gemini-4-argon miss uncached=4950 write=0 read=0 credits=1.5400
-2 gemini-4-argon hit uncached=1350 write=0 read=4950 credits=0.6995
-3 gemini-4-argon hit uncached=730 write=0 read=6300 credits=0.7390
-4 gemini-4-argon hit uncached=2180 write=0 read=7030 credits=0.9563
-5 gemini-4-argon hit uncached=1030 write=0 read=9210 credits=0.7781
-6 gemini-4-argon hit uncached=340 write=0 read=10240 credits=0.3404
-7 gemini-4-argon hit uncached=1110 write=0 read=10580 credits=0.7078
-8 gemini-4-argon hit uncached=260 write=0 read=11690 credits=0.2889"
+"1 gemini-4-argon miss uncached=4950 write=0 read=0 credits=3.0800
+2 gemini-4-argon hit uncached=1350 write=0 read=4950 credits=1.3990
+3 gemini-4-argon hit uncached=730 write=0 read=6300 credits=1.4780
+4 gemini-4-argon hit uncached=2180 write=0 read=7030 credits=1.9126
+5 gemini-4-argon hit uncached=1030 write=0 read=9210 credits=1.5562
+6 gemini-4-argon hit uncached=340 write=0 read=10240 credits=0.6808
+7 gemini-4-argon hit uncached=1110 write=0 read=10580 credits=1.4156
+8 gemini-4-argon hit uncached=260 write=0 read=11690 credits=0.5778"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > cache-basics on openai 1`] = `
@@ -58,16 +58,16 @@ exports[`golden simulations (scenario × vendor default model) > cache-ttl-1-hou
 `;
 
 exports[`golden simulations (scenario × vendor default model) > cache-ttl-1-hour-breakpoint on google 1`] = `
-"1 gemini-4-argon miss uncached=3400 write=0 read=0 credits=0.8800
-2 gemini-4-argon hit uncached=350 write=0 read=3400 credits=0.2540
-3 gemini-4-argon hit uncached=550 write=0 read=3750 credits=0.3275
-4 gemini-4-argon hit uncached=780 write=0 read=4300 credits=0.3990
-5 gemini-4-argon hit uncached=280 write=0 read=5080 credits=0.2668
-6 gemini-4-argon hit uncached=260 write=0 read=5360 credits=0.2556
-7 gemini-4-argon hit uncached=270 write=0 read=5620 credits=0.2802
-8 gemini-4-argon miss uncached=6190 write=0 read=0 credits=1.4080
-9 gemini-4-argon hit uncached=290 write=0 read=6190 credits=0.2699
-10 gemini-4-argon hit uncached=240 write=0 read=6480 credits=0.2328"
+"1 gemini-4-argon miss uncached=3400 write=0 read=0 credits=1.7600
+2 gemini-4-argon hit uncached=350 write=0 read=3400 credits=0.5080
+3 gemini-4-argon hit uncached=550 write=0 read=3750 credits=0.6550
+4 gemini-4-argon hit uncached=780 write=0 read=4300 credits=0.7980
+5 gemini-4-argon hit uncached=280 write=0 read=5080 credits=0.5336
+6 gemini-4-argon hit uncached=260 write=0 read=5360 credits=0.5112
+7 gemini-4-argon hit uncached=270 write=0 read=5620 credits=0.5604
+8 gemini-4-argon miss uncached=6190 write=0 read=0 credits=2.8160
+9 gemini-4-argon hit uncached=290 write=0 read=6190 credits=0.5398
+10 gemini-4-argon hit uncached=240 write=0 read=6480 credits=0.4656"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > cache-ttl-1-hour-breakpoint on openai 1`] = `
@@ -110,16 +110,16 @@ exports[`golden simulations (scenario × vendor default model) > cache-ttl-smoke
 `;
 
 exports[`golden simulations (scenario × vendor default model) > cache-ttl-smoke-break on google 1`] = `
-"1 gemini-4-argon miss uncached=3400 write=0 read=0 credits=0.8800
-2 gemini-4-argon hit uncached=250 write=0 read=3400 credits=0.2340
-3 gemini-4-argon hit uncached=510 write=0 read=3650 credits=0.3185
-4 gemini-4-argon hit uncached=740 write=0 read=4160 credits=0.3896
-5 gemini-4-argon hit uncached=390 write=0 read=4900 credits=0.2870
-6 gemini-4-argon hit uncached=370 write=0 read=5290 credits=0.2769
-7 gemini-4-argon hit uncached=440 write=0 read=5660 credits=0.3146
-8 gemini-4-argon miss uncached=6370 write=0 read=0 credits=1.6940
-9 gemini-4-argon hit uncached=260 write=0 read=6370 credits=0.2657
-10 gemini-4-argon hit uncached=270 write=0 read=6630 credits=0.2403"
+"1 gemini-4-argon miss uncached=3400 write=0 read=0 credits=1.7600
+2 gemini-4-argon hit uncached=250 write=0 read=3400 credits=0.4680
+3 gemini-4-argon hit uncached=510 write=0 read=3650 credits=0.6370
+4 gemini-4-argon hit uncached=740 write=0 read=4160 credits=0.7792
+5 gemini-4-argon hit uncached=390 write=0 read=4900 credits=0.5740
+6 gemini-4-argon hit uncached=370 write=0 read=5290 credits=0.5538
+7 gemini-4-argon hit uncached=440 write=0 read=5660 credits=0.6292
+8 gemini-4-argon miss uncached=6370 write=0 read=0 credits=3.3880
+9 gemini-4-argon hit uncached=260 write=0 read=6370 credits=0.5314
+10 gemini-4-argon hit uncached=270 write=0 read=6630 credits=0.4806"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > cache-ttl-smoke-break on openai 1`] = `
@@ -158,8 +158,8 @@ exports[`golden simulations (scenario × vendor default model) > cascading-model
 `;
 
 exports[`golden simulations (scenario × vendor default model) > cascading-model-switch-then-ttl-lapse on google 1`] = `
-"1 gemini-4-argon miss uncached=3800 write=0 read=0 credits=1.0600
-2 gemini-4-argon hit uncached=300 write=0 read=3800 credits=0.3980
+"1 gemini-4-argon miss uncached=3800 write=0 read=0 credits=2.1200
+2 gemini-4-argon hit uncached=300 write=0 read=3800 credits=0.7960
 3 gemini-3.8-flash unknown uncached=n/a write=n/a read=n/a credits=n/a
 4 gemini-3.8-flash hit uncached=700 write=0 read=4430 credits=0.2170
 5 gemini-3.8-flash miss uncached=5430 write=0 read=0 credits=0.5497
@@ -184,11 +184,11 @@ exports[`golden simulations (scenario × vendor default model) > clear on anthro
 `;
 
 exports[`golden simulations (scenario × vendor default model) > clear on google 1`] = `
-"1 gemini-4-argon miss uncached=3500 write=0 read=0 credits=1.0000
-2 gemini-4-argon hit uncached=450 write=0 read=3500 credits=0.4250
-3 gemini-4-argon partial(messages) uncached=300 write=0 read=3000 credits=0.3900
-4 gemini-4-argon hit uncached=290 write=0 read=3300 credits=0.2910
-5 gemini-4-argon hit uncached=180 write=0 read=3590 credits=0.2219"
+"1 gemini-4-argon miss uncached=3500 write=0 read=0 credits=2.0000
+2 gemini-4-argon hit uncached=450 write=0 read=3500 credits=0.8500
+3 gemini-4-argon partial(messages) uncached=300 write=0 read=3000 credits=0.7800
+4 gemini-4-argon hit uncached=290 write=0 read=3300 credits=0.5820
+5 gemini-4-argon hit uncached=180 write=0 read=3590 credits=0.4438"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > clear on openai 1`] = `
@@ -216,11 +216,11 @@ exports[`golden simulations (scenario × vendor default model) > compaction on a
 `;
 
 exports[`golden simulations (scenario × vendor default model) > compaction on google 1`] = `
-"1 gemini-4-argon miss uncached=3500 write=0 read=0 credits=1.0000
-2 gemini-4-argon hit uncached=450 write=0 read=3500 credits=0.4250
-3 gemini-4-argon hit uncached=330 write=0 read=3950 credits=0.8055
-4 gemini-4-argon partial(messages) uncached=480 write=0 read=3000 credits=0.3460
-5 gemini-4-argon hit uncached=180 write=0 read=3480 credits=0.2208"
+"1 gemini-4-argon miss uncached=3500 write=0 read=0 credits=2.0000
+2 gemini-4-argon hit uncached=450 write=0 read=3500 credits=0.8500
+3 gemini-4-argon hit uncached=330 write=0 read=3950 credits=1.6110
+4 gemini-4-argon partial(messages) uncached=480 write=0 read=3000 credits=0.6920
+5 gemini-4-argon hit uncached=180 write=0 read=3480 credits=0.4416"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > compaction on openai 1`] = `
@@ -248,10 +248,10 @@ exports[`golden simulations (scenario × vendor default model) > image-attachmen
 `;
 
 exports[`golden simulations (scenario × vendor default model) > image-attachment-invalidation on google 1`] = `
-"1 gemini-4-argon miss uncached=3800 write=0 read=0 credits=1.0600
-2 gemini-4-argon hit uncached=650 write=0 read=3800 credits=0.4680
+"1 gemini-4-argon miss uncached=3800 write=0 read=0 credits=2.1200
+2 gemini-4-argon hit uncached=650 write=0 read=3800 credits=0.9360
 3 gemini-4-argon unknown uncached=n/a write=n/a read=n/a credits=n/a
-4 gemini-4-argon hit uncached=260 write=0 read=6064 credits=0.2626
+4 gemini-4-argon hit uncached=260 write=0 read=6064 credits=0.5253
 5 gemini-4-argon unknown uncached=n/a write=n/a read=n/a credits=n/a"
 `;
 
@@ -280,11 +280,11 @@ exports[`golden simulations (scenario × vendor default model) > inline-explorat
 `;
 
 exports[`golden simulations (scenario × vendor default model) > inline-exploration-bloat on google 1`] = `
-"1 gemini-4-argon miss uncached=5450 write=0 read=0 credits=1.6400
-2 gemini-4-argon hit uncached=6440 write=0 read=5450 credits=1.7225
-3 gemini-4-argon hit uncached=930 write=0 read=11890 credits=0.8349
-4 gemini-4-argon hit uncached=2300 write=0 read=12820 credits=1.0382
-5 gemini-4-argon hit uncached=360 write=0 read=15120 credits=0.3432"
+"1 gemini-4-argon miss uncached=5450 write=0 read=0 credits=3.2800
+2 gemini-4-argon hit uncached=6440 write=0 read=5450 credits=3.4450
+3 gemini-4-argon hit uncached=930 write=0 read=11890 credits=1.6698
+4 gemini-4-argon hit uncached=2300 write=0 read=12820 credits=2.0764
+5 gemini-4-argon hit uncached=360 write=0 read=15120 credits=0.6864"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > inline-exploration-bloat on openai 1`] = `
@@ -312,11 +312,11 @@ exports[`golden simulations (scenario × vendor default model) > instructions-ed
 `;
 
 exports[`golden simulations (scenario × vendor default model) > instructions-edit on google 1`] = `
-"1 gemini-4-argon miss uncached=4000 write=0 read=0 credits=1.1000
-2 gemini-4-argon hit uncached=300 write=0 read=4000 credits=0.4000
+"1 gemini-4-argon miss uncached=4000 write=0 read=0 credits=2.2000
+2 gemini-4-argon hit uncached=300 write=0 read=4000 credits=0.8000
 3 gemini-4-argon unknown uncached=n/a write=n/a read=n/a credits=n/a
-4 gemini-4-argon hit uncached=580 write=0 read=4730 credits=0.4733
-5 gemini-4-argon hit uncached=230 write=0 read=5310 credits=0.2491"
+4 gemini-4-argon hit uncached=580 write=0 read=4730 credits=0.9466
+5 gemini-4-argon hit uncached=230 write=0 read=5310 credits=0.4982"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > instructions-edit on openai 1`] = `
@@ -344,11 +344,11 @@ exports[`golden simulations (scenario × vendor default model) > mcp-tool-change
 `;
 
 exports[`golden simulations (scenario × vendor default model) > mcp-tool-change on google 1`] = `
-"1 gemini-4-argon miss uncached=3500 write=0 read=0 credits=1.0000
-2 gemini-4-argon hit uncached=450 write=0 read=3500 credits=0.4250
+"1 gemini-4-argon miss uncached=3500 write=0 read=0 credits=2.0000
+2 gemini-4-argon hit uncached=450 write=0 read=3500 credits=0.8500
 3 gemini-4-argon unknown uncached=n/a write=n/a read=n/a credits=n/a
-4 gemini-4-argon hit uncached=730 write=0 read=5780 credits=0.4938
-5 gemini-4-argon hit uncached=230 write=0 read=6510 credits=0.2811"
+4 gemini-4-argon hit uncached=730 write=0 read=5780 credits=0.9876
+5 gemini-4-argon hit uncached=230 write=0 read=6510 credits=0.5622"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > mcp-tool-change on openai 1`] = `
@@ -379,8 +379,8 @@ exports[`golden simulations (scenario × vendor default model) > model-switch on
 "1 gemini-3.8-flash miss uncached=3500 write=0 read=0 credits=0.3750
 2 gemini-3.8-flash hit uncached=350 write=0 read=3500 credits=0.1650
 3 gemini-4-argon unknown uncached=n/a write=n/a read=n/a credits=n/a
-4 gemini-4-argon hit uncached=420 write=0 read=4180 credits=0.4758
-5 gemini-4-argon hit uncached=280 write=0 read=4600 credits=0.3320"
+4 gemini-4-argon hit uncached=420 write=0 read=4180 credits=0.9516
+5 gemini-4-argon hit uncached=280 write=0 read=4600 credits=0.6640"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > model-switch on openai 1`] = `
@@ -422,10 +422,10 @@ exports[`golden simulations (scenario × vendor default model) > reasoning-budge
 `;
 
 exports[`golden simulations (scenario × vendor default model) > reasoning-budget-toggle on google 1`] = `
-"1 gemini-4-argon miss uncached=3800 write=0 read=0 credits=1.0600
-2 gemini-4-argon hit uncached=300 write=0 read=3800 credits=0.3980
+"1 gemini-4-argon miss uncached=3800 write=0 read=0 credits=2.1200
+2 gemini-4-argon hit uncached=300 write=0 read=3800 credits=0.7960
 3 gemini-4-argon unknown uncached=n/a write=n/a read=n/a credits=n/a
-4 gemini-4-argon hit uncached=550 write=0 read=4380 credits=0.7738
+4 gemini-4-argon hit uncached=550 write=0 read=4380 credits=1.5476
 5 gemini-4-argon unknown uncached=n/a write=n/a read=n/a credits=n/a"
 `;
 
@@ -454,11 +454,11 @@ exports[`golden simulations (scenario × vendor default model) > rewind on anthr
 `;
 
 exports[`golden simulations (scenario × vendor default model) > rewind on google 1`] = `
-"1 gemini-4-argon miss uncached=4000 write=0 read=0 credits=1.1000
-2 gemini-4-argon hit uncached=300 write=0 read=4000 credits=0.4000
-3 gemini-4-argon hit uncached=1880 write=0 read=4300 credits=0.7990
-4 gemini-4-argon partial uncached=660 write=0 read=4480 credits=0.4768
-5 gemini-4-argon hit uncached=220 write=0 read=5140 credits=0.2654"
+"1 gemini-4-argon miss uncached=4000 write=0 read=0 credits=2.2000
+2 gemini-4-argon hit uncached=300 write=0 read=4000 credits=0.8000
+3 gemini-4-argon hit uncached=1880 write=0 read=4300 credits=1.5980
+4 gemini-4-argon partial uncached=660 write=0 read=4480 credits=0.9536
+5 gemini-4-argon hit uncached=220 write=0 read=5140 credits=0.5308"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > rewind on openai 1`] = `
@@ -486,11 +486,11 @@ exports[`golden simulations (scenario × vendor default model) > session-forking
 `;
 
 exports[`golden simulations (scenario × vendor default model) > session-forking on google 1`] = `
-"1 gemini-4-argon miss uncached=4000 write=0 read=0 credits=1.1000
-2 gemini-4-argon hit uncached=300 write=0 read=4000 credits=0.4000
-3 gemini-4-argon hit uncached=540 write=0 read=4300 credits=0.4510
-4 gemini-4-argon hit uncached=930 write=0 read=4840 credits=0.5844
-5 gemini-4-argon hit uncached=220 write=0 read=5770 credits=0.3117"
+"1 gemini-4-argon miss uncached=4000 write=0 read=0 credits=2.2000
+2 gemini-4-argon hit uncached=300 write=0 read=4000 credits=0.8000
+3 gemini-4-argon hit uncached=540 write=0 read=4300 credits=0.9020
+4 gemini-4-argon hit uncached=930 write=0 read=4840 credits=1.1688
+5 gemini-4-argon hit uncached=220 write=0 read=5770 credits=0.6234"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > session-forking on openai 1`] = `
@@ -519,12 +519,12 @@ exports[`golden simulations (scenario × vendor default model) > session-forking
 `;
 
 exports[`golden simulations (scenario × vendor default model) > session-forking-multi-branch on google 1`] = `
-"1 gemini-4-argon miss uncached=3800 write=0 read=0 credits=1.0600
-2 gemini-4-argon hit uncached=400 write=0 read=3800 credits=0.4180
-3 gemini-4-argon hit uncached=300 write=0 read=4200 credits=0.4020
-4 gemini-4-argon hit uncached=810 write=0 read=4500 credits=0.5570
-5 gemini-4-argon hit uncached=330 write=0 read=5310 credits=0.3991
-6 gemini-4-argon hit uncached=540 write=0 read=5640 credits=0.4044"
+"1 gemini-4-argon miss uncached=3800 write=0 read=0 credits=2.1200
+2 gemini-4-argon hit uncached=400 write=0 read=3800 credits=0.8360
+3 gemini-4-argon hit uncached=300 write=0 read=4200 credits=0.8040
+4 gemini-4-argon hit uncached=810 write=0 read=4500 credits=1.1140
+5 gemini-4-argon hit uncached=330 write=0 read=5310 credits=0.7982
+6 gemini-4-argon hit uncached=540 write=0 read=5640 credits=0.8088"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > session-forking-multi-branch on openai 1`] = `
@@ -554,11 +554,11 @@ exports[`golden simulations (scenario × vendor default model) > silent-instruct
 `;
 
 exports[`golden simulations (scenario × vendor default model) > silent-instructions-pullin on google 1`] = `
-"1 gemini-4-argon miss uncached=4000 write=0 read=0 credits=1.1000
-2 gemini-4-argon hit uncached=300 write=0 read=4000 credits=0.4000
+"1 gemini-4-argon miss uncached=4000 write=0 read=0 credits=2.2000
+2 gemini-4-argon hit uncached=300 write=0 read=4000 credits=0.8000
 3 gemini-4-argon unknown uncached=n/a write=n/a read=n/a credits=n/a
-4 gemini-4-argon hit uncached=460 write=0 read=5150 credits=0.4335
-5 gemini-4-argon hit uncached=220 write=0 read=5610 credits=0.2701"
+4 gemini-4-argon hit uncached=460 write=0 read=5150 credits=0.8670
+5 gemini-4-argon hit uncached=220 write=0 read=5610 credits=0.5402"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > silent-instructions-pullin on openai 1`] = `
@@ -602,9 +602,9 @@ exports[`golden simulations (scenario × vendor default model) > subagent-sessio
 `;
 
 exports[`golden simulations (scenario × vendor default model) > subagent-session on google 1`] = `
-"1 gemini-4-argon miss uncached=2050 write=0 read=0 credits=0.7100
-2 gemini-4-argon hit uncached=1120 write=0 read=2050 credits=0.4845
-3 gemini-4-argon hit uncached=140 write=0 read=3170 credits=0.3597"
+"1 gemini-4-argon miss uncached=2050 write=0 read=0 credits=1.4200
+2 gemini-4-argon hit uncached=1120 write=0 read=2050 credits=0.9690
+3 gemini-4-argon hit uncached=140 write=0 read=3170 credits=0.7194"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > subagent-session on openai 1`] = `
