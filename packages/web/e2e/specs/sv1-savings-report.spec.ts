@@ -3,7 +3,7 @@
 import type { Locator, Page } from "@playwright/test";
 import type { SavingsOpportunity, SavingsReport } from "@agent-cost-analyzer/domain";
 import { axeViolations } from "../support/axe.js";
-import { chooseOption, expect, openDashboard, test } from "../support/app-fixture.js";
+import { chooseDashboardView, expect, openDashboard, test } from "../support/app-fixture.js";
 import { FIXTURE_NOW } from "../support/fixture-clock.js";
 import { expectedListName, expectedRow, expectedSessionDate, expectedSessionSaving } from "../support/savings-text.js";
 
@@ -35,7 +35,7 @@ async function reportFromApi(page: Page, baseURL: string): Promise<SavingsReport
 
 async function openSavings(page: Page, baseURL: string): Promise<Locator> {
   await openDashboard(page, baseURL);
-  await chooseOption(page, "Dashboard view", "Savings");
+  await chooseDashboardView(page, "Savings");
   const tab = page.getByTestId("savings-tab");
   await expect(tab.getByRole("list", { name: "US dollars" })).toBeVisible();
   return tab;

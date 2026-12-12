@@ -380,7 +380,7 @@ describe.each(Object.keys(THEMES) as ThemeName[])("axe: no WCAG 2.2 AA violation
       await openAnalyzeSession();
       fireEvent.click(screen.getByRole("tab", { name: "Dashboard" }));
       await screen.findByRole("group", { name: "AI Credits" });
-      fireEvent.click(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByRole("radio", { name }));
+      fireEvent.click(within(screen.getByRole("tablist", { name: "Dashboard views" })).getByRole("tab", { name }));
     }
 
     it("Cost over time, with a price marker's tooltip open, then as a table", async () => {
@@ -439,7 +439,7 @@ describe.each(Object.keys(THEMES) as ThemeName[])("axe: no WCAG 2.2 AA violation
       } else {
         fireEvent.click(screen.getByRole("tab", { name: "Dashboard" }));
         await screen.findByRole("group", { name: "AI Credits" });
-        fireEvent.click(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByRole("radio", { name: "Savings" }));
+        fireEvent.click(within(screen.getByRole("tablist", { name: "Dashboard views" })).getByRole("tab", { name: "Savings" }));
       }
       await screen.findByRole("list", { name: "AI Credits" });
     }

@@ -41,7 +41,7 @@ export const W3: DemoScene = {
       action: async (page, pointer) => {
         const view = page.getByRole("combobox", { name: "Dashboard view" });
         if (await view.isVisible().catch(() => false)) await pointer.select(view, "Savings");
-        else await pointer.click(page.getByRole("radiogroup", { name: "Dashboard view" }).locator("label.seg-opt", { hasText: "Savings" }));
+        else await pointer.click(page.getByRole("tablist", { name: "Dashboard views" }).getByRole("tab", { name: "Savings", exact: true }));
       },
     },
     { label: "Widen the window to 90 days", beatMs: 800, action: (page, pointer) => pointer.select(windowSelect(page), "Last 90 days") },

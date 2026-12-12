@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { axeViolations } from "../support/axe.js";
-import { chooseOption, expect, openDashboard, selectListValue, test } from "../support/app-fixture.js";
+import { chooseDashboardView, expect, openDashboard, selectListValue, test } from "../support/app-fixture.js";
 
 // Scenario S3, "Compare" (plan §12.4.2, boards 2a and 2b): select two
 // projects → Compare tab → resize to 640 px → open a row's Details →
@@ -33,7 +33,7 @@ test("S3: compare two projects, then at 640 px with a row's details", async ({ p
   await openDashboard(page, app.baseURL);
   await selectListValue(page, "Project", /Customer portal/);
   await selectListValue(page, "Project", /Billing service/, true);
-  await chooseOption(page, "Dashboard view", "Compare");
+  await chooseDashboardView(page, "Compare");
 
   const table = page.getByRole("table", { name: "Compare 2 projects" });
   await expect(table).toBeVisible();

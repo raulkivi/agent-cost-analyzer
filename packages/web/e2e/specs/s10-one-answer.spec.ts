@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 import type { CostTotal } from "@agent-cost-analyzer/domain";
 import { axeViolations } from "../support/axe.js";
-import { chooseOption, expect, openDashboard, selectListValue, test } from "../support/app-fixture.js";
+import { chooseDashboardView, chooseOption, expect, openDashboard, selectListValue, test } from "../support/app-fixture.js";
 import { connectStdioMcp, structured } from "../support/mcp-stdio.js";
 
 // Scenario S10, "One answer everywhere" (plan §12.4.2; step 15.13): for one
@@ -36,7 +36,7 @@ test("S10: one project and month give the same total and coverage in the Dashboa
 
   await openDashboard(page, app.baseURL);
   await selectListValue(page, "Project", /Customer portal/);
-  await chooseOption(page, "Dashboard view", "Cost over time");
+  await chooseDashboardView(page, "Cost over time");
   await chooseOption(page, "Bucket", "Month");
   await chooseOption(page, "Date range", "Last month");
   const total = page.getByRole("group", { name: "Total cost" });

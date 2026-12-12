@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { axeViolations } from "../support/axe.js";
-import { chooseOption, expect, openDashboard, selectListValue, test } from "../support/app-fixture.js";
+import { chooseDashboardView, expect, openDashboard, selectListValue, test } from "../support/app-fixture.js";
 
 // Scenario S8, "Captures with no folder" (plan §12.4.2, boards 6 and 5; step
 // 15.11): mitmproxy only → its sessions are Unattributed, and the editor
@@ -17,7 +17,7 @@ test("S8: a capture rule moves mitmproxy's Unattributed sessions into a reposito
   const repositories = page.getByRole("listbox", { name: "Repository" });
   await expect(repositories.getByRole("option", { name: /Unattributed/ })).toBeVisible();
 
-  await chooseOption(page, "Dashboard view", "Billing");
+  await chooseDashboardView(page, "Billing");
   await page.getByRole("button", { name: "Edit projects" }).click();
   await expect(page.getByText(/(1 session is|sessions are) Unattributed:/)).toBeVisible();
   await page.getByRole("button", { name: "Add a capture rule" }).click();

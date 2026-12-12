@@ -97,12 +97,12 @@ describe("App: the Savings tab", () => {
     profile = standalone();
     const user = await openAnalyze();
     await user.click(await screen.findByRole("tab", { name: "Dashboard" }));
-    const views = await screen.findByRole("radiogroup", { name: "Dashboard view" });
-    expect(within(views).getAllByRole("radio").map((radio) => radio.getAttribute("aria-label") ?? radio.parentElement?.textContent)).toEqual(
+    const views = await screen.findByRole("tablist", { name: "Dashboard views" });
+    expect(within(views).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(
       ["Overview", "Cost over time", "Compare", "Project", "Billing", "Savings"],
     );
 
-    await user.click(within(views).getByLabelText("Savings"));
+    await user.click(within(views).getByRole("tab", { name: "Savings" }));
 
     expect(await screen.findByRole("heading", { name: "AI Credits" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Include simulated" })).not.toBeChecked();
@@ -114,7 +114,7 @@ describe("App: the Savings tab", () => {
     profile = standalone();
     const user = await openAnalyze();
     await user.click(await screen.findByRole("tab", { name: "Dashboard" }));
-    await user.click(await screen.findByLabelText("Savings"));
+    await user.click(within(await screen.findByRole("tablist", { name: "Dashboard views" })).getByRole("tab", { name: "Savings" }));
     await user.click(within((await screen.findAllByTestId("savings-row")).find((row) => row.textContent?.includes("claude-opus-5.5"))!).getByRole("button"));
 
     await user.click(within(screen.getByRole("region", { name: "Savings detail" })).getByRole("button", { name: "Open in Analyze: cc-1" }));
@@ -149,7 +149,7 @@ describe("App: the Savings tab", () => {
     insights = { ...sampleInsightsDataset(), sessions: [titled("claude-code", "cc-1", "Tidy the cache layer")] };
     const user = await openAnalyze();
     await user.click(await screen.findByRole("tab", { name: "Dashboard" }));
-    await user.click(await screen.findByLabelText("Savings"));
+    await user.click(within(await screen.findByRole("tablist", { name: "Dashboard views" })).getByRole("tab", { name: "Savings" }));
     await user.click(within((await screen.findAllByTestId("savings-row")).find((row) => row.textContent?.includes("claude-opus-5.5"))!).getByRole("button"));
 
     const detail = screen.getByRole("region", { name: "Savings detail" });
@@ -174,9 +174,9 @@ describe("App: the Savings tab", () => {
     profile = standalone({ savingsReport: false });
     const user = await openAnalyze();
     await user.click(await screen.findByRole("tab", { name: "Dashboard" }));
-    await screen.findByRole("radiogroup", { name: "Dashboard view" });
+    const views = await screen.findByRole("tablist", { name: "Dashboard views" });
 
-    expect(screen.queryByLabelText("Savings")).not.toBeInTheDocument();
+    expect(within(views).queryByRole("tab", { name: "Savings" })).not.toBeInTheDocument();
   });
 
   it("has no Savings view in the extension when the report is off", async () => {

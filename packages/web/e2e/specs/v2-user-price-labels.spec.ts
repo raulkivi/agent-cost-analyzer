@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { axeViolations } from "../support/axe.js";
-import { chooseOption, expect, openDashboard, selectListValue, test } from "../support/app-fixture.js";
+import { chooseDashboardView, chooseOption, expect, openDashboard, selectListValue, test } from "../support/app-fixture.js";
 
 // 1.0 V2 (threat-model §5.10): a figure priced from the user's own price
 // version says "your prices", with the version id in its accessible name.
@@ -66,7 +66,7 @@ test("V2: figures priced from a user price version say 'your prices'; billed, re
   await expect(cost.getByRole("note", { name: NAME })).toBeVisible();
 
   // Cost over time.
-  await chooseOption(page, "Dashboard view", "Cost over time");
+  await chooseDashboardView(page, "Cost over time");
   await chooseOption(page, "Date range", "Last 90 days");
   const total = page.getByRole("group", { name: "Total cost" });
   await expect(total.getByRole("note", { name: NAME })).toHaveText("your prices");
@@ -75,7 +75,7 @@ test("V2: figures priced from a user price version say 'your prices'; billed, re
 
   // Compare: only the project priced with the user version is labelled.
   await selectListValue(page, "Project", /Billing service/, true);
-  await chooseOption(page, "Dashboard view", "Compare");
+  await chooseDashboardView(page, "Compare");
   const table = page.getByRole("table", { name: "Compare 2 projects" });
   await expect(table).toBeVisible();
   await expect(table.getByRole("row", { name: /Customer portal/ }).getByRole("note", { name: NAME })).toBeVisible();

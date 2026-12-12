@@ -37,8 +37,8 @@ function mount(hash: string, features = STANDALONE) {
 }
 
 const callsTo = (calls: InMemoryCall[], method: string) => calls.filter((call) => call.method === method).map((call) => call.params);
-const views = () => screen.getByRole("radiogroup", { name: "Dashboard view" });
-const ready = () => screen.findByRole("radiogroup", { name: "Dashboard view" });
+const views = () => screen.getByRole("tablist", { name: "Dashboard views" });
+const ready = () => screen.findByRole("tablist", { name: "Dashboard views" });
 const listOption = (listBox: string, name: RegExp) => within(screen.getByRole("listbox", { name: listBox })).getByRole("option", { name });
 
 describe("dashboard state in the route", () => {
@@ -67,7 +67,7 @@ describe("dashboard state in the route", () => {
       const { transport } = mount("#/analyze/dashboard/cost-over-time?basis=billed&period=this-year&bucket=day&scale=own&unit=USD&pricing=today&f.project=portal,billing");
       await screen.findByRole("group", { name: "Total cost" });
 
-      expect(within(views()).getByLabelText("Cost over time")).toBeChecked();
+      expect(within(views()).getByRole("tab", { name: "Cost over time" })).toHaveAttribute("aria-selected", "true");
       for (const label of ["This year", "Day", "USD", "Today's prices"]) expect(screen.getByLabelText(label)).toBeChecked();
       expect(callsTo(transport.calls, "getCostTimeSeries")[0]).toMatchObject({ since: "2026-01-01", until: "2026-11-06", bucket: "day", basis: "billed", pricing: "today", groupBy: "project", ids: ["portal", "billing"] });
     });
@@ -112,7 +112,7 @@ describe("dashboard state in the route", () => {
       const { source, user } = mount("#/analyze/dashboard?range=7&basis=billed&f.project=portal");
       await ready();
 
-      await user.click(within(views()).getByLabelText("Compare"));
+      await user.click(within(views()).getByRole("tab", { name: "Compare" }));
 
       expect(source.entries).toEqual(["#/analyze/dashboard?range=7&basis=billed&f.project=portal", "#/analyze/dashboard/compare?range=7&basis=billed&f.project=portal"]);
       expect(screen.getByRole("listitem", { name: "Project: Customer portal" })).toBeInTheDocument();
@@ -125,7 +125,7 @@ describe("dashboard state in the route", () => {
       await user.click(screen.getByLabelText("90 days"));
 
       expect(source.entries).toEqual(["#/analyze/dashboard?range=90"]);
-      await waitFor(() => expect(within(views()).getByLabelText("Overview")).toBeChecked());
+      await waitFor(() => expect(within(views()).getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true"));
       expect(screen.queryByRole("listitem", { name: /^Project:/ })).not.toBeInTheDocument();
       expect(within(screen.getByRole("group", { name: "Cost basis for totals" })).getByLabelText("Preferred")).toBeChecked();
       expect(callsTo(transport.calls, "getInsights").at(-1)).toEqual({ since: "2026-08-08", limit: 200 });
@@ -259,8 +259,8 @@ describe("dashboard state in the route", () => {
       mount("#/analyze/dashboard/billing?range=7&f.project=portal", EXTENSION);
       await ready();
 
-      expect(within(views()).getAllByRole("radio").map((radio) => radio.parentElement?.textContent)).toEqual(["Overview", "Cost over time", "Compare"]);
-      expect(within(views()).getByLabelText("Overview")).toBeChecked();
+      expect(within(views()).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Overview", "Cost over time", "Compare"]);
+      expect(within(views()).getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
       expect(screen.getByLabelText("7 days")).toBeChecked();
       expect(screen.getByRole("listitem", { name: "Project: Customer portal" })).toBeInTheDocument();
     });

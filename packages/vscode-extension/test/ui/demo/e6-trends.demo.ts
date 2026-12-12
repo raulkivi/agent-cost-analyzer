@@ -16,14 +16,15 @@ import { saveStill } from "./support/stills.ts";
 const fixture = parseDemoFixture(process.env.AICA_DEMO_FIXTURE);
 const panel = new AnalyzerPanel(host);
 const sidebar = new SidebarViews();
-// The center view tabs are role=tab buttons; the Dashboard's own views are still radio labels.
-const tab = (label: string): string => `//*[@role='tab' or (self::label and contains(@class,'seg-opt'))][normalize-space()='${label}']`;
+// The center view tabs and the Dashboard's own view tabs are both role=tab buttons, each in its own tablist.
+const tab = (label: string): string => `//*[@role='tab'][normalize-space()='${label}']`;
+const dashboardTab = (label: string): string => `//*[@role='tablist'][@aria-label='Dashboard views']//*[@role='tab'][normalize-space()='${label}']`;
 const GROUP_ACTION = "Group Sessions by Repository";
 
 async function chooseDashboardTab(driver: DemoDriver, label: string): Promise<void> {
   await panel.inside(async (view) => {
     await browser.waitUntil(() => view.hasText(label), { timeout: 30_000, timeoutMsg: `no "${label}" in the Dashboard` });
-    await driver.click(await (await browser.$(tab(label))).getElement());
+    await driver.click(await (await browser.$(dashboardTab(label))).getElement());
   });
 }
 

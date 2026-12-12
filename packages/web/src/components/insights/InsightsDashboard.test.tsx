@@ -427,7 +427,7 @@ describe("InsightsDashboard", () => {
       expect(toolbar).not.toBeNull();
       expect(within(toolbar).getByRole("heading", { name: /Insights/ })).toBeInTheDocument();
       expect(within(toolbar).getByRole("radio", { name: "7 days" })).toBeInTheDocument();
-      expect(within(toolbar).getByRole("radiogroup", { name: "Dashboard view" })).toBeInTheDocument();
+      expect(within(toolbar).getByRole("tablist", { name: "Dashboard views" })).toBeInTheDocument();
       expect(document.querySelectorAll(".toolbar")).toHaveLength(1);
     });
 
@@ -477,9 +477,9 @@ describe("InsightsDashboard", () => {
         />,
       );
       await screen.findByRole("group", { name: "AI Credits" });
-      fireEvent.click(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByRole("radio", { name: "Cost over time" }));
+      fireEvent.click(within(screen.getByRole("tablist", { name: "Dashboard views" })).getByRole("tab", { name: "Cost over time" }));
       await screen.findByRole("group", { name: "Total cost" });
-      const toolbar = screen.getByRole("radiogroup", { name: "Dashboard view" }).closest(".toolbar") as HTMLElement;
+      const toolbar = screen.getByRole("tablist", { name: "Dashboard views" }).closest(".toolbar") as HTMLElement;
       expect(toolbar).not.toBeNull();
       expect(within(toolbar).getByRole("radio", { name: "7 days" })).toBeInTheDocument();
       expect(screen.queryByRole("group", { name: "Cost basis for totals" })).not.toBeInTheDocument();
@@ -504,14 +504,14 @@ describe("InsightsDashboard", () => {
     it("has no view switch in a product without cost analyses", async () => {
       renderDashboard();
       await screen.findByRole("group", { name: "AI Credits" });
-      expect(screen.queryByRole("radiogroup", { name: "Dashboard view" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("tablist", { name: "Dashboard views" })).not.toBeInTheDocument();
     });
 
     it("keeps a list-box selection when switching to Cost over time", async () => {
       const { loadSeries } = renderWithCost();
       await screen.findByRole("group", { name: "AI Credits" });
       fireEvent.click(option("Project", /Customer portal/));
-      fireEvent.click(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByRole("radio", { name: "Cost over time" }));
+      fireEvent.click(within(screen.getByRole("tablist", { name: "Dashboard views" })).getByRole("tab", { name: "Cost over time" }));
       expect(await screen.findByRole("group", { name: "Total cost" })).toBeInTheDocument();
       expect(loadSeries).toHaveBeenCalledWith(expect.objectContaining({ groupBy: "project", ids: ["portal"] }), expect.any(AbortSignal));
       expect(screen.getByRole("listitem", { name: "Project: Customer portal" })).toBeInTheDocument();
@@ -521,7 +521,7 @@ describe("InsightsDashboard", () => {
     it("opens Compare over the possible projects", async () => {
       const { loadComparison } = renderWithCost();
       await screen.findByRole("group", { name: "AI Credits" });
-      fireEvent.click(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByRole("radio", { name: "Compare" }));
+      fireEvent.click(within(screen.getByRole("tablist", { name: "Dashboard views" })).getByRole("tab", { name: "Compare" }));
       expect(await screen.findByText("Compare needs two or more projects.")).toBeInTheDocument();
       expect(loadComparison).not.toHaveBeenCalled();
     });
@@ -543,7 +543,7 @@ describe("InsightsDashboard", () => {
       );
       await screen.findByRole("group", { name: "AI Credits" });
       fireEvent.click(option("Project", /Customer portal/));
-      fireEvent.click(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByRole("radio", { name: "Project" }));
+      fireEvent.click(within(screen.getByRole("tablist", { name: "Dashboard views" })).getByRole("tab", { name: "Project" }));
       expect(await screen.findByRole("group", { name: /Cost by vendor/ })).toBeInTheDocument();
       expect(loadProjectCost).toHaveBeenCalledWith(expect.objectContaining({ projectId: "portal" }), expect.any(AbortSignal));
       expect(screen.getByRole("region", { name: "Reconciliation" })).toBeInTheDocument();
@@ -567,7 +567,7 @@ describe("InsightsDashboard", () => {
         />,
       );
       await screen.findByRole("group", { name: "AI Credits" });
-      fireEvent.click(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByRole("radio", { name: "Billing" }));
+      fireEvent.click(within(screen.getByRole("tablist", { name: "Dashboard views" })).getByRole("tab", { name: "Billing" }));
       await user.click(await screen.findByRole("button", { name: "Create project" }));
       expect(await screen.findByRole("heading", { name: "Projects" })).toBeInTheDocument();
       expect(screen.queryByRole("group", { name: "AI Credits" })).not.toBeInTheDocument();
@@ -592,15 +592,45 @@ describe("InsightsDashboard", () => {
         />,
       );
       await screen.findByRole("group", { name: "AI Credits" });
-      const views = within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getAllByRole("radio");
-      expect(views.map((view) => view.getAttribute("aria-label") ?? view.closest("label")?.textContent)).toEqual(["Overview", "Cost over time", "Compare"]);
+      const views = within(screen.getByRole("tablist", { name: "Dashboard views" })).getAllByRole("tab");
+      expect(views.map((view) => view.textContent)).toEqual(["Overview", "Cost over time", "Compare"]);
       expect(screen.getByText("Billing and estimates: in the Agent Cost Analyzer app")).toBeInTheDocument();
+    });
+
+    // Ledger v2 step 10, Tabs: the view row is a tablist whose one tabpanel is the content below it.
+    it("offers the views as tabs with Overview selected and the body as their tabpanel", async () => {
+      renderWithCost();
+      await screen.findByRole("group", { name: "AI Credits" });
+      const list = screen.getByRole("tablist", { name: "Dashboard views" });
+      const tabs = within(list).getAllByRole("tab");
+      expect(tabs.map((tab) => tab.getAttribute("aria-selected"))).toEqual(["true", "false", "false", "false", "false"]);
+      expect(screen.queryByRole("radiogroup", { name: "Dashboard view" })).not.toBeInTheDocument();
+      const panel = screen.getByRole("tabpanel", { name: "Overview" });
+      expect(tabs[0]).toHaveAttribute("aria-controls", panel.id);
+      expect(panel).toContainElement(screen.getByRole("group", { name: "AI Credits" }));
+      fireEvent.click(within(list).getByRole("tab", { name: "Compare" }));
+      expect(await screen.findByRole("tabpanel", { name: "Compare" })).toBe(panel);
+    });
+
+    it("moves focus with the arrow keys and selects only on Enter (manual activation)", async () => {
+      const user = userEvent.setup();
+      renderWithCost();
+      await screen.findByRole("group", { name: "AI Credits" });
+      const list = screen.getByRole("tablist", { name: "Dashboard views" });
+      within(list).getByRole("tab", { name: "Overview" }).focus();
+      await user.keyboard("{ArrowRight}");
+      expect(within(list).getByRole("tab", { name: "Cost over time" })).toHaveFocus();
+      expect(within(list).getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByRole("group", { name: "AI Credits" })).toBeInTheDocument();
+      await user.keyboard("{Enter}");
+      expect(await screen.findByRole("group", { name: "Total cost" })).toBeInTheDocument();
+      expect(within(list).getByRole("tab", { name: "Cost over time" })).toHaveAttribute("aria-selected", "true");
     });
 
     it("has every view and no note in the standalone app", async () => {
       renderWithCost();
       await screen.findByRole("group", { name: "AI Credits" });
-      expect(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getAllByRole("radio")).toHaveLength(5);
+      expect(within(screen.getByRole("tablist", { name: "Dashboard views" })).getAllByRole("tab")).toHaveLength(5);
       expect(screen.queryByText("Billing and estimates: in the Agent Cost Analyzer app")).not.toBeInTheDocument();
     });
 

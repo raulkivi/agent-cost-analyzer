@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { axeViolations } from "../support/axe.js";
-import { chooseOption, expect, openDashboard, test } from "../support/app-fixture.js";
+import { chooseDashboardView, chooseOption, expect, openDashboard, test } from "../support/app-fixture.js";
 
 // Scenario S1, "First project" (plan §12.4.2, boards 6 and 5; step 15.11):
 // no projects file → the "no projects" empty state → Create project →
@@ -13,7 +13,7 @@ test.use({ noProjects: true });
 
 test("S1: first project, assigned by keyboard alone", async ({ page, app }) => {
   await openDashboard(page, app.baseURL);
-  await chooseOption(page, "Dashboard view", "Billing");
+  await chooseDashboardView(page, "Billing");
   await expect(page.getByText("Group repositories into a project to bill and compare them.")).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
   await page.getByRole("button", { name: "Create project" }).click();
@@ -43,7 +43,7 @@ test("S1: first project, assigned by keyboard alone", async ({ page, app }) => {
 
   // The project's total equals the sum of its three repositories' (Cost over time, by repository).
   await projectBox.getByRole("option", { name: /Customer portal/ }).click();
-  await chooseOption(page, "Dashboard view", "Cost over time");
+  await chooseDashboardView(page, "Cost over time");
   await chooseOption(page, "Date range", "Last 90 days");
   const projectTotal = await page.getByRole("group", { name: "Total cost" }).textContent();
   await page.getByRole("button", { name: "Clear all" }).click();

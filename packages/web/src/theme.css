@@ -836,7 +836,8 @@ html[data-density="comfortable"] .session-row-check { top: var(--space-4); right
      (cost-by-repository-and-project.md §11.2, §11.3; boards 1, 2a, 2b).
      Series colours are the --color-series-* identity tokens with their
      --dash-series-* patterns; text never wears a series colour. — */
-.dashboard-views { align-self: flex-start; max-width: 100%; }
+/* The view tabs sit in the wrapping toolbar: min-width 0 lets a row that does not fit shrink and scroll sideways instead of widening the page. */
+.dashboard-views { min-width: 0; max-width: 100%; }
 /* Step 15.14: the extension's switch, with where Project and Billing are. */
 .dashboard-views-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .dashboard-views-row > .view-select { flex: 1 1 12rem; }

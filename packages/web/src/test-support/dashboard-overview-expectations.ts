@@ -39,9 +39,9 @@ export function expectToolbar(): void {
   expect(screen.getByRole("heading", { name: "Insights across all providers" })).toBeInTheDocument();
   expect(screen.getByLabelText("30 days")).toBeChecked();
   expect(screen.getByLabelText("All time")).not.toBeChecked();
-  const views = screen.getByRole("radiogroup", { name: "Dashboard view" });
-  expect(within(views).getAllByRole("radio").map((radio) => radio.parentElement?.textContent)).toEqual(["Overview", "Cost over time", "Compare", "Project", "Billing", "Savings"]);
-  expect(within(views).getByLabelText("Overview")).toBeChecked();
+  const views = screen.getByRole("tablist", { name: "Dashboard views" });
+  expect(within(views).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Overview", "Cost over time", "Compare", "Project", "Billing", "Savings"]);
+  expect(within(views).getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
   expect(within(screen.getByRole("group", { name: "Cost basis for totals" })).getByLabelText("Preferred")).toBeChecked();
 }
 
