@@ -630,3 +630,35 @@ describe.each(THEMES)("async states, %s", (theme) => {
     expect(ruleRatio(theme, ".async-progress-bar", "var(--color-surface-sunken)", "background")).toBeGreaterThanOrEqual(3);
   });
 });
+
+// Ledger v2 step 10, session list: the title and the meta line on the row's
+// ground (the page, as the list's frame has none), on the hover ground and on
+// the current row's ground, and the current row's inset rule on its ground and
+// on the hover ground (the rule is what tells a current row from a hovered one).
+describe.each(THEMES)("session list rows, %s", (theme) => {
+  function declaredGround(selector: string): string {
+    const value = declared(theme, selector, "background");
+    if (!value) throw new Error(`${selector} sets no background`);
+    return value;
+  }
+  const GROUNDS_OF_ROWS = {
+    "the row ground": "var(--color-bg)",
+    "the hover ground": declaredGround(".session-row:hover"),
+    "the current row ground": declaredGround(".session-row--selected"),
+  };
+
+  it.each(Object.entries(GROUNDS_OF_ROWS))("title text on %s reaches 4.5:1", (_name, ground) => {
+    expect(ratio(theme, declared(theme, ".session-row-title", "color") ?? "var(--color-text)", ground)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it.each(Object.entries(GROUNDS_OF_ROWS))("meta text on %s reaches 4.5:1", (_name, ground) => {
+    expect(ratio(theme, declared(theme, ".session-row-meta", "color")!, ground)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it.each(["the current row ground", "the hover ground"] as const)("the inset rule reaches 3:1 on %s", (name) => {
+    const shadow = declared(theme, ".session-row--selected", "box-shadow")!;
+    const rule = /^inset 2px 0 0 (.+)$/.exec(shadow)?.[1];
+    expect(rule, shadow).toBeDefined();
+    expect(ratio(theme, rule!, GROUNDS_OF_ROWS[name])).toBeGreaterThanOrEqual(3);
+  });
+});
