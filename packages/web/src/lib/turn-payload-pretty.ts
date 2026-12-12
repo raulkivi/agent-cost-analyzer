@@ -5,15 +5,13 @@ export interface PayloadToken {
   color: string;
 }
 
-// Design/README.md's token table, except numbers and punctuation, which
-// use the text-safe roles (accent-600 and a 62% text mix fell under 4.5:1;
-// theme-contrast.test.ts). Don't hard-code hex: map straight to the
-// "Industry" theme custom properties.
+// The PayloadView roles of the Ledger v2 design system (all at 4.5:1 in every
+// mode). Don't hard-code hex: map straight to the roles.
 export const PAYLOAD_TOKEN_COLORS = {
-  key: "var(--color-accent-800)",
+  key: "var(--color-json-key)",
   str: "var(--color-text)",
-  num: "var(--color-accent-text)",
-  punc: "var(--color-text-muted)",
+  num: "var(--color-json-literal)",
+  punc: "var(--color-json-punct)",
   plain: "var(--color-text)",
 } as const;
 

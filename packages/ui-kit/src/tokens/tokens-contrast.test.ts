@@ -107,9 +107,7 @@ const LIGHTNESS_PAIRS: readonly [string, string, number][] = [
 const NOT_CHECKED: Record<string, string> = {
   "color-border": "A decorative hairline between regions; the control edge color-border-strong carries the 3:1 rule.",
   "color-wash-hover": "A translucent hover wash over any ground; rgba is not parsed. The component contrast tests in web check text on it.",
-  "color-wash-pressed": "A translucent pressed wash over any ground; rgba is not parsed. The component contrast tests in web check text on it.",
   "color-wash-accent-hover": "A translucent accent wash over any ground; rgba is not parsed. The component contrast tests in web check text on it.",
-  "color-wash-accent-pressed": "A translucent accent wash over any ground; rgba is not parsed. The component contrast tests in web check text on it.",
   "color-selection-wash": "The highlight behind selected text, a translucent accent; text keeps its own color on it and the browser draws it.",
   "color-grid-major": "A decorative graph-paper line at 4%, below any contrast threshold by design.",
   "color-grid-minor": "A decorative graph-paper line at 2%, below any contrast threshold by design.",

@@ -61,14 +61,10 @@ function checksFor(set: HostSet): Check[] {
     on("--color-accent", MARK);
     on("--color-accent-fill", MARK);
     // Ledger v2 phase 5, step 5: the roles theme-mcp-host.css maps, on the
-    // recorded hosts. The product mark is drawn in --color-accent-fill,
-    // checked above. A host that sends no variables is left out: its ground
-    // is an assumption (brand.css's Industry fallbacks), and on the dark one,
-    // #38383a, Ledger's series 5 and agents color are under 3:1.
-    if (hasHostGrounds) {
-      for (const token of TEXT_ROLES) on(token, TEXT);
-      for (const token of MARK_ROLES) on(token, MARK);
-    }
+    // recorded hosts and on the fallbacks. The product mark is drawn in
+    // --color-accent-fill, checked above.
+    for (const token of TEXT_ROLES) on(token, TEXT);
+    for (const token of MARK_ROLES) on(token, MARK);
   }
 
   const pair = (foreground: string, background: string, minimum: number) => {
@@ -94,11 +90,12 @@ function checksFor(set: HostSet): Check[] {
   return checks;
 }
 
-// U11's waterfall (A23): a rise in the host's danger colour, a fall in its
-// success colour (owner decision 2026-11-10), the period totals in the
+// U11's waterfall (A23): a rise in the cost-up role, a fall in the cost-down
+// role (owner decision 2026-12-12, replacing the host's danger and success
+// colors of 2026-11-10), the period totals in the
 // brand's data colour. The bars and their key swatches are graphics, so they
 // need 3:1 against every ground and the surface. theme.css's series 1 failed
-// on Claude dark (2.99:1), and its diverging red and series-6 green on a dark
+// on Claude dark (2.99:1), and its cost-up rust and series-6 green on a dark
 // host that sends nothing, so the dark fallbacks are brand.css's own. The
 // fills are read from the stylesheet.
 const COST_CHANGE_CSS = readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../src/views/cost-change/cost-change.css"), "utf8");
@@ -133,10 +130,10 @@ describe.each(ALL_SETS)("contrast: $name", (set) => {
   const checks = checksFor(set);
 
   it("covers the text and mark pairs it is meant to", () => {
-    // Five tokens (and on a recorded host the role lists) on every ground
-    // plus the surface, then nine fill/tag pairs.
+    // Five tokens and the role lists on every ground plus the surface, then
+    // nine fill/tag pairs.
     const recorded = "--color-background-primary" in set.hostVars;
-    const perGround = 5 + (recorded ? TEXT_ROLES.length + MARK_ROLES.length : 0);
+    const perGround = 5 + TEXT_ROLES.length + MARK_ROLES.length;
     expect(checks).toHaveLength(perGround * ((recorded ? 3 : 1) + 1) + 9);
   });
 
@@ -146,20 +143,20 @@ describe.each(ALL_SETS)("contrast: $name", (set) => {
 });
 
 describe("U11 waterfall fills", () => {
-  // A33: VS Code Light Modern's success colour (#73c991) is 2.0:1 on its
-  // ground, so a fall is drawn with --view-mark-fall, the success colour
-  // drawn towards the text colour, as a fall written as text is.
-  it("are the host's danger colour, the success colour as a mark, both with the brand's fallbacks, and the brand's data colour", () => {
+  // Ledger v2 step 8 (owner decision 2026-12-12): a rise is the cost-up rust
+  // and a fall the cost-down blue, as in the standalone app, in place of the
+  // host's danger and success colors.
+  it("are the cost-up and cost-down roles and the brand's data color", () => {
     expect(WATERFALL_FILLS).toEqual({
-      rise: "var(--color-text-danger, var(--brand-fb-danger))",
-      fall: "var(--view-mark-fall)",
+      rise: "var(--color-cost-up)",
+      fall: "var(--color-cost-down)",
       "period total": "var(--color-accent)",
     });
   });
 
-  it("fall back to theme.css's diverging red and series-6 green on a light host that sends nothing", () => {
+  it("fall back to the cost-up rust (a rise) and series-6 green on a light host that sends nothing", () => {
     const vars = cascadeVars(SHEETS, { theme: "light", hostVars: {} });
-    expect(resolveColor("var(--brand-fb-danger)", vars, "light")).toEqual(resolveColor("var(--color-diverging-increase)", vars, "light"));
+    expect(resolveColor("var(--brand-fb-danger)", vars, "light")).toEqual(resolveColor("var(--color-cost-up)", vars, "light"));
     expect(resolveColor("var(--brand-fb-success)", vars, "light")).toEqual(resolveColor("var(--color-series-6)", vars, "light"));
   });
 
@@ -176,13 +173,12 @@ describe.each(ALL_SETS)("contrast of U11's waterfall marks: $name", (set) => {
   });
 });
 
-// A32: Increment 3 writes rises and falls as text in the host's danger and
-// success colours (U12's change and difference, U13's percentages, U15's
-// failed self-check). Text needs 4.5:1, not the 3:1 of U11's bars, and the
-// host colours alone fall to 3.16:1 (danger, VS Code Light Modern) and
-// 4.07:1 (success). Every `color:` in a view stylesheet that names the danger
-// or success colour is checked here; an icon beside words is decorative and
-// is not text.
+// A32: Increment 3 writes rises and falls as text (U12's change and
+// difference, U13's percentages), now in the cost-direction text roles, and
+// U15's failed self-check in the danger text role (Ledger v2 step 8). Text
+// needs 4.5:1, not the 3:1 of U11's bars. Every `color:` in a view stylesheet
+// that names a danger, success or cost-direction text role is checked here; an
+// icon beside words is decorative and is not text.
 const VIEWS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../src/views");
 
 function viewStylesheets(dir: string): string[] {
@@ -192,7 +188,7 @@ function viewStylesheets(dir: string): string[] {
 const TONED_TEXT = viewStylesheets(VIEWS_DIR).flatMap((file) =>
   parseRules(readFileSync(file, "utf8")).flatMap((rule) =>
     rule.declarations
-      .filter(([property, value]) => property === "color" && /danger|success|--view-text-(rise|fall)/.test(value))
+      .filter(([property, value]) => property === "color" && /danger|success|--color-cost-(up|down)-text/.test(value))
       .flatMap(([, value]) => rule.selectors.filter((selector) => !/-icon\b/.test(selector)).map((selector) => ({ file: path.basename(file), selector, value }))),
   ),
 );
@@ -216,6 +212,24 @@ describe("rise and fall written as text (A32)", () => {
 describe.each(ALL_SETS)("contrast of rise and fall text: $name", (set) => {
   it.each(tonedTextChecksFor(set).map((check) => [check.label, check] as const))("%s", (_label, check) => {
     expect(check.ratio, `${check.ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(check.minimum);
+  });
+});
+
+// The lighter series 5, agents and JSON punctuation steps are for a dark host
+// that sends no ground; a host that sends variables keeps the Ledger values.
+describe("dark fallback steps apply only without host variables", () => {
+  const LEDGER_DARK_VALUES = { "--color-series-5": "#d55181", "--color-prompt-agents": "#9862bd", "--color-json-punct": undefined };
+  it.each([...CLAUDE_SETS, ...VSCODE_SETS].filter((set) => set.theme === "dark"))("$name keeps the Ledger dark colors", (set) => {
+    const vars = cascadeVars(SHEETS, { theme: set.theme, hostVars: set.hostVars });
+    for (const [token, expected] of Object.entries(LEDGER_DARK_VALUES)) {
+      if (expected) expect(resolveColor(`var(${token})`, vars, "dark")).toEqual(resolveColor(expected, vars, "dark"));
+    }
+  });
+
+  it("the no-host dark fallback uses its own lighter steps", () => {
+    const vars = cascadeVars(SHEETS, { theme: "dark", hostVars: {} });
+    expect(resolveColor("var(--color-series-5)", vars, "dark")).toEqual(resolveColor("#da5a89", vars, "dark"));
+    expect(resolveColor("var(--color-prompt-agents)", vars, "dark")).toEqual(resolveColor("#a56dc9", vars, "dark"));
   });
 });
 

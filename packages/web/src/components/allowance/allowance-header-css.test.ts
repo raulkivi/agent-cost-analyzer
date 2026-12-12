@@ -36,8 +36,10 @@ describe("the header's allowance CSS", () => {
     expect(rule(".allowance-gauge--narrow .allowance-gauge-text")).toContain("white-space: normal");
   });
 
+  // Ledger v2 AllowanceMeter: near the limit avoids the status colors and rust
+  // (the text color, with a bold note beside it); over is the danger text.
   it("draws the meter with existing roles only", () => {
-    expect(rule(".allowance-meter--near")).toContain("--color-status-interrupted");
-    expect(rule(".allowance-meter--over")).toContain("--color-status-error");
+    expect(rule(".allowance-meter--near")).toContain("--color-text");
+    expect(rule(".allowance-meter--over")).toContain("--color-danger-text");
   });
 });

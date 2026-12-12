@@ -6,7 +6,6 @@ import type { Mode } from "../routes/shell-view.js";
 import type { ThemePreference } from "../lib/theme-mode.js";
 import type { DensityPreference } from "../lib/density.js";
 import { Blueprint } from "./ui/Blueprint.js";
-import { ColorModeSwitch } from "./ColorModeSwitch.js";
 import { DisplayMenu } from "./DisplayMenu.js";
 import { SegmentedControl } from "./ui/SegmentedControl.js";
 import { Tag } from "./ui/Tag.js";
@@ -44,10 +43,10 @@ interface AppHeaderProps {
   profilePending?: boolean;
   // Server health line; sits in the header so it costs no row of its own.
   statusText?: string;
-  // Present only where the host offers a colour theme (standalone app).
+  // Present only where the host offers the color theme (standalone app); shown in the Display panel.
   colorMode?: { preference: ThemePreference; onChange: (preference: ThemePreference) => void };
-  // Present only where the host offers the color theme (standalone app), as
-  // the host owns the layout everywhere else.
+  // Present only where the host offers the density setting (standalone app), as
+  // the host owns the layout everywhere else; shown in the Display panel.
   density?: { preference: DensityPreference; onChange: (preference: DensityPreference) => void };
   // The monthly allowance gauge (Analyze mode, standalone app): sits after the
   // provider select. Its presence caps the Source select and lets the server
@@ -156,8 +155,7 @@ export function AppHeader({
       {statusText !== undefined && (
         <span className="text-muted app-status app-status--inline">{statusText}</span>
       )}
-      {density && <DisplayMenu density={density} />}
-      {colorMode && <ColorModeSwitch {...colorMode} />}
+      {(colorMode || density) && <DisplayMenu colorMode={colorMode} density={density} />}
       {hasConfigWarnings ? (
         <button
           className="btn btn-secondary ml-2"

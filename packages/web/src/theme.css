@@ -82,9 +82,6 @@
   --color-status-interrupted: #a67400;
   --color-status-denied: #7a5bb5;
   --color-status-unknown: #767676;
-  /* Waterfall increases and decreases, always with a written sign. */
-  --color-diverging-increase: #e34948;
-  --color-diverging-decrease: #1c5cab;
   /* Stroke dash per series (stroke-dasharray); solid here, patterned in
      High Contrast, where colours alone flatten. */
   --dash-series-1: none;
@@ -178,8 +175,6 @@ html[data-color-mode="light"] {
   --color-status-interrupted: #a67400;
   --color-status-denied: #7a5bb5;
   --color-status-unknown: #767676;
-  --color-diverging-increase: #e34948;
-  --color-diverging-decrease: #1c5cab;
 
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-prose: "Source Serif 4", Georgia, serif;
@@ -197,6 +192,8 @@ html[data-color-mode="light"] {
 
 html[data-color-mode="dark"] {
   color-scheme: dark;
+  /* The marks are light here: hatch in the page ground (3:1 on every one), not white (2.6:1 on the error pink). */
+  --pattern-hatch: var(--color-bg);
   --color-bg: #161d27; /* canvas */
   --color-surface: #212730; /* panel */
   --color-text: #ebe7e4;
@@ -242,8 +239,6 @@ html[data-color-mode="dark"] {
      aliases below). */
   --color-status-interrupted: #e8993a;
   --color-status-unknown: #8b929b;
-  --color-diverging-increase: #e34948;
-  --color-diverging-decrease: #3987e5;
 
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-prose: "Source Serif 4", Georgia, serif;
@@ -295,6 +290,8 @@ html[data-color-mode="paper"] {
 
 html[data-color-mode="contrast"] {
   color-scheme: dark;
+  /* The marks are light here: hatch in the page ground (3:1 on every one), not white (2.6:1 on the error pink). */
+  --pattern-hatch: var(--color-bg);
 
   /* Ramps run from the ground up, as in dark: 100 steps are dark tints and the
      800 steps light text on them. 900 is the black ground. */
@@ -335,9 +332,6 @@ html[data-color-mode="contrast"] {
    type, square corners, no shadows, and the cost direction from the roles. */
 html[data-color-mode="paper"],
 html[data-color-mode="contrast"] {
-  --color-diverging-increase: var(--color-cost-up);
-  --color-diverging-decrease: var(--color-cost-down);
-
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-prose: "Source Serif 4", Georgia, serif;
   --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -357,8 +351,9 @@ html[data-color-mode="contrast"] {
    equalled their role. Step 4 aliased the eight that differed, so the app's
    colors moved to the Ledger values (the owner reviewed before/after
    screenshots first), and removed this file's own status and series
-   declarations, so tokens.css supplies those too. The cost-direction colors
-   (--color-diverging-*) stay literals until step 8. Step 12 removes this rule
+   declarations, so tokens.css supplies those too. Step 8 moved the cost
+   direction to --color-cost-up and --color-cost-down, and the waterfall reads
+   them directly. Step 12 removes this rule
    once nothing uses the old names.
    Keep it top-level and flat: the contrast harness reads flat rules only. */
 html[data-color-mode="light"],
@@ -450,57 +445,88 @@ html[data-density="comfortable"] {
 html[data-density="comfortable"] .table :is(th, td) { height: var(--size-row); }
 html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-control); }
 
-/* — buttons — */
+/* — buttons (Ledger v2 step 7, components/Button): square, --size-control
+     high, a strong edge; disabled is muted with a dashed edge, never opacity.
+     .btn-secondary is the plain .btn kind and adds no rule. The .is-* state
+     classes of the spec are preview-only and not ported. — */
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3);
+  min-height: var(--size-control, 28px); padding: 0 var(--space-6);
   cursor: pointer; text-decoration: none;
-  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
-  font-size: 13px; line-height: 1.2; color: var(--color-text);
-  background: transparent; border: 1px solid transparent;
-  padding: 4px 10px;
-  border-radius: var(--radius-md);
+  font-family: var(--font-body); font-weight: 500;
+  font-size: 13px; line-height: 1; color: var(--color-text);
+  background: transparent; border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-none, 0);
 }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn-primary { background: var(--color-accent-fill); color: var(--color-bg); }
-.btn-primary:hover { background: var(--color-accent-800); }
-.btn-primary:active { background: var(--color-accent-900); }
-.btn-secondary { border-color: var(--color-control-border, var(--color-divider)); }
-.btn-secondary:hover { background: var(--color-wash-hover); }
-.btn-secondary:active { background: var(--color-wash-pressed); }
-.btn-ghost { color: var(--color-accent-text); padding-inline: var(--space-2); }
-.btn-ghost:hover { background: var(--color-wash-accent-hover); }
-.btn-ghost:active { background: var(--color-wash-accent-pressed); }
+.btn:hover { background: var(--color-surface); border-color: var(--color-text); }
+.btn:active { background: var(--color-surface-sunken); border-color: var(--color-text); box-shadow: inset 0 2px 0 var(--color-border-strong); }
+.btn-primary { background: var(--color-accent-fill); border-color: var(--color-accent-fill); color: var(--color-on-accent); }
+.btn-primary:hover { background: var(--color-accent-fill-hover); border-color: var(--color-accent-fill-hover); }
+.btn-primary:active { background: var(--color-accent-fill-active); border-color: var(--color-accent-fill-active); box-shadow: none; }
+.btn-ghost { border-color: transparent; color: var(--color-accent-text); padding: 0 var(--space-3); }
+.btn-ghost:hover { background: var(--color-accent-tint); border-color: transparent; }
+/* The host adapters set .btn-primary's colors at (0,2,1); the .btn.btn-primary
+   selectors keep a disabled primary or ghost looking disabled there too. */
+.btn:disabled, .btn.btn-primary:disabled, .btn.btn-ghost:disabled {
+  color: var(--color-text-muted); background: var(--color-surface-sunken);
+  border: 1px dashed var(--color-border-strong); cursor: not-allowed; box-shadow: none;
+}
+.btn-sm { min-height: var(--size-target-min, 24px); padding: 0 var(--space-4); font-size: 12px; }
+.btn svg { width: var(--size-icon, 16px); height: var(--size-icon, 16px); }
 
-/* — forms — */
+/* — forms (Ledger v2 step 7, components/FormControls): --size-control high on
+     the sunken ground with a strong square edge. One rule for .input and the
+     select that wears it; the spec's .field-label is `.field > label`. — */
 .field > label {
-  display: block; font-size: 12px; margin-bottom: 5px;
+  display: block; margin: 0; font-size: 12px; font-weight: 500; line-height: 16px;
   color: var(--color-text-muted);
 }
 .input {
-  width: 100%; min-height: var(--size-control, 28px); padding: 3px 8px; font: inherit;
-  font-size: 13px; color: var(--color-text); caret-color: var(--color-accent);
-  background: var(--color-surface);
-  /* The ledger sets --color-control-border: its hairlines are too faint
-     to mark a field (3:1, WCAG 1.4.11). */
-  border: 1px solid var(--color-control-border, var(--color-divider)); border-radius: var(--radius-md);
+  width: 100%; min-height: var(--size-control, 28px); min-width: 0; padding: 0 var(--space-4); font: inherit;
+  font-size: 13px; font-weight: 400; color: var(--color-text); caret-color: var(--color-accent);
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-none, 0);
 }
-.input:hover { border-color: var(--color-border-strong); }
-.input:focus-visible { border-color: var(--color-accent); outline-offset: 0; }
+textarea.input { padding-block: var(--space-2); }
+.input::placeholder { color: var(--color-text-muted); }
+.input:hover { border-color: var(--color-text); }
+.input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; }
+.input:disabled { color: var(--color-text-muted); border-style: dashed; }
+input[type="checkbox"] { accent-color: var(--color-accent-fill); }
+/* The spec's segmented control (components/SegmentedControl): the app's options
+   are radios in a label, so the checked state is :has(input:checked). The
+   horizontal padding stays the app's (10px, 7px in the standalone app): 12px
+   does not fit the Analyze toolbar on one row. */
 .seg {
-  display: inline-flex; overflow: hidden;
-  border: 1px solid var(--color-control-border, var(--color-divider)); border-radius: var(--radius-md);
+  display: inline-flex; overflow: hidden; width: fit-content; max-width: 100%; flex-wrap: wrap; align-self: flex-start;
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-none, 0);
 }
 .seg-opt {
   display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 10px; font-size: 12px; cursor: pointer;
+  min-height: calc(var(--size-control, 28px) - 2px);
+  padding: 0 10px; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--color-text); cursor: pointer;
 }
 .seg-opt input {
   position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;
 }
-.seg-opt + .seg-opt { border-left: 1px solid var(--color-divider); }
-.seg-opt:has(input:checked) { background: var(--color-accent-fill); color: var(--color-bg); }
-.seg-opt:not(:has(input:checked)):hover { background: var(--color-wash-hover); }
+.seg-opt + .seg-opt { border-left: 1px solid var(--color-border); }
+.seg-opt:has(input:checked) { background: var(--color-accent-fill); color: var(--color-on-accent); }
+.seg-opt:not(:has(input:checked)):hover { background: var(--color-surface); }
 .seg-opt:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+
+/* — tabs (components/Tabs): switch the view; a segmented control switches a
+     unit, period or mode of the same view. Ported ahead of the markup that
+     adopts them: no view switch renders .tabs yet. — */
+.tabs { display: flex; gap: var(--space-8); border-bottom: 1px solid var(--color-border); overflow-x: auto; }
+.tab {
+  min-height: var(--size-row, 28px); padding: 0 var(--space-1); font-family: var(--font-body); font-size: 13px; font-weight: 500; line-height: 20px;
+  color: var(--color-text-muted); background: transparent; border: 0; border-bottom: 2px solid transparent;
+  margin-bottom: -1px; white-space: nowrap; cursor: pointer;
+}
+.tab:hover { color: var(--color-text); border-bottom-color: var(--color-border-strong); }
+.tab[aria-selected="true"] { color: var(--color-text); border-bottom-color: var(--color-accent); font-weight: 600; }
+.tab-count { margin-left: var(--space-3); font-weight: 400; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+html[data-density="comfortable"] .tab { font-size: 15px; }
 
 /* — cards — */
 .card {
@@ -517,16 +543,19 @@ html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-con
   color: var(--color-text-muted);
 }
 
-/* — tags — */
+/* — tags (Ledger v2 step 7, components/Tag): text stays --color-text on every
+     tint, so a tag is 4.5:1. .tag-accent-2 is the spec's .tag-rust. — */
 .tag {
-  display: inline-flex; align-items: center; font-size: 11px;
-  letter-spacing: 0.02em; padding: 3px 10px;
-  border-radius: calc(var(--radius-md) * 0.75);
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  font-family: var(--font-body); font-size: 12px; font-weight: 500; line-height: 16px;
+  padding: var(--space-1) var(--space-4); white-space: nowrap;
+  border-radius: var(--radius-sm);
 }
-.tag-accent { background: var(--color-accent-100); color: var(--color-accent-800); }
-.tag-accent-2 { background: var(--color-accent-2-100); color: var(--color-accent-2-800); }
-.tag-neutral { background: var(--color-neutral-100); color: var(--color-neutral-800); }
-.tag-outline { border: 1px solid var(--color-accent-text); color: var(--color-accent-text); }
+.tag-accent { background: var(--color-accent-tint); color: var(--color-text); }
+.tag-accent-2 { background: var(--color-rust-tint); color: var(--color-text); }
+.tag-neutral { background: var(--color-surface); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-border); }
+.tag-outline { border: 1px solid var(--color-border-strong); color: var(--color-text); }
+html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padding: var(--space-2) var(--space-4); }
 
 /* — tool inventory: compact loaded/used indicators — */
 .tool-status-dot {
@@ -590,7 +619,7 @@ html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-con
 }
 .session-row-check { position: absolute; top: var(--space-2); right: var(--space-3); line-height: 0; }
 /* — turns table rows take focus (arrow keys, §3.5) — */
-.table tbody tr:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.table tbody tr:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 
 /* — dialog — */
 .dialog-backdrop {
@@ -613,14 +642,30 @@ html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-con
 /* — tables — */
 .table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.35; }
 .table th {
-  text-align: left; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase;
+  text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--color-text-muted);
-  padding: 4px 8px; border-bottom: 1px solid var(--color-divider);
+  padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-divider);
 }
+/* Column headers: the overline on the surface with a strong underline, never
+   wrapped (Ledger v2 DataTable). Row headers in tbody and tfoot keep the plain
+   ground. */
+.table thead th {
+  position: sticky; top: 0;
+  background: var(--color-surface); border-bottom: 1px solid var(--color-border-strong);
+}
+.table th.num, .table td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .table td {
-  padding: 4px 8px;
+  padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--color-border);
 }
+.table .unknown { color: var(--color-text-muted); font-style: italic; }
+/* Below a table's natural width its .table-scroll box scrolls sideways and
+   the first column stays put (the spec's .table-wrap). Selected and hovered
+   rows tint the sticky cell too, since it is opaque. */
+.table-scroll .table th:first-child, .table-scroll .table td:first-child { position: sticky; left: 0; background: var(--color-bg); }
+.table-scroll .table thead th:first-child { background: var(--color-surface); z-index: 1; }
+.table-scroll .table tbody tr:hover td:first-child { background: var(--color-surface); }
+.table-scroll .table tbody tr[aria-selected="true"] td:first-child { background: var(--color-accent-tint); }
 .turns-table th, .turns-table td { padding: var(--space-2) var(--space-3); }
 /* A link-button in a cell is text, not a 26px control: it must not make the
    row taller than its one line. */
@@ -640,7 +685,8 @@ html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-con
    its vertical padding so the row stays one line tall. */
 .table td.cell-session { padding-block: 0; }
 .table .cell-session .btn-ghost { display: inline-block; min-height: 24px; line-height: 22px; }
-.table tbody tr:hover { background: var(--color-wash-hover); }
+.table tbody tr:hover { background: var(--color-surface); }
+.table tbody tr[aria-selected="true"] { background: var(--color-accent-tint); box-shadow: inset 2px 0 0 var(--color-accent); }
 
 /* — truncation helper, applied per-spec to card titles, table Trigger/Model
      cells, tool names, and file paths — pair with a native title attribute
@@ -657,9 +703,6 @@ html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-con
    Keep the solid ground + hairline border instead of the source design
    system's transparent treatment. */
 .dialog { background: var(--color-bg); border: 1px solid var(--color-divider); }
-.btn { border: 1px solid var(--color-control-border, var(--color-divider)); }
-.btn-primary { border-color: var(--color-accent-fill); }
-.btn-ghost { border-color: transparent; }
 
 /* — tool-call audit charts (Phase 9.10). Marks follow the dataviz spec:
      thin bars (≤ 20px) with a 4px rounded data end, a 2px surface gap
@@ -718,15 +761,18 @@ html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-con
 
 /* — audit stat tiles and status tags — */
 .stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: var(--space-2); }
-.stat-tile { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-divider); }
+.stat-tile {
+  display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) var(--space-3);
+  background: var(--color-surface); border: 1px solid var(--color-border);
+}
 .stat-tile-label { font-size: 11px; line-height: 1.25; color: var(--color-text-muted); }
 .stat-tile--wide { grid-column: span 2; }
 .stat-tile-value { font-size: 18px; font-weight: 500; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .stat-tile-value--alert { color: var(--color-danger-text); }
 .stat-tiles-footnote { margin: var(--space-2) 0 0; font-size: 11px; color: var(--color-text-muted); }
 .stat-tile-note { font-size: 11px; line-height: 1.25; color: var(--color-text-muted); }
-.status-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 2px 8px; border: 1px solid var(--color-divider); white-space: nowrap; }
-.status-tag-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.status-tag { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 12px; font-weight: 500; line-height: 16px; padding: var(--space-1) var(--space-4); border: 1px solid var(--color-border-strong); white-space: nowrap; }
+.status-tag-dot { width: var(--size-dot, 8px); height: var(--size-dot, 8px); border-radius: var(--radius-full, 999px); flex-shrink: 0; }
 .filter-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
 .filter-chip { font-size: 12px; padding: 2px 8px; border: 1px solid var(--color-control-border, var(--color-divider)); background: transparent; cursor: pointer; font-family: inherit; color: inherit; }
 .filter-chip[aria-pressed="true"] { background: var(--color-accent-fill); border-color: var(--color-accent-fill); color: var(--color-bg); }
@@ -801,13 +847,13 @@ html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-con
 .cost-end-dot { stroke: var(--color-bg); stroke-width: 2; }
 .cost-partial-point { fill: var(--color-bg); stroke-width: 2; }
 /* Step 15.10 (plan §11.4): the price-versus-usage waterfall. Increases and
-   decreases use the diverging pair; the sign is always written beside them. */
+   decreases use the cost-direction roles; the sign is always written beside them. */
 .waterfall { display: block; max-width: 640px; overflow: visible; }
 .waterfall-axis { stroke: var(--color-text-muted); stroke-width: 1; }
 .waterfall-link { stroke: var(--color-text-muted); stroke-width: 1; stroke-dasharray: 2 2; }
 .waterfall-total { fill: var(--color-series-1); }
-.waterfall-increase { fill: var(--color-diverging-increase); }
-.waterfall-decrease { fill: var(--color-diverging-decrease); }
+.waterfall-increase { fill: var(--color-cost-up); }
+.waterfall-decrease { fill: var(--color-cost-down); }
 .waterfall-none { fill: var(--color-text-muted); }
 .waterfall-value { fill: var(--color-text); font-size: 12px; font-variant-numeric: tabular-nums; }
 .waterfall-name { fill: var(--color-text-muted); font-size: 11px; }
@@ -826,7 +872,7 @@ html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-con
 .projects-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); justify-content: space-between; }
 .projects-title { margin: 0; }
 .projects-actions, .billing-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.projects-summary { border: 1px solid var(--color-diverging-increase); padding: 8px 12px; }
+.projects-summary { border: 1px solid var(--color-danger-text); padding: 8px 12px; }
 .projects-summary ul { margin: 4px 0 0; padding-left: 18px; }
 .projects-status { margin: 0; }
 .projects-card { display: flex; flex-direction: column; gap: 12px; }
@@ -834,10 +880,11 @@ html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-con
 .projects-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 8px 0; }
 .projects-rates { border: 1px solid rgba(127, 127, 127, 0.3); padding: 8px 12px; min-width: 0; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.field-error { color: var(--color-text); font-weight: 600; font-size: 12px; }
+.field-error { color: var(--color-danger-text); font-size: 11px; line-height: 16px; }
+.field-hint { color: var(--color-text-muted); font-size: 11px; line-height: 16px; }
 .field-error::before { content: "✕ "; }
-.input[aria-invalid="true"] { border-color: var(--color-diverging-increase); box-shadow: inset 0 0 0 1px var(--color-diverging-increase); }
-.checkbox { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; }
+.input[aria-invalid="true"] { border-color: var(--color-danger-text); box-shadow: inset 0 0 0 1px var(--color-danger-text); }
+.checkbox { display: inline-flex; align-items: center; gap: 6px; min-height: var(--size-target-min, 24px); }
 .billing-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 3fr) minmax(min(100%, 220px), 1fr); }
 @media (max-width: 900px) { .billing-grid { grid-template-columns: minmax(0, 1fr); } }
 .billing-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
@@ -870,7 +917,7 @@ html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-con
 .cost-compare { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .cost-compare-scroll { position: relative; max-height: 420px; overflow: auto; }
 .cost-compare-table { font-size: 13px; }
-.table td.num, td.num { font-variant-numeric: tabular-nums; }
+td.num { font-variant-numeric: tabular-nums; }
 .cost-compare-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .cost-compare-table td.num { white-space: nowrap; }
 .cost-compare-table thead th { vertical-align: bottom; }
@@ -880,7 +927,6 @@ html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-con
   border-bottom: 1px solid var(--color-border);
 }
 .cost-compare-table tfoot th, .cost-compare-table tfoot td { font-weight: 600; border-top: 1px solid var(--color-divider); }
-.cost-compare-table tr[aria-selected="true"] { background: var(--color-accent-100); }
 .cost-row-name { display: inline-flex; align-items: center; gap: var(--space-2); }
 .cost-details-button { font-size: 12px; padding: 2px 8px; }
 .cost-details { margin: 0; display: flex; flex-direction: column; gap: var(--space-2); font-size: 13px; }
@@ -949,6 +995,10 @@ html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-con
   max-width: calc(100vw - 16px); width: max-content;
   background: var(--color-bg); border: 1px solid var(--color-divider); box-shadow: var(--shadow-md);
 }
+/* Each setting is a caption over its control. */
+.display-menu-panel { display: flex; flex-direction: column; gap: var(--space-3); }
+.display-menu-field { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.display-menu-label { font-size: 11px; color: var(--color-text-muted); }
 .display-menu-panel--right { right: 0; }
 .display-menu-panel--left { left: 0; }
 /* A segmented control keeps its width; the server status text gives way. */
@@ -1015,8 +1065,8 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .ml-2 { margin-left: var(--space-2); }
 .mt-2 { margin-top: var(--space-2); }
 .mt-4 { margin-top: var(--space-4); }
-.btn-compact { font-size: 12px; padding: var(--space-1) var(--space-4); }
-.tag-mono { font-family: var(--font-mono); }
+.btn-compact { min-height: var(--size-target-min, 24px); font-size: 12px; padding: 0 var(--space-4); }
+.tag-mono { font-family: var(--font-mono); font-weight: 400; }
 .tag-lead { display: inline-flex; margin-top: var(--space-3); }
 .tag-lead + .tag-lead { margin-left: var(--space-3); }
 .tag-attachment { display: inline-flex; margin: var(--space-1) var(--space-2) var(--space-1) 0; }
@@ -1031,7 +1081,7 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .tool-calls-block { margin-top: var(--space-3); border-top: 1px solid var(--color-divider); padding-top: var(--space-2); }
 .tool-calls-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
 .tool-calls-head .sub-label { font-size: 11px; }
-.tool-calls-head .btn-compact { font-size: 11px; padding: var(--space-1) var(--space-4); }
+.tool-calls-head .btn-compact { font-size: 11px; padding: 0 var(--space-4); }
 .tool-call-list { display: flex; flex-direction: column; gap: var(--space-3); }
 .tool-call-row { font-size: 12px; display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .tool-call-command, .tool-call-file { display: inline-block; vertical-align: bottom; }
@@ -1047,7 +1097,14 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .inspector-tool-call { display: flex; flex-direction: column; gap: var(--space-2); }
 .inspector-reasoning { margin-top: var(--space-2); border-top: 1px solid var(--color-divider); padding-top: var(--space-2); }
 .inspector-reasoning--row { display: flex; align-items: center; gap: var(--space-2); }
-.payload-pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--font-mono); font-size: 12px; line-height: 1.6; }
+/* The spec's .payload. Its height cap sits on the wrapper that holds one or
+   more blocks (args/result 140px, added messages 260px, response 320px,
+   reasoning 200px), and lines wrap instead of scrolling sideways. */
+.payload-pre {
+  margin: 0; padding: var(--space-4) var(--space-6); white-space: pre-wrap; word-break: break-word;
+  font: 400 12px/18px var(--font-mono);
+  background: var(--color-surface-sunken); border: 1px solid var(--color-border);
+}
 
 /* — system prompt inspector (Ledger v2 step 15: PromptPart, CompositionBar) —
    Color marks the category in the margin and never sits behind text. The
@@ -1091,8 +1148,6 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 /* — app shell — */
 .nav-logo { width: 24px; height: 24px; flex: none; background: var(--color-accent-900); }
 .nav-field { display: flex; align-items: center; gap: var(--space-1); margin-left: var(--space-2); }
-/* The theme select carries five options, the longest "High contrast": tighter padding keeps the status text its room at 1440px. */
-.nav-field--theme select { padding-inline: 3px; }
 .fetch-error { font-size: 12px; margin: var(--space-2) var(--space-4) 0; color: var(--color-accent-800); }
 .empty-state-wrap { padding: var(--space-8) var(--space-4); display: flex; justify-content: center; }
 .empty-state-card { max-width: 460px; }
@@ -1122,6 +1177,16 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
   padding: var(--space-6) var(--space-4); text-align: center; font-size: 13px;
 }
 .async-empty-body { max-width: 420px; }
+/* Banner (Ledger v2): info on the accent tint, errors on the danger tint. */
+.banner { padding: var(--space-6); background: var(--color-accent-tint); border: 1px solid var(--color-border); }
+.banner--error { background: var(--color-danger-tint); }
+.banner-title { font-weight: 600; }
+.banner-icon {
+  width: var(--size-icon); height: var(--size-icon); flex: none; display: flex; align-items: center; justify-content: center;
+  border: 1px solid currentColor; font-size: 12px; line-height: 1; color: var(--color-accent-text);
+}
+.banner-icon[data-severity="optional"] { color: var(--color-text-muted); }
+.banner--error .banner-icon { color: var(--color-danger-text); }
 .async-error { display: flex; flex-direction: column; gap: var(--space-3); font-size: 13px; }
 .async-error-message {
   display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-2) var(--space-3);
@@ -1185,7 +1250,6 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
    alone says it; the tint is a light wash of the accent, and the text
    colours are the theme's own (the editor themes' stylesheet re-points the
    tokens, and gives High Contrast a contrast-border dash with no fill). */
-.btn-sm { font-size: 12px; padding: 2px 8px; }
 .sim-badge {
   display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; height: 18px;
   border: 1px dashed var(--color-accent-text); color: var(--color-accent-text);
@@ -1367,8 +1431,12 @@ html[data-color-mode] body {
 html[data-color-mode] .blueprint,
 html[data-color-mode] .card,
 html[data-color-mode] .audit-section,
-html[data-color-mode] .stat-tile,
 html[data-color-mode] .table-scroll { background: var(--color-bg); }
+/* Dense KPI tiles keep the Phase 17 budget (80px high): tighter padding and
+   leading than the spec's Comfortable tile. */
+html[data-color-mode] .stat-tile { padding: 3px 6px; }
+html[data-color-mode] .stat-tile-label,
+html[data-color-mode] .stat-tile-note { line-height: 1.1; }
 html[data-color-mode] .blueprint > .corner { display: none; }
 
 html[data-color-mode] h1,
@@ -1380,12 +1448,16 @@ html[data-color-mode] h2 { font-size: 18px; }
 html[data-color-mode] h3 { font-size: 15px; }
 html[data-color-mode] h4 { font-size: 13px; }
 
-html[data-color-mode] .table th,
 html[data-color-mode] .card-kicker,
-html[data-color-mode] .stat-tile-label,
-html[data-color-mode] h6,
-html[data-color-mode] .field > label {
+html[data-color-mode] h6 {
   font-family: var(--font-body); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+/* The data components' headers and labels are the spec's overline (11px, 600,
+   0.08em), not the 0.12em kicker above. */
+html[data-color-mode] .table th,
+html[data-color-mode] .stat-tile-label {
+  font-family: var(--font-body); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--color-text-muted);
 }
 /* A header that is already a sentence-case group stays one (see .sim-group). */
@@ -1414,11 +1486,8 @@ html[data-color-mode] .seg-opt { padding-inline: 7px; }
    (and needs no VS Code focus mapping: this never reaches the webview). */
 html[data-color-mode] .seg-opt:has(input:checked) { outline-color: var(--color-bg); }
 /* Tighter note and label leading keeps wrapped KPI tiles within 80px. */
-html[data-color-mode] .stat-tile { padding: 3px 6px; }
 html[data-color-mode] .audit-section { padding: 6px; }
 html[data-color-mode] .insights-main { gap: var(--space-3); }
-html[data-color-mode] .stat-tile-label,
-html[data-color-mode] .stat-tile-note { line-height: 1.1; }
 
 /* 12px with tighter leading keeps wrapped rows within the Phase 17
    height budget. */
@@ -1431,7 +1500,11 @@ html[data-color-mode] .stat-tile-value,
 html[data-color-mode] .chart-axis-text,
 html[data-color-mode] .hbar-value,
 html[data-color-mode] .listbox-count { font-family: var(--font-body); font-variant-numeric: tabular-nums; }
-html[data-color-mode] .stat-tile-value { font-size: 16px; font-weight: 400; }
+html[data-color-mode] .stat-tile-value { font-size: 16px; font-weight: 500; }
+/* After the ledger's dense sizes above, so Comfortable wins at equal specificity. */
+html[data-density="comfortable"] .stat-tile { padding: var(--space-6) var(--space-8); gap: var(--space-2); }
+html[data-density="comfortable"] .stat-tile-value { font-size: 28px; line-height: 34px; }
+html[data-density="comfortable"] .stat-tile-note { font-size: 12px; line-height: 18px; }
 /* Fifteen columns must fit the 880px Learn center without sideways
    scrolling: slimmer cell padding and a smaller, less tracked header. */
 html[data-color-mode] .turns-table th,
@@ -1464,17 +1537,19 @@ html[data-color-mode] .dialog-body { opacity: 1; }
 
 .allowance-meter {
   --c: var(--color-accent);
-  position: relative; display: inline-block; flex: none; width: 56px; height: 10px;
-  border: 1px solid var(--color-control-border, var(--color-divider)); background: var(--color-surface);
+  position: relative; display: inline-block; flex: none; width: 56px; height: 6px;
+  background: var(--color-surface-sunken); box-shadow: inset 0 0 0 1px var(--color-border);
 }
-.allowance-meter--near { --c: var(--color-status-interrupted); }
-.allowance-meter--over { --c: var(--color-status-error); }
+/* Near the limit deliberately avoids the status colors and rust: the fill
+   turns to the text color and the words beside it say so. */
+.allowance-meter--near { --c: var(--color-text); }
+.allowance-meter--over { --c: var(--color-danger-text); }
 .allowance-meter-fill { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p) * 1%); background: var(--c); }
 .allowance-meter-open {
   position: absolute; top: 0; bottom: 0; left: calc(var(--p) * 1%); width: 12px; max-width: calc(100% - var(--p) * 1%);
   background: repeating-linear-gradient(135deg, var(--c) 0 1px, transparent 1px 4px); border-left: 1px dashed var(--c);
 }
-.allowance-meter-tick { position: absolute; top: -3px; bottom: -3px; left: calc(var(--w) * 1%); width: 1px; background: var(--color-text); }
+.allowance-meter-tick { position: absolute; top: -3px; bottom: -3px; left: calc(var(--w) * 1%); width: 1px; background: var(--color-border-strong); }
 .allowance-meter-cap { position: absolute; right: -5px; top: -3px; bottom: -3px; width: 3px; background: var(--c); }
 .allowance-meter--large { display: block; width: 100%; height: 12px; }
 .allowance-scale { position: relative; height: 14px; margin-top: 4px; font-size: 11px; color: var(--color-text-muted); }

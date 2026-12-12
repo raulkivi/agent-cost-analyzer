@@ -120,8 +120,6 @@ describe("ledger colour modes in theme.css (dense-ledger-ui.md L1)", () => {
       "--color-series-1",
       "--color-series-8",
       "--color-status-success",
-      "--color-diverging-increase",
-      "--color-diverging-decrease",
       "--font-body",
       "--font-heading",
       "--font-mono",
@@ -184,11 +182,6 @@ describe("ledger colour modes in theme.css (dense-ledger-ui.md L1)", () => {
       expect(missing).toEqual([]);
     });
 
-    it("follows the cost-direction roles for the waterfall colors", () => {
-      const tokens = modeTokens(mode);
-      expect(tokens.get("--color-diverging-increase")).toBe("var(--color-cost-up)");
-      expect(tokens.get("--color-diverging-decrease")).toBe("var(--color-cost-down)");
-    });
   });
 
   it("patterns the series strokes in High contrast, where colors alone flatten, and leaves Paper solid", () => {
@@ -219,7 +212,7 @@ describe("ledger component rules (dense-ledger-ui.md L3)", () => {
     expect(css).toMatch(/\.blueprint\s*\{[^}]*border:\s*1px solid var\(--color-divider\)/);
   });
 
-  it.each([".table th", ".card-kicker", ".stat-tile-label", "h6", ".field > label"])(
+  it.each([".card-kicker", "h6"])(
     "sets %s as a sans uppercase 11px label with 0.12em tracking",
     (selector) => {
       const declarations = ledger(selector);
@@ -230,6 +223,17 @@ describe("ledger component rules (dense-ledger-ui.md L3)", () => {
       expect(declarations.get("color")).toBe("var(--color-text-muted)");
     },
   );
+
+  // The data components use the spec's overline: 0.08em and weight 600.
+  it.each([".table th", ".stat-tile-label"])("sets %s as the sans uppercase overline with 0.08em tracking", (selector) => {
+    const declarations = ledger(selector);
+    expect(declarations.get("font-family"), selector).toBe("var(--font-body)");
+    expect(declarations.get("font-size")).toBe("11px");
+    expect(declarations.get("font-weight")).toBe("600");
+    expect(declarations.get("letter-spacing")).toBe("0.08em");
+    expect(declarations.get("text-transform")).toBe("uppercase");
+    expect(declarations.get("color")).toBe("var(--color-text-muted)");
+  });
 
   // Dense is 12px; Comfortable sets --density-body-size (step 9).
   it("sizes body and controls at 12px", () => {
@@ -261,6 +265,7 @@ describe("ledger component rules (dense-ledger-ui.md L3)", () => {
     },
   );
 
+  // Dense keeps the Phase 17 tile budget; the spec's 24px figure-xl is the Comfortable size.
   it("sets KPI values at 16px", () => {
     expect(ledger(".stat-tile-value").get("font-size")).toBe("16px");
   });
@@ -317,15 +322,19 @@ describe("ledger component rules (dense-ledger-ui.md L3)", () => {
     for (const rule of others) expect(rule.declarations.get("background-image") ?? "", rule.selectors.join()).not.toMatch(/linear-gradient/);
   });
 
-  it.each([".blueprint", ".card", ".audit-section", ".stat-tile", ".table-scroll"])(
+  it.each([".blueprint", ".card", ".audit-section", ".table-scroll"])(
     "keeps the grid out of %s with an opaque ground",
     (selector) => {
       expect(ledger(selector).get("background")).toBe("var(--color-bg)");
     },
   );
 
+  it("keeps the grid out of .stat-tile with its surface ground", () => {
+    expect(rules.find((rule) => rule.selectors.includes(".stat-tile"))?.declarations.get("background")).toBe("var(--color-surface)");
+  });
+
   it("keeps selected controls an accent fill with ground-coloured text", () => {
-    expect(css).toMatch(/\.seg-opt:has\(input:checked\)\s*\{[^}]*background:\s*var\(--color-accent-fill\);\s*color:\s*var\(--color-bg\)/);
+    expect(css).toMatch(/\.seg-opt:has\(input:checked\)\s*\{[^}]*background:\s*var\(--color-accent-fill\);\s*color:\s*var\(--color-on-accent\)/);
   });
 
   // Density budgets measured with IBM Plex Sans (Dashboard <= 1480px, KPI tiles
@@ -348,7 +357,7 @@ describe("ledger component rules (dense-ledger-ui.md L3)", () => {
     for (const heading of ["h1", "h2", "h3", "h4"]) {
       expect(ledger(heading).get("font-weight") ?? ledger("h1,h2,h3,h4").get("font-weight"), heading).toBe("600");
     }
-    expect(ledger(".stat-tile-value").get("font-weight")).toBe("400");
+    expect(ledger(".stat-tile-value").get("font-weight")).toBe("500");
   });
 
   it("tightens the Tokens by model bars so the Dashboard clears its height limit", () => {
@@ -382,7 +391,15 @@ describe("ledger control boundaries reach 3:1 (dense-ledger-ui.md L4)", () => {
     }
   });
 
-  it.each([".btn", ".btn-secondary", ".seg", ".filter-chip"])("%s draws its border with --color-control-border, falling back to the divider", (selector) => {
+  // Step 7 moved .btn, .seg and .input to --color-border-strong, which every
+  // adapter maps (theme-*-adapter.test.ts) and which is 3:1 in all four modes.
+  it.each([".btn", ".seg", ".input"])("%s draws its border with --color-border-strong", (selector) => {
+    const declarations = rules.filter((rule) => rule.selectors.includes(selector)).flatMap((rule) => [...rule.declarations]);
+    const border = declarations.filter(([name]) => name === "border" || name === "border-color").map(([, value]) => value);
+    expect(border.at(-1), selector).toContain("var(--color-border-strong)");
+  });
+
+  it.each([".filter-chip"])("%s draws its border with --color-control-border, falling back to the divider", (selector) => {
     const declarations = rules.filter((rule) => rule.selectors.includes(selector)).flatMap((rule) => [...rule.declarations]);
     const border = declarations.filter(([name]) => name === "border" || name === "border-color").map(([, value]) => value);
     expect(border.at(-1), selector).toContain("var(--color-control-border, var(--color-divider))");

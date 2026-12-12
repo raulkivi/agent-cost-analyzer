@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import type { ConfigWarning } from "@agent-cost-analyzer/domain";
-import { Blueprint } from "./ui/Blueprint.js";
 
 interface ConfigWarningBannerProps {
   warnings: ConfigWarning[];
@@ -32,18 +31,17 @@ export function ConfigWarningBanner({ warnings, onDismiss, onFixSetting }: Confi
   }
 
   return (
-    <Blueprint
+    <div
       role="alert"
+      className="banner"
       style={{
         margin: "var(--space-3) var(--space-4) 0",
-        padding: "var(--space-2) var(--space-3)",
         display: "flex",
         // Narrow panels: Dismiss drops under the warnings instead of
         // pushing the banner past the panel's edge.
         flexWrap: "wrap",
         alignItems: "center",
         gap: "var(--space-3)",
-        background: "var(--color-accent-100)",
       }}
     >
       {/* min-width 0 lets the column shrink below its longest unbreakable word. */}
@@ -53,33 +51,17 @@ export function ConfigWarningBanner({ warnings, onDismiss, onFixSetting }: Confi
           // enrichments the app works fully without — a muted tone keeps
           // them visually distinct from required warnings, which block all
           // usage data until fixed.
-          const tone =
-            warning.severity === "optional" ? "--color-accent-2" : "--color-accent";
           return (
             <div
               key={warning.code}
               style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "var(--space-2) var(--space-3)" }}
             >
-              <div
-                data-severity={warning.severity}
-                style={{
-                  width: 18,
-                  height: 18,
-                  flex: "none",
-                  border: `1px solid var(${tone}-800)`,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: 12,
-                  fontFamily: "var(--font-heading)",
-                  color: `var(${tone}-800)`,
-                }}
-              >
+              <div className="banner-icon" data-severity={warning.severity}>
                 !
               </div>
               {/* Long setting ids have no break points: wrap them anywhere. */}
               <div style={{ fontSize: 13, flex: "1 1 10rem", minWidth: 0, overflowWrap: "anywhere" }}>
-                <p style={{ margin: 0 }}>
+                <p className="banner-title" style={{ margin: 0 }}>
                   <strong>{warning.message}</strong>
                 </p>
                 <p style={{ margin: "4px 0 0" }}>
@@ -113,6 +95,6 @@ export function ConfigWarningBanner({ warnings, onDismiss, onFixSetting }: Confi
       <button className="btn btn-ghost" style={{ flex: "none" }} onClick={onDismiss}>
         Dismiss
       </button>
-    </Blueprint>
+    </div>
   );
 }

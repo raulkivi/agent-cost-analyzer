@@ -116,10 +116,8 @@ html[data-host="mcp-app"] {
   --color-on-severity-strong: var(--ledger-color-on-severity-strong);
   --color-on-severity-pale: var(--ledger-color-on-severity-pale);
   --color-wash-accent-hover: var(--ledger-color-wash-accent-hover);
-  --color-wash-accent-pressed: var(--ledger-color-wash-accent-pressed);
   --color-selection-wash: var(--ledger-color-selection-wash);
   --color-wash-hover: color-mix(in srgb, var(--color-text-primary, var(--brand-fb-text)) 6%, transparent);
-  --color-wash-pressed: color-mix(in srgb, var(--color-text-primary, var(--brand-fb-text)) 14%, transparent);
   --color-grid-major: color-mix(in srgb, var(--color-text-primary, var(--brand-fb-text)) 4%, transparent);
   --color-grid-minor: color-mix(in srgb, var(--color-text-primary, var(--brand-fb-text)) 2%, transparent);
 
@@ -137,15 +135,6 @@ html[data-host="mcp-app"] {
   --color-neutral-100: color-mix(in srgb, var(--color-text-primary, var(--brand-fb-text)) 8%, var(--color-background-primary, var(--brand-fb-ground)));
   --color-neutral-200: color-mix(in srgb, var(--color-text-primary, var(--brand-fb-text)) 14%, var(--color-background-primary, var(--brand-fb-ground)));
   --color-neutral-800: var(--color-text-primary, var(--brand-fb-text));
-
-  /* A rise or fall written as text (U12, U13, U15; A32): the host's danger or
-     success colour drawn 30% towards the text colour, so it holds 4.5:1 on
-     every recorded host and on the fallbacks. Danger alone falls to 3.16:1
-     on VS Code Light Modern. A fall drawn as a mark (U11's waterfall) keeps
-     the host colour on a dark ground; rise bars and icons keep it always. */
-  --view-text-rise: color-mix(in srgb, var(--color-text-danger, var(--brand-fb-danger)) 70%, var(--color-text));
-  --view-text-fall: color-mix(in srgb, var(--color-text-success, var(--brand-fb-success)) 70%, var(--color-text));
-  --view-mark-fall: var(--color-text-success, var(--brand-fb-success));
 }
 
 /* On a dark host, Ledger's dark accent text (#7aaad4) is drawn for its own
@@ -154,15 +143,6 @@ html[data-host="mcp-app"] {
    color it holds 4.9:1 there (theme-contrast.test.ts). */
 html[data-host="mcp-app"][data-theme="dark"] {
   --color-accent-text: color-mix(in srgb, var(--ledger-color-accent-text) 75%, var(--color-text-primary, var(--brand-fb-text)));
-}
-
-/* On a light ground, VS Code's success colour is #73c991, 2.0:1 (measured by
-   A33 in VS Code 1.146, Light Modern): a fall written as text goes 60%
-   towards the text colour (4.5:1) and a fall drawn as a mark 40% (3:1). On a
-   dark ground the same mix would turn it grey, so it stays as above. */
-html[data-host="mcp-app"][data-theme="light"] {
-  --view-text-fall: color-mix(in srgb, var(--color-text-success, var(--brand-fb-success)) 40%, var(--color-text));
-  --view-mark-fall: color-mix(in srgb, var(--color-text-success, var(--brand-fb-success)) 60%, var(--color-text));
 }
 
 /* The host's focus ring, also where theme.css draws it on a radio's label

@@ -72,9 +72,7 @@ const TEXT: Record<(typeof MODES)[number], string> = { light: "37, 47, 61", dark
 const ACCENT: Record<(typeof MODES)[number], string> = { light: "91, 118, 152", dark: "106, 159, 204", paper: "75, 106, 148", contrast: "140, 196, 255" };
 const WASHES: [role: string, base: Record<(typeof MODES)[number], string>, alpha: string][] = [
   ["--color-wash-hover", TEXT, "0.06"], // was 0.04, 0.05, 0.06 and 0.07
-  ["--color-wash-pressed", TEXT, "0.14"], // was 0.14
   ["--color-wash-accent-hover", ACCENT, "0.1"], // was 0.10, 0.06 and 0.12
-  ["--color-wash-accent-pressed", ACCENT, "0.18"], // was 0.18
   ["--color-selection-wash", ACCENT, "0.3"], // was 0.30
   ["--color-grid-major", TEXT, "0.04"], // was 0.04
   ["--color-grid-minor", TEXT, "0.02"], // was 0.02
@@ -100,13 +98,7 @@ describe("component rules in theme.css", () => {
     rules.filter((rule) => rule.selectors.includes(selector)).flatMap((rule) => rule.declarations).filter(([name]) => name === property).at(-1)?.[1];
 
   it.each([
-    [".btn-secondary:hover", "background", "--color-wash-hover"],
-    [".btn-secondary:active", "background", "--color-wash-pressed"],
-    [".btn-ghost:hover", "background", "--color-wash-accent-hover"],
-    [".btn-ghost:active", "background", "--color-wash-accent-pressed"],
-    [".input:hover", "border-color", "--color-border-strong"],
     [".session-row:hover", "background", "--color-accent-tint"],
-    [".table tbody tr:hover", "background", "--color-wash-hover"],
     [".hbar-row:hover", "background", "--color-wash-hover"],
     [".hbar-value", "color", "--color-text-muted"],
     [".savings-row-button:hover", "background", "--color-wash-hover"],

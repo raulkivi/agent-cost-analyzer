@@ -5,17 +5,13 @@ import { describe, expect, it, vi } from "vitest";
 import { Blueprint } from "./Blueprint.js";
 
 describe("Blueprint", () => {
-  it("renders its children inside a blueprint-framed wrapper with four corner marks", () => {
+  it("renders its children inside a blueprint-framed wrapper with no corner marks", () => {
     const { container } = render(<Blueprint>content</Blueprint>);
 
     expect(screen.getByText("content")).toBeInTheDocument();
     const wrapper = container.querySelector(".blueprint");
     expect(wrapper).not.toBeNull();
-    expect(wrapper?.querySelectorAll("i.corner")).toHaveLength(4);
-    expect(wrapper?.querySelector("i.corner.tl")).not.toBeNull();
-    expect(wrapper?.querySelector("i.corner.tr")).not.toBeNull();
-    expect(wrapper?.querySelector("i.corner.bl")).not.toBeNull();
-    expect(wrapper?.querySelector("i.corner.br")).not.toBeNull();
+    expect(wrapper?.querySelectorAll("i.corner")).toHaveLength(0);
   });
 
   it("merges an extra className onto the blueprint wrapper", () => {

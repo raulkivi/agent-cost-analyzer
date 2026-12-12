@@ -5,6 +5,8 @@
 // "Stand-in roles"): each stand-in custom property that theme.css and
 // theme-vscode.css used to define for component rules, and the role that
 // replaced it. Component rules read the roles; the stand-ins are gone.
+// --control-active-wash and --ghost-active-wash have no role: the controls port
+// draws pressed buttons from color-surface-sunken and has no ghost pressed fill.
 export const STAND_IN_TO_ROLE: Record<string, string> = {
   "--alert-text": "--color-danger-text",
   "--alert-ground": "--color-danger-tint",
@@ -23,9 +25,9 @@ export const STAND_IN_TO_ROLE: Record<string, string> = {
   "--selection-wash": "--color-selection-wash",
   "--corner-mark-color": "--color-text-muted",
   "--control-hover-wash": "--color-wash-hover",
-  "--control-active-wash": "--color-wash-pressed",
+  "--control-active-wash": "--color-surface-sunken",
   "--ghost-hover-wash": "--color-wash-accent-hover",
-  "--ghost-active-wash": "--color-wash-accent-pressed",
+  "--ghost-active-wash": "--color-surface-sunken",
   "--input-hover-border": "--color-border-strong",
   "--session-row-hover-wash": "--color-accent-tint",
   "--table-rule": "--color-border",

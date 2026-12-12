@@ -57,9 +57,7 @@ html[data-color-mode="light"] {
   --color-prompt-workspace:var(--color-series-4);
   --color-prompt-other:var(--color-cost-unknown);
   --color-wash-hover:rgba(37, 47, 61, 0.06);
-  --color-wash-pressed:rgba(37, 47, 61, 0.14);
   --color-wash-accent-hover:rgba(91, 118, 152, 0.1);
-  --color-wash-accent-pressed:rgba(91, 118, 152, 0.18);
   --color-selection-wash:rgba(91, 118, 152, 0.3);
   --color-grid-major:rgba(37, 47, 61, 0.04);
   --color-grid-minor:rgba(37, 47, 61, 0.02);
@@ -132,9 +130,7 @@ html[data-color-mode="dark"] {
   --color-prompt-workspace:var(--color-series-4);
   --color-prompt-other:var(--color-cost-unknown);
   --color-wash-hover:rgba(235, 231, 228, 0.06);
-  --color-wash-pressed:rgba(235, 231, 228, 0.14);
   --color-wash-accent-hover:rgba(106, 159, 204, 0.1);
-  --color-wash-accent-pressed:rgba(106, 159, 204, 0.18);
   --color-selection-wash:rgba(106, 159, 204, 0.3);
   --color-grid-major:rgba(235, 231, 228, 0.04);
   --color-grid-minor:rgba(235, 231, 228, 0.02);
@@ -207,9 +203,7 @@ html[data-color-mode="paper"] {
   --color-prompt-workspace:var(--color-series-4);
   --color-prompt-other:var(--color-cost-unknown);
   --color-wash-hover:rgba(27, 36, 48, 0.06);
-  --color-wash-pressed:rgba(27, 36, 48, 0.14);
   --color-wash-accent-hover:rgba(75, 106, 148, 0.1);
-  --color-wash-accent-pressed:rgba(75, 106, 148, 0.18);
   --color-selection-wash:rgba(75, 106, 148, 0.3);
   --color-grid-major:rgba(27, 36, 48, 0.04);
   --color-grid-minor:rgba(27, 36, 48, 0.02);
@@ -282,9 +276,7 @@ html[data-color-mode="contrast"] {
   --color-prompt-workspace:var(--color-series-4);
   --color-prompt-other:var(--color-cost-unknown);
   --color-wash-hover:rgba(255, 255, 255, 0.06);
-  --color-wash-pressed:rgba(255, 255, 255, 0.14);
   --color-wash-accent-hover:rgba(140, 196, 255, 0.1);
-  --color-wash-accent-pressed:rgba(140, 196, 255, 0.18);
   --color-selection-wash:rgba(140, 196, 255, 0.3);
   --color-grid-major:rgba(255, 255, 255, 0.04);
   --color-grid-minor:rgba(255, 255, 255, 0.02);
