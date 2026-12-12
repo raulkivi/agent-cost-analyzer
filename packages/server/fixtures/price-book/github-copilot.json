@@ -4,9 +4,9 @@
     {
       "id": "gh-pricing-table",
       "title": "GitHub Copilot price table (github/docs models-and-pricing.yml)",
-      "url": "https://github.com/github/docs/blob/240664c0875ef93e33e4e39d518cfb8574cc0a5e/data/tables/copilot/models-and-pricing.yml",
+      "url": "https://github.com/github/docs/blob/d5bfb215fa90a4e177c2e7f84f59dd2b9e4ceb55/data/tables/copilot/models-and-pricing.yml",
       "quote": "This file defines per-token pricing for AI models available in GitHub Copilot.",
-      "checkedAt": "2026-11-30"
+      "checkedAt": "2026-12-12"
     },
     {
       "id": "anthropic-pc-pricing-1h",
@@ -490,6 +490,34 @@
       "url": "https://github.com/github/docs/blob/5baaf9699698ed5f935ebc84ea2693a88ab6d8f7/content/copilot/reference/copilot-billing/models-and-pricing.md",
       "quote": "until May 17, 2027. Starting May 17, 2027, pricing is $1.00 per 1M input tokens, $0.05 per 1M cached input tokens, and $5.00 per 1M output tokens. ... until May 17, 2027. Starting May 17, 2027, pricing is $0.10 per 1M input tokens, $0.01 per 1M cached input tokens, and $0.50 per 1M output tokens.",
       "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "gh-pricing-table-4582b5e-removal",
+      "title": "GitHub Docs: Deprecate Claude Opus 4.8 (fast mode) (2026-12-01)",
+      "url": "https://github.com/github/docs/commit/4582b5ee383c0d84f74ac02f9610a99a56a65e5c",
+      "quote": "Deprecate Claude Opus 4.8 (fast mode) (#64907)",
+      "checkedAt": "2026-12-12"
+    },
+    {
+      "id": "gh-pricing-table-d5bfb21-gemini-4-argon",
+      "title": "GitHub Copilot price table at github/docs d5bfb21 (2026-12-02): Gemini 4 Argon (entry lines joined by '; ')",
+      "url": "https://github.com/github/docs/blob/d5bfb215fa90a4e177c2e7f84f59dd2b9e4ceb55/data/tables/copilot/models-and-pricing.yml",
+      "quote": "model: Gemini 4 Argon; input: $4.00; cached_input: $0.20; output: $20.00",
+      "checkedAt": "2026-12-12"
+    },
+    {
+      "id": "gh-pricing-table-d5bfb21-gemini-4-carbon",
+      "title": "GitHub Copilot price table at github/docs d5bfb21 (2026-12-02): Gemini 4 Carbon (entry lines joined by '; ')",
+      "url": "https://github.com/github/docs/blob/d5bfb215fa90a4e177c2e7f84f59dd2b9e4ceb55/data/tables/copilot/models-and-pricing.yml",
+      "quote": "model: Gemini 4 Carbon; input: $4.00; cached_input: $0.20; output: $20.00",
+      "checkedAt": "2026-12-12"
+    },
+    {
+      "id": "gh-pricing-page-d5bfb21-gemini-promo-end",
+      "title": "GitHub Docs: Update Gemini 4 Argon and Carbon pricing for December 1 (2026-12-02)",
+      "url": "https://github.com/github/docs/commit/d5bfb215fa90a4e177c2e7f84f59dd2b9e4ceb55",
+      "quote": "Update Gemini 4 Argon and Carbon pricing for December 1 (#64906)",
+      "checkedAt": "2026-12-12"
     }
   ],
   "versions": [
@@ -749,6 +777,7 @@
       "modelId": "claude-opus-4.8-fast",
       "currency": "USD",
       "effectiveFrom": "2026-10-01",
+      "effectiveTo": "2026-12-01",
       "tiers": [
         {
           "inputUsdPerM": 10.0,
@@ -760,10 +789,10 @@
       "kind": "list",
       "sourceIds": [
         "gh-pricing-table-7f63f3a-claude-opus-4.8-fast",
-        "gh-pricing-table",
+        "gh-pricing-table-4582b5e-removal",
         "gh-models-pricing-anthropic"
       ],
-      "note": "In force on 2026-10-01: the github/docs price table at 7f63f3a (2026-09-29), unchanged until 9c7da1a (2026-10-02), lists it. Unchanged through cc0c29a (2026-10-26), the last commit to the table as of 2026-11-05."
+      "note": "In force on 2026-10-01: the github/docs price table at 7f63f3a (2026-09-29), unchanged until 9c7da1a (2026-10-02), lists it. Removed from the table in 4582b5e (2026-12-01); no price is known after that."
     },
     {
       "id": "github-copilot:claude-fable-5:2026-10-01",
@@ -861,7 +890,7 @@
         "gh-models-pricing-page-9245795-argon-promo",
         "gh-models-pricing-argon-promo"
       ],
-      "note": "Added to the github/docs price table in 9245795 (2026-10-13). Unchanged through cc0c29a (2026-10-26), the last commit to the table as of 2026-11-05. Promotional price; GitHub states the promotion's end as 2026-12-01 and has not published the price after it."
+      "note": "Added to the github/docs price table in 9245795 (2026-10-13). Unchanged through cc0c29a (2026-10-26), the last commit to the table as of 2026-11-05. Promotional price until 2026-12-01; from then on the version dated 2026-12-01 applies (list price, d5bfb21)."
     },
     {
       "id": "github-copilot:mai-code-1.1-flash:2026-10-01",
@@ -1539,7 +1568,7 @@
         "gh-pricing-page-d8541d4-carbon-promo",
         "gh-models-pricing-carbon-promo"
       ],
-      "note": "Added to the github/docs price table in d8541d4 (2026-11-10). Unchanged through 63ea423 (2026-11-13), the last commit to the table as of 2026-11-16. Promotional price until 2026-12-01. GitHub states the price from 2026-12-01 as $4.00 input, $0.20 cached input and $20.00 output per 1M tokens. That version is not in the book yet, because the newest version drives the vendor profile; add it on 2026-12-01."
+      "note": "Added to the github/docs price table in d8541d4 (2026-11-10). Unchanged through 63ea423 (2026-11-13), the last commit to the table as of 2026-11-16. Promotional price until 2026-12-01. From 2026-12-01 the version dated 2026-12-01 applies ($4.00 input, $0.20 cached input, $20.00 output per 1M tokens)."
     },
     {
       "id": "github-copilot:gemini-4-hydrogen:2026-11-13",
@@ -1632,6 +1661,32 @@
       "promoEndsAt": "2027-05-17",
       "sourceIds": ["gh-pricing-table-5baaf96-mai-code-2-flash", "gh-pricing-table", "gh-pricing-page-5baaf96-mai-promos"],
       "note": "Added to the github/docs price table in 5baaf96 (2026-11-17). Promotional price until 2027-05-17; GitHub states the subsequent price as $0.10 input, $0.01 cached input and $0.50 output per 1M tokens. Add that version on 2027-05-17 because the newest version drives the vendor profile."
+    },
+    {
+      "id": "github-copilot:gemini-4-argon:2026-12-01",
+      "channel": "github-copilot",
+      "modelId": "gemini-4-argon",
+      "currency": "USD",
+      "effectiveFrom": "2026-12-01",
+      "tiers": [
+        { "inputUsdPerM": 4, "cachedInputUsdPerM": 0.2, "cacheWriteUsdPerM": null, "outputUsdPerM": 20 }
+      ],
+      "kind": "list",
+      "sourceIds": ["gh-pricing-table-d5bfb21-gemini-4-argon", "gh-pricing-table", "gh-pricing-page-d5bfb21-gemini-promo-end"],
+      "note": "The promotion ended on 2026-12-01 (GitHub's footnote: until December 1, 2026). The github/docs price table lists the new price from d5bfb21 (2026-12-02), the first commit to the table after the promotion's end; the table gives no earlier date, so the book uses the documented promotion end, 2026-12-01."
+    },
+    {
+      "id": "github-copilot:gemini-4-carbon:2026-12-01",
+      "channel": "github-copilot",
+      "modelId": "gemini-4-carbon",
+      "currency": "USD",
+      "effectiveFrom": "2026-12-01",
+      "tiers": [
+        { "inputUsdPerM": 4, "cachedInputUsdPerM": 0.2, "cacheWriteUsdPerM": null, "outputUsdPerM": 20 }
+      ],
+      "kind": "list",
+      "sourceIds": ["gh-pricing-table-d5bfb21-gemini-4-carbon", "gh-pricing-table", "gh-pricing-page-d5bfb21-gemini-promo-end"],
+      "note": "The promotion ended on 2026-12-01 (GitHub's footnote: until December 1, 2026). The github/docs price table lists the new price from d5bfb21 (2026-12-02), the first commit to the table after the promotion's end; the table gives no earlier date, so the book uses the documented promotion end, 2026-12-01."
     }
   ]
 }
