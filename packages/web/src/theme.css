@@ -1031,6 +1031,10 @@ html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-con
   max-width: calc(100vw - 16px); width: max-content;
   background: var(--color-bg); border: 1px solid var(--color-divider); box-shadow: var(--shadow-md);
 }
+/* Each setting is a caption over its control. */
+.display-menu-panel { display: flex; flex-direction: column; gap: var(--space-3); }
+.display-menu-field { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.display-menu-label { font-size: 11px; color: var(--color-text-muted); }
 .display-menu-panel--right { right: 0; }
 .display-menu-panel--left { left: 0; }
 /* A segmented control keeps its width; the server status text gives way. */
@@ -1173,8 +1177,6 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 /* — app shell — */
 .nav-logo { width: 24px; height: 24px; flex: none; background: var(--color-accent-900); }
 .nav-field { display: flex; align-items: center; gap: var(--space-1); margin-left: var(--space-2); }
-/* The theme select carries five options, the longest "High contrast": tighter padding keeps the status text its room at 1440px. */
-.nav-field--theme select { padding-inline: 3px; }
 .fetch-error { font-size: 12px; margin: var(--space-2) var(--space-4) 0; color: var(--color-accent-800); }
 .empty-state-wrap { padding: var(--space-8) var(--space-4); display: flex; justify-content: center; }
 .empty-state-card { max-width: 460px; }

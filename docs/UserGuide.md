@@ -1,6 +1,6 @@
 # User Guide
 
-**Last changed:** 2026-12-11 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-12 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 A walkthrough of the Agent Cost Analyzer's two modes — **Learn** (guided,
 bundled example sessions) and **Analyze** (your own real sessions from VS
@@ -253,12 +253,12 @@ value that is no longer in the data is dropped.
 
 ### Color theme
 
-The header has an **Auto / Light / Dark** switch.
+The header's **Display** button opens a panel with a **Color theme** select (Auto, Light, Dark, Paper, High contrast) and the Density setting.
 
 - **Auto** (the default) follows your operating system's light or dark setting and changes with it.
 - **Light** and **Dark** fix the theme.
 - The choice is stored in your browser, not on the server.
-- The switch is in the standalone app only; the VS Code panel follows your VS Code theme.
+- The select is in the standalone app only; the VS Code panel follows your VS Code theme.
 
 Clicking a table row, dragging the scrubber, or pressing **Enter/Space**
 on a focused row or card all drive the same "selected turn" state, so the
@@ -301,9 +301,9 @@ vendor's documented caching rules and real prices, and the result is labeled
 **Simulated** wherever it appears. It's a teaching model, not a prediction of
 your bill.
 
-![Learn mode in the standalone app: the header color switch changes from Light to Dark, then a scenario is opened and stepped through, with cache-expiry and compaction markers on the turns](images/demo/w1-learn.gif)
+![Learn mode in the standalone app: the Display panel's Color theme select changes from Light to Dark, then a scenario is opened and stepped through, with cache-expiry and compaction markers on the turns](images/demo/w1-learn.gif)
 
-The header switch in the GIF changes the color theme ([Color theme](#color-theme)).
+The Color theme select in the Display panel in the GIF changes the color theme ([Color theme](#color-theme)).
 
 ### Choosing a vendor and model
 
