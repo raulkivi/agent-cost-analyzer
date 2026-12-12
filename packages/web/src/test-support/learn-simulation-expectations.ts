@@ -102,7 +102,7 @@ export async function pickModel(user: User, modelId: string): Promise<void> {
 }
 
 export async function expectVendorsTab(user: User): Promise<void> {
-  await user.click(await screen.findByLabelText("Vendors"));
+  await user.click(await screen.findByRole("tab", { name: "Vendors" }));
 
   expect(await screen.findByLabelText("Sort by")).toBeInTheDocument();
   expect(within(screen.getByRole("list", { name: /each vendor/ })).getByText("gpt-6.1-sol")).toBeInTheDocument();

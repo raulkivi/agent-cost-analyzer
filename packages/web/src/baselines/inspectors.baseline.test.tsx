@@ -89,7 +89,7 @@ describe("baseline: inspectors and session tabs", () => {
     it("shows the Tools tab: every tool, whether it was loaded, and in how many turns it was used", async () => {
       const { user } = await openSession();
 
-      await user.click(screen.getByLabelText("Tools"));
+      await user.click(screen.getByRole("tab", { name: "Tools" }));
 
       expect(screen.getByText("Tools: loaded vs. used")).toBeInTheDocument();
       expect(screen.getAllByRole("img", { name: /^(Loaded|Not loaded)$/ }).map((dot) => dot.getAttribute("aria-label"))).toEqual(["Loaded", "Loaded", "Not loaded"]);
@@ -101,7 +101,7 @@ describe("baseline: inspectors and session tabs", () => {
     it("says that no tool inventory was captured, not that no tools were loaded", async () => {
       const { user } = await openSession({ ...full, toolInventory: [] });
 
-      await user.click(screen.getByLabelText("Tools"));
+      await user.click(screen.getByRole("tab", { name: "Tools" }));
 
       expect(screen.getByText("No tool inventory captured for this session.")).toBeInTheDocument();
     });
@@ -109,7 +109,7 @@ describe("baseline: inspectors and session tabs", () => {
     it("shows the System prompt tab's breakdown, with an estimate marked and an unknown size as a dash", async () => {
       const { user } = await openSession();
 
-      await user.click(screen.getByLabelText("System prompt"));
+      await user.click(screen.getByRole("tab", { name: "System prompt" }));
 
       expect(screen.getByText("System prompt breakdown")).toBeInTheDocument();
       expect(screen.getByText("Built-in instructions").nextSibling).toHaveTextContent("~4,000");
@@ -120,7 +120,7 @@ describe("baseline: inspectors and session tabs", () => {
     it("says that no prompt artifacts were captured when the breakdown is empty", async () => {
       const { user } = await openSession({ ...full, systemPrompt: [] });
 
-      await user.click(screen.getByLabelText("System prompt"));
+      await user.click(screen.getByRole("tab", { name: "System prompt" }));
 
       expect(screen.getByText("No prompt artifacts captured for this session — enable agentDebugLog.fileLogging.enabled and reload VS Code.")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Open system prompt inspector" })).not.toBeInTheDocument();
@@ -130,7 +130,7 @@ describe("baseline: inspectors and session tabs", () => {
   describe("system prompt inspector", () => {
     async function openPromptInspector(extra = {}) {
       const app = await openSession(full, extra);
-      await app.user.click(screen.getByLabelText("System prompt"));
+      await app.user.click(screen.getByRole("tab", { name: "System prompt" }));
       await app.user.click(screen.getByRole("button", { name: "Open system prompt inspector" }));
       return app;
     }

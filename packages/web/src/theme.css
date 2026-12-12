@@ -514,18 +514,21 @@ input[type="checkbox"] { accent-color: var(--color-accent-fill); }
 .seg-opt:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 
 /* — tabs (components/Tabs): switch the view; a segmented control switches a
-     unit, period or mode of the same view. Ported ahead of the markup that
-     adopts them: no view switch renders .tabs yet. — */
+     unit, period or mode of the same view. ui/Tabs.tsx renders them (the
+     right-hand pane). The row scrolls sideways when it does not fit, never
+     wrapping. Dense keeps the segmented control's 28px row. — */
 .tabs { display: flex; gap: var(--space-8); border-bottom: 1px solid var(--color-border); overflow-x: auto; }
 .tab {
   min-height: var(--size-row, 28px); padding: 0 var(--space-1); font-family: var(--font-body); font-size: 13px; font-weight: 500; line-height: 20px;
   color: var(--color-text-muted); background: transparent; border: 0; border-bottom: 2px solid transparent;
-  margin-bottom: -1px; white-space: nowrap; cursor: pointer;
+  margin-bottom: -1px; white-space: nowrap; flex-shrink: 0; cursor: pointer;
 }
 .tab:hover { color: var(--color-text); border-bottom-color: var(--color-border-strong); }
 .tab[aria-selected="true"] { color: var(--color-text); border-bottom-color: var(--color-accent); font-weight: 600; }
+/* Inside the tab: the scrolling row clips an outline drawn outside it. */
+.tab:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .tab-count { margin-left: var(--space-3); font-weight: 400; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
-html[data-density="comfortable"] .tab { font-size: 15px; }
+html[data-density="comfortable"] .tab { min-height: var(--size-row-comfortable, 36px); font-size: 15px; }
 
 /* — cards — */
 .card {

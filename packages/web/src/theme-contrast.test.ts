@@ -662,3 +662,35 @@ describe.each(THEMES)("session list rows, %s", (theme) => {
     expect(ratio(theme, rule!, GROUNDS_OF_ROWS[name])).toBeGreaterThanOrEqual(3);
   });
 });
+
+// Ledger v2 step 10, Tabs: the labels on the page ground (muted, hover and
+// selected), and the selected tab's 2px underline, the shape cue that does not
+// rely on the label color, at 3:1 on the page; the hover underline too, and
+// the focus ring drawn inside the tab.
+describe.each(THEMES)("tabs, %s", (theme) => {
+  const GROUND = "var(--color-bg)";
+  const selector = '.tab[aria-selected="true"]';
+
+  it("the muted, hovered and selected labels reach 4.5:1 on the page", () => {
+    expect(ruleRatio(theme, ".tab", GROUND)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(ruleRatio(theme, ".tab:hover", GROUND)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(ruleRatio(theme, selector, GROUND)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(ruleRatio(theme, ".tab-count", GROUND)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it("the selected underline is 2px and reaches 3:1 on the page", () => {
+    expect(declared(theme, ".tab", "border-bottom")).toBe("2px solid transparent");
+    expect(ruleRatio(theme, selector, GROUND, "border-bottom-color")).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the hover underline reaches 3:1 on the page in the ledger modes", () => {
+    if (!LEDGER_THEMES.includes(theme as (typeof LEDGER_THEMES)[number])) return;
+    expect(ruleRatio(theme, ".tab:hover", GROUND, "border-bottom-color")).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the focus ring reaches 3:1 on the page", () => {
+    const ring = /^2px solid (.+)$/.exec(declared(theme, ".tab:focus-visible", "outline") ?? "")?.[1];
+    expect(ring).toBeDefined();
+    expect(ratio(theme, ring!, GROUND)).toBeGreaterThanOrEqual(3);
+  });
+});

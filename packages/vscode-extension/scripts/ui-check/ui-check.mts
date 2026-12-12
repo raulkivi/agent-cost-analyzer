@@ -56,8 +56,7 @@ async function openSessionReplay(page: Page, harness: Harness): Promise<void> {
 async function openVendorsTab(page: Page, harness: Harness): Promise<void> {
   await harness.postHostEvent(page, "selectSession", { sessionId: "image-attachment-invalidation", mode: "learn" });
   await openDetailsIfCollapsed(page, harness);
-  // The tab control's radios are visually hidden, so click its label.
-  await page.locator("label.seg-opt", { hasText: "Vendors" }).first().click();
+  await page.getByRole("tab", { name: "Vendors" }).first().click();
   await page.getByRole("list", { name: /each vendor/ }).waitFor({ timeout: 10000 });
   await harness.settle(page);
 }
