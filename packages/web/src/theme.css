@@ -536,57 +536,88 @@ html[data-density="comfortable"] {
 html[data-density="comfortable"] .table :is(th, td) { height: var(--size-row); }
 html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-control); }
 
-/* — buttons — */
+/* — buttons (Ledger v2 step 7, components/Button): square, --size-control
+     high, a strong edge; disabled is muted with a dashed edge, never opacity.
+     .btn-secondary is the plain .btn kind and adds no rule. The .is-* state
+     classes of the spec are preview-only and not ported. — */
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3);
+  min-height: var(--size-control, 28px); padding: 0 var(--space-6);
   cursor: pointer; text-decoration: none;
-  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
-  font-size: 13px; line-height: 1.2; color: var(--color-text);
-  background: transparent; border: 1px solid transparent;
-  padding: 4px 10px;
-  border-radius: var(--radius-md);
+  font-family: var(--font-body); font-weight: 500;
+  font-size: 13px; line-height: 1; color: var(--color-text);
+  background: transparent; border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-none, 0);
 }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn-primary { background: var(--color-accent-fill); color: var(--color-bg); }
-.btn-primary:hover { background: var(--color-accent-800); }
-.btn-primary:active { background: var(--color-accent-900); }
-.btn-secondary { border-color: var(--color-control-border, var(--color-divider)); }
-.btn-secondary:hover { background: var(--control-hover-wash); }
-.btn-secondary:active { background: var(--control-active-wash); }
-.btn-ghost { color: var(--color-accent-text); padding-inline: var(--space-2); }
-.btn-ghost:hover { background: var(--ghost-hover-wash); }
-.btn-ghost:active { background: var(--ghost-active-wash); }
+.btn:hover { background: var(--color-surface); border-color: var(--color-text); }
+.btn:active { background: var(--color-surface-sunken); border-color: var(--color-text); box-shadow: inset 0 2px 0 var(--color-border-strong); }
+.btn-primary { background: var(--color-accent-fill); border-color: var(--color-accent-fill); color: var(--color-on-accent); }
+.btn-primary:hover { background: var(--color-accent-fill-hover); border-color: var(--color-accent-fill-hover); }
+.btn-primary:active { background: var(--color-accent-fill-active); border-color: var(--color-accent-fill-active); box-shadow: none; }
+.btn-ghost { border-color: transparent; color: var(--color-accent-text); padding: 0 var(--space-3); }
+.btn-ghost:hover { background: var(--color-accent-tint); border-color: transparent; }
+/* The host adapters set .btn-primary's colors at (0,2,1); the .btn.btn-primary
+   selectors keep a disabled primary or ghost looking disabled there too. */
+.btn:disabled, .btn.btn-primary:disabled, .btn.btn-ghost:disabled {
+  color: var(--color-text-muted); background: var(--color-surface-sunken);
+  border: 1px dashed var(--color-border-strong); cursor: not-allowed; box-shadow: none;
+}
+.btn-sm { min-height: var(--size-target-min, 24px); padding: 0 var(--space-4); font-size: 12px; }
+.btn svg { width: var(--size-icon, 16px); height: var(--size-icon, 16px); }
 
-/* — forms — */
+/* — forms (Ledger v2 step 7, components/FormControls): --size-control high on
+     the sunken ground with a strong square edge. One rule for .input and the
+     select that wears it; the spec's .field-label is `.field > label`. — */
 .field > label {
-  display: block; font-size: 12px; margin-bottom: 5px;
+  display: block; margin: 0; font-size: 12px; font-weight: 500; line-height: 16px;
   color: var(--color-text-muted);
 }
 .input {
-  width: 100%; min-height: var(--size-control, 28px); padding: 3px 8px; font: inherit;
-  font-size: 13px; color: var(--color-text); caret-color: var(--color-accent);
-  background: var(--color-surface);
-  /* The ledger sets --color-control-border: its hairlines are too faint
-     to mark a field (3:1, WCAG 1.4.11). */
-  border: 1px solid var(--color-control-border, var(--color-divider)); border-radius: var(--radius-md);
+  width: 100%; min-height: var(--size-control, 28px); min-width: 0; padding: 0 var(--space-4); font: inherit;
+  font-size: 13px; font-weight: 400; color: var(--color-text); caret-color: var(--color-accent);
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-none, 0);
 }
-.input:hover { border-color: var(--input-hover-border); }
-.input:focus-visible { border-color: var(--color-accent); outline-offset: 0; }
+textarea.input { padding-block: var(--space-2); }
+.input::placeholder { color: var(--color-text-muted); }
+.input:hover { border-color: var(--color-text); }
+.input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; }
+.input:disabled { color: var(--color-text-muted); border-style: dashed; }
+input[type="checkbox"] { accent-color: var(--color-accent-fill); }
+/* The spec's segmented control (components/SegmentedControl): the app's options
+   are radios in a label, so the checked state is :has(input:checked). The
+   horizontal padding stays the app's (10px, 7px in the standalone app): 12px
+   does not fit the Analyze toolbar on one row. */
 .seg {
-  display: inline-flex; overflow: hidden;
-  border: 1px solid var(--color-control-border, var(--color-divider)); border-radius: var(--radius-md);
+  display: inline-flex; overflow: hidden; width: fit-content; max-width: 100%; flex-wrap: wrap; align-self: flex-start;
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-none, 0);
 }
 .seg-opt {
   display: inline-flex; align-items: center; gap: 6px;
-  padding: 4px 10px; font-size: 12px; cursor: pointer;
+  min-height: calc(var(--size-control, 28px) - 2px);
+  padding: 0 10px; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--color-text); cursor: pointer;
 }
 .seg-opt input {
   position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none;
 }
-.seg-opt + .seg-opt { border-left: 1px solid var(--color-divider); }
-.seg-opt:has(input:checked) { background: var(--color-accent-fill); color: var(--color-bg); }
-.seg-opt:not(:has(input:checked)):hover { background: var(--control-hover-wash); }
+.seg-opt + .seg-opt { border-left: 1px solid var(--color-border); }
+.seg-opt:has(input:checked) { background: var(--color-accent-fill); color: var(--color-on-accent); }
+.seg-opt:not(:has(input:checked)):hover { background: var(--color-surface); }
 .seg-opt:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+
+/* — tabs (components/Tabs): switch the view; a segmented control switches a
+     unit, period or mode of the same view. Ported ahead of the markup that
+     adopts them: no view switch renders .tabs yet. — */
+.tabs { display: flex; gap: var(--space-8); border-bottom: 1px solid var(--color-border); overflow-x: auto; }
+.tab {
+  min-height: var(--size-row, 28px); padding: 0 var(--space-1); font-family: var(--font-body); font-size: 13px; font-weight: 500; line-height: 20px;
+  color: var(--color-text-muted); background: transparent; border: 0; border-bottom: 2px solid transparent;
+  margin-bottom: -1px; white-space: nowrap; cursor: pointer;
+}
+.tab:hover { color: var(--color-text); border-bottom-color: var(--color-border-strong); }
+.tab[aria-selected="true"] { color: var(--color-text); border-bottom-color: var(--color-accent); font-weight: 600; }
+.tab-count { margin-left: var(--space-3); font-weight: 400; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+html[data-density="comfortable"] .tab { font-size: 15px; }
 
 /* — cards — */
 .card {
@@ -603,16 +634,19 @@ html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-con
   color: var(--color-text-muted);
 }
 
-/* — tags — */
+/* — tags (Ledger v2 step 7, components/Tag): text stays --color-text on every
+     tint, so a tag is 4.5:1. .tag-accent-2 is the spec's .tag-rust. — */
 .tag {
-  display: inline-flex; align-items: center; font-size: 11px;
-  letter-spacing: 0.02em; padding: 3px 10px;
-  border-radius: calc(var(--radius-md) * 0.75);
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  font-family: var(--font-body); font-size: 12px; font-weight: 500; line-height: 16px;
+  padding: var(--space-1) var(--space-4); white-space: nowrap;
+  border-radius: var(--radius-sm);
 }
-.tag-accent { background: var(--color-accent-100); color: var(--color-accent-800); }
-.tag-accent-2 { background: var(--color-accent-2-100); color: var(--color-accent-2-800); }
-.tag-neutral { background: var(--color-neutral-100); color: var(--color-neutral-800); }
-.tag-outline { border: 1px solid var(--color-accent-text); color: var(--color-accent-text); }
+.tag-accent { background: var(--color-accent-tint); color: var(--color-text); }
+.tag-accent-2 { background: var(--color-rust-tint); color: var(--color-text); }
+.tag-neutral { background: var(--color-surface); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-border); }
+.tag-outline { border: 1px solid var(--color-border-strong); color: var(--color-text); }
+html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padding: var(--space-2) var(--space-4); }
 
 /* — tool inventory: compact loaded/used indicators — */
 .tool-status-dot {
@@ -743,9 +777,6 @@ html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-con
    Keep the solid ground + hairline border instead of the source design
    system's transparent treatment. */
 .dialog { background: var(--color-bg); border: 1px solid var(--color-divider); }
-.btn { border: 1px solid var(--color-control-border, var(--color-divider)); }
-.btn-primary { border-color: var(--color-accent-fill); }
-.btn-ghost { border-color: transparent; }
 
 /* — tool-call audit charts (Phase 9.10). Marks follow the dataviz spec:
      thin bars (≤ 20px) with a 4px rounded data end, a 2px surface gap
@@ -811,8 +842,8 @@ html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-con
 .stat-tile-value--alert { color: var(--alert-text); }
 .stat-tiles-footnote { margin: var(--space-2) 0 0; font-size: 11px; color: var(--color-text-muted); }
 .stat-tile-note { font-size: 11px; line-height: 1.25; color: var(--color-text-muted); }
-.status-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 2px 8px; border: 1px solid var(--color-divider); white-space: nowrap; }
-.status-tag-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+.status-tag { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 12px; font-weight: 500; line-height: 16px; padding: var(--space-1) var(--space-4); border: 1px solid var(--color-border-strong); white-space: nowrap; }
+.status-tag-dot { width: var(--size-dot, 8px); height: var(--size-dot, 8px); border-radius: var(--radius-full, 999px); flex-shrink: 0; }
 .filter-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
 .filter-chip { font-size: 12px; padding: 2px 8px; border: 1px solid var(--color-control-border, var(--color-divider)); background: transparent; cursor: pointer; font-family: inherit; color: inherit; }
 .filter-chip[aria-pressed="true"] { background: var(--color-accent-fill); border-color: var(--color-accent-fill); color: var(--color-bg); }
@@ -920,10 +951,11 @@ html[data-density="comfortable"] :where(.btn, .seg) { min-height: var(--size-con
 .projects-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 8px 0; }
 .projects-rates { border: 1px solid rgba(127, 127, 127, 0.3); padding: 8px 12px; min-width: 0; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.field-error { color: var(--color-text); font-weight: 600; font-size: 12px; }
+.field-error { color: var(--color-danger-text); font-size: 11px; line-height: 16px; }
+.field-hint { color: var(--color-text-muted); font-size: 11px; line-height: 16px; }
 .field-error::before { content: "✕ "; }
 .input[aria-invalid="true"] { border-color: var(--color-danger-text); box-shadow: inset 0 0 0 1px var(--color-danger-text); }
-.checkbox { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; }
+.checkbox { display: inline-flex; align-items: center; gap: 6px; min-height: var(--size-target-min, 24px); }
 .billing-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 3fr) minmax(min(100%, 220px), 1fr); }
 @media (max-width: 900px) { .billing-grid { grid-template-columns: minmax(0, 1fr); } }
 .billing-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
@@ -1105,8 +1137,8 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .ml-2 { margin-left: var(--space-2); }
 .mt-2 { margin-top: var(--space-2); }
 .mt-4 { margin-top: var(--space-4); }
-.btn-compact { font-size: 12px; padding: var(--space-1) var(--space-4); }
-.tag-mono { font-family: var(--font-mono); }
+.btn-compact { min-height: var(--size-target-min, 24px); font-size: 12px; padding: 0 var(--space-4); }
+.tag-mono { font-family: var(--font-mono); font-weight: 400; }
 .tag-lead { display: inline-flex; margin-top: var(--space-3); }
 .tag-lead + .tag-lead { margin-left: var(--space-3); }
 .tag-attachment { display: inline-flex; margin: var(--space-1) var(--space-2) var(--space-1) 0; }
@@ -1121,7 +1153,7 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .tool-calls-block { margin-top: var(--space-3); border-top: 1px solid var(--color-divider); padding-top: var(--space-2); }
 .tool-calls-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
 .tool-calls-head .sub-label { font-size: 11px; }
-.tool-calls-head .btn-compact { font-size: 11px; padding: var(--space-1) var(--space-4); }
+.tool-calls-head .btn-compact { font-size: 11px; padding: 0 var(--space-4); }
 .tool-call-list { display: flex; flex-direction: column; gap: var(--space-3); }
 .tool-call-row { font-size: 12px; display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .tool-call-command, .tool-call-file { display: inline-block; vertical-align: bottom; }
@@ -1273,7 +1305,6 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
    alone says it; the tint is a light wash of the accent, and the text
    colours are the theme's own (the editor themes' stylesheet re-points the
    tokens, and gives High Contrast a contrast-border dash with no fill). */
-.btn-sm { font-size: 12px; padding: 2px 8px; }
 .sim-badge {
   display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; height: 18px;
   border: 1px dashed var(--color-accent-text); color: var(--color-accent-text);
@@ -1471,8 +1502,7 @@ html[data-color-mode] h4 { font-size: 13px; }
 html[data-color-mode] .table th,
 html[data-color-mode] .card-kicker,
 html[data-color-mode] .stat-tile-label,
-html[data-color-mode] h6,
-html[data-color-mode] .field > label {
+html[data-color-mode] h6 {
   font-family: var(--font-body); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--color-text-muted);
 }
