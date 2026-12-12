@@ -293,6 +293,24 @@ describe.each(THEMES)("theme contrast, %s", (theme) => {
     expect(ratio(theme, `var(${text})`, `var(${ground})`)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
+  // Step 10, ListBox: the marks and the strike-through are drawn in the row's
+  // own text color (currentColor), so each must reach 3:1 (WCAG 1.4.11) on the
+  // row's ground. The filled mark and the hollow outline are the non-text cues.
+  it.each([
+    [".listbox-mark--filled", "background"],
+    [".listbox-mark--hollow", "border"],
+  ])("%s paints in the row's text color", (mark, property) => {
+    expect(declared(theme, mark, property)).toContain("currentColor");
+  });
+
+  it.each([".listbox-value--selected", ".listbox-value--possible", ".listbox-value--alternative", ".listbox-value--excluded"])(
+    "%s mark and strike-through (its text color) on its ground, 3:1",
+    (selector) => {
+      if (!rolePairing(selector)) return;
+      expect(ruleRatio(theme, selector)).toBeGreaterThanOrEqual(3);
+    },
+  );
+
   // White at 75% on the selected value's green is 3.6:1.
   it("list-box counts aren't dimmed with opacity on the coloured value grounds", () => {
     expect(declared(theme, ".listbox-count", "opacity")).toBeUndefined();

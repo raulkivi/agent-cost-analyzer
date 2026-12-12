@@ -432,6 +432,18 @@ const SCENARIOS: Scenario[] = [
         if ((await page.locator(`.listbox-value--${state}`).count()) === 0) missing.push(state);
       }
       if (missing.length > 0) throw new Error(`no list-box value in state: ${missing.join(", ")}`);
+      // Non-color cues (Ledger v2 step 10): marks on selected and alternative rows, a strike-through on excluded ones.
+      // Inline queries only: tsx's __name helper does not exist in the page.
+      const cues = await page.evaluate(() => {
+        const struck = document.querySelector(".listbox-value--excluded .listbox-label");
+        return {
+          filled: document.querySelector(".listbox-value--selected .listbox-mark--filled") !== null,
+          hollow: document.querySelector(".listbox-value--alternative .listbox-mark--hollow") !== null,
+          struck: struck !== null && getComputedStyle(struck).textDecorationLine === "line-through",
+        };
+      });
+      const noCue = Object.entries(cues).filter(([, present]) => !present).map(([name]) => name);
+      if (noCue.length > 0) throw new Error(`list-box cue missing: ${noCue.join(", ")}`);
       await page.locator(".listbox-value--excluded").first().scrollIntoViewIfNeeded();
       await harness.settle(page);
     },
