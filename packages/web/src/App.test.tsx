@@ -464,7 +464,7 @@ describe("App", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Fix the bug" }));
     await screen.findByText("analyze turn explanation");
 
-    fireEvent.click(screen.getByLabelText("System prompt"));
+    fireEvent.click(screen.getByRole("tab", { name: "System prompt" }));
 
     expect(screen.getByText("Base system prompt (100 characters)")).toBeInTheDocument();
   });
@@ -476,7 +476,7 @@ describe("App", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Fix the bug" }));
     await screen.findByText("analyze turn explanation");
 
-    fireEvent.click(screen.getByLabelText("Tools"));
+    fireEvent.click(screen.getByRole("tab", { name: "Tools" }));
 
     expect(screen.getByText("Tools: loaded vs. used")).toBeInTheDocument();
     expect(screen.getAllByText("read_file").length).toBeGreaterThan(0);
@@ -488,8 +488,8 @@ describe("App", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Cache Basics" }));
     await screen.findByText("first turn explanation");
 
-    expect(screen.queryByLabelText("System prompt")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Tools")).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "System prompt" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Tools" })).not.toBeInTheDocument();
     expect(screen.queryByText(/system prompt breakdown/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/tools: loaded vs\. used/i)).not.toBeInTheDocument();
   });
@@ -716,7 +716,7 @@ describe("App", () => {
       await openAnalyzeSession();
 
       expect(screen.getByRole("main")).toHaveAttribute("data-layout", "wide");
-      expect(screen.getByLabelText("Explanation")).toBeVisible();
+      expect(screen.getByRole("tab", { name: "Explanation" })).toBeVisible();
       expect(screen.getByLabelText("Tool audit")).toBeInTheDocument();
       expect(screen.queryByRole("combobox", { name: "View" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Details" })).not.toBeInTheDocument();
@@ -729,14 +729,14 @@ describe("App", () => {
       await openAnalyzeSession();
 
       expect(screen.getByRole("main")).toHaveAttribute("data-layout", "medium");
-      expect(screen.queryByLabelText("Explanation")).not.toBeInTheDocument();
+      expect(screen.queryByRole("tab", { name: "Explanation" })).not.toBeInTheDocument();
       const details = screen.getByRole("button", { name: "Details" });
       expect(details).toHaveAttribute("aria-expanded", "false");
 
       await user.click(details);
       const drawer = screen.getByRole("region", { name: /^Turn 0 details$/ });
       expect(within(drawer).getByText("analyze turn explanation")).toBeInTheDocument();
-      expect(within(drawer).getByLabelText("System prompt")).toBeInTheDocument();
+      expect(within(drawer).getByRole("tab", { name: "System prompt" })).toBeInTheDocument();
 
       await user.keyboard("{Escape}");
       expect(screen.queryByRole("region", { name: /details/ })).not.toBeInTheDocument();
@@ -894,7 +894,7 @@ describe("App", () => {
       expect(await screen.findByRole("group", { name: "AI Credits" })).toHaveTextContent("5.50");
       expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/insights\?since=\d{4}-\d{2}-\d{2}&limit=200$/), { signal: expect.any(AbortSignal) });
       // Full width: the session list and the right column step aside for the dashboard's own list boxes.
-      expect(screen.getByLabelText("Explanation")).not.toBeVisible();
+      expect(screen.getByRole("tab", { name: "Explanation", hidden: true })).not.toBeVisible();
       expect(screen.getByRole("button", { name: "Fix the bug", hidden: true })).not.toBeVisible();
     });
   });
@@ -1018,7 +1018,7 @@ describe("App", () => {
         switchToAnalyze();
         fireEvent.click(await screen.findByRole("button", { name: "Fix the bug" }));
         await screen.findByText("analyze turn explanation");
-        fireEvent.click(screen.getByLabelText("System prompt"));
+        fireEvent.click(screen.getByRole("tab", { name: "System prompt" }));
         fireEvent.click(screen.getByRole("button", { name: "Open system prompt inspector" }));
 
         expect(await screen.findByRole("button", { name: /rules/i })).toBeInTheDocument();
@@ -1082,7 +1082,7 @@ describe("App", () => {
         switchToAnalyze();
         fireEvent.click(await screen.findByRole("button", { name: "Fix the bug" }));
         await screen.findByText("analyze turn explanation");
-        fireEvent.click(screen.getByLabelText("System prompt"));
+        fireEvent.click(screen.getByRole("tab", { name: "System prompt" }));
         fireEvent.click(screen.getByRole("button", { name: "Open system prompt inspector" }));
 
         fireEvent.click(await screen.findByRole("button", { name: "Open prompt in editor" }));
@@ -1242,7 +1242,7 @@ describe("App", () => {
 
       emit({ sessionId: "session-1", tab: "tools" });
 
-      await waitFor(() => expect(screen.getByLabelText("Tools")).toBeChecked());
+      await waitFor(() => expect(screen.getByRole("tab", { name: "Tools" })).toHaveAttribute("aria-selected", "true"));
       expect(await screen.findByText("read_file")).toBeInTheDocument();
     });
 

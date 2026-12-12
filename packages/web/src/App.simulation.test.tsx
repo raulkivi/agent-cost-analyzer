@@ -172,7 +172,7 @@ describe("Learn mode with vendor simulation (step 13.7)", () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(await screen.findByRole("button", { name: /cache basics/i }));
-    await user.click(await screen.findByLabelText("Vendors"));
+    await user.click(await screen.findByRole("tab", { name: "Vendors" }));
 
     expect(await screen.findByLabelText("Sort by")).toBeInTheDocument();
     expect(within(screen.getByRole("list", { name: /each vendor/ })).getByText("gpt-6.1-sol")).toBeInTheDocument();

@@ -80,7 +80,7 @@ test("system prompt inspector", async ({ page, app }) => {
   await page.getByRole("combobox", { name: "Log provider" }).selectOption("pi-agent");
   await switched;
   await page.getByRole("list", { name: "Sessions" }).getByRole("button").first().click();
-  await page.locator("label.seg-opt", { hasText: "System prompt" }).click();
+  await page.getByRole("tab", { name: "System prompt" }).click();
   await page.getByRole("button", { name: "Open system prompt inspector" }).click();
   // The fixture holds no captured prompt, so the inspector shows its "couldn't
   // load" alert state (the alert colors are among the stand-ins to measure).

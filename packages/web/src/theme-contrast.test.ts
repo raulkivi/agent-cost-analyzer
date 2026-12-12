@@ -613,6 +613,39 @@ describe.each(THEMES)("dialog text on the overlay ground, %s", (theme) => {
   });
 });
 
+// Drawer (migration step 10): the side drawer is the overlay ground too, and
+// shows text, muted text, links and ghost buttons on it (the head's Close
+// button, the foot's buttons) in every mode and in the webview themes.
+describe.each(THEMES)("side drawer text on the overlay ground, %s", (theme) => {
+  const OVERLAY = "var(--color-surface-overlay)";
+
+  it("reads the overlay ground, never a transparent one", () => {
+    expect(declared(theme, ".drawer--side", "background")).toBe(OVERLAY);
+  });
+
+  it("text and the title reach 4.5:1", () => {
+    expect(ratio(theme, "var(--color-text)", OVERLAY)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(declared(theme, ".drawer--side .drawer-title", "color") ?? "var(--color-text)").toBe("var(--color-text)");
+  });
+
+  it("muted text reaches 4.5:1", () => {
+    expect(ratio(theme, "var(--color-text-muted)", OVERLAY)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it("accent text (links, ghost buttons) reaches 4.5:1", () => {
+    expect(ratio(theme, "var(--color-accent-text)", OVERLAY)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it("the edge reaches 3:1 on the overlay ground", () => {
+    if (!LEDGER_THEMES.includes(theme as (typeof LEDGER_THEMES)[number])) return;
+    expect(ratio(theme, "var(--color-border-strong)", OVERLAY)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("drawer text is not dimmed with opacity", () => {
+    for (const selector of [".drawer--side", ".drawer-body", ".drawer-foot"]) expect(declared(theme, selector, "opacity") ?? "1", selector).toBe("1");
+  });
+});
+
 // Ledger v2 step 10: empty, loading and error states (AsyncView). The empty
 // frame has no ground of its own, so its text sits on the page or on a card.
 describe.each(THEMES)("async states, %s", (theme) => {
@@ -688,5 +721,37 @@ describe.each(THEMES)("server status, %s", (theme) => {
     const ground = declared(theme, ".server-warning", "background")!;
     expect(ratio(theme, declared(theme, ".server-warning", "color")!, ground)).toBeGreaterThanOrEqual(AA_TEXT);
     expect(ratio(theme, declared(theme, ".server-warning-icon", "color")!, ground)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+// Ledger v2 step 10, Tabs: the labels on the page ground (muted, hover and
+// selected), and the selected tab's 2px underline, the shape cue that does not
+// rely on the label color, at 3:1 on the page; the hover underline too, and
+// the focus ring drawn inside the tab.
+describe.each(THEMES)("tabs, %s", (theme) => {
+  const GROUND = "var(--color-bg)";
+  const selector = '.tab[aria-selected="true"]';
+
+  it("the muted, hovered and selected labels reach 4.5:1 on the page", () => {
+    expect(ruleRatio(theme, ".tab", GROUND)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(ruleRatio(theme, ".tab:hover", GROUND)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(ruleRatio(theme, selector, GROUND)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(ruleRatio(theme, ".tab-count", GROUND)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it("the selected underline is 2px and reaches 3:1 on the page", () => {
+    expect(declared(theme, ".tab", "border-bottom")).toBe("2px solid transparent");
+    expect(ruleRatio(theme, selector, GROUND, "border-bottom-color")).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the hover underline reaches 3:1 on the page in the ledger modes", () => {
+    if (!LEDGER_THEMES.includes(theme as (typeof LEDGER_THEMES)[number])) return;
+    expect(ruleRatio(theme, ".tab:hover", GROUND, "border-bottom-color")).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the focus ring reaches 3:1 on the page", () => {
+    const ring = /^2px solid (.+)$/.exec(declared(theme, ".tab:focus-visible", "outline") ?? "")?.[1];
+    expect(ring).toBeDefined();
+    expect(ratio(theme, ring!, GROUND)).toBeGreaterThanOrEqual(3);
   });
 });

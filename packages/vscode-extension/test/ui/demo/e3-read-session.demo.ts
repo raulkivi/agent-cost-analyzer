@@ -16,7 +16,7 @@ const panel = new AnalyzerPanel(host);
 const sidebar = new SidebarViews();
 const WAIT_MS = 30_000;
 
-const tab = (label: string) => `//label[contains(@class,'seg-opt')][normalize-space()='${label}']`;
+const tab = (label: string) => `//button[@role='tab'][normalize-space()='${label}']`;
 const button = (name: string) => `//button[normalize-space()='${name}']`;
 const sessionRow = () => `//div[contains(@class,'monaco-list-row')][contains(., '${fixture.readSession.title}')]`;
 

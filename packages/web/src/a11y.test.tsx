@@ -301,9 +301,9 @@ describe.each(Object.keys(THEMES) as ThemeName[])("axe: no WCAG 2.2 AA violation
     fireEvent.click(screen.getByRole("button", { name: "Columns" }));
     await expectNoViolations();
 
-    fireEvent.click(screen.getByLabelText("System prompt"));
+    fireEvent.click(screen.getByRole("tab", { name: "System prompt" }));
     await expectNoViolations();
-    fireEvent.click(screen.getByLabelText("Tools"));
+    fireEvent.click(screen.getByRole("tab", { name: "Tools" }));
     await expectNoViolations();
   });
 
@@ -485,7 +485,7 @@ describe.each(Object.keys(THEMES) as ThemeName[])("axe: no WCAG 2.2 AA violation
 
   it("SystemPromptInspector, in each format", async () => {
     await openAnalyzeSession();
-    fireEvent.click(screen.getByLabelText("System prompt"));
+    fireEvent.click(screen.getByRole("tab", { name: "System prompt" }));
     fireEvent.click(screen.getByRole("button", { name: "Open system prompt inspector" }));
     await screen.findByRole("button", { name: /rules/i });
     await expectNoViolations();
@@ -546,7 +546,7 @@ describe.each(Object.keys(THEMES) as ThemeName[])("axe: no WCAG 2.2 AA violation
 
   it("the system prompt icicle viewed as a table", async () => {
     await openAnalyzeSession();
-    fireEvent.click(screen.getByLabelText("System prompt"));
+    fireEvent.click(screen.getByRole("tab", { name: "System prompt" }));
     fireEvent.click(screen.getByRole("button", { name: "Open system prompt inspector" }));
     await screen.findByRole("button", { name: /rules/i });
     fireEvent.click(screen.getByLabelText("Icicle"));
