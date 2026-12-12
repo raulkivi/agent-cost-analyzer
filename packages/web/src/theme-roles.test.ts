@@ -234,10 +234,12 @@ const ADOPTED_BY_DATA_COMPONENTS = [
 ];
 // Step 10, Dialog: the overlay ground and its shadow (the scrim is in ADOPTED_ROLES).
 const ADOPTED_BY_DIALOG = ["--color-surface-overlay", "--shadow-overlay"];
+// Step 10, Drawer: the width token (the scrim, the strong edge and the hairline are listed elsewhere).
+const ADOPTED_BY_DRAWER = ["--size-drawer"];
 // Step 10 (empty, loading and error states): the dashed frame's padding and the
 // help line's measure.
 const ADOPTED_BY_ASYNC_STATES = ["--space-12", "--space-16", "--size-measure"];
-const ADOPTED = [...ADOPTED_BY_DENSITY, ...ADOPTED_BY_DATA_COMPONENTS, ...ADOPTED_BY_DIALOG, ...ADOPTED_BY_ASYNC_STATES];
+const ADOPTED = [...ADOPTED_BY_DENSITY, ...ADOPTED_BY_DATA_COMPONENTS, ...ADOPTED_BY_DIALOG, ...ADOPTED_BY_DRAWER, ...ADOPTED_BY_ASYNC_STATES];
 
 // Step 7 (components, controls group): the Button, FormControls, SegmentedControl,
 // Tabs and Tag rules name roles directly. Every host adapter maps every role

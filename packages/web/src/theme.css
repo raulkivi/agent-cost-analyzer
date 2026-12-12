@@ -1037,16 +1037,43 @@ html[data-density="comfortable"] .nav--connect .app-status--inline, html[data-de
 .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-bottom: var(--space-3); }
 .kpi-grid--priced { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .subagent-share { font-size: 12px; margin: var(--space-2) 0 0; }
-.drawer {
+/* — drawer — (Ledger v2 component spec, Drawer.) The side placement takes the
+   spec's look: a panel on the overlay ground with a strong edge, a fixed head
+   and foot and a scrolling body. Unlike the spec it is not modal and has no
+   scrim (owner decision 2026-12-12): the page behind stays usable. Its padding
+   is roomier than the inline one in both densities. The inline placement
+   (narrow layout) keeps its own look. — */
+.drawer--side {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 20;
+  width: min(var(--size-drawer), 100%);
+  display: flex; flex-direction: column;
+  background: var(--color-surface-overlay); border-left: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-overlay);
+}
+@media (max-width: 719px) {
+  .drawer--side { width: 100%; }
+}
+.drawer--side .drawer-head, .drawer--side .drawer-body, .drawer--side .drawer-foot { padding: var(--space-6) var(--space-8); }
+.drawer--side .drawer-head {
+  flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+.drawer--side .drawer-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; gap: var(--space-3);
+}
+.drawer--side .drawer-foot {
+  flex-shrink: 0; display: flex; justify-content: flex-end; gap: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+.drawer--side .drawer-title { margin: 0; font: 600 15px/20px var(--font-body); }
+.drawer--inline {
   display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3);
+  margin-top: var(--space-3);
   background: var(--color-bg); border: 1px solid var(--color-accent);
 }
-.drawer--side {
-  position: fixed; top: 0; right: 0; bottom: 0; z-index: 20; width: min(380px, 100%);
-  overflow-y: auto; border-width: 0 0 0 1px; box-shadow: var(--shadow-lg);
-}
-.drawer--inline { margin-top: var(--space-3); }
-.drawer-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.drawer--inline .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+/* Plain selector, as before: the heading rule of the color modes outranks it there, and a stronger one would shrink the inline title. */
 .drawer-title { margin: 0; font-size: 16px; }
 .turn-metrics {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; margin: 0;

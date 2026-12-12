@@ -613,6 +613,39 @@ describe.each(THEMES)("dialog text on the overlay ground, %s", (theme) => {
   });
 });
 
+// Drawer (migration step 10): the side drawer is the overlay ground too, and
+// shows text, muted text, links and ghost buttons on it (the head's Close
+// button, the foot's buttons) in every mode and in the webview themes.
+describe.each(THEMES)("side drawer text on the overlay ground, %s", (theme) => {
+  const OVERLAY = "var(--color-surface-overlay)";
+
+  it("reads the overlay ground, never a transparent one", () => {
+    expect(declared(theme, ".drawer--side", "background")).toBe(OVERLAY);
+  });
+
+  it("text and the title reach 4.5:1", () => {
+    expect(ratio(theme, "var(--color-text)", OVERLAY)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(declared(theme, ".drawer--side .drawer-title", "color") ?? "var(--color-text)").toBe("var(--color-text)");
+  });
+
+  it("muted text reaches 4.5:1", () => {
+    expect(ratio(theme, "var(--color-text-muted)", OVERLAY)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it("accent text (links, ghost buttons) reaches 4.5:1", () => {
+    expect(ratio(theme, "var(--color-accent-text)", OVERLAY)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it("the edge reaches 3:1 on the overlay ground", () => {
+    if (!LEDGER_THEMES.includes(theme as (typeof LEDGER_THEMES)[number])) return;
+    expect(ratio(theme, "var(--color-border-strong)", OVERLAY)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("drawer text is not dimmed with opacity", () => {
+    for (const selector of [".drawer--side", ".drawer-body", ".drawer-foot"]) expect(declared(theme, selector, "opacity") ?? "1", selector).toBe("1");
+  });
+});
+
 // Ledger v2 step 10: empty, loading and error states (AsyncView). The empty
 // frame has no ground of its own, so its text sits on the page or on a card.
 describe.each(THEMES)("async states, %s", (theme) => {
