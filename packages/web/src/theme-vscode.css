@@ -69,6 +69,9 @@ body.vscode-high-contrast .text-muted {
   color: var(--vscode-descriptionForeground, var(--color-text-muted));
 }
 
+/* The HC button color is black, which vanishes on the sunken (black) track. */
+body.vscode-high-contrast .async-progress-bar { background: var(--color-focus); }
+
 /* — focus: always the editor's own focus colour — */
 body.vscode-light :focus-visible,
 body.vscode-dark :focus-visible,

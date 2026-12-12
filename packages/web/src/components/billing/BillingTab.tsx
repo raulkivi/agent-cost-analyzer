@@ -500,7 +500,7 @@ function ExportDialog({ statement, copyToClipboard, onClose }: { statement: Stat
 
   return (
     <div className="dialog-backdrop" onClick={onClose}>
-      <div ref={dialog} className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} style={{ maxWidth: 720 }} onClick={(event) => event.stopPropagation()}>
+      <div ref={dialog} className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(event) => event.stopPropagation()}>
         <div id={titleId} className="dialog-title">
           Export · {statement.project.name}, {statement.period.label}
         </div>

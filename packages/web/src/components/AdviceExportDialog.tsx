@@ -109,7 +109,6 @@ function OpenAdviceExportDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        style={{ maxWidth: 560 }}
         onClick={(event) => event.stopPropagation()}
       >
         <div id={titleId} className="dialog-title">
@@ -125,7 +124,7 @@ function OpenAdviceExportDialog({
             {sessions.length} session{sessions.length === 1 ? "" : "s"} selected for advice
           </div>
           {missingDetailCount > 0 && (
-            <p style={{ fontSize: 12, margin: "0 0 var(--space-2)", color: "var(--color-accent-800)" }}>
+            <p style={{ fontSize: 12, margin: "0 0 var(--space-2)", color: "var(--color-accent-text)" }}>
               {missingDetailCount} selected session{missingDetailCount === 1 ? " hasn't" : "s haven't"} been opened
               yet — open {missingDetailCount === 1 ? "it" : "each"} in the list first to include its turn-level
               detail (tokens, cache, tool usage).
@@ -148,8 +147,8 @@ function OpenAdviceExportDialog({
                 overflow: "auto",
                 fontSize: 11,
                 whiteSpace: "pre-wrap",
-                background: "var(--color-surface)",
-                border: "1px solid var(--color-divider)",
+                background: "var(--color-surface-sunken)",
+                border: "1px solid var(--color-border)",
                 padding: "var(--space-2)",
                 margin: 0,
               }}

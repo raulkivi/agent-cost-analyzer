@@ -377,8 +377,7 @@ html[data-color-mode="contrast"] {
 /* In High contrast the hairline role is a bright gray (6:1 on black), which
    leaves the accent marks drawn over a divider-colored track at 1.8:1. Those
    tracks take a dark ground instead, so the marks reach 3:1. */
-html[data-color-mode="contrast"] .savings-bar,
-html[data-color-mode="contrast"] .async-progress { background: var(--color-neutral-200); }
+html[data-color-mode="contrast"] .savings-bar { background: var(--color-neutral-200); }
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -621,23 +620,30 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
 /* — turns table rows take focus (arrow keys, §3.5) — */
 .table tbody tr:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 
-/* — dialog — */
+/* — dialog — (Ledger v2 component spec, Dialog: overlay ground, strong edge,
+     overlay shadow, 20px title; roles only. Dialogs are outside the Dense
+     page-height budget, so the roomier padding applies in both densities.) */
 .dialog-backdrop {
   position: fixed; inset: 0; z-index: 30; display: grid; place-items: center;
   padding: var(--space-4);
   background: var(--color-scrim);
 }
 .dialog {
-  width: min(440px, 100%); display: flex; flex-direction: column; gap: var(--space-3);
-  padding: 12px; border-radius: var(--radius-lg);
-  background: var(--color-bg); box-shadow: var(--shadow-lg);
+  width: min(480px, 100%); max-height: calc(100vh - 2 * var(--space-4)); overflow-y: auto;
+  display: flex; flex-direction: column; gap: var(--space-6);
+  padding: var(--space-8);
+  background: var(--color-surface-overlay); border: 1px solid var(--color-border-strong);
+  box-shadow: var(--shadow-overlay);
 }
+/* The three dialogs that hold a table or two columns: Connect an agent, the
+   allowance details and the replay summary (owner decision 2026-12-12). */
+.dialog--wide { width: min(720px, 100%); }
 .dialog-title {
-  font-family: var(--font-heading); font-weight: var(--font-heading-weight);
-  font-size: 20px;
+  font-family: var(--font-body); font-weight: 600;
+  font-size: 20px; line-height: 26px; margin: 0;
 }
-.dialog-body { font-size: 14px; opacity: 0.85; }
-.dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-2); }
+.dialog-body { font-size: 14px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-4); }
 
 /* — tables — */
 .table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.35; }
@@ -697,12 +703,6 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
      transparent, hairline-bordered — this wins over the radius scale above — */
 .card, .btn, .input, .tag, .seg, .dialog { border-radius: 0; }
 .card { background: transparent; border: 1px solid var(--color-divider); }
-/* Unlike .card (which sits directly on --color-bg), .dialog sits on the
-   dimmed .dialog-backdrop — transparent would let that dark scrim (and the
-   dimmed page behind it) show through dark body text, making it unreadable.
-   Keep the solid ground + hairline border instead of the source design
-   system's transparent treatment. */
-.dialog { background: var(--color-bg); border: 1px solid var(--color-divider); }
 
 /* — tool-call audit charts (Phase 9.10). Marks follow the dataviz spec:
      thin bars (≤ 20px) with a 4px rounded data end, a 2px surface gap
@@ -1155,7 +1155,6 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .nav-field { display: flex; align-items: center; gap: var(--space-1); margin-left: var(--space-2); }
 .fetch-error { font-size: 12px; margin: var(--space-2) var(--space-4) 0; color: var(--color-accent-800); }
 .empty-state-wrap { padding: var(--space-8) var(--space-4); display: flex; justify-content: center; }
-.empty-state-card { max-width: 460px; }
 .app-grid { display: grid; gap: var(--space-4); padding: var(--space-4); align-items: start; }
 .learn-simulation-bar { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3); }
 .session-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3); }
@@ -1169,19 +1168,31 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 
 /* — AsyncView (§3.5 States, mock-up board 5): skeleton after 300 ms, empty,
      error and partial-data states — */
+.async-view { display: contents; }
 .async-skeleton { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) 0; }
-.async-progress { height: 2px; overflow: hidden; background: var(--color-divider); }
-.async-progress-bar { width: 35%; height: 100%; background: var(--color-accent); animation: async-progress 1.2s ease-in-out infinite; }
-@keyframes async-progress { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
-.async-skeleton-blocks { display: flex; flex-direction: column; gap: 6px; }
-.async-skeleton-line { height: 14px; background: var(--color-neutral-200); }
-.async-skeleton-row { height: 22px; background: var(--color-neutral-100); }
-.async-skeleton-card { height: 64px; background: var(--color-neutral-100); }
-.async-empty {
-  display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
-  padding: var(--space-6) var(--space-4); text-align: center; font-size: 13px;
+.async-progress { height: 2px; overflow: hidden; background: var(--color-surface-sunken); }
+.async-progress-bar { width: 40%; height: 100%; background: var(--color-accent); }
+/* The bar slides only when the user allows motion; otherwise it is a static
+   40% mark. The skeleton never animates. */
+@media (prefers-reduced-motion: no-preference) {
+  .async-progress-bar { animation: async-progress 1.4s ease-in-out infinite; }
 }
-.async-empty-body { max-width: 420px; }
+@keyframes async-progress { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.async-skeleton-blocks { display: flex; flex-direction: column; gap: var(--space-3); }
+.async-skeleton-line { width: 60%; height: 12px; background: var(--color-surface-sunken); }
+.async-skeleton-row { height: var(--size-row); background: var(--color-surface-sunken); }
+.async-skeleton-card { height: 64px; background: var(--color-surface-sunken); }
+/* Sunken is black on black in High contrast, so the blocks keep an edge. */
+html[data-color-mode="contrast"] .async-skeleton-line,
+html[data-color-mode="contrast"] .async-skeleton-row,
+html[data-color-mode="contrast"] .async-skeleton-card { outline: 1px solid var(--color-border); }
+.async-empty {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4);
+  padding: var(--space-16) var(--space-12); border: 1px dashed var(--color-border-strong); max-width: 560px;
+}
+.async-empty-icon { width: 24px; height: 24px; flex: none; color: var(--color-text-muted); }
+.async-empty-title { font: 600 15px/20px var(--font-body); margin: 0; color: var(--color-text); }
+.async-empty-body { margin: 0; color: var(--color-text-muted); max-width: var(--size-measure); }
 /* Banner (Ledger v2): info on the accent tint, errors on the danger tint. */
 .banner { padding: var(--space-6); background: var(--color-accent-tint); border: 1px solid var(--color-border); }
 .banner--error { background: var(--color-danger-tint); }
@@ -1195,14 +1206,14 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .async-error { display: flex; flex-direction: column; gap: var(--space-3); font-size: 13px; }
 .async-error-message {
   display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-danger-text); background: var(--color-danger-tint);
+  border: 1px solid var(--color-danger-text); background: var(--color-danger-tint); color: var(--color-text);
 }
 .async-error-icon { color: var(--color-danger-text); font-weight: 700; }
 .async-error-details { margin: 2px 0; word-break: break-word; }
 .async-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .async-partial {
   display: flex; gap: var(--space-2); align-items: flex-start; margin-bottom: var(--space-2);
-  padding: var(--space-2) var(--space-3); font-size: 12px; border: 1px solid var(--color-divider);
+  padding: var(--space-2) var(--space-3); font-size: 12px; border: 1px solid var(--color-border);
 }
 
 /* — reduced motion (Phase 10 plan §3.5 Accessibility): no transition,
@@ -1296,9 +1307,8 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .replay-note--warn { border-color: var(--color-accent-text); }
 .replay-note-tag { font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; }
 
-.dialog.replay-panel { width: min(720px, 100%); max-height: calc(100vh - 2 * var(--space-4)); overflow-y: auto; }
 .replay-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-2); }
-.replay-panel-head .dialog-title { margin: var(--space-1) 0; overflow-wrap: anywhere; }
+.replay-panel-head .dialog-title { overflow-wrap: anywhere; }
 .replay-panel-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--space-2); }
 .replay-panel-section { display: flex; flex-direction: column; gap: var(--space-1); font-size: 13px; padding-top: var(--space-2); border-top: 1px solid var(--color-divider); }
 .replay-panel-section h3 { margin: 0; font-size: 15px; }
@@ -1576,9 +1586,6 @@ html[data-color-mode] .dialog-body { opacity: 1; }
 .nav--allowance .app-status--inline { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 main[data-layout="narrow"] .nav--allowance .nav-field select { max-width: 210px; }
 
-.allowance-dialog { width: min(460px, 100%); gap: 9px; }
-.allowance-dialog--settings { width: min(360px, 100%); }
-.allowance-dialog .dialog-title { font-size: 18px; letter-spacing: -0.015em; }
 .allowance-lead { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
 .allowance-lead b { font-weight: 700; }
 .allowance-rows { display: flex; flex-direction: column; gap: 3px; margin: 0; font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -1626,10 +1633,9 @@ main[data-layout="narrow"] .nav--allowance .nav-field select { max-width: 210px;
   .mcp-connect-text { display: none; }
 }
 .mcp-icon { flex: none; }
-.mcp-dialog { width: min(760px, 100%); max-height: calc(100vh - 2 * var(--space-4)); overflow-x: hidden; overflow-y: auto; gap: 10px; padding: 16px 18px; }
+.mcp-dialog { overflow-x: hidden; width: min(760px, 100%); }
 .mcp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
 .mcp-x { flex: none; min-width: 24px; min-height: 24px; padding: 0 6px; font-size: 18px; line-height: 1; color: var(--color-text-muted); }
-.mcp-dialog .dialog-title { font-size: 18px; letter-spacing: -0.015em; }
 .mcp-intro { margin: 0; max-width: 62ch; font-family: var(--font-prose); font-size: 14px; line-height: 1.45; }
 .mcp-body { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 0 var(--space-4); min-width: 0; }
 @media (max-width: 520px) {
