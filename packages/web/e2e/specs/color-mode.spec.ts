@@ -119,7 +119,7 @@ test("no flash under prefers-contrast: more: the attribute is set before <body> 
 
 // The header clips instead of scrolling, so a control that does not fit is cut
 // off without any other check failing. Every header control must lie fully
-// inside the header at 1440px, and no label but the status text (which ellipsizes by design) may be truncated by its own box.
+// inside the header at 1440px, and no label may be truncated by its own box.
 test("every header control is fully visible at 1440px, the theme select included", async ({ page, app }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(app.baseURL);
@@ -130,13 +130,12 @@ test("every header control is fully visible at 1440px, the theme select included
   const report = await header.evaluate((root) => {
     const box = root.getBoundingClientRect();
     const problems: string[] = [];
-    for (const element of root.querySelectorAll<HTMLElement>("button, select, input, label, a, [role=radiogroup], .app-status")) {
+    for (const element of root.querySelectorAll<HTMLElement>("button, select, input, label, a, [role=radiogroup], .server-warning")) {
       const rect = element.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) continue;
       const name = `${element.tagName.toLowerCase()} ${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 30)}`;
       if (rect.left < box.left - 0.5 || rect.right > box.right + 0.5 || rect.top < box.top - 0.5 || rect.bottom > box.bottom + 0.5) problems.push(`${name}: outside the header`);
-      // The status text ellipsizes by design and gives way first (ma-monthly-allowance.spec.ts); it was already 6px short on main.
-      if (!element.classList.contains("app-status") && element.scrollWidth > element.clientWidth + 1 && getComputedStyle(element).overflow !== "visible") problems.push(`${name}: label clipped`);
+      if (element.scrollWidth > element.clientWidth + 1 && getComputedStyle(element).overflow !== "visible") problems.push(`${name}: label clipped`);
     }
     return { problems, headerScroll: root.scrollWidth - root.clientWidth };
   });

@@ -577,7 +577,7 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
   padding: 4px 8px;
   border-bottom: 1px solid var(--color-divider);
 }
-.nav-brand-block { display: flex; align-items: center; gap: var(--space-3); }
+.nav-brand-block { display: flex; align-items: center; gap: var(--space-4); }
 .nav-brand-placeholder { width: 140px; height: 32px; }
 .nav-brand {
   font-family: var(--font-heading); font-weight: var(--font-heading-weight);
@@ -829,7 +829,6 @@ html[data-density="comfortable"] .session-row-check { top: var(--space-4); right
 .insights-main { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 /* Phase 15 step 15.6: the cost tile's basis switch (Preferred / Billed / Reported / Priced). */
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
-.app-status--inline { font-size: 11px; margin-left: var(--space-2); }
 .analyze-center-body { margin-top: var(--space-2); }
 .insights-cost-basis { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .insights-narrative { margin: 0; padding-left: 1.2em; font-size: 13px; line-height: 1.35; display: flex; flex-direction: column; gap: var(--space-1); }
@@ -1026,6 +1025,17 @@ td.num { font-variant-numeric: tabular-nums; }
 .display-menu-panel { display: flex; flex-direction: column; gap: var(--space-3); }
 .display-menu-field { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
 .display-menu-label { font-size: 11px; color: var(--color-text-muted); }
+.display-menu-server { margin: 0; padding-top: var(--space-3); border-top: 1px solid var(--color-border); font-size: 11px; color: var(--color-text-muted); }
+/* Empty, the live region takes no room in the flex row (it would still add a gap). */
+.app-status:empty { position: absolute; }
+/* A shape cue (the triangle) besides the danger edge; text stays --color-text on the tint. */
+.server-warning {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  font-size: 12px; font-weight: 500; line-height: 16px; padding: var(--space-1) var(--space-4); white-space: nowrap;
+  background: var(--color-danger-tint); color: var(--color-text);
+  box-shadow: inset 0 0 0 1px var(--color-danger-text); border-radius: var(--radius-sm);
+}
+.server-warning-icon { width: 14px; height: 14px; flex: none; color: var(--color-danger-text); }
 .display-menu-panel--right { right: 0; }
 .display-menu-panel--left { left: 0; }
 /* A segmented control keeps its width; the server status text gives way. */
@@ -1035,9 +1045,8 @@ td.num { font-variant-numeric: tabular-nums; }
    control to its arrow. Dense keeps its single row and its caps, where the
    status text shrinks first, as before: minimums there overflow the header
    once the allowance gauge is shown (ma-monthly-allowance.spec.ts). */
-html[data-density="comfortable"] .nav { flex-wrap: wrap; row-gap: var(--space-2); }
+html[data-density="comfortable"] .nav { flex-wrap: wrap; padding: var(--space-4) var(--space-12); row-gap: var(--space-4); column-gap: var(--space-8); }
 html[data-density="comfortable"] .nav .nav-field select { min-width: 14ch; }
-html[data-density="comfortable"] .nav--connect .app-status--inline, html[data-density="comfortable"] .nav--allowance .app-status--inline { min-width: 6ch; }
 
 /* — turns table column chooser (§3.5 Layout) — */
 .column-chooser { position: relative; display: inline-flex; align-items: center; gap: var(--space-2); }
@@ -1200,7 +1209,9 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .prompt-breadcrumb li + li::before { content: "› "; }
 
 /* — app shell — */
-.nav-logo { width: 24px; height: 24px; flex: none; background: var(--color-accent-900); }
+.nav-logo { width: 24px; height: 24px; flex: none; }
+.nav-logo-ground { fill: var(--color-accent-fill); }
+.nav-logo-bars { stroke: var(--color-on-accent); }
 .nav-field { display: flex; align-items: center; gap: var(--space-1); margin-left: var(--space-2); }
 .fetch-error { font-size: 12px; margin: var(--space-2) var(--space-4) 0; color: var(--color-accent-800); }
 .empty-state-wrap { padding: var(--space-8) var(--space-4); display: flex; justify-content: center; }
@@ -1632,7 +1643,6 @@ html[data-color-mode] .dialog-body { opacity: 1; }
    Source select is capped and the server status text truncates first
    (owner decision 2, 2026-11-15). */
 .nav--allowance .nav-field select { max-width: 150px; text-overflow: ellipsis; }
-.nav--allowance .app-status--inline { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 main[data-layout="narrow"] .nav--allowance .nav-field select { max-width: 210px; }
 
 .allowance-lead { margin: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -1675,7 +1685,6 @@ main[data-layout="narrow"] .nav--allowance .nav-field select { max-width: 210px;
 /* The button costs the header 145 px at 1440, so the brand and the Config tag
    keep their line and the server status text is what gives way. */
 .nav--connect .nav-brand, .nav--connect .tag, .nav--connect .btn { white-space: nowrap; }
-.nav--connect .app-status--inline { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav--connect .nav-brand-block { flex: none; }
 @media (max-width: 767px) {
   /* Icon only below 768 px; the button keeps its accessible name and tooltip. */

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AppHeader } from "./AppHeader.js";
 
@@ -20,19 +20,43 @@ describe("AppHeader", () => {
     expect(screen.queryByText("GitHub Copilot Chat")).not.toBeInTheDocument();
   });
 
-  it("shows the server status inline in the header", () => {
-    render(
-      <AppHeader
-        mode="learn"
-        onModeChange={vi.fn()}
-        hasConfigWarnings={false}
-        onConfigClick={vi.fn()}
-        statusText="status: ok · v1.2.3"
-      />,
-    );
+  describe("server status", () => {
+    const base = { mode: "learn" as const, onModeChange: vi.fn(), hasConfigWarnings: false, onConfigClick: vi.fn() };
+    const display = { colorMode: { preference: "auto" as const, onChange: vi.fn() } };
 
-    const status = within(screen.getByRole("banner")).getByText("status: ok · v1.2.3");
-    expect(status).toHaveClass("app-status");
+    it("shows nothing in the header while the server is ok or still being asked", () => {
+      for (const server of [{ kind: "reported" as const, status: "ok", version: "1.2.3" }, { kind: "checking" as const }]) {
+        const { unmount } = render(<AppHeader {...base} server={server} />);
+        expect(screen.getByRole("status")).toBeEmptyDOMElement();
+        expect(screen.queryByText(/server/i)).not.toBeInTheDocument();
+        expect(screen.queryByText(/status: ok/)).not.toBeInTheDocument();
+        unmount();
+      }
+    });
+
+    it("warns in the header, as a status, when the server is not ok or did not answer", () => {
+      const { rerender } = render(<AppHeader {...base} server={{ kind: "reported", status: "degraded", version: "1.2.3" }} />);
+      const status = screen.getByRole("status");
+      expect(status).toHaveTextContent("Server: degraded");
+      expect(status.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+      expect(status.closest("header")).not.toBeNull();
+      rerender(<AppHeader {...base} server={{ kind: "unreachable" }} />);
+      expect(screen.getByRole("status")).toHaveTextContent("Server unreachable");
+    });
+
+    it("keeps one live region across states, so a change is announced", () => {
+      const { rerender } = render(<AppHeader {...base} server={{ kind: "checking" }} />);
+      const region = screen.getByRole("status");
+      rerender(<AppHeader {...base} server={{ kind: "unreachable" }} />);
+      expect(screen.getByRole("status")).toBe(region);
+    });
+
+    it("lists the server's status and version in the Display panel, not in the header", () => {
+      render(<AppHeader {...base} {...display} server={{ kind: "reported", status: "ok", version: "1.2.3" }} />);
+      fireEvent.click(screen.getByRole("button", { name: "Display" }));
+      expect(screen.getByText("Server: ok · v1.2.3")).toHaveClass("display-menu-server");
+      expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    });
   });
 
   it("keeps the retention field as narrow as its number", () => {
@@ -354,7 +378,7 @@ describe("AppHeader", () => {
     expect(screen.getByRole("radiogroup", { name: "Density" })).toBeInTheDocument();
   });
 
-  it("puts the connect-agent slot after Retention and before the status text, in both modes", () => {
+  it("puts the connect-agent slot after Retention and before the server warning, in both modes", () => {
     for (const mode of ["learn", "analyze"] as const) {
       const { unmount } = render(
         <AppHeader
@@ -364,20 +388,20 @@ describe("AppHeader", () => {
           onConfigClick={vi.fn()}
           minRetainedSessionLogsThreshold={200}
           onRetentionThresholdChange={vi.fn()}
-          statusText="status: ok"
+          server={{ kind: "unreachable" }}
           connectAgent={<button type="button">Connect slot</button>}
         />,
       );
       const retention = screen.getByLabelText("Retention threshold");
       const slot = screen.getByRole("button", { name: "Connect slot" });
-      const status = screen.getByText("status: ok");
+      const status = screen.getByRole("status");
       expect(retention.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(slot.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       unmount();
     }
   });
 
-  it("marks the header so the status text, not the brand, gives way to the button", () => {
+  it("marks the header so the brand does not give way to the button", () => {
     render(<AppHeader mode="learn" onModeChange={vi.fn()} hasConfigWarnings={false} onConfigClick={vi.fn()} connectAgent={<span />} />);
     expect(screen.getByRole("banner")).toHaveClass("nav--connect");
   });

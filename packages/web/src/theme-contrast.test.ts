@@ -714,6 +714,34 @@ describe.each(THEMES)("session list rows, %s", (theme) => {
   });
 });
 
+// The AppHeader brand glyph (a graphic: 3:1): the square on the page ground the
+// header sits on, and the bars on the square. The header is hidden in the VS
+// Code webview, so only the standalone themes apply.
+describe.each(["standalone", ...LEDGER_THEMES] as Theme[])("brand glyph in the header, %s", (theme) => {
+  it("the square reaches 3:1 on the header ground", () => {
+    expect(ratio(theme, declared(theme, ".nav-logo-ground", "fill")!, declared(theme, ".nav", "background") ?? "var(--color-bg)")).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the bars reach 3:1 on the square", () => {
+    expect(ratio(theme, declared(theme, ".nav-logo-bars", "stroke")!, declared(theme, ".nav-logo-ground", "fill")!)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+// The header's server warning (text on the danger tint, 4.5:1; its triangle,
+// a graphic, 3:1) and the Display panel's muted Server line on the panel
+// ground. The webview hides the warning but can show the panel line.
+describe.each(THEMES)("server status, %s", (theme) => {
+  it("the Server line is 4.5:1 on the Display panel ground", () => {
+    expect(ratio(theme, declared(theme, ".display-menu-server", "color")!, declared(theme, ".display-menu-panel", "background")!)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it("the warning's text is 4.5:1 on its tint and its triangle 3:1", () => {
+    const ground = declared(theme, ".server-warning", "background")!;
+    expect(ratio(theme, declared(theme, ".server-warning", "color")!, ground)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(ratio(theme, declared(theme, ".server-warning-icon", "color")!, ground)).toBeGreaterThanOrEqual(3);
+  });
+});
+
 // Ledger v2 step 10, Tabs: the labels on the page ground (muted, hover and
 // selected), and the selected tab's 2px underline, the shape cue that does not
 // rely on the label color, at 3:1 on the page; the hover underline too, and

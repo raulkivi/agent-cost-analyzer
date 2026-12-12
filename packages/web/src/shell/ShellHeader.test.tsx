@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Settings } from "../features/settings/index.js";
@@ -22,10 +22,10 @@ function renderHeader(overrides: Partial<ShellHeaderProps> = {}, shellOverrides:
     warnings: [],
     bannerShown: false,
     dismissBanner: vi.fn(),
-    header: { hasConfigWarnings: false, onConfigClick: vi.fn() },
+    header: { hasConfigWarnings: false, onConfigClick: vi.fn(), colorMode: { preference: "auto", onChange: vi.fn() } },
   } as unknown as Settings;
   const props: ShellHeaderProps = {
-    shell: { route, nav, notice: null, logProviders, productProfile: null, profileSettled: true, features: FALLBACK_FEATURES, health: null, ...shellOverrides },
+    shell: { route, nav, notice: null, logProviders, productProfile: null, profileSettled: true, features: FALLBACK_FEATURES, health: null, healthFailed: false, ...shellOverrides },
     layout: "wide",
     settings,
     fetchError: null,
@@ -38,20 +38,31 @@ function renderHeader(overrides: Partial<ShellHeaderProps> = {}, shellOverrides:
 }
 
 describe("ShellHeader", () => {
-  it("shows the server's status once known", () => {
+  it("lists the server's status in the Display panel once known, and keeps the header clear", async () => {
     const { unmount } = renderHeader();
-    expect(screen.getByText("Checking server…")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Display" }));
+    expect(screen.getByText("Server: checking…")).toBeDefined();
+    expect(screen.getByRole("status").textContent).toBe("");
     unmount();
     renderHeader({}, { health: { status: "ok", version: "1.2.3" } });
-    expect(screen.getByText("status: ok · v1.2.3")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Display" }));
+    expect(screen.getByText("Server: ok · v1.2.3")).toBeDefined();
+  });
+
+  it("warns in the header when the health request failed or the status is not ok", () => {
+    const { unmount } = renderHeader({}, { healthFailed: true });
+    expect(screen.getByRole("status").textContent).toBe("Server unreachable");
+    unmount();
+    renderHeader({}, { health: { status: "degraded", version: "1.2.3" } });
+    expect(screen.getByRole("status").textContent).toBe("Server: degraded");
   });
 
   it("shows the fetch error as an alert and a route notice as a status line", () => {
     renderHeader({ fetchError: "status 500" }, { notice: "Unknown log source x" });
     expect(screen.getByRole("alert").textContent).toBe("status 500");
-    expect(screen.getByRole("status").textContent).toBe("Unknown log source x");
+    expect(screen.getByText("Unknown log source x").getAttribute("role")).toBe("status");
     expect(screen.getByRole("alert").className).toBe("fetch-error");
-    expect(screen.getByRole("status").className).toBe("fetch-error");
+    expect(screen.getByText("Unknown log source x").className).toBe("fetch-error");
   });
 
   it("shows neither line when there is nothing to say", () => {

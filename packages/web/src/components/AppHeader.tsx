@@ -5,10 +5,11 @@ import type { LogProviderDescriptor } from "@agent-cost-analyzer/domain";
 import type { Mode } from "../routes/shell-view.js";
 import type { ThemePreference } from "../lib/theme-mode.js";
 import type { DensityPreference } from "../lib/density.js";
-import { Blueprint } from "./ui/Blueprint.js";
+import { BrandGlyph } from "./ui/BrandGlyph.js";
 import { DisplayMenu } from "./DisplayMenu.js";
 import { SegmentedControl } from "./ui/SegmentedControl.js";
 import { Tag } from "./ui/Tag.js";
+import { serverLine, serverWarning, type ServerStatus } from "../lib/server-status.js";
 
 const MODE_OPTIONS = [
   { value: "learn", label: "Learn" },
@@ -41,8 +42,9 @@ interface AppHeaderProps {
   // empty and there's no provider select, so the extension never flashes
   // the standalone wordmark or select first (step 10.7, found in 10.5).
   profilePending?: boolean;
-  // Server health line; sits in the header so it costs no row of its own.
-  statusText?: string;
+  // What the shell knows about the server. The Display panel lists it; the
+  // header shows something only when it is not ok (owner decision 2026-12-12).
+  server?: ServerStatus;
   // Present only where the host offers the color theme (standalone app); shown in the Display panel.
   colorMode?: { preference: ThemePreference; onChange: (preference: ThemePreference) => void };
   // Present only where the host offers the density setting (standalone app), as
@@ -75,13 +77,14 @@ export function AppHeader({
   displayName = DEFAULT_DISPLAY_NAME,
   providerSelect = true,
   profilePending = false,
-  statusText,
+  server,
   colorMode,
   density,
   allowance,
   connectAgent,
   back,
 }: AppHeaderProps) {
+  const warning = server ? serverWarning(server) : null;
   return (
     <header className={["nav", allowance && "nav--allowance", connectAgent && "nav--connect"].filter(Boolean).join(" ")}>
       {back && (
@@ -99,7 +102,7 @@ export function AppHeader({
       {/* The brand; the VS Code theme hides it, since the editor tab
           already names the panel (step 10.11). */}
       <div className="nav-brand-block">
-        <Blueprint className="nav-logo" />
+        <BrandGlyph className="nav-logo" />
         {profilePending ? (
           <div data-testid="brand-placeholder" aria-busy="true" className="nav-brand-placeholder" />
         ) : (
@@ -152,10 +155,22 @@ export function AppHeader({
         </label>
       )}
       {connectAgent}
-      {statusText !== undefined && (
-        <span className="text-muted app-status app-status--inline">{statusText}</span>
+      {/* A live region that is always present, so a change is announced; empty, it takes no room. */}
+      {server && (
+        <span className="app-status" role="status">
+          {warning && (
+            <span className="tag server-warning">
+              <svg className="server-warning-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M8 1.5 15 14H1Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                <path d="M8 6v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                <circle cx="8" cy="11.8" r="0.9" fill="currentColor" />
+              </svg>
+              {warning}
+            </span>
+          )}
+        </span>
       )}
-      {(colorMode || density) && <DisplayMenu colorMode={colorMode} density={density} />}
+      {(colorMode || density) && <DisplayMenu colorMode={colorMode} density={density} serverLine={server && serverLine(server)} />}
       {hasConfigWarnings ? (
         <button
           className="btn btn-secondary ml-2"

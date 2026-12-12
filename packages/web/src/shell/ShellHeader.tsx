@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: MIT
 import { AppHeader } from "../components/AppHeader.js";
 import { ConnectAgent } from "../components/mcp-setup/ConnectAgent.js";
+import { serverStatusOf } from "../lib/server-status.js";
 import type { Layout } from "../lib/layout.js";
 import type { Mode } from "../routes/shell-view.js";
 import { ConfigBanner, SettingsAllowance, type Settings } from "../features/settings/index.js";
 import type { ShellBootstrap } from "./use-shell-bootstrap.js";
 
 export interface ShellHeaderProps {
-  shell: Pick<ShellBootstrap, "route" | "nav" | "notice" | "logProviders" | "productProfile" | "profileSettled" | "features" | "health">;
+  shell: Pick<ShellBootstrap, "route" | "nav" | "notice" | "logProviders" | "productProfile" | "profileSettled" | "features" | "health" | "healthFailed">;
   layout: Layout;
   settings: Settings;
   // The shell's error line.
@@ -23,7 +24,7 @@ export interface ShellHeaderProps {
 
 // The header, the error and notice lines under it, and the config banner.
 export function ShellHeader({ shell, layout, settings, fetchError, backControl, connectAgent, onModeChange, onFixSetting }: ShellHeaderProps) {
-  const { route, nav, notice, logProviders, productProfile, profileSettled, features, health } = shell;
+  const { route, nav, notice, logProviders, productProfile, profileSettled, features, health, healthFailed } = shell;
   const { mode } = nav.view;
 
   // The header's choice: the route names the provider (a push), and the
@@ -48,7 +49,7 @@ export function ShellHeader({ shell, layout, settings, fetchError, backControl, 
         allowance={features.monthlyAllowance && mode === "analyze" ? <SettingsAllowance narrow={layout === "narrow"} /> : undefined}
         back={backControl ? { enabled: route.canGoBack, onBack: route.back } : undefined}
         connectAgent={connectAgent ? <ConnectAgent /> : undefined}
-        statusText={health ? `status: ${health.status} · v${health.version}` : "Checking server…"}
+        server={serverStatusOf(health, healthFailed)}
       />
       {fetchError && (
         <p role="alert" className="fetch-error">

@@ -113,4 +113,28 @@ describe("DisplayMenu", () => {
     expect(screen.queryByRole("combobox", { name: "Color theme" })).not.toBeInTheDocument();
     expect(screen.getByRole("radiogroup", { name: "Density" })).toBeInTheDocument();
   });
+
+  describe("the server line", () => {
+    it.each([
+      ["Server: ok · v1.0.0"],
+      ["Server: checking…"],
+      ["Server: degraded · v1.0.0"],
+      ["Server: unreachable"],
+    ])("shows %s last, below Density, once the panel is open", (line) => {
+      render(<DisplayMenu colorMode={colorMode} density={density} serverLine={line} />);
+      expect(screen.queryByText(line)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Display" }));
+      const text = screen.getByText(line);
+      expect(text).toHaveClass("display-menu-server");
+      const group = screen.getByRole("radiogroup", { name: "Density" });
+      expect(group.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(text.parentElement!.lastElementChild).toBe(text);
+    });
+
+    it("draws no line when none is given, and the button keeps its name", () => {
+      render(<DisplayMenu colorMode={colorMode} density={density} />);
+      fireEvent.click(screen.getByRole("button", { name: "Display" }));
+      expect(document.querySelector(".display-menu-server")).toBeNull();
+    });
+  });
 });
