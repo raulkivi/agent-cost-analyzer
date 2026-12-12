@@ -186,15 +186,15 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
       await screen.findByRole("button", { name: /Fix the loader/ });
       await user.click(screen.getByRole("tab", { name: "Dashboard" }));
       await screen.findByRole("heading", { name: "Insights across all providers" });
-      const views = await screen.findByRole("radiogroup", { name: "Dashboard view" });
-      await user.click(within(views).getByLabelText("Compare"));
+      const views = await screen.findByRole("tablist", { name: "Dashboard views" });
+      await user.click(within(views).getByRole("tab", { name: "Compare" }));
       expect(source.entries).toEqual(["#/analyze", "#/analyze/dashboard", "#/analyze/dashboard/compare"]);
       act(() => source.back());
-      await waitFor(() => expect(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByLabelText("Overview")).toBeChecked());
+      await waitFor(() => expect(within(screen.getByRole("tablist", { name: "Dashboard views" })).getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true"));
 
       unmount();
       const opened = renderRouted({ hash: "#/analyze/dashboard/compare?range=7&unit=USD", profile: dashboardProfile });
-      await waitFor(() => expect(within(screen.getAllByRole("radiogroup", { name: "Dashboard view" }).at(-1)!).getByLabelText("Compare")).toBeChecked());
+      await waitFor(() => expect(within(screen.getAllByRole("tablist", { name: "Dashboard views" }).at(-1)!).getByRole("tab", { name: "Compare" })).toHaveAttribute("aria-selected", "true"));
       await canonical(opened.source, "#/analyze/dashboard/compare?range=7&unit=USD");
     });
 
@@ -408,14 +408,14 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
 
     it("opening the tab pushes it with the defaults, a filter change replaces it, and Back goes to the tab before", async () => {
       const { source, user } = renderRouted({ hash: "#/analyze/dashboard", profile: dashboardProfile });
-      const views = await screen.findByRole("radiogroup", { name: "Dashboard view" });
-      await user.click(within(views).getByLabelText("Savings"));
+      const views = await screen.findByRole("tablist", { name: "Dashboard views" });
+      await user.click(within(views).getByRole("tab", { name: "Savings" }));
       await filtersDone();
       await user.selectOptions(screen.getByRole("combobox", { name: "Window" }), "7");
 
       expect(source.entries).toEqual(["#/analyze/dashboard", "#/analyze/dashboard/savings?days=7"]);
       act(() => source.back());
-      await waitFor(() => expect(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByLabelText("Overview")).toBeChecked());
+      await waitFor(() => expect(within(screen.getByRole("tablist", { name: "Dashboard views" })).getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true"));
       act(() => source.forward());
       expect(await windowSelect()).toHaveValue("7");
     });
@@ -458,8 +458,8 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
       productId: "vscode-extension",
       features: { ...dashboardProfile.features, providerSelect: false, crossProviderInsights: false, settingFixes: true, openInEditor: true, projectsAndBilling: false },
     };
-    const views = () => screen.findByRole("radiogroup", { name: "Dashboard view" });
-    const tabNames = async () => within(await views()).getAllByRole("radio").map((radio) => radio.closest("label")?.textContent?.trim());
+    const views = () => screen.findByRole("tablist", { name: "Dashboard views" });
+    const tabNames = async () => within(await views()).getAllByRole("tab").map((tab) => tab.textContent?.trim());
     const basis = (label: string) => within(screen.getByRole("group", { name: "Cost basis for totals" })).getByLabelText(label);
 
     it("the standalone dashboard offers every tab and opens from a URL with its range, basis, selections and Compare filters", async () => {
@@ -474,21 +474,21 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
       expect(source.length).toBe(1);
 
       // The basis control shows on Overview; switching tabs keeps it.
-      await user.click(within(await views()).getByLabelText("Overview"));
+      await user.click(within(await views()).getByRole("tab", { name: "Overview" }));
       expect(source.current()).toBe("#/analyze/dashboard?range=7&basis=billed&f.project=portal");
       await waitFor(() => expect(basis("Billed")).toBeChecked());
     });
 
     it("a tab pushes, a filter replaces, a range replaces and starts over, and Back restores the tab before it", async () => {
       const { source, user } = renderRouted({ hash: "#/analyze/dashboard?range=7&f.project=portal", profile: dashboardProfile });
-      await user.click(within(await views()).getByLabelText("Cost over time"));
+      await user.click(within(await views()).getByRole("tab", { name: "Cost over time" }));
       await screen.findByRole("group", { name: "Total cost" });
       await user.click(screen.getByLabelText("USD"));
       expect(source.entries).toEqual(["#/analyze/dashboard?range=7&f.project=portal", "#/analyze/dashboard/cost-over-time?range=7&unit=USD&f.project=portal"]);
 
       await user.click(screen.getByLabelText("90 days"));
       expect(source.entries).toEqual(["#/analyze/dashboard?range=7&f.project=portal", "#/analyze/dashboard?range=90"]);
-      await waitFor(() => expect(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByLabelText("Overview")).toBeChecked());
+      await waitFor(() => expect(within(screen.getByRole("tablist", { name: "Dashboard views" })).getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true"));
       expect(screen.queryByRole("listitem", { name: /^Project:/ })).not.toBeInTheDocument();
 
       act(() => source.back());
@@ -528,7 +528,7 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
 
     it("on the extension, a Billing URL opens Overview and keeps the range (§4.2)", async () => {
       const { source } = renderRouted({ hash: "#/analyze/dashboard/billing?range=7&month=2026-09", profile: extensionDashboard });
-      await waitFor(() => expect(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByLabelText("Overview")).toBeChecked());
+      await waitFor(() => expect(within(screen.getByRole("tablist", { name: "Dashboard views" })).getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true"));
       expect(screen.getByLabelText("7 days")).toBeChecked();
       await canonical(source, "#/analyze/dashboard?range=7");
       expect(source.length).toBe(1);
@@ -801,8 +801,8 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
       await openS1(user);
       await user.click(turnRows()[2]!);
       await user.click(screen.getByRole("tab", { name: "Dashboard" }));
-      const views = await screen.findByRole("radiogroup", { name: "Dashboard view" });
-      await user.click(within(views).getByLabelText("Compare"));
+      const views = await screen.findByRole("tablist", { name: "Dashboard views" });
+      await user.click(within(views).getByRole("tab", { name: "Compare" }));
       await canonical(source, "#/analyze/dashboard/compare");
       expect(source.entries).toEqual(["#/learn", "#/analyze", "#/analyze/session/s1/turn/2", "#/analyze/dashboard", "#/analyze/dashboard/compare"]);
 

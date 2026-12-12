@@ -126,14 +126,14 @@ async function openDashboard(page: Page, harness: Harness): Promise<void> {
   await harness.settle(page);
 }
 
-// Step 15.9: the Dashboard's view switch is radios, or a select below 700 px.
+// Step 15.9: the Dashboard's view switch is tabs, or a select below 700 px.
 async function openDashboardView(page: Page, harness: Harness, label: "Cost over time" | "Compare" | "Project" | "Billing"): Promise<void> {
   await openDashboard(page, harness);
   const select = page.getByRole("combobox", { name: "Dashboard view" });
   if (await select.isVisible().catch(() => false)) {
     await select.selectOption({ label });
   } else {
-    await page.getByRole("radiogroup", { name: "Dashboard view" }).locator("label.seg-opt", { hasText: label }).click();
+    await page.getByRole("tablist", { name: "Dashboard views" }).getByRole("tab", { name: label, exact: true }).click();
   }
   await harness.settle(page);
 }

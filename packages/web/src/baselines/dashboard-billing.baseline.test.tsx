@@ -36,7 +36,7 @@ async function openBilling(statement: StatementAnswer = draft, dataset: Insights
   await app.user.click(await screen.findByLabelText("Analyze"));
   await app.user.click(await screen.findByRole("tab", { name: "Dashboard" }));
   await screen.findByRole("heading", { name: "Insights across all providers" });
-  await app.user.click(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByLabelText("Billing"));
+  await app.user.click(within(screen.getByRole("tablist", { name: "Dashboard views" })).getByRole("tab", { name: "Billing" }));
   return app;
 }
 

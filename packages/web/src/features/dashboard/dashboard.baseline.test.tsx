@@ -202,7 +202,7 @@ describe("feature baseline: dashboard, alone over an in-memory transport and rou
     beforeEach(() => vi.setSystemTime(COST_FIXTURE_NOW));
     const openBilling = async (statement: StatementAnswer = draft, dataset: InsightsDataset = billingDataset()) => {
       const feature = await mountDashboard({ getInsights: dataset, getStatement: statement, getCostEstimate: sampleEstimate() });
-      await feature.user.click(within(await screen.findByRole("radiogroup", { name: "Dashboard view" })).getByLabelText("Billing"));
+      await feature.user.click(within(await screen.findByRole("tablist", { name: "Dashboard views" })).getByRole("tab", { name: "Billing" }));
       return feature;
     };
 

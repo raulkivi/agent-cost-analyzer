@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { axeViolations } from "../support/axe.js";
-import { chooseOption, expect, openDashboard, selectListValue, test } from "../support/app-fixture.js";
+import { chooseDashboardView, expect, openDashboard, selectListValue, test } from "../support/app-fixture.js";
 
 // Scenario S7, "Estimate" (plan §12.4.2, board 4; step 15.12): Billing →
 // Estimate → 20 planned days, 12-week history. Passes when it shows a
@@ -15,7 +15,7 @@ import { chooseOption, expect, openDashboard, selectListValue, test } from "../s
 test("S7: an estimate is a labelled range at today's prices, never one number", async ({ page, app }) => {
   await openDashboard(page, app.baseURL);
   await selectListValue(page, "Project", /Mobile app/);
-  await chooseOption(page, "Dashboard view", "Billing");
+  await chooseDashboardView(page, "Billing");
 
   const panel = page.getByRole("region", { name: "Next piece of work" });
   await expect(panel.getByText("Estimate · at today's prices")).toBeVisible();

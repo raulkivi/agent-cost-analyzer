@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { axeViolations } from "../support/axe.js";
-import { chooseOption, expect, openDashboard, test } from "../support/app-fixture.js";
+import { chooseDashboardView, expect, openDashboard, test } from "../support/app-fixture.js";
 
 // Scenario S6, "Overlapping projects" (plan §12.4.2, board 5; step 15.11):
 // in the Projects editor, add the same repository and branch scope to a
@@ -10,7 +10,7 @@ import { chooseOption, expect, openDashboard, test } from "../support/app-fixtur
 
 test("S6: an exact tie is shown inline and in the summary, and blocks Save", async ({ page, app }) => {
   await openDashboard(page, app.baseURL);
-  await chooseOption(page, "Dashboard view", "Billing");
+  await chooseDashboardView(page, "Billing");
   await page.getByRole("button", { name: "Edit projects" }).click();
 
   const billing = page.getByRole("region", { name: "Billing service" });

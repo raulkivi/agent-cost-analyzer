@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AI_CREDIT_CONVERSION_NOTE, redactRepositoryKey, type CostBasisChoice, type CostComparison, type CostSeries, type CostEstimate, type CostVariance, type ProjectCost, type ProjectsFile, type ProjectsState, type RepositoryList, type StatementAnswer } from "@agent-cost-analyzer/domain";
 import type {
@@ -43,6 +43,7 @@ import { useContainerWidth } from "../../lib/use-container-width.js";
 import { AsyncView, cancelledEmptyState } from "../ui/AsyncView.js";
 import { Blueprint } from "../ui/Blueprint.js";
 import { SegmentedControl } from "../ui/SegmentedControl.js";
+import { Tabs, tabPanelProps } from "../ui/Tabs.js";
 import { UserPriceTag } from "../ui/UserPriceTag.js";
 import { StatTile } from "../ui/StatTile.js";
 import { CompareTab } from "./CompareTab.js";
@@ -285,6 +286,10 @@ export function InsightsDashboard({
   // A tab this product does not offer (yet: the profile may still be loading) shows Overview.
   const wantedView = view ?? ownView;
   const dashboardView = viewOptions.some((option) => option.value === wantedView) ? wantedView : "overview";
+  // The view row is tabs, with one tabpanel (the body below), unless it is a select or a single view.
+  const viewsId = useId();
+  const viewsAsSelect = width !== undefined && width > 0 && width < VIEW_SELECT_BELOW;
+  const viewsAsTabs = viewOptions.length > 1 && !viewsAsSelect;
 
   // A new range starts over on Overview, as the remounted body used to.
   function changeRange(next: RangePreset) {
@@ -327,10 +332,11 @@ export function InsightsDashboard({
       <DashboardToolbar title={title} preset={preset} onPresetChange={changeRange}>
         {bodyShown && viewOptions.length > 1 && (
           <ViewSwitch
+            idBase={viewsId}
             value={dashboardView}
             onChange={(next) => setDashboardView(next)}
             options={viewOptions}
-            asSelect={width !== undefined && width > 0 && width < VIEW_SELECT_BELOW}
+            asSelect={viewsAsSelect}
             note={projectsAndBilling || !costAnalysis ? undefined : PROJECTS_AND_BILLING_ELSEWHERE}
           />
         )}
@@ -385,6 +391,7 @@ export function InsightsDashboard({
             onEditProjects={() => setEditingProjects(true)}
             selectionControl={selections}
             tabs={tabs}
+            panel={viewsAsTabs ? tabPanelProps(viewsId, dashboardView) : undefined}
             key={state.data.generatedAt + preset}
           />
         )}
@@ -424,6 +431,8 @@ interface DashboardBodyProps {
   onEditProjects: () => void;
   selectionControl?: SelectionControl;
   tabs?: DashboardTabControls;
+  // The view tabs' tabpanel attributes, for the wrapper this body already has.
+  panel?: ReturnType<typeof tabPanelProps>;
 }
 
 // Plan §11.7: a project's colour is its position in the projects file; a
@@ -437,7 +446,7 @@ function costOrders(dataset: InsightsDataset): CostOrders {
   return { project: (dataset.projects ?? []).map((project) => project.id), repository: [...repositories].sort() };
 }
 
-function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostComparison, loadProjectCost, loadCostVariance, billing, savings, dashboardView, costBasis, onEditProjects, selectionControl, tabs }: DashboardBodyProps) {
+function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostComparison, loadProjectCost, loadCostVariance, billing, savings, dashboardView, costBasis, onEditProjects, selectionControl, tabs, panel }: DashboardBodyProps) {
   const model = useMemo(() => createInsightsModel(dataset), [dataset]);
   const orders = useMemo(() => costOrders(dataset), [dataset]);
   const [measure, mainWidth] = useContainerWidth<HTMLDivElement>();
@@ -494,14 +503,14 @@ function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostCo
   // The Savings tab has no field list boxes or selections: it is its own report.
   if (dashboardView === "savings" && savings !== undefined) {
     return (
-      <div className="insights-main" ref={measure}>
+      <div className="insights-main" ref={measure} {...panel}>
         {savings}
       </div>
     );
   }
 
   return (
-    <div className="insights-layout">
+    <div className="insights-layout" {...panel}>
       <aside className="insights-listboxes" aria-label="Fields">
         {listBoxGroups(crossProvider).map((group) => (
           <div key={group.title} className="insights-listbox-group">
@@ -805,6 +814,8 @@ function DashboardToolbar({ title, preset, onPresetChange, children }: Dashboard
 type ViewOption = (typeof VIEW_OPTIONS)[number];
 
 interface ViewSwitchProps {
+  // Prefix of the tab ids; the Dashboard gives the same one to the tabpanel it labels.
+  idBase: string;
   value: DashboardView;
   onChange: (view: DashboardView) => void;
   options: readonly ViewOption[];
@@ -813,7 +824,7 @@ interface ViewSwitchProps {
   note?: string;
 }
 
-function ViewSwitch({ value, onChange, options, asSelect, note }: ViewSwitchProps) {
+function ViewSwitch({ idBase, value, onChange, options, asSelect, note }: ViewSwitchProps) {
   const control = asSelect ? (
     <label className="view-select">
       <span className="text-muted">View</span>
@@ -826,9 +837,8 @@ function ViewSwitch({ value, onChange, options, asSelect, note }: ViewSwitchProp
       </select>
     </label>
   ) : (
-    <div role="radiogroup" aria-label="Dashboard view" className="dashboard-views">
-      <SegmentedControl name="dashboard-view" options={options} value={value} onChange={onChange} />
-    </div>
+    // Manual activation: a view changes the route and can load data, so arrow keys only move focus.
+    <Tabs idBase={idBase} label="Dashboard views" className="dashboard-views" tabs={options} value={value} onChange={onChange} activation="manual" />
   );
   if (!note) return control;
   return (

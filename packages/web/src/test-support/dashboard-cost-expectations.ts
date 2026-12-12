@@ -40,7 +40,7 @@ export async function chooseProjectsAndTab(user: User, tab: string, projects: st
     await user.click(option);
     if (index > 0) await user.keyboard("{/Control}");
   }
-  await user.click(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByLabelText(tab));
+  await user.click(within(screen.getByRole("tablist", { name: "Dashboard views" })).getByRole("tab", { name: tab }));
 }
 
 const tableWithHeader = (header: string) => screen.getAllByRole("table").find((table) => within(table).queryByRole("columnheader", { name: header }))!;
