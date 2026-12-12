@@ -65,9 +65,9 @@ html[data-host="mcp-app"] {
   --brand-fb-surface: #e9e9ea;
   --brand-fb-text-muted: color-mix(in srgb, var(--brand-fb-text) 70%, transparent);
   --brand-fb-divider: color-mix(in srgb, var(--brand-fb-text) 16%, transparent);
-  /* A rise and a fall (U11's waterfall) when the host sends no danger or
-     success color. */
-  --brand-fb-danger: var(--color-diverging-increase);
+  /* A rise (U11's waterfall, the failure icon) when the host sends no danger
+     color: the cost-up role, the rise the view names. */
+  --brand-fb-danger: var(--color-cost-up);
   --brand-fb-success: var(--color-series-6);
 }
 
@@ -121,4 +121,16 @@ html[data-host="mcp-app"][data-theme="dark"] {
   /* theme.css's red and green are drawn for a light ground: under 3:1 here. */
   --brand-fb-danger: #f07a78;
   --brand-fb-success: #5fb85f;
+}
+
+/* A dark host that sends no variables: the assumed surface, #38383a, is
+   lighter than the ground the Ledger dark marks were drawn on, so series 5
+   (and the style prompt category that follows it), the agents prompt color
+   and JSON punctuation fall under 3:1 (4.5:1 for the text). Lighter steps
+   apply only while the host's secondary ground, which sets the surface, is
+   absent; a recorded host keeps the Ledger values. */
+html[data-host="mcp-app"][data-theme="dark"]:not([style*="--color-background-secondary"]) {
+  --ledger-color-series-5: #da5a89;
+  --ledger-color-prompt-agents: #a56dc9;
+  --ledger-color-json-punct: #a0a5ad;
 }

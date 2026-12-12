@@ -94,6 +94,15 @@ export const test = base.extend<{ themeChoice: string | null; noProjects: boolea
 export { expect };
 
 // Opens the standalone app's Analyze-mode Dashboard and waits for the data.
+// The "Color theme" select lives in the header's Display panel: opens the
+// panel if it is closed (it stays open while a setting changes) and returns
+// the select.
+export async function themeSelect(page: Page) {
+  const button = page.getByRole("button", { name: "Display" });
+  if ((await button.getAttribute("aria-expanded")) !== "true") await button.click();
+  return page.getByRole("combobox", { name: "Color theme" });
+}
+
 // It starts from Learn's own URL: the bare address would restore the last
 // view (route-grammar.md §7), such as a Dashboard tab left open before a reload.
 export async function openDashboard(page: Page, baseURL: string): Promise<void> {

@@ -93,7 +93,7 @@ describe("Banner contract", () => {
     currentValue: 1,
     recommendedValue: 2,
     message: "m",
-    helpSteps: ["s"],
+    helpSteps: ["s"] as string[],
   } as const;
 
   it("renders a banner with a title and an icon, and no blueprint frame", () => {

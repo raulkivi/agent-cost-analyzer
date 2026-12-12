@@ -3,9 +3,8 @@
 import { parseThemePreference, type ThemePreference } from "../lib/theme-mode.js";
 
 // A select named "Color theme", not a segmented control: five segments do not
-// fit the header at 1440px, and a visible caption would cost the status text its
-// room there. Self-contained, so it can move into another panel by
-// changing only where it is rendered.
+// fit the Display panel's width. It lives in that panel, so it carries a
+// visible caption; the aria-label keeps the name stable.
 const OPTIONS: readonly { value: ThemePreference; label: string }[] = [
   { value: "auto", label: "Auto" },
   { value: "light", label: "Light" },
@@ -21,10 +20,10 @@ interface ColorModeSwitchProps {
 
 export function ColorModeSwitch({ preference, onChange }: ColorModeSwitchProps) {
   return (
-    <span className="nav-field nav-field--theme">
+    <label className="display-menu-field">
+      <span className="display-menu-label">Color theme</span>
       <select
         aria-label="Color theme"
-        title="Color theme"
         className="input"
         value={preference}
         onChange={(event) => onChange(parseThemePreference(event.target.value))}
@@ -35,6 +34,6 @@ export function ColorModeSwitch({ preference, onChange }: ColorModeSwitchProps) 
           </option>
         ))}
       </select>
-    </span>
+    </label>
   );
 }

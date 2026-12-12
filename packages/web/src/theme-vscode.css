@@ -322,9 +322,8 @@ body.vscode-high-contrast .filter-chip[aria-pressed="true"] {
      High Contrast also varies the dash (solid, 7 4, 2 3, in turn), since
      the theme flattens colors; a light High Contrast theme carries
      vscode-high-contrast too, so it takes the light values back.
-     The diverging pair stays an old name until step 8; its dark blue
-     (#1c5cab, 2.5:1 on #1f1f1f) steps up to the blue ramp's 400 step in
-     dark themes. — */
+     The cost direction takes --color-cost-up and --color-cost-down, so the
+     waterfall and the deltas follow the same roles as the text. — */
 body.vscode-light {
   --color-surface-sunken: var(--vscode-sideBar-background, #e2ddd9);
   --color-surface-overlay: var(--vscode-editorWidget-background, #faf9f7);
@@ -472,11 +471,6 @@ body.vscode-high-contrast {
   --color-prompt-workspace: var(--color-series-4);
   --color-prompt-other: var(--color-cost-unknown);
 }
-body.vscode-dark,
-body.vscode-high-contrast {
-  --color-diverging-increase: #e34948;
-  --color-diverging-decrease: #3987e5;
-}
 body.vscode-high-contrast {
   --dash-series-1: none;
   --dash-series-2: 7 4;
@@ -524,8 +518,6 @@ body.vscode-high-contrast.vscode-high-contrast-light {
   --color-prompt-agents: #834da6;
   --color-prompt-workspace: var(--color-series-4);
   --color-prompt-other: var(--color-cost-unknown);
-  --color-diverging-increase: #e34948;
-  --color-diverging-decrease: #1c5cab;
 }
 
 /* — Phase 14 step 14.7, the replay's simulated figures (mock-up board 5):

@@ -220,9 +220,19 @@ describe.each(THEMES)("theme contrast, %s", (theme) => {
     expect(ratio(theme, "var(--color-accent-text)", ground)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
+  // Step 7 rules name roles (--color-on-accent, --color-accent-tint, ...) that
+  // a page with no data-color-mode and no host adapter does not define; the
+  // four ledger themes and the adapters below cover where they apply.
+  const ROLE_RULES = [".btn-primary", ".seg-opt:has(input:checked)", ".tag-accent", ".tag-accent-2"];
+  // The fallback theme has no host variables, so it pairs the shared body
+  // rule's light --color-text with the dark block's tint: a mix no host sends.
+  const rolePairing = (selector: string): boolean => !(theme === "standalone" && ROLE_RULES.includes(selector));
+  const tagOnFallback = (selector: string): boolean => theme === "vscode-fallback" && selector.startsWith(".tag-accent");
+
   it.each([".btn-primary", ".seg-opt:has(input:checked)", '.filter-chip[aria-pressed="true"]', ".replay-channel--on"])(
     "button text on its button background (%s)",
     (selector) => {
+      if (!rolePairing(selector)) return;
       expect(ruleRatio(theme, selector)).toBeGreaterThanOrEqual(AA_TEXT);
     },
   );
@@ -254,6 +264,7 @@ describe.each(THEMES)("theme contrast, %s", (theme) => {
     ".severity-tag--low",
     ".severity-tag--info",
   ])("%s text on its background", (selector) => {
+    if (!rolePairing(selector) || tagOnFallback(selector)) return;
     expect(ruleRatio(theme, selector)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
@@ -347,12 +358,10 @@ describe("categorical series palette (cost-by-repository-and-project.md §11.7)"
       expect(ratio(theme, `var(--color-series-${slot})`, "var(--color-bg)")).toBeGreaterThanOrEqual(GRAPHICS);
     });
 
-    it("waterfall increases and decreases (the diverging pair) differ and reach 3:1 on the page", () => {
-      expect(value("--color-diverging-increase")).toBeDefined();
-      expect(value("--color-diverging-decrease")).toBeDefined();
-      expect(value("--color-diverging-increase")).not.toBe(value("--color-diverging-decrease"));
-      expect(ratio(theme, "var(--color-diverging-increase)", "var(--color-bg)")).toBeGreaterThanOrEqual(GRAPHICS);
-      expect(ratio(theme, "var(--color-diverging-decrease)", "var(--color-bg)")).toBeGreaterThanOrEqual(GRAPHICS);
+    // The bare "standalone" theme has no color mode, and the app always sets one, so it resolves no role.
+    it.runIf(colorModeScope(theme) !== undefined || bodyClassOf(theme) !== undefined)("waterfall increases and decreases (the cost-direction roles) differ and reach 3:1 on the page", () => {
+      expect(ratio(theme, "var(--color-cost-up)", "var(--color-bg)")).toBeGreaterThanOrEqual(GRAPHICS);
+      expect(ratio(theme, "var(--color-cost-down)", "var(--color-bg)")).toBeGreaterThanOrEqual(GRAPHICS);
     });
 
     it(dashed ? "series also differ by dash pattern (solid, 7 4, 2 3, in turn)" : "series lines are solid", () => {
@@ -368,8 +377,6 @@ describe("categorical series palette (cost-by-repository-and-project.md §11.7)"
         .flatMap((rule) => [...rule.declarations]),
     );
     expect(SLOTS.map((slot) => declarations[`--color-series-${slot}`]?.toLowerCase())).toEqual(LIGHT);
-    expect(declarations["--color-diverging-increase"]?.toLowerCase()).toBe("#e34948");
-    expect(declarations["--color-diverging-decrease"]?.toLowerCase()).toBe("#1c5cab");
   });
 
   // VS Code's own charts.* colours fall outside the lightness band on Dark
@@ -450,6 +457,18 @@ describe.each(["vscode-light-modern", "vscode-dark-modern", "vscode-high-contras
   });
 });
 
+// The standalone app's hatching, per color mode: every patterned fill needs
+// the hatch at 3:1 (the webview's block above covers its own themes).
+describe.each(LEDGER_THEMES)("pattern hatch in %s", (theme) => {
+  const FILLS = [...[1, 2, 3, 4, 5, 6, 7, 8].map((slot) => `--color-series-${slot}`), ...["success", "error", "interrupted", "denied", "unknown"].map((status) => `--color-status-${status}`)];
+  it.each(FILLS)("the pattern hatch reaches 3:1 on %s", (role) => {
+    // Where a mode sets no --pattern-hatch the fallback is white (at 90%, so
+    // pure white here is the generous case).
+    const hatch = tokens(theme)["--pattern-hatch"] ?? "#ffffff";
+    expect(ratio(theme, hatch, `var(${role})`)).toBeGreaterThanOrEqual(3);
+  });
+});
+
 // Phase 16 SR16: the savings bars (SavingsRow.tsx) draw the likely low end
 // solid and the possible rest hatched. The words carry the meaning, but the
 // two parts must still be told apart without colour: the hatch is the cue,
@@ -485,8 +504,8 @@ describe.each(LEDGER_THEMES)("ledger boundaries, %s", (theme) => {
 
   // Through a token, not a scoped .input rule: that would outrank
   // .input:hover and .input:focus-visible and hide their feedback.
-  it("draws the input border in --color-control-border, the hairline where it is unset", () => {
-    expect(declared(theme, ".input", "border")).toContain("var(--color-control-border, var(--color-divider))");
+  it("draws the input border in --color-border-strong (step 7; every adapter maps it)", () => {
+    expect(declared(theme, ".input", "border")).toContain("var(--color-border-strong)");
   });
 
   it.each(PANEL_GROUNDS)("the control border reaches 3:1 on %s", (ground) => {

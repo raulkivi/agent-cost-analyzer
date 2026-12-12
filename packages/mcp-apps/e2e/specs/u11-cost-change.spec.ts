@@ -60,11 +60,11 @@ inEachClaudeSet(() => {
     await expect(u11.tile("Not explained")).toHaveCount(1);
   });
 
-  test("A24 2.8 U11 waterfall: a fall is green, a rise is red, neither is blue, each with its written sign", async ({ host }) => {
+  test("A24 2.8 U11 waterfall: a fall is blue, a rise is red (Ledger cost roles), each with its written sign", async ({ host }) => {
     const fall = await host.show("explain_cost_change", PROJECT);
     // Usage fell from the first period to the second.
     expect(await fall.costChange.effectDirection("usage")).toBe("decrease");
-    expect(await fall.costChange.effectHue("usage")).toBe("green");
+    expect(await fall.costChange.effectHue("usage")).toBe("blue");
     await expect(fall.costChange.effectValue("usage")).toHaveText(/^−/);
 
     const rise = await host.show("explain_cost_change", { ...PROJECT, periodA: AFTER, periodB: BEFORE });

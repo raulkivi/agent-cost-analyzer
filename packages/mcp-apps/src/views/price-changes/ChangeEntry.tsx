@@ -7,8 +7,8 @@ import "./price-changes.css";
 // One change in U13's list. A documented change comes from the price book:
 // % per token type and its sources. An observed one is inferred from billed
 // against priced figures: the "inferred" tag, a dashed rail and a weekly
-// table. A rise is written in the host's danger colour and a fall in its
-// success colour, always with the sign as well, for inferred changes too
+// table. A rise is written in the cost-up text color and a fall in the
+// cost-down text color (Ledger v2 step 8), always with the sign as well, for inferred changes too
 // (§9.2 Q11). Every string here is price-book or logged text, shown as text.
 
 const CLASS: Record<ChangeDirection, string> = { rise: "pc-rise", fall: "pc-fall", flat: "pc-flat", unknown: "pc-flat" };

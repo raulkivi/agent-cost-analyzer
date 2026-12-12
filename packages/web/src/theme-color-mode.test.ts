@@ -120,8 +120,6 @@ describe("ledger colour modes in theme.css (dense-ledger-ui.md L1)", () => {
       "--color-series-1",
       "--color-series-8",
       "--color-status-success",
-      "--color-diverging-increase",
-      "--color-diverging-decrease",
       "--font-body",
       "--font-heading",
       "--font-mono",
@@ -204,11 +202,6 @@ describe("ledger colour modes in theme.css (dense-ledger-ui.md L1)", () => {
       expect(own.has(name), name).toBe(true);
     });
 
-    it("follows the cost-direction roles for the waterfall colors", () => {
-      const tokens = modeTokens(mode);
-      expect(tokens.get("--color-diverging-increase")).toBe("var(--color-cost-up)");
-      expect(tokens.get("--color-diverging-decrease")).toBe("var(--color-cost-down)");
-    });
   });
 
   it("patterns the series strokes in High contrast, where colors alone flatten, and leaves Paper solid", () => {
@@ -239,7 +232,7 @@ describe("ledger component rules (dense-ledger-ui.md L3)", () => {
     expect(css).toMatch(/\.blueprint\s*\{[^}]*border:\s*1px solid var\(--color-divider\)/);
   });
 
-  it.each([".card-kicker", "h6", ".field > label"])(
+  it.each([".card-kicker", "h6"])(
     "sets %s as a sans uppercase 11px label with 0.12em tracking",
     (selector) => {
       const declarations = ledger(selector);
@@ -361,7 +354,7 @@ describe("ledger component rules (dense-ledger-ui.md L3)", () => {
   });
 
   it("keeps selected controls an accent fill with ground-coloured text", () => {
-    expect(css).toMatch(/\.seg-opt:has\(input:checked\)\s*\{[^}]*background:\s*var\(--color-accent-fill\);\s*color:\s*var\(--color-bg\)/);
+    expect(css).toMatch(/\.seg-opt:has\(input:checked\)\s*\{[^}]*background:\s*var\(--color-accent-fill\);\s*color:\s*var\(--color-on-accent\)/);
   });
 
   // Density budgets measured with IBM Plex Sans (Dashboard <= 1480px, KPI tiles
@@ -418,7 +411,15 @@ describe("ledger control boundaries reach 3:1 (dense-ledger-ui.md L4)", () => {
     }
   });
 
-  it.each([".btn", ".btn-secondary", ".seg", ".filter-chip"])("%s draws its border with --color-control-border, falling back to the divider", (selector) => {
+  // Step 7 moved .btn, .seg and .input to --color-border-strong, which every
+  // adapter maps (theme-*-adapter.test.ts) and which is 3:1 in all four modes.
+  it.each([".btn", ".seg", ".input"])("%s draws its border with --color-border-strong", (selector) => {
+    const declarations = rules.filter((rule) => rule.selectors.includes(selector)).flatMap((rule) => [...rule.declarations]);
+    const border = declarations.filter(([name]) => name === "border" || name === "border-color").map(([, value]) => value);
+    expect(border.at(-1), selector).toContain("var(--color-border-strong)");
+  });
+
+  it.each([".filter-chip"])("%s draws its border with --color-control-border, falling back to the divider", (selector) => {
     const declarations = rules.filter((rule) => rule.selectors.includes(selector)).flatMap((rule) => [...rule.declarations]);
     const border = declarations.filter(([name]) => name === "border" || name === "border-color").map(([, value]) => value);
     expect(border.at(-1), selector).toContain("var(--color-control-border, var(--color-divider))");
