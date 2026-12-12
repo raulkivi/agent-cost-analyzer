@@ -56,7 +56,7 @@ export function ConnectAgentDialog({ onClose }: ConnectAgentDialogProps) {
     <div className="dialog-backdrop" data-testid="connect-agent-backdrop" onClick={onClose}>
       <div
         ref={dialog}
-        className="dialog mcp-dialog"
+        className="dialog dialog--wide mcp-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

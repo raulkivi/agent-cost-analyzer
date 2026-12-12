@@ -235,7 +235,7 @@ export function ReplaySummaryPanel({ replay, sessionTitle, vendorName, onPricing
     <div className="dialog-backdrop" onClick={onClose}>
       <div
         ref={dialog}
-        className="dialog replay-panel"
+        className="dialog dialog--wide replay-panel"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

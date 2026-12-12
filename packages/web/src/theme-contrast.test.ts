@@ -559,3 +559,43 @@ describe("contrast harness resolves the ledger's shared component rules", () => 
     expect(declared("standalone", ".card-kicker", "color")).toBe("var(--color-accent-text)");
   });
 });
+
+// Dialog (migration step 10): text, muted text and the title are drawn on
+// --color-surface-overlay, not on the page, in every mode and in the webview
+// themes (the extension webview shows the app's dialogs).
+describe.each(THEMES)("dialog text on the overlay ground, %s", (theme) => {
+  // The bare standalone :root and the webview fallback define no overlay role
+  // of their own; the ledger modes, the adapters and the light roles they pair with do.
+  const OVERLAY = "var(--color-surface-overlay)";
+
+  it("reads the overlay ground, never a transparent one", () => {
+    const ground = declared(theme, ".dialog", "background");
+    expect(ground).toBe(OVERLAY);
+  });
+
+  it("text and the title reach 4.5:1", () => {
+    expect(ratio(theme, "var(--color-text)", OVERLAY)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(declared(theme, ".dialog-title", "color") ?? "var(--color-text)").toBe("var(--color-text)");
+  });
+
+  it("muted text reaches 4.5:1", () => {
+    expect(ratio(theme, "var(--color-text-muted)", OVERLAY)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it("accent text (links, ghost buttons) reaches 4.5:1", () => {
+    expect(ratio(theme, "var(--color-accent-text)", OVERLAY)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it("the edge reaches 3:1 on the overlay ground", () => {
+    if (!LEDGER_THEMES.includes(theme as (typeof LEDGER_THEMES)[number])) return;
+    expect(ratio(theme, "var(--color-border-strong)", OVERLAY)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("text on the preview ground (--color-surface-sunken) reaches 4.5:1", () => {
+    expect(ratio(theme, "var(--color-text)", "var(--color-surface-sunken)")).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it("dialog body text is not dimmed with opacity", () => {
+    expect(declared(theme, ".dialog-body", "opacity") ?? "1").toBe("1");
+  });
+});

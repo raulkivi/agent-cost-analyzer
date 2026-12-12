@@ -232,7 +232,9 @@ const ADOPTED_BY_DATA_COMPONENTS = [
   "--color-danger-text", "--color-danger-tint", "--color-focus", "--color-json-key", "--color-json-literal", "--color-json-punct",
   "--color-surface-sunken", "--size-icon", "--space-1", "--space-2", "--space-4", "--space-6", "--space-8",
 ];
-const ADOPTED = [...ADOPTED_BY_DENSITY, ...ADOPTED_BY_DATA_COMPONENTS];
+// Step 10, Dialog: the overlay ground and its shadow (the scrim is in ADOPTED_ROLES).
+const ADOPTED_BY_DIALOG = ["--color-surface-overlay", "--shadow-overlay"];
+const ADOPTED = [...ADOPTED_BY_DENSITY, ...ADOPTED_BY_DATA_COMPONENTS, ...ADOPTED_BY_DIALOG];
 
 // Step 7 (components, controls group): the Button, FormControls, SegmentedControl,
 // Tabs and Tag rules name roles directly. Every host adapter maps every role
