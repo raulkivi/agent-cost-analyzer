@@ -597,6 +597,9 @@ describe.each(THEMES)("dialog text on the overlay ground, %s", (theme) => {
 
   it("dialog body text is not dimmed with opacity", () => {
     expect(declared(theme, ".dialog-body", "opacity") ?? "1").toBe("1");
+  });
+});
+
 // Ledger v2 step 10: empty, loading and error states (AsyncView). The empty
 // frame has no ground of its own, so its text sits on the page or on a card.
 describe.each(THEMES)("async states, %s", (theme) => {
