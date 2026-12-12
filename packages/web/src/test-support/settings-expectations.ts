@@ -42,6 +42,7 @@ export async function expectHeaderControls(): Promise<void> {
 }
 
 export async function expectColourThemeFollowsChoice(user: User): Promise<void> {
+  await user.click(screen.getByRole("button", { name: "Display" }));
   const theme = screen.getByRole("combobox", { name: "Color theme" }); // codespell:ignore colour
   expect(within(theme).getByRole("option", { name: "Auto" })).toHaveProperty("selected", true);
   await user.selectOptions(theme, "dark");

@@ -69,13 +69,17 @@ describe("CostChangeView content", () => {
     expect(within(screen.getByRole("region", { name: "Not explained" })).getByText("every turn has a priced figure")).toBeInTheDocument();
   });
 
-  // A33: the success colour drawn as a mark (--view-mark-fall), which holds 3:1 on VS Code Light Modern.
-  it("colours a fall with the host's success colour as a mark, not info", () => {
+  // Ledger v2 step 8 (owner decision 2026-12-12): the waterfall takes the
+  // cost-direction roles, as the standalone app's does; the host's danger and
+  // success colors no longer color a rise and a fall.
+  it("colors a rise with the cost-up role and a fall with the cost-down role", () => {
     const css = readFileSync(path.join(__dirname, "cost-change/cost-change.css"), "utf8");
     const theme = readFileSync(path.join(__dirname, "../theme/theme-mcp-host.css"), "utf8");
-    expect(css).toMatch(/\.waterfall-decrease\s*{\s*fill:\s*var\(--view-mark-fall\)/);
-    expect(css).toMatch(/\.cv-swatch--decrease\s*{\s*background:\s*var\(--view-mark-fall\)/);
-    expect(theme).toMatch(/--view-mark-fall:\s*color-mix\(in srgb, var\(--color-text-success/);
+    expect(css).toMatch(/\.waterfall-increase\s*{\s*fill:\s*var\(--color-cost-up\)/);
+    expect(css).toMatch(/\.waterfall-decrease\s*{\s*fill:\s*var\(--color-cost-down\)/);
+    expect(css).toMatch(/\.cv-swatch--increase\s*{\s*background:\s*var\(--color-cost-up\)/);
+    expect(css).toMatch(/\.cv-swatch--decrease\s*{\s*background:\s*var\(--color-cost-down\)/);
+    expect(theme).not.toContain("--view-mark-fall");
     expect(css).not.toContain("--color-text-info");
   });
 

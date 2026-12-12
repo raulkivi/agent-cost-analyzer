@@ -33,4 +33,10 @@ describe("ColorModeSwitch", () => {
     fireEvent.change(select, { target: { value: "dark" } });
     expect(onChange).toHaveBeenLastCalledWith("dark");
   });
+
+  it("shows a visible Color theme label that names the select", () => {
+    render(<ColorModeSwitch preference="auto" onChange={vi.fn()} />);
+    expect(screen.getByText("Color theme", { selector: ".display-menu-label" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Color theme" })).toBeInTheDocument();
+  });
 });

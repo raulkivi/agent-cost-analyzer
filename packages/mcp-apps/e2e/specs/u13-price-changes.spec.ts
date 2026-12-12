@@ -37,7 +37,7 @@ inEachClaudeSet(() => {
     expect(await view.scrollsSideways()).toBe(false);
   });
 
-  test("A28 U13 a fall is green and a rise is red, each with its written sign", async ({ host }) => {
+  test("A28 U13 a fall is blue and a rise is red (Ledger cost roles), each with its written sign", async ({ host }) => {
     const view = await host.show("get_price_changes", RANGE);
     const u13 = view.priceChanges;
     const percents = u13.entries("documented").locator(".pc-percent");
@@ -45,7 +45,7 @@ inEachClaudeSet(() => {
     expect(texts.length).toBeGreaterThan(0);
     for (const [index, text] of texts.entries()) {
       const hue = await u13.percentHue(percents.nth(index));
-      if (text.startsWith("−")) expect(hue, text).toBe("green");
+      if (text.startsWith("−")) expect(hue, text).toBe("blue");
       else if (text.startsWith("+")) expect(hue, text).toBe("red");
       else expect(hue, text).toBe("other");
     }

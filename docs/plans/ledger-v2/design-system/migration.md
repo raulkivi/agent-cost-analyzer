@@ -113,6 +113,17 @@ Confirmed: **step-by-step PRs**, with aliases so nothing breaks in between. Each
 8. **Cost colors.**
    *Test:* waterfall and delta tests assert that the sign is present in the text and that the color comes from `color-cost-up` or `color-cost-down`.
    *Change:* replace `--color-diverging-*` and `--view-text-rise/fall`.
+   *Done (2026-12-12):* the waterfall fills read `--color-cost-up` and `--color-cost-down` directly (`.waterfall-increase` and `.waterfall-decrease` in `theme.css`), and no package's source uses `--color-diverging-*`, `--view-text-rise` or `--view-text-fall` (`cost-color-names.test.ts`). The MCP Apps views take `--color-cost-up-text` for a rise and `--color-cost-down-text` for a fall, as text; the failed estimate takes `--color-danger-text`, since a failure is not a cost direction. The invalid-field borders and the Projects summary box had borrowed the increase red, so they take `--color-danger-text`. Painted color changes, old → new:
+   - Standalone app, light: waterfall increase `#e34948` → `#b86b52`, decrease `#1c5cab` → `#1f4e85`; invalid borders `#e34948` → `#a6352d`.
+   - Standalone app, dark: increase `#e34948` → `#dc6443`, decrease `#3987e5` → `#9cc8f0`; invalid borders `#e34948` → `#f0907a`.
+   - Standalone app, Paper and High contrast: waterfall unchanged; invalid borders `#b3593c` → `#a6352d` (Paper) and `#ff8a66` → `#ff9d94` (High contrast).
+   - VS Code, light and High contrast light: waterfall increase `#e34948` → `#b86b52`, decrease `#1c5cab` → `#1f4e85`; invalid borders `#e34948` → `#a6352d`.
+   - VS Code, dark: waterfall increase `#e34948` → `#dc6443`, decrease `#3987e5` → `#9cc8f0`; invalid borders `#e34948` → `#f0907a`.
+   - VS Code, High contrast dark: waterfall increase `#e34948` → `#ff8a66`, decrease `#3987e5` → `#d4e9ff`; invalid borders `#e34948` → `#ff9d94`.
+   - MCP Apps, price changes, replay and their money figures: rise text and fall text were mixed from the host's danger and success colors (host-dependent); now rise is `#8f4f3b` (light) or `#ec8a6e` (dark) and fall is `#1f4e85` (light) or `#9cc8f0` (dark).
+   - MCP Apps, failed estimate: host danger mix → `#a6352d` (light) or `#f0907a` (dark).
+   - MCP Apps, fallback when the host sends no danger color (cost change waterfall and replay failure icon): `#e34948` → `#b86b52` in light; dark is unchanged.
+   The MCP Apps cost change waterfall takes the same roles (owner decision 2026-12-12: a fall is the Ledger blue in MCP Apps too, in place of the 2026-11-10 rule of the host's danger red and success green): its bars and key swatches read `--color-cost-up` and `--color-cost-down`, `--view-mark-fall` is removed, and the browser tests A24 (cost change) and A28 (price changes) now expect a blue fall and a red-family rise.
 9. **Density.**
    *Test:* with `data-density="comfortable"`, rows compute to 36px, body text to 15px and controls to 32px, and Dense is unchanged by default.
    *Change:* add a Density setting to Config. The CSS swaps three size tokens and one type style under `[data-density]`.
@@ -140,7 +151,7 @@ Each migration step has a complexity rating and the model that suits it, by the 
 | 5a | Paper and High contrast themes in the standalone app's theme setting (done; the owner approved the visible change on 2026-12-11) | medium | Sonnet | [x] |
 | 6 | Type: IBM Plex Sans and Mono, minimum size, tabular figures (done; the owner approved the visible change on 2026-12-11) | medium | Sonnet | [x] |
 | 7 | Port the component styles from `bundle.css`, one component group per pull request | medium | Sonnet | [ ] |
-| 8 | Cost colors on the waterfall and deltas | low | Haiku | [ ] |
+| 8 | Cost colors on the waterfall and deltas (done; the owner approved the visible change on 2026-12-12) | low | Haiku | [x] |
 | 9 | Density setting (done; the owner approved the visible change on 2026-12-11) | medium | Sonnet | [x] |
 | 10 | New component specifications, view by view | medium | Sonnet | [ ] |
 | 11 | Rename Industry to Ledger in the documents; icon fill | low | Haiku | [x] |
