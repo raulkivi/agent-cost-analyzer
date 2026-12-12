@@ -588,7 +588,10 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
   position: sticky; top: var(--space-4);
   display: flex; flex-direction: column; min-height: 0;
 }
-.session-list-heading { margin: 0 0 var(--space-2) var(--space-1); }
+/* The heading is the spec's overline (11px, 600, 0.08em); the color modes' h6
+   rule sets the 0.12em kicker spacing, so the override sits under the same scope. */
+.session-list-heading { margin: 0 0 var(--space-2) var(--space-1); font-weight: 600; }
+html[data-color-mode] .session-list-heading { letter-spacing: 0.08em; }
 .session-list-search { margin-bottom: var(--space-2); }
 .session-list-search .input { font-size: 13px; }
 .session-list-empty { font-size: 12px; }
@@ -598,11 +601,12 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
 }
 .session-row {
   position: relative; border-bottom: 1px solid var(--color-divider);
-  border-left: 2px solid transparent;
 }
 .session-row:hover { background: var(--color-accent-tint); }
+/* The current row is the hover ground plus a 2px inset accent rule: the rule,
+   not the ground, tells it from a hovered row. */
 .session-row--selected, .session-row--selected:hover {
-  background: var(--color-accent-100); border-left-color: var(--color-accent);
+  background: var(--color-accent-tint); box-shadow: inset 2px 0 0 var(--color-accent);
 }
 .session-card-button {
   display: flex; flex-direction: column; width: 100%; min-width: 0;
@@ -611,12 +615,20 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
 }
 .session-card-button--with-check { padding-right: 26px; }
 .session-card-button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-.session-row-title { font-size: 13px; line-height: 1.25; }
+.session-row-title { font-family: var(--font-body); font-weight: 500; font-size: 13px; line-height: 1.25; }
 .session-row-meta, .session-row-note {
   font-size: 11px; line-height: 1.3; color: var(--color-text-muted);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .session-row-check { position: absolute; top: var(--space-2); right: var(--space-3); line-height: 0; }
+/* Comfortable takes the spec's roomier row (8px/12px padding, 4px gap, body-size
+   title, 12px/18px meta); Dense keeps the compact one above. The checkbox keeps
+   its 26px of room and moves down with the first line. */
+html[data-density="comfortable"] .session-card-button { padding: var(--space-4) var(--space-6); gap: var(--space-2); }
+html[data-density="comfortable"] .session-card-button--with-check { padding-right: 26px; }
+html[data-density="comfortable"] .session-row-title { font-size: var(--density-body-size); line-height: var(--density-body-line); }
+html[data-density="comfortable"] .session-row-meta, html[data-density="comfortable"] .session-row-note { font-size: 12px; line-height: 18px; }
+html[data-density="comfortable"] .session-row-check { top: var(--space-4); right: var(--space-6); }
 /* — turns table rows take focus (arrow keys, §3.5) — */
 .table tbody tr:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 
