@@ -1,6 +1,6 @@
 # Changelog
 
-**Last changed:** 2026-12-11 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-12 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 All notable changes to this project are documented in this file.
 
@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The standalone app's theme setting offers Paper (a white, cool-gray light theme) and High contrast (white text on black, white borders, a yellow focus ring and dashed or dotted series lines) beside Auto, Light and Dark. Auto now chooses High contrast when the operating system asks for more contrast (`prefers-contrast: more`), and follows that setting and the color scheme as they change. A choice stored before keeps working. The setting is still absent in the VS Code panel and the MCP Apps views, where the host sets the colors.
 
 ### Changed
+- The standalone app's Color theme select moved from the header into the Display panel, above Density; each setting has a visible label. The header shows one Display button. The panel stays open while you change a setting, and Escape closes it and returns focus to the button.
 - The system prompt inspector shows a Composition by size bar above its panels: one segment and one filter chip per category, sized by the part's estimated tokens (from text length, labeled as estimates) with each share to one decimal. Selecting a segment or chip shows only that category's parts and dims the other segments; All parts clears it. Each part now has a heading with its name, its literal tag and its size, a colored rail in the margin, and a Collapse button when it has subparts; text after a part's subparts is labeled "continued after its subparts". The description panel gains a breadcrumb, the tag and the size. The text formats are Readable, Raw and Icicle: Readable replaces Pretty and sets each instruction as a paragraph with the tag as a label, not re-indented tags; Raw shows the exact text with the opening and closing tags in bold; Icicle is unchanged.
 - The standalone app now uses IBM Plex Sans for text and figures and IBM Plex Mono for identifiers and code, in place of Commit Mono everywhere. Figures keep a fixed width in columns and KPI tiles, headings are semibold, and the smallest labels (10px) are now 11px. The fonts ship with the app; no network request is made for them.
 - The design is now called Ledger in the documents (formerly Industry). The VS Code extension's icon moves to the Ledger accent fill, `#4b607c`, from the Industry slate `#5980a6`.

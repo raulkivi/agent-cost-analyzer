@@ -17,7 +17,8 @@ test.describe("with an allowance set", () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await openDashboard(page, app.baseURL);
       const header = page.locator("header.nav");
-      await expect(header.getByRole("combobox", { name: "Color theme" })).toBeAttached();
+      await expect(header.getByRole("button", { name: "Display" })).toBeVisible();
+      await expect(header.getByRole("combobox", { name: "Color theme" })).toHaveCount(0);
       const clipped = await header.evaluate((root) => [...root.querySelectorAll<HTMLElement>("label.seg-opt, .btn, select, .tag, .allowance-gauge-text")].filter((element) => element.scrollWidth > element.clientWidth + 1 && element.getBoundingClientRect().width > 0).map((element) => element.textContent?.trim().slice(0, 24)));
       expect(clipped).toEqual([]);
       const select = await header.getByRole("combobox", { name: "Log provider" }).boundingBox();
@@ -34,7 +35,8 @@ for (const density of ["dense", "comfortable"] as const) {
       await openDashboard(page, app.baseURL);
       await expect(page.locator("html")).toHaveAttribute("data-density", density);
       const header = page.locator("header.nav");
-      await expect(header.getByRole("combobox", { name: "Color theme" })).toBeAttached();
+      await expect(header.getByRole("button", { name: "Display" })).toBeVisible();
+      await expect(header.getByRole("combobox", { name: "Color theme" })).toHaveCount(0);
 
       const problems = await header.evaluate((root, selector) => {
         const box = root.getBoundingClientRect();
@@ -115,17 +117,22 @@ for (const density of ["dense", "comfortable"] as const) {
       await page.getByRole("button", { name: "Display" }).click();
       const group = page.getByRole("radiogroup", { name: "Density" });
       await expect(group).toBeVisible();
+      await expect(page.getByRole("combobox", { name: "Color theme" })).toBeVisible();
       const boxes = await page.evaluate(() => {
         const rect = (element: Element) => {
           const { left, right, top, bottom } = element.getBoundingClientRect();
           return { left, right, top, bottom };
         };
         const panel = document.querySelector(".display-menu-panel")!;
-        return { panel: rect(panel), labels: [...panel.querySelectorAll("label.seg-opt")].map((label) => ({ ...rect(label), clipped: label.scrollWidth > label.clientWidth + 1 })), width: innerWidth };
+        const theme = panel.querySelector("select")!;
+        return { panel: rect(panel), theme: { ...rect(theme), clipped: theme.scrollWidth > theme.clientWidth + 1 }, labels: [...panel.querySelectorAll("label.seg-opt")].map((label) => ({ ...rect(label), clipped: label.scrollWidth > label.clientWidth + 1 })), width: innerWidth };
       });
       expect(boxes.panel.left).toBeGreaterThanOrEqual(0);
       expect(boxes.panel.right).toBeLessThanOrEqual(boxes.width);
       expect(boxes.panel.top).toBeGreaterThanOrEqual(0);
+      expect(boxes.theme.left).toBeGreaterThanOrEqual(boxes.panel.left - 0.5);
+      expect(boxes.theme.right).toBeLessThanOrEqual(boxes.panel.right + 0.5);
+      expect(boxes.theme.clipped).toBe(false);
       expect(boxes.labels).toHaveLength(2);
       for (const label of boxes.labels) {
         expect(label.left).toBeGreaterThanOrEqual(boxes.panel.left - 0.5);
