@@ -559,3 +559,21 @@ describe("contrast harness resolves the ledger's shared component rules", () => 
     expect(declared("standalone", ".card-kicker", "color")).toBe("var(--color-accent-text)");
   });
 });
+
+// Ledger v2 step 10: empty, loading and error states (AsyncView). The empty
+// frame has no ground of its own, so its text sits on the page or on a card.
+describe.each(THEMES)("async states, %s", (theme) => {
+  it.each(["var(--color-bg)", "var(--color-surface)"])("empty-state title and help text on %s", (ground) => {
+    expect(ruleRatio(theme, ".async-empty-title", ground)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(ruleRatio(theme, ".async-empty-body", ground)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it("error text and its icon on the danger tint", () => {
+    expect(ruleRatio(theme, ".async-error-message")).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(ruleRatio(theme, ".async-error-icon", "var(--color-danger-tint)")).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it("the progress bar reaches 3:1 on its track", () => {
+    expect(ruleRatio(theme, ".async-progress-bar", "var(--color-surface-sunken)", "background")).toBeGreaterThanOrEqual(3);
+  });
+});

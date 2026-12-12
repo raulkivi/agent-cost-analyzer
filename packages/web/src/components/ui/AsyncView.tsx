@@ -51,12 +51,12 @@ const SKELETON_ROWS:Record<SkeletonShape, number> = { list: 4, table: 6, panel: 
 
 function Skeleton({ shape, loadingText, onCancel }: { shape: SkeletonShape; loadingText: string; onCancel?: () => void }) {
   return (
-    <div className="async-skeleton" data-testid="async-skeleton" aria-busy="true">
+    <div className="async-skeleton" data-testid="async-skeleton">
       <div className="async-progress" role="progressbar" aria-label={loadingText}>
         <div className="async-progress-bar" />
       </div>
       <div aria-hidden="true" className="async-skeleton-blocks">
-        <div className="async-skeleton-line" style={{ width: "60%" }} />
+        <div className="async-skeleton-line" />
         {Array.from({ length: SKELETON_ROWS[shape] }, (_, index) => (
           <div key={index} className={shape === "list" ? "async-skeleton-card" : "async-skeleton-row"} />
         ))}
@@ -67,6 +67,15 @@ function Skeleton({ shape, loadingText, onCancel }: { shape: SkeletonShape; load
         </button>
       )}
     </div>
+  );
+}
+
+// An open tray: "nothing here". Decorative; the title says it.
+function EmptyIcon() {
+  return (
+    <svg className="async-empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" focusable="false">
+      <path d="M3 13.5V20h18v-6.5M3 13.5l3-8h12l3 8M3 13.5h5.5a3.5 3.5 0 0 0 7 0H21" />
+    </svg>
   );
 }
 
@@ -138,7 +147,8 @@ export function AsyncView({
   const announcement = status === "loading" ? loadingText : status === "ready" ? (readyText ?? "") : "";
 
   return (
-    <>
+    // display: contents (theme.css): the wrapper carries aria-busy and no box.
+    <div className="async-view" aria-busy={status === "loading" ? true : undefined}>
       <div className="sr-only" role="status" aria-live="polite">
         {announcement}
       </div>
@@ -146,8 +156,9 @@ export function AsyncView({
       {status === "error" && error && <ErrorState error={error} copyToClipboard={copyToClipboard} />}
       {status === "empty" && empty && (
         <div className="async-empty">
-          <h4 style={{ margin: 0 }}>{empty.title}</h4>
-          <div className="text-muted async-empty-body">{empty.body}</div>
+          <EmptyIcon />
+          <h4 className="async-empty-title">{empty.title}</h4>
+          <div className="async-empty-body">{empty.body}</div>
           {empty.action && (
             <button type="button" className="btn btn-secondary" onClick={empty.action.onClick}>
               {empty.action.label}
@@ -168,6 +179,6 @@ export function AsyncView({
           {children}
         </>
       )}
-    </>
+    </div>
   );
 }
