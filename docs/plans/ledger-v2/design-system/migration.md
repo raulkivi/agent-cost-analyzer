@@ -150,7 +150,7 @@ Each migration step has a complexity rating and the model that suits it, by the 
 | 5a | Paper and High contrast themes in the standalone app's theme setting (done; the owner approved the visible change on 2026-12-11) | medium | Sonnet | [x] |
 | 6 | Type: IBM Plex Sans and Mono, minimum size, tabular figures (done; the owner approved the visible change on 2026-12-11) | medium | Sonnet | [x] |
 | 7 | Port the component styles from `bundle.css`, one component group per pull request | medium | Sonnet | [ ] |
-| 8 | Cost colors on the waterfall and deltas | low | Haiku | [ ] |
+| 8 | Cost colors on the waterfall and deltas (done; the owner approved the visible change on 2026-12-12) | low | Haiku | [x] |
 | 9 | Density setting (done; the owner approved the visible change on 2026-12-11) | medium | Sonnet | [x] |
 | 10 | New component specifications, view by view | medium | Sonnet | [ ] |
 | 11 | Rename Industry to Ledger in the documents; icon fill | low | Haiku | [x] |
