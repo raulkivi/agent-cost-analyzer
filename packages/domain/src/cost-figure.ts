@@ -102,6 +102,12 @@ export function preferredCostFigure(figures: TurnCostFigures): CostFigure {
   return unknownCost(`No cost is known for this turn (${reasons.join("; ")})`);
 }
 
+// D3 over a whole session: the first basis in the same order that any turn
+// has, so every turn is measured on one scale; null when no turn has one.
+export function preferredSessionBasis(rows: readonly TurnCostFigures[]): CostBasis | null {
+  return BASIS_ORDER.find((basis) => rows.some((row) => row[basis].known)) ?? null;
+}
+
 export function costFigureFor(figures: TurnCostFigures, choice: CostBasisChoice): CostFigure {
   return choice === "preferred" ? preferredCostFigure(figures) : figures[choice];
 }

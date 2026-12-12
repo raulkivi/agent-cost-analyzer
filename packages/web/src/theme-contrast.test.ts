@@ -773,3 +773,50 @@ describe.each(THEMES)("tabs, %s", (theme) => {
     expect(ratio(theme, ring!, GROUND)).toBeGreaterThanOrEqual(3);
   });
 });
+
+// Ledger v2 step 10, TimelineScrubber: the strip sits on the page ground (its
+// frame has none). Its columns, the current turn's fill and ring, the hatch of
+// an unknown turn, a compaction turn's cap and the baseline are graphics
+// (3:1); the head, the kicker and the key hint are text (4.5:1).
+describe.each(THEMES)("timeline scrubber, %s", (theme) => {
+  const GROUND = "var(--color-bg)";
+  const CURRENT = '.scrubber-turn[aria-current="true"]';
+  const ringOf = (selector: string): string => {
+    const ring = /^2px solid (.+)$/.exec(declared(theme, selector, "outline") ?? "")?.[1];
+    if (!ring) throw new Error(`${selector} draws no 2px ring`);
+    return ring;
+  };
+
+  it("a column and the current turn's fill reach 3:1 on the page", () => {
+    expect(ruleRatio(theme, ".scrubber-turn", GROUND, "background")).toBeGreaterThanOrEqual(3);
+    expect(ruleRatio(theme, CURRENT, GROUND, "background")).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the current turn's ring and the slider's focus ring reach 3:1 on the page", () => {
+    expect(ratio(theme, ringOf(CURRENT), GROUND)).toBeGreaterThanOrEqual(3);
+    expect(ratio(theme, ringOf(".scrubber-track:focus-visible"), GROUND)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("an unknown turn's hatch reaches 3:1 on the page", () => {
+    const hatch = /repeating-linear-gradient\(135deg, (var\(--[\w-]+\)) 0 2px/.exec(declared(theme, ".scrubber-turn.is-unknown", "background") ?? "")?.[1];
+    expect(hatch).toBeDefined();
+    expect(ratio(theme, hatch!, GROUND)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("a compaction turn's cap reaches 3:1 on the page", () => {
+    const cap = /^4px solid (.+)$/.exec(declared(theme, ".scrubber-turn.is-compaction", "border-top") ?? "")?.[1];
+    expect(cap).toBeDefined();
+    expect(ratio(theme, cap!, GROUND)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the baseline reaches 3:1 on the page in the ledger modes", () => {
+    if (!LEDGER_THEMES.includes(theme as (typeof LEDGER_THEMES)[number])) return;
+    const baseline = /^1px solid (.+)$/.exec(declared(theme, ".scrubber-track", "border-bottom") ?? "")?.[1];
+    expect(ratio(theme, baseline!, GROUND)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the kicker and the key hint reach 4.5:1 on the page", () => {
+    expect(ruleRatio(theme, ".scrubber-kicker", GROUND)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(ruleRatio(theme, ".scrubber-hint", GROUND)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+});

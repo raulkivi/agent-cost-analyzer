@@ -10,6 +10,7 @@ import {
   costFigureSchema,
   costReconciliationRowSchema,
   preferredCostFigure,
+  preferredSessionBasis,
   sumCostFigures,
   toUsd,
   turnCostFiguresSchema,
@@ -79,6 +80,28 @@ describe("preferredCostFigure (plan §5, D3)", () => {
     expect(costFigureFor(value, "priced")).toEqual(priced(4));
     expect(costFigureFor(value, "reported")).toEqual(unknown("no reported figure"));
     expect(costFigureFor(value, "preferred")).toEqual(billed(2));
+  });
+});
+
+// One basis for a whole session (owner decision 2026-12-12, the timeline
+// scrubber), so its turns compare on one scale: the D3 order, taken over the
+// session's turns rather than per turn.
+describe("preferredSessionBasis", () => {
+  it("is billed when any turn has a billed figure, even if others only have a priced one", () => {
+    expect(preferredSessionBasis([figures({ priced: priced(4) }), figures({ billed: billed(2), priced: priced(1) })])).toBe("billed");
+  });
+
+  it("is reported when no turn is billed and one reports a cost", () => {
+    expect(preferredSessionBasis([figures({ priced: priced(4) }), figures({ reported: reported(3) })])).toBe("reported");
+  });
+
+  it("is priced when only priced figures are known", () => {
+    expect(preferredSessionBasis([figures(), figures({ priced: priced(4) })])).toBe("priced");
+  });
+
+  it("is null when no turn has any figure, and for no turns", () => {
+    expect(preferredSessionBasis([figures(), figures()])).toBeNull();
+    expect(preferredSessionBasis([])).toBeNull();
   });
 });
 

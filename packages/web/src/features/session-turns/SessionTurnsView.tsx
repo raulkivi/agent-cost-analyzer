@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import type { Session, SessionReplay, Turn } from "@agent-cost-analyzer/domain";
 import { SessionKpiTiles } from "../../components/SessionKpiTiles.js";
 import { TimelineScrubber } from "../../components/TimelineScrubber.js";
@@ -8,6 +8,7 @@ import { TurnMetrics } from "../../components/TurnMetrics.js";
 import { TurnsTable } from "../../components/TurnsTable.js";
 import { Drawer } from "../../components/ui/Drawer.js";
 import type { Layout } from "../../lib/layout.js";
+import { scrubberSeries } from "../../lib/scrubber-model.js";
 import { hiddenTurnColumns, type TurnColumnId } from "../../lib/turn-columns.js";
 import { SessionHead } from "./SessionHead.js";
 
@@ -42,6 +43,8 @@ export interface SessionTurnsViewProps {
 export function SessionTurnsView(props: SessionTurnsViewProps) {
   const { session, layout, turn, selectedTurn, visibleColumns, replay, comparing } = props;
   const replayed = replay ? { replay } : {};
+  // Each turn's cost on the session's one basis, for the timeline strip.
+  const series = useMemo(() => scrubberSeries(session.turns), [session.turns]);
   return (
     <>
       <SessionHead
@@ -88,7 +91,7 @@ export function SessionTurnsView(props: SessionTurnsViewProps) {
       )}
       {props.footer}
       <div className="mt-4">
-        <TimelineScrubber turnCount={session.turns.length} selectedTurnIndex={turn} onSelectTurn={props.onSelectTurn} />
+        <TimelineScrubber series={series} selectedTurnIndex={turn} onSelectTurn={props.onSelectTurn} />
       </div>
     </>
   );

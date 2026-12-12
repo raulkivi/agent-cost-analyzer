@@ -201,15 +201,14 @@ describe("VS Code-native chrome (step 10.11)", () => {
     expect(scheme("vscode-high-contrast")).toBe("dark");
   });
 
-  // Chromium draws a light track beside any accent colour, glaring in a
-  // dark theme, and High Contrast's button colour is black (an invisible
-  // thumb): the timeline draws its own track and thumb from theme colours.
-  it("draws the timeline's track and thumb in the theme's colours", () => {
-    for (const part of ["::-webkit-slider-runnable-track", "::-webkit-slider-thumb"]) {
-      const background = declared(`.timeline-range${part}`, "background");
-      expect(background.every((value) => value?.includes("var(--vscode-")), part).toBe(true);
-    }
-    expect(declared(".timeline-range", "appearance")).toEqual(["none", "none", "none"]);
+  // High Contrast's button color is black, the page's own color, so the
+  // timeline's columns (the accent role) would vanish: they take the link
+  // color there, and the current turn the focus color (step 10).
+  it("draws the timeline's columns in High Contrast's link and focus colors", () => {
+    expect(declared(".scrubber-turn", "background")).toEqual([undefined, undefined, "var(--color-accent-text)"]);
+    expect(declared('.scrubber-turn[aria-current="true"]', "background")).toEqual([undefined, undefined, "var(--color-focus)"]);
+    // Same specificity as the current turn's rule and later: an unknown turn keeps its hatch.
+    expect(declared(".scrubber-turn.is-unknown", "background")[2]).toMatch(/^repeating-linear-gradient\(135deg, var\(--color-cost-unknown\)/);
   });
 
   it("writes card labels in normal case, like VS Code's own panels", () => {
