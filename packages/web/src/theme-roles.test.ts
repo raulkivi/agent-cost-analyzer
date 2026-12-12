@@ -148,13 +148,6 @@ const MOVED_ALIASES: Pair[] = [
 
 const ALIASED: Pair[] = [...UNCHANGED_ALIASES, ...MOVED_ALIASES];
 
-// The cost-direction colors differ from their role and stay literals until
-// step 8 (cost colors), which has its own visible change.
-const DIFFERING: Pair[] = [
-  pair("--color-diverging-increase", "--color-cost-up", "#e34948", "#e34948"),
-  pair("--color-diverging-decrease", "--color-cost-down", "#1c5cab", "#3987e5"),
-];
-
 // Status and series names both stylesheets declare. Step 4 removes theme.css's
 // own declarations from the mode blocks, so these take the tokens.css value;
 // `was` is the value the app showed before. The :root Industry set keeps its
@@ -225,11 +218,6 @@ describe.each(MODES)("role aliases, %s mode", (mode) => {
     expect(modeBlockNames(mode).has(one.old), `${one.old} keeps no literal in the ${mode} block`).toBe(false);
   });
 
-  it.each(DIFFERING.map((one) => [one.old, one] as const))("%s differs from its role, so it stays a literal until step 8", (_old, one) => {
-    const both = MODES.map((other) => resolve(`var(${one.role})`, tokensOnly(other)) === one.was[other].toLowerCase());
-    expect(both.every(Boolean), `${one.old} equals ${one.role} in every mode`).toBe(false);
-    expect(themeOnly(mode).get(one.old), one.old).toBe(one.was[mode]);
-  });
 });
 
 // Step 9 (Density) adopts the four size tokens in theme.css's density rules: a
@@ -258,6 +246,10 @@ const ADOPTED_BY_CONTROLS = [
   "--size-target-min",
 ];
 const isAdopted = (name: string): boolean => ADOPTED_BY_DENSITY.includes(name) || ADOPTED_BY_CONTROLS.includes(name);
+// Step 8: the waterfall and the invalid-field borders read these roles directly.
+// theme-vscode.css and theme-mcp-host.css define them on every host, so they
+// resolve without tokens.css.
+const DEFINED_BY_ADAPTERS = ["--color-cost-up", "--color-cost-down", "--color-danger-text"];
 
 // Step 5a: the same aliases in Paper and High contrast, where they have no
 // older value to keep, so each simply follows its role in tokens.css.
@@ -295,7 +287,7 @@ describe("the alias rule in theme.css", () => {
 
   it("is the only place theme.css uses a role that tokens.css alone defines", () => {
     const own = new Set([...themeOnly("light").keys(), ...themeOnly("dark").keys()]);
-    const roleOnly = new Set([...tokensOnly("light").keys(), ...tokensOnly("dark").keys()].filter((name) => !own.has(name)));
+    const roleOnly = new Set([...tokensOnly("light").keys(), ...tokensOnly("dark").keys()].filter((name) => !own.has(name) && !DEFINED_BY_ADAPTERS.includes(name)));
     const aliasBlock = /\/\* Role aliases[\s\S]*?\*\/\s*html\[data-color-mode="light"\],\s*html\[data-color-mode="dark"\],\s*html\[data-color-mode="paper"\],\s*html\[data-color-mode="contrast"\]\s*\{[^}]*\}/;
     expect(themeCss).toMatch(aliasBlock);
     const rest = themeCss.replace(aliasBlock, "").replace(NEW_MODE_BLOCKS, "");
@@ -346,7 +338,7 @@ describe("names only tokens.css defines", () => {
 
   it("are used by no stylesheet or component outside the alias rule", () => {
     const own = new Set([...themeOnly("light").keys(), ...themeOnly("dark").keys()]);
-    const roleOnly = [...new Set([...tokensOnly("light").keys(), ...tokensOnly("dark").keys()])].filter((name) => !own.has(name));
+    const roleOnly = [...new Set([...tokensOnly("light").keys(), ...tokensOnly("dark").keys()])].filter((name) => !own.has(name) && !DEFINED_BY_ADAPTERS.includes(name));
     expect(roleOnly.length).toBeGreaterThan(30);
     const aliasBlock = /\/\* Role aliases[\s\S]*?\*\/\s*html\[data-color-mode="light"\],\s*html\[data-color-mode="dark"\],\s*html\[data-color-mode="paper"\],\s*html\[data-color-mode="contrast"\]\s*\{[^}]*\}/;
     const hits: string[] = [];

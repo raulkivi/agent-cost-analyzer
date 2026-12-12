@@ -82,9 +82,6 @@
   --color-status-interrupted: #a67400;
   --color-status-denied: #7a5bb5;
   --color-status-unknown: #767676;
-  /* Waterfall increases and decreases, always with a written sign. */
-  --color-diverging-increase: #e34948;
-  --color-diverging-decrease: #1c5cab;
   /* Stroke dash per series (stroke-dasharray); solid here, patterned in
      High Contrast, where colours alone flatten. */
   --dash-series-1: none;
@@ -218,8 +215,6 @@ html[data-color-mode="light"] {
   --color-status-interrupted: #a67400;
   --color-status-denied: #7a5bb5;
   --color-status-unknown: #767676;
-  --color-diverging-increase: #e34948;
-  --color-diverging-decrease: #1c5cab;
 
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-prose: "Source Serif 4", Georgia, serif;
@@ -237,6 +232,8 @@ html[data-color-mode="light"] {
 
 html[data-color-mode="dark"] {
   color-scheme: dark;
+  /* The marks are light here: hatch in the page ground (3:1 on every one), not white (2.6:1 on the error pink). */
+  --pattern-hatch: var(--color-bg);
   --color-bg: #161d27; /* canvas */
   --color-surface: #212730; /* panel */
   --color-text: #ebe7e4;
@@ -282,8 +279,6 @@ html[data-color-mode="dark"] {
      aliases below). */
   --color-status-interrupted: #e8993a;
   --color-status-unknown: #8b929b;
-  --color-diverging-increase: #e34948;
-  --color-diverging-decrease: #3987e5;
 
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-prose: "Source Serif 4", Georgia, serif;
@@ -356,6 +351,8 @@ html[data-color-mode="paper"] {
 
 html[data-color-mode="contrast"] {
   color-scheme: dark;
+  /* The marks are light here: hatch in the page ground (3:1 on every one), not white (2.6:1 on the error pink). */
+  --pattern-hatch: var(--color-bg);
 
   /* Ramps run from the ground up, as in dark: 100 steps are dark tints and the
      800 steps light text on them. 900 is the black ground. */
@@ -412,9 +409,6 @@ html[data-color-mode="contrast"] {
    type, square corners, no shadows, and the cost direction from the roles. */
 html[data-color-mode="paper"],
 html[data-color-mode="contrast"] {
-  --color-diverging-increase: var(--color-cost-up);
-  --color-diverging-decrease: var(--color-cost-down);
-
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-prose: "Source Serif 4", Georgia, serif;
   --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -434,8 +428,9 @@ html[data-color-mode="contrast"] {
    equalled their role. Step 4 aliased the eight that differed, so the app's
    colors moved to the Ledger values (the owner reviewed before/after
    screenshots first), and removed this file's own status and series
-   declarations, so tokens.css supplies those too. The cost-direction colors
-   (--color-diverging-*) stay literals until step 8. Step 12 removes this rule
+   declarations, so tokens.css supplies those too. Step 8 moved the cost
+   direction to --color-cost-up and --color-cost-down, and the waterfall reads
+   them directly. Step 12 removes this rule
    once nothing uses the old names.
    Keep it top-level and flat: the contrast harness reads flat rules only. */
 html[data-color-mode="light"],
@@ -923,13 +918,13 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
 .cost-end-dot { stroke: var(--color-bg); stroke-width: 2; }
 .cost-partial-point { fill: var(--color-bg); stroke-width: 2; }
 /* Step 15.10 (plan §11.4): the price-versus-usage waterfall. Increases and
-   decreases use the diverging pair; the sign is always written beside them. */
+   decreases use the cost-direction roles; the sign is always written beside them. */
 .waterfall { display: block; max-width: 640px; overflow: visible; }
 .waterfall-axis { stroke: var(--color-text-muted); stroke-width: 1; }
 .waterfall-link { stroke: var(--color-text-muted); stroke-width: 1; stroke-dasharray: 2 2; }
 .waterfall-total { fill: var(--color-series-1); }
-.waterfall-increase { fill: var(--color-diverging-increase); }
-.waterfall-decrease { fill: var(--color-diverging-decrease); }
+.waterfall-increase { fill: var(--color-cost-up); }
+.waterfall-decrease { fill: var(--color-cost-down); }
 .waterfall-none { fill: var(--color-text-muted); }
 .waterfall-value { fill: var(--color-text); font-size: 12px; font-variant-numeric: tabular-nums; }
 .waterfall-name { fill: var(--color-text-muted); font-size: 11px; }
@@ -948,7 +943,7 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
 .projects-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); justify-content: space-between; }
 .projects-title { margin: 0; }
 .projects-actions, .billing-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.projects-summary { border: 1px solid var(--color-diverging-increase); padding: 8px 12px; }
+.projects-summary { border: 1px solid var(--color-danger-text); padding: 8px 12px; }
 .projects-summary ul { margin: 4px 0 0; padding-left: 18px; }
 .projects-status { margin: 0; }
 .projects-card { display: flex; flex-direction: column; gap: 12px; }
@@ -1072,6 +1067,10 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
   max-width: calc(100vw - 16px); width: max-content;
   background: var(--color-bg); border: 1px solid var(--color-divider); box-shadow: var(--shadow-md);
 }
+/* Each setting is a caption over its control. */
+.display-menu-panel { display: flex; flex-direction: column; gap: var(--space-3); }
+.display-menu-field { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.display-menu-label { font-size: 11px; color: var(--color-text-muted); }
 .display-menu-panel--right { right: 0; }
 .display-menu-panel--left { left: 0; }
 /* A segmented control keeps its width; the server status text gives way. */
@@ -1214,8 +1213,6 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 /* — app shell — */
 .nav-logo { width: 24px; height: 24px; flex: none; background: var(--color-accent-900); }
 .nav-field { display: flex; align-items: center; gap: var(--space-1); margin-left: var(--space-2); }
-/* The theme select carries five options, the longest "High contrast": tighter padding keeps the status text its room at 1440px. */
-.nav-field--theme select { padding-inline: 3px; }
 .fetch-error { font-size: 12px; margin: var(--space-2) var(--space-4) 0; color: var(--color-accent-800); }
 .empty-state-wrap { padding: var(--space-8) var(--space-4); display: flex; justify-content: center; }
 .empty-state-card { max-width: 460px; }

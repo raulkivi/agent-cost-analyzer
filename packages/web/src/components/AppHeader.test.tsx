@@ -313,10 +313,12 @@ describe("AppHeader", () => {
   it("shows the colour-theme switch only when the host offers it", () => {
     const props = { mode: "learn" as const, onModeChange: vi.fn(), hasConfigWarnings: false, onConfigClick: vi.fn() };
     const { rerender } = render(<AppHeader {...props} />);
-    expect(screen.queryByRole("combobox", { name: "Color theme" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Display" })).not.toBeInTheDocument();
 
     const onColorModeChange = vi.fn();
     rerender(<AppHeader {...props} colorMode={{ preference: "auto", onChange: onColorModeChange }} />);
+    expect(screen.queryByRole("combobox", { name: "Color theme" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Display" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Color theme" }), { target: { value: "dark" } });
     expect(onColorModeChange).toHaveBeenCalledWith("dark");
   });
@@ -332,6 +334,24 @@ describe("AppHeader", () => {
     fireEvent.click(screen.getByRole("button", { name: "Display" }));
     fireEvent.click(screen.getByRole("radio", { name: "Comfortable" }));
     expect(onDensityChange).toHaveBeenCalledWith("comfortable");
+  });
+
+  it("has one Display button holding both settings when the host offers both", () => {
+    render(
+      <AppHeader
+        mode="learn"
+        onModeChange={vi.fn()}
+        hasConfigWarnings={false}
+        onConfigClick={vi.fn()}
+        colorMode={{ preference: "auto", onChange: vi.fn() }}
+        density={{ preference: "dense", onChange: vi.fn() }}
+      />,
+    );
+    expect(screen.getAllByRole("button", { name: "Display" })).toHaveLength(1);
+    expect(screen.queryByRole("combobox", { name: "Color theme" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Display" }));
+    expect(screen.getByRole("combobox", { name: "Color theme" })).toBeInTheDocument();
+    expect(screen.getByRole("radiogroup", { name: "Density" })).toBeInTheDocument();
   });
 
   it("puts the connect-agent slot after Retention and before the status text, in both modes", () => {

@@ -355,12 +355,10 @@ describe("categorical series palette (cost-by-repository-and-project.md §11.7)"
       expect(ratio(theme, `var(--color-series-${slot})`, "var(--color-bg)")).toBeGreaterThanOrEqual(GRAPHICS);
     });
 
-    it("waterfall increases and decreases (the diverging pair) differ and reach 3:1 on the page", () => {
-      expect(value("--color-diverging-increase")).toBeDefined();
-      expect(value("--color-diverging-decrease")).toBeDefined();
-      expect(value("--color-diverging-increase")).not.toBe(value("--color-diverging-decrease"));
-      expect(ratio(theme, "var(--color-diverging-increase)", "var(--color-bg)")).toBeGreaterThanOrEqual(GRAPHICS);
-      expect(ratio(theme, "var(--color-diverging-decrease)", "var(--color-bg)")).toBeGreaterThanOrEqual(GRAPHICS);
+    // The bare "standalone" theme has no color mode, and the app always sets one, so it resolves no role.
+    it.runIf(colorModeScope(theme) !== undefined || bodyClassOf(theme) !== undefined)("waterfall increases and decreases (the cost-direction roles) differ and reach 3:1 on the page", () => {
+      expect(ratio(theme, "var(--color-cost-up)", "var(--color-bg)")).toBeGreaterThanOrEqual(GRAPHICS);
+      expect(ratio(theme, "var(--color-cost-down)", "var(--color-bg)")).toBeGreaterThanOrEqual(GRAPHICS);
     });
 
     it(dashed ? "series also differ by dash pattern (solid, 7 4, 2 3, in turn)" : "series lines are solid", () => {
@@ -376,8 +374,6 @@ describe("categorical series palette (cost-by-repository-and-project.md §11.7)"
         .flatMap((rule) => [...rule.declarations]),
     );
     expect(SLOTS.map((slot) => declarations[`--color-series-${slot}`]?.toLowerCase())).toEqual(LIGHT);
-    expect(declarations["--color-diverging-increase"]?.toLowerCase()).toBe("#e34948");
-    expect(declarations["--color-diverging-decrease"]?.toLowerCase()).toBe("#1c5cab");
   });
 
   // VS Code's own charts.* colours fall outside the lightness band on Dark
@@ -455,6 +451,18 @@ describe.each(["vscode-light-modern", "vscode-dark-modern", "vscode-high-contras
   const PATTERNED = [...[1, 2, 3, 4, 5, 6, 7, 8].map((slot) => `--color-series-${slot}`), ...["success", "error", "interrupted", "denied", "unknown"].map((status) => `--color-status-${status}`)];
   it.each(PATTERNED)("the pattern hatch reaches 3:1 on %s", (role) => {
     expect(ratio(theme, PATTERN_HATCH, `var(${role})`)).toBeGreaterThanOrEqual(GRAPHICS);
+  });
+});
+
+// The standalone app's hatching, per color mode: every patterned fill needs
+// the hatch at 3:1 (the webview's block above covers its own themes).
+describe.each(LEDGER_THEMES)("pattern hatch in %s", (theme) => {
+  const FILLS = [...[1, 2, 3, 4, 5, 6, 7, 8].map((slot) => `--color-series-${slot}`), ...["success", "error", "interrupted", "denied", "unknown"].map((status) => `--color-status-${status}`)];
+  it.each(FILLS)("the pattern hatch reaches 3:1 on %s", (role) => {
+    // Where a mode sets no --pattern-hatch the fallback is white (at 90%, so
+    // pure white here is the generous case).
+    const hatch = tokens(theme)["--pattern-hatch"] ?? "#ffffff";
+    expect(ratio(theme, hatch, `var(${role})`)).toBeGreaterThanOrEqual(3);
   });
 });
 

@@ -4,17 +4,23 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import type { DensityPreference } from "../lib/density.js";
 import { popoverAlignment } from "../lib/popover-align.js";
+import type { ThemePreference } from "../lib/theme-mode.js";
+import { ColorModeSwitch } from "./ColorModeSwitch.js";
 import { DensitySwitch } from "./DensitySwitch.js";
 
+// Each setting is optional and independent: a host offers the panel with
+// whichever of them it supports.
 interface DisplayMenuProps {
-  density: { preference: DensityPreference; onChange: (preference: DensityPreference) => void };
+  colorMode?: { preference: ThemePreference; onChange: (preference: ThemePreference) => void };
+  density?: { preference: DensityPreference; onChange: (preference: DensityPreference) => void };
 }
 
-// The header's one "Display" button: the header has no room for another
-// segmented control, so the display settings sit in a disclosure under it.
-// Like the column chooser: Escape closes it, back on its button, and a press
-// outside closes it without moving the focus.
-export function DisplayMenu({ density }: DisplayMenuProps) {
+// The header's one "Display" button: the header has no room for the display
+// settings, so they sit in a disclosure under it. Choosing a value keeps the
+// panel open, so a theme and a density can be tried in turn. Like the column
+// chooser: Escape closes it, back on its button, and a press outside closes it
+// without moving the focus.
+export function DisplayMenu({ colorMode, density }: DisplayMenuProps) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -67,7 +73,13 @@ export function DisplayMenu({ density }: DisplayMenuProps) {
       </button>
       {open && (
         <div ref={panel} id={panelId} className={`display-menu-panel display-menu-panel--${align}`}>
-          <DensitySwitch {...density} />
+          {colorMode && <ColorModeSwitch {...colorMode} />}
+          {density && (
+            <div className="display-menu-field">
+              <span className="display-menu-label">Density</span>
+              <DensitySwitch {...density} />
+            </div>
+          )}
         </div>
       )}
     </div>
