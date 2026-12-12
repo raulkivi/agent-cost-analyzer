@@ -34,7 +34,7 @@ async function openBilling(statement: StatementAnswer = draft, dataset: Insights
     routes: standaloneBaselineRoutes({ "/api/sessions": [sessionSummary], "/api/insights": dataset, "/api/statements": statement, "/api/estimates": sampleEstimate() }),
   });
   await app.user.click(await screen.findByLabelText("Analyze"));
-  await app.user.click(await screen.findByLabelText("Dashboard"));
+  await app.user.click(await screen.findByRole("tab", { name: "Dashboard" }));
   await screen.findByRole("heading", { name: "Insights across all providers" });
   await app.user.click(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByLabelText("Billing"));
   return app;

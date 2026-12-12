@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import type { RouteSession } from "../state/use-route-session.js";
 import { AllSessionsRollup } from "../features/all-sessions-rollup/index.js";
 import { Dashboard } from "../features/dashboard/index.js";
@@ -9,6 +9,7 @@ import { ReplayCompare, ReplayControls, ReplayStrip, type ReplayController } fro
 import { SavingsFeature } from "../features/savings/index.js";
 import { SessionToolAudit } from "../features/session-tool-audit/index.js";
 import { SessionTurns, type SessionTurnsView } from "../features/session-turns/index.js";
+import { tabPanelProps } from "../components/ui/Tabs.js";
 import { CenterViewSelect } from "./CenterViewSelect.js";
 import { centerColumnStyle, type ShellLayout } from "./shell-layout.js";
 import type { ShellBootstrap } from "./use-shell-bootstrap.js";
@@ -35,11 +36,14 @@ export function CenterColumn({ shell, frame, open, turnsView, pane, replay, simu
   const { mode, centerView } = nav.view;
   const { layout, listColumn, centerBody } = frame;
   const savingsTab = savingsTabFor(shell);
+  const idBase = useId();
+  // The panel only exists where the tablist does: not in Learn, not at narrow widths (a select).
+  const panel = mode === "analyze" && layout !== "narrow" ? tabPanelProps(idBase, centerView) : undefined;
   return (
     <div style={centerColumnStyle(layout, listColumn, frame.fullWidthView, frame.hideRightColumn)}>
-      {mode === "analyze" && <CenterViewSelect layout={layout} options={frame.centerViewOptions} value={centerView} onChange={nav.setCenterView} />}
+      {mode === "analyze" && <CenterViewSelect idBase={idBase} layout={layout} options={frame.centerViewOptions} value={centerView} onChange={nav.setCenterView} />}
       {mode === "learn" && <SimulationBar simulation={simulation} />}
-      <div className={mode === "analyze" ? "analyze-center-body" : undefined}>
+      <div className={mode === "analyze" ? "analyze-center-body" : undefined} {...panel}>
         {centerBody === "savings" ? (
           savingsTab
         ) : centerBody === "dashboard" ? (

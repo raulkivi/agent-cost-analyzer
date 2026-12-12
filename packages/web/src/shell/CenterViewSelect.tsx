@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { SegmentedControl } from "../components/ui/SegmentedControl.js";
+import { Tabs } from "../components/ui/Tabs.js";
 import type { Layout } from "../lib/layout.js";
 import type { CenterView } from "../routes/shell-view.js";
 import type { CenterViewOption } from "./shell-layout.js";
 
 export interface CenterViewSelectProps {
+  // Prefix of the tab ids; CenterColumn gives the same one to the tabpanel it labels.
+  idBase: string;
   layout: Layout;
   options: readonly CenterViewOption[];
   value: CenterView;
@@ -13,7 +15,9 @@ export interface CenterViewSelectProps {
 }
 
 // Analyze's view switch: a <select> at narrow widths (§3.5 Layout), tabs otherwise.
-export function CenterViewSelect({ layout, options, value, onChange }: CenterViewSelectProps) {
+// Manual activation: a tab changes the route and can start a fetch, so arrow keys
+// only move focus and Enter or Space selects.
+export function CenterViewSelect({ idBase, layout, options, value, onChange }: CenterViewSelectProps) {
   return layout === "narrow" ? (
     <label className="view-select">
       <span className="text-muted">View</span>
@@ -26,6 +30,6 @@ export function CenterViewSelect({ layout, options, value, onChange }: CenterVie
       </select>
     </label>
   ) : (
-    <SegmentedControl name="center-view" options={options} value={value} onChange={onChange} className="center-view-seg" />
+    <Tabs idBase={idBase} label="Center views" tabs={options} value={value} onChange={onChange} activation="manual" />
   );
 }

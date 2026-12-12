@@ -14,7 +14,7 @@ const options = [
 describe("CenterViewSelect", () => {
   it("is a select labeled View at narrow widths", async () => {
     const onChange = vi.fn<(view: CenterView) => void>();
-    const { container } = render(<CenterViewSelect layout="narrow" options={options} value="turns" onChange={onChange} />);
+    const { container } = render(<CenterViewSelect idBase="c" layout="narrow" options={options} value="turns" onChange={onChange} />);
     const select = screen.getByRole("combobox", { name: "View" });
     expect(container.querySelector("label.view-select > span.text-muted")?.textContent).toBe("View");
     expect(select.className).toBe("input");
@@ -23,14 +23,26 @@ describe("CenterViewSelect", () => {
     expect(onChange).toHaveBeenCalledWith("rollup");
   });
 
-  it("is the center-view segmented control at other widths", async () => {
+  it("is a manual-activation tablist named Center views at other widths", async () => {
     const onChange = vi.fn<(view: CenterView) => void>();
-    const { container } = render(<CenterViewSelect layout="medium" options={options} value="turns" onChange={onChange} />);
+    render(<CenterViewSelect idBase="c" layout="medium" options={options} value="turns" onChange={onChange} />);
     expect(screen.queryByRole("combobox")).toBeNull();
-    expect(container.querySelector(".center-view-seg")).not.toBeNull();
-    const radios = screen.getAllByRole("radio");
-    expect(radios.map((radio) => radio.getAttribute("name"))).toEqual(["center-view", "center-view"]);
-    await userEvent.setup().click(screen.getByLabelText("All sessions"));
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    expect(screen.getByRole("tablist", { name: "Center views" })).toHaveClass("tabs");
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Turns", "All sessions"]);
+    expect(screen.getByRole("tab", { name: "Turns" })).toHaveAttribute("aria-selected", "true");
+    const user = userEvent.setup();
+    await user.keyboard("{Tab}{ArrowRight}");
+    expect(screen.getByRole("tab", { name: "All sessions" })).toHaveFocus();
+    expect(onChange).not.toHaveBeenCalled();
+    await user.keyboard("{Enter}");
+    expect(onChange).toHaveBeenCalledWith("rollup");
+  });
+
+  it("clicking a tab selects its view", async () => {
+    const onChange = vi.fn<(view: CenterView) => void>();
+    render(<CenterViewSelect idBase="c" layout="wide" options={options} value="turns" onChange={onChange} />);
+    await userEvent.setup().click(screen.getByRole("tab", { name: "All sessions" }));
     expect(onChange).toHaveBeenCalledWith("rollup");
   });
 });

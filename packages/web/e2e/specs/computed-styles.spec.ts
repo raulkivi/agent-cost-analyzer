@@ -111,7 +111,7 @@ test.describe("session tool audit", () => {
   test("calls, runs and failures", async ({ page, app }) => {
     await openSession(page, app.baseURL, AUDIT_READ_SESSION_TITLE);
     await expect(page.getByRole("heading", { name: AUDIT_READ_SESSION_TITLE })).toBeVisible();
-    await page.locator("label.seg-opt", { hasText: "Tool audit" }).click();
+    await page.getByRole("tab", { name: "Tool audit", exact: true }).click();
     await expect(page.getByRole("table", { name: "Tool calls" })).toBeVisible();
     await expect(page.getByRole("table", { name: "Subagent runs" })).toBeVisible();
     await check(page, "tool-audit");

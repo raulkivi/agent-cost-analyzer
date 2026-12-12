@@ -96,7 +96,7 @@ describe("App: the Savings tab", () => {
   it("is a Dashboard view after Billing in the standalone app, Include simulated off, and links say 'Open in Analyze'", async () => {
     profile = standalone();
     const user = await openAnalyze();
-    await user.click(await screen.findByLabelText("Dashboard"));
+    await user.click(await screen.findByRole("tab", { name: "Dashboard" }));
     const views = await screen.findByRole("radiogroup", { name: "Dashboard view" });
     expect(within(views).getAllByRole("radio").map((radio) => radio.getAttribute("aria-label") ?? radio.parentElement?.textContent)).toEqual(
       ["Overview", "Cost over time", "Compare", "Project", "Billing", "Savings"],
@@ -113,7 +113,7 @@ describe("App: the Savings tab", () => {
   it("opens a row's session in the turns view, switching to that session's provider first", async () => {
     profile = standalone();
     const user = await openAnalyze();
-    await user.click(await screen.findByLabelText("Dashboard"));
+    await user.click(await screen.findByRole("tab", { name: "Dashboard" }));
     await user.click(await screen.findByLabelText("Savings"));
     await user.click(within((await screen.findAllByTestId("savings-row")).find((row) => row.textContent?.includes("claude-opus-5.5"))!).getByRole("button"));
 
@@ -127,10 +127,10 @@ describe("App: the Savings tab", () => {
   it("is a view after Dashboard in the extension, Copilot sessions only, and links say 'Open session'", async () => {
     profile = extension({ sessionSidebar: true });
     const user = await openAnalyze();
-    const radios = (await screen.findAllByRole("radio")).map((radio) => radio.getAttribute("aria-label") ?? radio.closest("label")?.textContent);
-    expect(radios.indexOf("Savings")).toBe(radios.indexOf("Dashboard") + 1);
+    const tabs = (await screen.findAllByRole("tab")).map((tab) => tab.textContent);
+    expect(tabs.indexOf("Savings")).toBe(tabs.indexOf("Dashboard") + 1);
 
-    await user.click(screen.getByLabelText("Savings"));
+    await user.click(screen.getByRole("tab", { name: "Savings" }));
 
     expect(await screen.findByText("GitHub Copilot sessions only")).toBeInTheDocument();
     expect(screen.getByText(/Claude Code and pi savings are in the standalone app\./)).toBeInTheDocument();
@@ -148,7 +148,7 @@ describe("App: the Savings tab", () => {
     profile = standalone();
     insights = { ...sampleInsightsDataset(), sessions: [titled("claude-code", "cc-1", "Tidy the cache layer")] };
     const user = await openAnalyze();
-    await user.click(await screen.findByLabelText("Dashboard"));
+    await user.click(await screen.findByRole("tab", { name: "Dashboard" }));
     await user.click(await screen.findByLabelText("Savings"));
     await user.click(within((await screen.findAllByTestId("savings-row")).find((row) => row.textContent?.includes("claude-opus-5.5"))!).getByRole("button"));
 
@@ -162,7 +162,7 @@ describe("App: the Savings tab", () => {
     profile = extension({ sessionSidebar: true });
     insights = { ...sampleInsightsDataset(), sessions: [titled("vscode", "session-1", "Wire the panel")] };
     const user = await openAnalyze();
-    await user.click(await screen.findByLabelText("Savings"));
+    await user.click(await screen.findByRole("tab", { name: "Savings" }));
     await user.click(await screen.findByText("github"));
 
     const detail = screen.getByRole("region", { name: "Savings detail" });
@@ -173,7 +173,7 @@ describe("App: the Savings tab", () => {
   it("has no Savings tab when the product does not offer the report", async () => {
     profile = standalone({ savingsReport: false });
     const user = await openAnalyze();
-    await user.click(await screen.findByLabelText("Dashboard"));
+    await user.click(await screen.findByRole("tab", { name: "Dashboard" }));
     await screen.findByRole("radiogroup", { name: "Dashboard view" });
 
     expect(screen.queryByLabelText("Savings")).not.toBeInTheDocument();
@@ -182,8 +182,8 @@ describe("App: the Savings tab", () => {
   it("has no Savings view in the extension when the report is off", async () => {
     profile = extension({ sessionSidebar: true, savingsReport: false });
     await openAnalyze();
-    await screen.findByLabelText("Dashboard");
+    await screen.findByRole("tab", { name: "Dashboard" });
 
-    expect(screen.queryByLabelText("Savings")).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Savings" })).not.toBeInTheDocument();
   });
 });

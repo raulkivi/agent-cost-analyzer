@@ -515,7 +515,7 @@ input[type="checkbox"] { accent-color: var(--color-accent-fill); }
 
 /* — tabs (components/Tabs): switch the view; a segmented control switches a
      unit, period or mode of the same view. ui/Tabs.tsx renders them (the
-     right-hand pane). The row scrolls sideways when it does not fit, never
+     right-hand pane and Analyze's center views). The row scrolls sideways when it does not fit, never
      wrapping. Dense keeps the segmented control's 28px row. — */
 .tabs { display: flex; gap: var(--space-8); border-bottom: 1px solid var(--color-border); overflow-x: auto; }
 .tab {

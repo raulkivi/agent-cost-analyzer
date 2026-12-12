@@ -81,7 +81,7 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
       renderRouted({ hash: "#/analyze" });
       expect(await screen.findByRole("button", { name: /Fix the loader/ })).toBeInTheDocument();
       expect(screen.getByLabelText("Analyze")).toBeChecked();
-      expect(screen.getByLabelText("Turns")).toBeChecked();
+      expect(screen.getByRole("tab", { name: "Turns" })).toHaveAttribute("aria-selected", "true");
     });
   });
 
@@ -111,13 +111,13 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
       const { source, user } = renderRouted({ hash: "#/analyze" });
       await openS1(user);
       await user.click(turnRows()[1]!);
-      await user.click(screen.getByLabelText("All sessions"));
+      await user.click(screen.getByRole("tab", { name: "All sessions" }));
       await screen.findByRole("table", { name: "Sessions" });
       expect(source.entries).toEqual(["#/analyze", "#/analyze/session/s1/turn/1", "#/analyze/rollup"]);
 
       act(() => source.back());
       expect(await explanation("Edits the loader.")).toBeInTheDocument();
-      expect(screen.getByLabelText("Turns")).toBeChecked();
+      expect(screen.getByRole("tab", { name: "Turns" })).toHaveAttribute("aria-selected", "true");
       act(() => source.back());
       await waitFor(() => expect(screen.queryByRole("heading", { name: "Fix the loader" })).not.toBeInTheDocument());
       expect(screen.getByText("Select a session to view its turns.")).toBeInTheDocument();
@@ -129,8 +129,8 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
     it("Turns after another view reopens the session that was open, from shell memory", async () => {
       const { source, user } = renderRouted({ hash: "#/analyze/session/s1/turn/2" });
       await explanation("Runs the tests.");
-      await user.click(screen.getByLabelText("All sessions"));
-      await user.click(screen.getByLabelText("Turns"));
+      await user.click(screen.getByRole("tab", { name: "All sessions" }));
+      await user.click(screen.getByRole("tab", { name: "Turns" }));
       expect(await explanation("Runs the tests.")).toBeInTheDocument();
       expect(source.current()).toBe("#/analyze/session/s1/turn/2");
     });
@@ -153,12 +153,12 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
     it("Tool audit pushes the session's audit, Back returns to its turns, and its URL opens it", async () => {
       const { source, user, unmount } = renderRouted({ hash: "#/analyze/session/s1" });
       await explanation("Reads the loader.");
-      await user.click(screen.getByLabelText("Tool audit"));
+      await user.click(screen.getByRole("tab", { name: "Tool audit" }));
       expect(await screen.findByRole("group", { name: "Failure rate" })).toHaveTextContent("75%");
       expect(source.entries).toEqual(["#/analyze/session/s1", "#/analyze/session/s1/audit"]);
       act(() => source.back());
       expect(await explanation("Reads the loader.")).toBeInTheDocument();
-      expect(screen.getByLabelText("Turns")).toBeChecked();
+      expect(screen.getByRole("tab", { name: "Turns" })).toHaveAttribute("aria-selected", "true");
 
       unmount();
       renderRouted({ hash: "#/analyze/session/s1/audit" });
@@ -168,7 +168,7 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
     it("All sessions pushes the rollup, a row opens its session's audit, and the rollup URL opens it", async () => {
       const { source, user, unmount } = renderRouted({ hash: "#/analyze" });
       await screen.findByRole("button", { name: /Fix the loader/ });
-      await user.click(screen.getByLabelText("All sessions"));
+      await user.click(screen.getByRole("tab", { name: "All sessions" }));
       const table = await screen.findByRole("table", { name: "Sessions" });
       await user.click(within(table).getByRole("button", { name: "Fix the loader" }));
       expect(await screen.findByRole("group", { name: "Failure rate" })).toBeInTheDocument();
@@ -184,7 +184,7 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
     it("Dashboard and its tab each push; Back returns to the previous tab; a tab URL opens that tab", async () => {
       const { source, user, unmount } = renderRouted({ hash: "#/analyze", profile: dashboardProfile });
       await screen.findByRole("button", { name: /Fix the loader/ });
-      await user.click(screen.getByLabelText("Dashboard"));
+      await user.click(screen.getByRole("tab", { name: "Dashboard" }));
       await screen.findByRole("heading", { name: "Insights across all providers" });
       const views = await screen.findByRole("radiogroup", { name: "Dashboard view" });
       await user.click(within(views).getByLabelText("Compare"));
@@ -261,7 +261,7 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
     it("opening All sessions pushes the default range, a range change replaces it, and Back goes to the view before", async () => {
       const { source, user } = renderRouted({ hash: "#/analyze" });
       await screen.findByRole("button", { name: /Fix the loader/ });
-      await user.click(screen.getByLabelText("All sessions"));
+      await user.click(screen.getByRole("tab", { name: "All sessions" }));
       await screen.findByRole("table", { name: "Sessions" });
       await user.click(screen.getByLabelText("7 days"));
 
@@ -326,10 +326,10 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
       await screen.findByRole("region", { name: "Replay summary" });
       expect(source.entries).toEqual(["#/analyze", "#/analyze/session/s1?replay=claude-sonnet-5.5"]);
 
-      await user.click(screen.getByLabelText("Tool audit"));
+      await user.click(screen.getByRole("tab", { name: "Tool audit" }));
       await screen.findByRole("group", { name: "Failure rate" });
       expect(source.current()).toBe("#/analyze/session/s1/audit?replay=claude-sonnet-5.5");
-      await user.click(screen.getByLabelText("Turns"));
+      await user.click(screen.getByRole("tab", { name: "Turns" }));
       expect(await picker()).toHaveValue("claude-sonnet-5.5");
       expect(await screen.findByRole("region", { name: "Replay summary" })).toBeInTheDocument();
     });
@@ -641,13 +641,18 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
       { name: "Dashboard", from: "#/analyze", ready: "Dashboard", click: "Dashboard", shows: "Dashboard", url: "#/analyze/dashboard" },
       { name: "Learn", from: "#/analyze", ready: "Learn", click: "Learn", shows: "Learn", url: "#/learn" },
     ];
+    // Analyze and Learn are radios; the center views are tabs.
+    const CENTER_VIEWS = ["Turns", "Dashboard"];
+    const control = (name: string) => (CENTER_VIEWS.includes(name) ? screen.getByRole("tab", { name }) : screen.getByLabelText(name));
+    const isOn = (name: string) =>
+      CENTER_VIEWS.includes(name) ? expect(control(name)).toHaveAttribute("aria-selected", "true") : expect(control(name)).toBeChecked();
     for (const held of STARTUP) {
       for (const action of ACTIONS) {
         it(`${action.name} shows at once when ${held} answers just before the click`, async () => {
           let release: () => void = () => undefined;
           const gate = new Promise<void>((resolve) => (release = resolve));
           const { source, container } = renderRouted({ hash: action.from, gate: (request) => (request === held ? gate : undefined) });
-          await screen.findByLabelText(action.ready);
+          await waitFor(() => control(action.ready));
           // Click on the answer's first DOM change (a microtask after its
           // commit, before its effects), or soon after if it changes nothing.
           const actEnvironment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
@@ -656,7 +661,7 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
             const click = () => {
               observer.disconnect();
               clearTimeout(timer);
-              fireEvent.click(screen.getByLabelText(action.click));
+              fireEvent.click(control(action.click));
               resolve();
             };
             const observer = new MutationObserver(click);
@@ -665,9 +670,9 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
             release();
           });
           actEnvironment.IS_REACT_ACT_ENVIRONMENT = true;
-          expect(screen.getByLabelText(action.shows)).toBeChecked();
+          isOn(action.shows);
           await canonical(source, action.url);
-          expect(screen.getByLabelText(action.shows)).toBeChecked();
+          isOn(action.shows);
         });
       }
     }
@@ -795,7 +800,7 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
       expect(backButton()).toBeEnabled();
       await openS1(user);
       await user.click(turnRows()[2]!);
-      await user.click(screen.getByLabelText("Dashboard"));
+      await user.click(screen.getByRole("tab", { name: "Dashboard" }));
       const views = await screen.findByRole("radiogroup", { name: "Dashboard view" });
       await user.click(within(views).getByLabelText("Compare"));
       await canonical(source, "#/analyze/dashboard/compare");

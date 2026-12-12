@@ -26,7 +26,7 @@ async function openRollup(rollup: AuditRollup) {
   const app = renderBaselineApp({ routes: standaloneBaselineRoutes({ "/api/sessions": [sessionSummary], "/api/audit": rollup }) });
   await app.user.click(await screen.findByLabelText("Analyze"));
   await screen.findByRole("button", { name: /Fix the build/ });
-  await app.user.click(screen.getByLabelText("All sessions"));
+  await app.user.click(screen.getByRole("tab", { name: "All sessions" }));
   await screen.findByRole("table", { name: "Sessions" });
   return app;
 }
@@ -75,11 +75,11 @@ describe("baseline: all-sessions rollup view", () => {
     const { user } = renderBaselineApp({ routes: { ...routes, "/api/sessions/a": { ...sessionSummary, turns: [], systemPrompt: [], toolInventory: [] }, "/api/sessions/a/audit": makeSessionAudit({ sessionId: "a", title: "Fix the build" }) } });
     await user.click(await screen.findByLabelText("Analyze"));
     await screen.findByRole("button", { name: /Fix the build/ });
-    await user.click(screen.getByLabelText("All sessions"));
+    await user.click(screen.getByRole("tab", { name: "All sessions" }));
     await user.click(within(await screen.findByRole("table", { name: "Sessions" })).getByRole("button", { name: "Fix the build" }));
 
     expect(await screen.findByRole("group", { name: "Failure rate" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Tool audit")).toBeChecked();
+    expect(screen.getByRole("tab", { name: "Tool audit" })).toHaveAttribute("aria-selected", "true");
   });
 
   it("shows subagent figures, and says unread runs are unknown, not 0", async () => {

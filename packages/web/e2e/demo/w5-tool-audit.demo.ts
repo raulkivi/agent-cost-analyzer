@@ -44,7 +44,7 @@ export const W5: DemoScene = {
       label: "Open the Tool audit tab: the KPI sub-line and Calls by agent",
       beatMs: 3000,
       action: async (page, pointer) => {
-        await pointer.click(page.locator("label.seg-opt", { hasText: "Tool audit" }));
+        await pointer.click(page.getByRole("tab", { name: "Tool audit", exact: true }));
         await expect(toolsKpi(page)).toContainText("incl. 3 calls from 1 of 2 subagent runs");
         await expect(page.getByText("Calls by agent").first()).toBeVisible();
       },
@@ -87,7 +87,7 @@ export const W5: DemoScene = {
       label: "All sessions audit: main and subagent totals, the subagent calls column",
       beatMs: 4000,
       action: async (page, pointer) => {
-        await pointer.click(page.locator("label.seg-opt", { hasText: "All sessions" }));
+        await pointer.click(page.getByRole("tab", { name: "All sessions", exact: true }));
         await expect(page.getByRole("group", { name: "Sessions with unread runs" })).toContainText("1 of");
         const sessions = page.getByRole("table", { name: "Sessions" });
         await expect(sessions.getByRole("columnheader", { name: "Subagent calls" })).toBeVisible();

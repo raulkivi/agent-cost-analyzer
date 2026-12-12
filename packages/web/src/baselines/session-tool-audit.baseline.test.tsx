@@ -34,7 +34,7 @@ async function openAudit() {
   await app.user.click(await screen.findByLabelText("Analyze"));
   await app.user.click(await screen.findByRole("button", { name: new RegExp(SESSION_TITLE) }));
   await screen.findByText("first");
-  await app.user.click(screen.getByLabelText("Tool audit"));
+  await app.user.click(screen.getByRole("tab", { name: "Tool audit" }));
   await screen.findByRole("group", { name: "Failure rate" });
   return app;
 }
@@ -47,7 +47,7 @@ describe("baseline: session tool audit view", () => {
     await user.click(await screen.findByLabelText("Analyze"));
     await screen.findByRole("button", { name: new RegExp(SESSION_TITLE) });
 
-    await user.click(screen.getByLabelText("Tool audit"));
+    await user.click(screen.getByRole("tab", { name: "Tool audit" }));
 
     expectAskForSession();
   });

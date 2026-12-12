@@ -20,7 +20,7 @@ const WINDOW_SELECT = "[aria-label='Savings filters'] select";
 const DETAIL = "section[aria-label='Savings detail']";
 const TOOLS = `${DETAIL} section[aria-label='Tools']`;
 const SESSIONS = `${DETAIL} section[aria-label='Sessions']`;
-const optionLabel = (text: string) => `//label[contains(@class,'seg-opt')][normalize-space()='${text}']`;
+const optionLabel = (text: string) => `//*[@role='tab' or (self::label and contains(@class,'seg-opt'))][normalize-space()='${text}']`;
 const rowButton = (subject: string) => `//*[@data-testid='savings-row'][.//*[contains(@class,'savings-subject-text')][contains(normalize-space(),'${subject}')]]//button`;
 
 // Scrolls a block of the open detail to the top of the panel and points at it.

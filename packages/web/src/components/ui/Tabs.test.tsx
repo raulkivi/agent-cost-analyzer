@@ -12,11 +12,11 @@ const TABS = [
   { value: "c", label: "Gamma" },
 ] as const;
 
-function Harness({ onChange }: { onChange?(value: string): void }) {
+function Harness({ onChange, activation }: { onChange?(value: string): void; activation?: "automatic" | "manual" }) {
   const [value, setValue] = useState("a");
   return (
     <>
-      <Tabs idBase="t" label="Views" tabs={TABS} value={value} onChange={(next) => { setValue(next); onChange?.(next); }} />
+      <Tabs idBase="t" label="Views" tabs={TABS} value={value} activation={activation} onChange={(next) => { setValue(next); onChange?.(next); }} />
       <div {...tabPanelProps("t", value)}>panel {value}</div>
     </>
   );
@@ -97,5 +97,57 @@ describe("Tabs", () => {
     );
     const ids = screen.getAllByRole("tab").map((tab) => tab.id);
     expect(new Set(ids).size).toBe(6);
+  });
+
+  describe("manual activation", () => {
+    it("arrow keys, Home and End only move focus; the selection and tab stop stay", async () => {
+      const onChange = vi.fn();
+      render(<Harness activation="manual" onChange={onChange} />);
+      screen.getByRole("tab", { name: "Alpha" }).focus();
+      await userEvent.keyboard("{ArrowRight}");
+      expect(screen.getByRole("tab", { name: /Beta/ })).toHaveFocus();
+      await userEvent.keyboard("{End}");
+      expect(screen.getByRole("tab", { name: "Gamma" })).toHaveFocus();
+      await userEvent.keyboard("{ArrowRight}");
+      expect(screen.getByRole("tab", { name: "Alpha" })).toHaveFocus();
+      await userEvent.keyboard("{ArrowLeft}{Home}");
+      expect(onChange).not.toHaveBeenCalled();
+      expect(screen.getAllByRole("tab").map((tab) => tab.getAttribute("aria-selected"))).toEqual(["true", "false", "false"]);
+      expect(screen.getByRole("tabpanel")).toHaveTextContent("panel a");
+    });
+
+    it("keeps one tab stop while focus roams, then Enter selects the focused tab", async () => {
+      const onChange = vi.fn();
+      render(<Harness activation="manual" onChange={onChange} />);
+      screen.getByRole("tab", { name: "Alpha" }).focus();
+      await userEvent.keyboard("{ArrowRight}");
+      expect(screen.getAllByRole("tab").map((tab) => tab.tabIndex)).toEqual([-1, 0, -1]);
+      await userEvent.keyboard("{Enter}");
+      expect(onChange).toHaveBeenCalledWith("b");
+      expect(screen.getByRole("tab", { name: /Beta/ })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getAllByRole("tab").map((tab) => tab.tabIndex)).toEqual([-1, 0, -1]);
+    });
+
+    it("Space selects the focused tab", async () => {
+      const onChange = vi.fn();
+      render(<Harness activation="manual" onChange={onChange} />);
+      screen.getByRole("tab", { name: "Alpha" }).focus();
+      await userEvent.keyboard("{ArrowLeft} ");
+      expect(onChange).toHaveBeenCalledWith("c");
+    });
+
+    it("the tab stop returns to the selected tab when the selection changes elsewhere", () => {
+      const { rerender } = render(<Tabs idBase="t" label="Views" tabs={TABS} value="a" activation="manual" onChange={() => undefined} />);
+      rerender(<Tabs idBase="t" label="Views" tabs={TABS} value="c" activation="manual" onChange={() => undefined} />);
+      expect(screen.getAllByRole("tab").map((tab) => tab.tabIndex)).toEqual([-1, -1, 0]);
+    });
+
+    it("moves focus without selecting when the focused tab is not the selected one", async () => {
+      render(<Harness activation="manual" />);
+      await userEvent.click(screen.getByRole("tab", { name: /Beta/ }));
+      await userEvent.keyboard("{ArrowRight}");
+      expect(screen.getByRole("tab", { name: "Gamma" })).toHaveFocus();
+      expect(screen.getByRole("tab", { name: /Beta/ })).toHaveAttribute("aria-selected", "true");
+    });
   });
 });

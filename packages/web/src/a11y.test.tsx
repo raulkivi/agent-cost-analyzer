@@ -309,7 +309,7 @@ describe.each(Object.keys(THEMES) as ThemeName[])("axe: no WCAG 2.2 AA violation
 
   it("Tool audit", async () => {
     await openAnalyzeSession();
-    fireEvent.click(screen.getByLabelText("Tool audit"));
+    fireEvent.click(screen.getByRole("tab", { name: "Tool audit" }));
     await screen.findByRole("group", { name: "Failure rate" });
 
     await expectNoViolations();
@@ -317,7 +317,7 @@ describe.each(Object.keys(THEMES) as ThemeName[])("axe: no WCAG 2.2 AA violation
 
   it("All sessions", async () => {
     await openAnalyzeSession();
-    fireEvent.click(screen.getByLabelText("All sessions"));
+    fireEvent.click(screen.getByRole("tab", { name: "All sessions" }));
     await screen.findByRole("table", { name: "Sessions" });
 
     await expectNoViolations();
@@ -325,7 +325,7 @@ describe.each(Object.keys(THEMES) as ThemeName[])("axe: no WCAG 2.2 AA violation
 
   it("Dashboard", async () => {
     await openAnalyzeSession();
-    fireEvent.click(screen.getByLabelText("Dashboard"));
+    fireEvent.click(screen.getByRole("tab", { name: "Dashboard" }));
     await screen.findByRole("group", { name: "AI Credits" });
 
     await expectNoViolations();
@@ -336,7 +336,7 @@ describe.each(Object.keys(THEMES) as ThemeName[])("axe: no WCAG 2.2 AA violation
   // excluded values all on screen).
   it("Dashboard, with the attribution list boxes and a project and repository selected", async () => {
     await openAnalyzeSession();
-    fireEvent.click(screen.getByLabelText("Dashboard"));
+    fireEvent.click(screen.getByRole("tab", { name: "Dashboard" }));
     await screen.findByRole("group", { name: "AI Credits" });
     for (const name of ["Project", "Repository", "Vendor", "Channel"]) {
       expect(screen.getByRole("listbox", { name })).toBeInTheDocument();
@@ -355,7 +355,7 @@ describe.each(Object.keys(THEMES) as ThemeName[])("axe: no WCAG 2.2 AA violation
   // the cost tile's basis switch.
   it("Dashboard, with the Cost basis list box selected and the cost shown at one basis", async () => {
     await openAnalyzeSession();
-    fireEvent.click(screen.getByLabelText("Dashboard"));
+    fireEvent.click(screen.getByRole("tab", { name: "Dashboard" }));
     await screen.findByRole("group", { name: "Cost" });
 
     fireEvent.click(within(screen.getByRole("listbox", { name: "Cost basis" })).getByRole("option", { name: /Priced/ }));
@@ -378,7 +378,7 @@ describe.each(Object.keys(THEMES) as ThemeName[])("axe: no WCAG 2.2 AA violation
     async function openCostTab(name: "Cost over time" | "Compare") {
       backend.profile = standaloneProfile;
       await openAnalyzeSession();
-      fireEvent.click(screen.getByLabelText("Dashboard"));
+      fireEvent.click(screen.getByRole("tab", { name: "Dashboard" }));
       await screen.findByRole("group", { name: "AI Credits" });
       fireEvent.click(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByRole("radio", { name }));
     }
@@ -435,9 +435,9 @@ describe.each(Object.keys(THEMES) as ThemeName[])("axe: no WCAG 2.2 AA violation
       backend.profile = savingsProfile(extension);
       await openAnalyzeSession();
       if (extension) {
-        fireEvent.click(await screen.findByLabelText("Savings"));
+        fireEvent.click(await screen.findByRole("tab", { name: "Savings" }));
       } else {
-        fireEvent.click(screen.getByLabelText("Dashboard"));
+        fireEvent.click(screen.getByRole("tab", { name: "Dashboard" }));
         await screen.findByRole("group", { name: "AI Credits" });
         fireEvent.click(within(screen.getByRole("radiogroup", { name: "Dashboard view" })).getByRole("radio", { name: "Savings" }));
       }
@@ -505,7 +505,7 @@ describe.each(Object.keys(THEMES) as ThemeName[])("axe: no WCAG 2.2 AA violation
 
   it("Dashboard, every chart viewed as a table", async () => {
     await openAnalyzeSession();
-    fireEvent.click(screen.getByLabelText("Dashboard"));
+    fireEvent.click(screen.getByRole("tab", { name: "Dashboard" }));
     await screen.findByRole("group", { name: "AI Credits" });
 
     const count = viewAllChartsAsTables();
@@ -517,7 +517,7 @@ describe.each(Object.keys(THEMES) as ThemeName[])("axe: no WCAG 2.2 AA violation
 
   it("Tool audit, every chart viewed as a table", async () => {
     await openAnalyzeSession();
-    fireEvent.click(screen.getByLabelText("Tool audit"));
+    fireEvent.click(screen.getByRole("tab", { name: "Tool audit" }));
     await screen.findByRole("group", { name: "Failure rate" });
 
     viewAllChartsAsTables();
@@ -527,7 +527,7 @@ describe.each(Object.keys(THEMES) as ThemeName[])("axe: no WCAG 2.2 AA violation
 
   it("All sessions, every chart viewed as a table", async () => {
     await openAnalyzeSession();
-    fireEvent.click(screen.getByLabelText("All sessions"));
+    fireEvent.click(screen.getByRole("tab", { name: "All sessions" }));
     await screen.findByRole("table", { name: "Sessions" });
 
     viewAllChartsAsTables();

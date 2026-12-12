@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { useRef, type KeyboardEvent } from "react";
+import { useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 
 export interface TabOption<T extends string> {
   value: T;
@@ -18,6 +18,10 @@ export interface TabsProps<T extends string> {
   value: T;
   onChange(value: T): void;
   className?: string;
+  // "automatic" (default) selects as arrow keys move focus: for panels that only
+  // swap local content. "manual" moves focus only and Enter or Space selects:
+  // for tabs that navigate or load data, so a keyboard sweep costs nothing.
+  activation?: "automatic" | "manual";
 }
 
 export const tabId = (idBase: string, value: string): string => `${idBase}-tab-${value}`;
@@ -38,22 +42,36 @@ export function targetIndex(key: string, index: number, length: number): number 
   return undefined;
 }
 
-// WAI-ARIA tabs with automatic activation: moving focus selects, because the
-// panel only swaps local content (no fetch), so there is no cost to wait for.
-export function Tabs<T extends string>({ idBase, label, tabs, value, onChange, className }: TabsProps<T>) {
+// A tab the roving focus left the selection behind on, valid while that selection holds.
+interface RovingFocus<T extends string> {
+  tab: T;
+  selected: T;
+}
+
+// WAI-ARIA tabs. The tab stop follows focus in manual mode (arrow keys move it
+// without selecting) and returns to the selected tab once focus leaves the row
+// or the selection changes.
+export function Tabs<T extends string>({ idBase, label, tabs, value, onChange, className, activation = "automatic" }: TabsProps<T>) {
   const buttons = useRef(new Map<T, HTMLButtonElement>());
+  const [roving, setRoving] = useState<RovingFocus<T> | null>(null);
+  const tabStop = roving && roving.selected === value ? roving.tab : value;
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number): void {
     const target = targetIndex(event.key, index, tabs.length);
     const next = target === undefined ? undefined : tabs[target];
     if (!next) return;
     event.preventDefault();
-    onChange(next.value);
+    if (activation === "automatic") onChange(next.value);
+    else setRoving({ tab: next.value, selected: value });
     buttons.current.get(next.value)?.focus();
   }
 
+  function onBlur(event: FocusEvent<HTMLDivElement>): void {
+    if (!event.currentTarget.contains(event.relatedTarget)) setRoving(null);
+  }
+
   return (
-    <div role="tablist" aria-label={label} className={className ? `tabs ${className}` : "tabs"}>
+    <div role="tablist" aria-label={label} className={className ? `tabs ${className}` : "tabs"} onBlur={onBlur}>
       {tabs.map((tab, index) => (
         <button
           key={tab.value}
@@ -67,7 +85,7 @@ export function Tabs<T extends string>({ idBase, label, tabs, value, onChange, c
           className="tab"
           aria-selected={tab.value === value}
           aria-controls={tabPanelId(idBase)}
-          tabIndex={tab.value === value ? 0 : -1}
+          tabIndex={tab.value === tabStop ? 0 : -1}
           onClick={() => onChange(tab.value)}
           onKeyDown={(event) => onKeyDown(event, index)}
         >

@@ -717,7 +717,7 @@ describe("App", () => {
 
       expect(screen.getByRole("main")).toHaveAttribute("data-layout", "wide");
       expect(screen.getByRole("tab", { name: "Explanation" })).toBeVisible();
-      expect(screen.getByLabelText("Tool audit")).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Tool audit" })).toBeInTheDocument();
       expect(screen.queryByRole("combobox", { name: "View" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Details" })).not.toBeInTheDocument();
       expect(screen.getAllByRole("columnheader")).toHaveLength(14);
@@ -826,13 +826,26 @@ describe("App", () => {
     it("offers the audit view switch only in Analyze mode", async () => {
       render(<App />);
       await screen.findByRole("button", { name: "Cache Basics" });
-      expect(screen.queryByLabelText("Tool audit")).not.toBeInTheDocument();
+      expect(screen.queryByRole("tab", { name: "Tool audit" })).not.toBeInTheDocument();
 
       switchToAnalyze();
 
-      expect(screen.getByLabelText("Turns")).toBeChecked();
-      expect(screen.getByLabelText("Tool audit")).toBeInTheDocument();
-      expect(screen.getByLabelText("All sessions")).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Turns" })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByRole("tab", { name: "Tool audit" })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "All sessions" })).toBeInTheDocument();
+    });
+
+    it("makes the center body the panel of the selected center view tab", async () => {
+      render(<App />);
+      switchToAnalyze();
+      const tablist = screen.getByRole("tablist", { name: "Center views" });
+      const panel = document.querySelector(".analyze-center-body") as HTMLElement;
+      expect(panel).toHaveAttribute("role", "tabpanel");
+      expect(panel).toHaveAccessibleName("Turns");
+      expect(within(tablist).getByRole("tab", { name: "Turns" })).toHaveAttribute("aria-controls", panel.id);
+      fireEvent.click(within(tablist).getByRole("tab", { name: "All sessions" }));
+      await waitFor(() => expect(panel).toHaveAccessibleName("All sessions"));
+      expect(document.querySelector(".analyze-center-body")).toBe(panel);
     });
 
     it("shows the selected session's tool-call audit", async () => {
@@ -841,7 +854,7 @@ describe("App", () => {
       fireEvent.click(await screen.findByRole("button", { name: "Fix the bug" }));
       await screen.findByText("analyze turn explanation");
 
-      fireEvent.click(screen.getByLabelText("Tool audit"));
+      fireEvent.click(screen.getByRole("tab", { name: "Tool audit" }));
 
       expect(await screen.findByRole("group", { name: "Failure rate" })).toHaveTextContent("75%");
       expect(fetch).toHaveBeenCalledWith("/api/sessions/session-1/audit");
@@ -852,7 +865,7 @@ describe("App", () => {
       switchToAnalyze();
       await screen.findByRole("button", { name: "Fix the bug" });
 
-      fireEvent.click(screen.getByLabelText("Tool audit"));
+      fireEvent.click(screen.getByRole("tab", { name: "Tool audit" }));
 
       expect(screen.getByText("Select a session to audit its tool calls.")).toBeInTheDocument();
     });
@@ -862,24 +875,24 @@ describe("App", () => {
       switchToAnalyze();
       await screen.findByRole("button", { name: "Fix the bug" });
 
-      fireEvent.click(screen.getByLabelText("All sessions"));
+      fireEvent.click(screen.getByRole("tab", { name: "All sessions" }));
       const sessionsTable = await screen.findByRole("table", { name: "Sessions" });
       fireEvent.click(within(sessionsTable).getByRole("button", { name: "Fix the bug" }));
 
       expect(await screen.findByRole("group", { name: "Failure rate" })).toHaveTextContent("75%");
-      expect(screen.getByLabelText("Tool audit")).toBeChecked();
+      expect(screen.getByRole("tab", { name: "Tool audit" })).toHaveAttribute("aria-selected", "true");
     });
 
     it("resets to the turns view when switching modes", async () => {
       render(<App />);
       switchToAnalyze();
       await screen.findByRole("button", { name: "Fix the bug" });
-      fireEvent.click(screen.getByLabelText("All sessions"));
+      fireEvent.click(screen.getByRole("tab", { name: "All sessions" }));
 
       fireEvent.click(screen.getByLabelText("Learn"));
       switchToAnalyze();
 
-      expect(screen.getByLabelText("Turns")).toBeChecked();
+      expect(screen.getByRole("tab", { name: "Turns" })).toHaveAttribute("aria-selected", "true");
     });
   });
 
@@ -889,7 +902,7 @@ describe("App", () => {
       switchToAnalyze();
       await screen.findByRole("button", { name: "Fix the bug" });
 
-      fireEvent.click(screen.getByLabelText("Dashboard"));
+      fireEvent.click(screen.getByRole("tab", { name: "Dashboard" }));
 
       expect(await screen.findByRole("group", { name: "AI Credits" })).toHaveTextContent("5.50");
       expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/^\/api\/insights\?since=\d{4}-\d{2}-\d{2}&limit=200$/), { signal: expect.any(AbortSignal) });
@@ -913,7 +926,7 @@ describe("App", () => {
       fireEvent.click(await screen.findByRole("button", { name: "Open the dashboard across all providers" }));
 
       expect(await screen.findByRole("group", { name: "AI Credits" })).toHaveTextContent("5.50");
-      expect(screen.getByLabelText("Dashboard")).toBeChecked();
+      expect(screen.getByRole("tab", { name: "Dashboard" })).toHaveAttribute("aria-selected", "true");
     });
   });
 
@@ -1254,7 +1267,7 @@ describe("App", () => {
       emit({ sessionId: "session-1", view: "session-audit" });
 
       expect(await screen.findByRole("group", { name: "Failure rate" })).toHaveTextContent("75%");
-      expect(screen.getByLabelText("Tool audit")).toBeChecked();
+      expect(screen.getByRole("tab", { name: "Tool audit" })).toHaveAttribute("aria-selected", "true");
     });
 
     it("opens the advice export dialog on just that session when asked", async () => {
