@@ -101,6 +101,26 @@ html[data-host="mcp-app"] {
   --color-prompt-other: var(--color-cost-unknown);
   --shadow-overlay: var(--ledger-shadow-overlay);
 
+  /* Grounds, severity colors and washes the components draw (migration.md,
+     step 4 stand-in roles). The washes that follow the text read the host's
+     text color; the accent ones are the brand's. */
+  --color-listbox-ground: var(--ledger-color-listbox-ground);
+  --color-selection-ground: var(--ledger-color-selection-ground);
+  --color-surface-alternative: var(--ledger-color-surface-alternative);
+  --color-surface-excluded: var(--ledger-color-surface-excluded);
+  --color-on-surface-excluded: var(--ledger-color-on-surface-excluded);
+  --color-severity-critical: var(--ledger-color-severity-critical);
+  --color-severity-high: var(--ledger-color-severity-high);
+  --color-severity-medium: var(--ledger-color-severity-medium);
+  --color-severity-low: var(--ledger-color-severity-low);
+  --color-on-severity-strong: var(--ledger-color-on-severity-strong);
+  --color-on-severity-pale: var(--ledger-color-on-severity-pale);
+  --color-wash-accent-hover: var(--ledger-color-wash-accent-hover);
+  --color-selection-wash: var(--ledger-color-selection-wash);
+  --color-wash-hover: color-mix(in srgb, var(--color-text-primary, var(--brand-fb-text)) 6%, transparent);
+  --color-grid-major: color-mix(in srgb, var(--color-text-primary, var(--brand-fb-text)) 4%, transparent);
+  --color-grid-minor: color-mix(in srgb, var(--color-text-primary, var(--brand-fb-text)) 2%, transparent);
+
   /* Old theme.css names (until step 12): the selected and hover shade is
      the Ledger's pressed fill, which holds 4.5:1 on the tint on every
      recorded host; the hover fill falls to 4.4:1 on Claude dark. */

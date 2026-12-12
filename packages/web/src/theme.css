@@ -117,46 +117,6 @@
   --shadow-sm: 0 1px 2px color-mix(in srgb, #2b2b2d 14%, transparent);
   --shadow-md: 0 3px 10px color-mix(in srgb, #2b2b2d 16%, transparent);
   --shadow-lg: 0 12px 32px color-mix(in srgb, #2b2b2d 22%, transparent);
-
-  /* Stand-ins (Ledger v2 phase 5, step 4): colors that component rules used
-     as literals or as color-mix() and that no role in tokens.css equals yet.
-     Component rules read these names, so the stylesheet lint (color-no-hex,
-     no color-mix) holds there; each becomes a role or goes when the step
-     that owns its component moves it. A stand-in that reads another token
-     is declared again on <body> by the editor-theme stylesheet, and a test there
-     checks that. */
-  --alert-text: #b02a2a;
-  --dialog-scrim: color-mix(in srgb, var(--color-neutral-900) 50%, transparent);
-  --text-on-strong-ground: #ffffff;
-  --text-on-pale-ground: #1d1f20;
-  --selection-ground: #2e7d32;
-  --listbox-ground: #ffffff;
-  --listbox-alternative-ground: #dcdcde;
-  --listbox-excluded-ground: #a9a9ac;
-  --listbox-excluded-text: var(--text-on-pale-ground);
-  --severity-critical-ground: #7a1616;
-  --severity-high-ground: #d03b3b;
-  --severity-medium-ground: #eba524;
-  --severity-low-ground: #b5d9fd;
-  --selection-wash: color-mix(in srgb, var(--color-accent) 30%, transparent);
-  --corner-mark-color: color-mix(in srgb, var(--color-text) 55%, transparent);
-  --control-hover-wash: color-mix(in srgb, var(--color-text) 7%, transparent);
-  --control-active-wash: color-mix(in srgb, var(--color-text) 14%, transparent);
-  --ghost-hover-wash: color-mix(in srgb, var(--color-accent) 10%, transparent);
-  --ghost-active-wash: color-mix(in srgb, var(--color-accent) 18%, transparent);
-  --input-hover-border: color-mix(in srgb, var(--color-text) 45%, transparent);
-  --session-row-hover-wash: color-mix(in srgb, var(--color-accent-100) 50%, transparent);
-  --table-rule: color-mix(in srgb, var(--color-text) 8%, transparent);
-  --table-row-hover-wash: color-mix(in srgb, var(--color-text) 4%, transparent);
-  --list-row-hover-wash: color-mix(in srgb, var(--color-text) 6%, transparent);
-  --bar-row-hover-wash: color-mix(in srgb, var(--color-text) 5%, transparent);
-  --soft-value-text: color-mix(in srgb, var(--color-text) 75%, transparent);
-  --listbox-rule: color-mix(in srgb, var(--color-text) 6%, transparent);
-  --sim-wash: color-mix(in srgb, var(--color-accent) 6%, transparent);
-  --savings-pressed-wash: color-mix(in srgb, var(--color-accent) 12%, transparent);
-  --ledger-grid-major: color-mix(in srgb, var(--color-text) 4%, transparent);
-  --ledger-grid-minor: color-mix(in srgb, var(--color-text) 2%, transparent);
-  --alert-ground: color-mix(in srgb, var(--alert-text) 8%, var(--color-bg));
 }
 
 /* — Ledger theme (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/dense-ledger-ui.md L1, D1): the standalone app's light and
@@ -292,20 +252,13 @@ html[data-color-mode="dark"] {
   --shadow-sm: none;
   --shadow-md: none;
   --shadow-lg: none;
-
-  /* Stand-ins with a dark value: the alert red and the list box's alternative
-     and excluded grays, corrected for the dark canvas. */
-  --alert-text: #e8704f;
-  --listbox-alternative-ground: #323c4a;
-  --listbox-excluded-ground: #4f5865;
-  --listbox-excluded-text: var(--color-text);
 }
 
 /* Paper and High contrast (Ledger v2 phase 5, step 5a): the two further modes
    of the standalone app's theme setting. tokens.css supplies their roles
    (grounds, text, borders, accent, status, series); these blocks add what
-   theme.css keeps by hand for light and dark: the tonal ramps, the stand-ins
-   that name a ground or its text, the cost-direction pair, the series dashes
+   theme.css keeps by hand for light and dark: the tonal ramps, the
+   cost-direction pair, the series dashes
    and the ledger shape. Paper is a white, cool-gray light mode; High contrast
    is black with white text, 7:1 and up for text, white borders, a yellow focus
    ring and patterned series strokes. Contrast tests: theme-contrast.test.ts,
@@ -333,20 +286,6 @@ html[data-color-mode="paper"] {
   --color-accent-2-700: #77392a;
   --color-accent-2-800: #642d20;
   --color-accent-2-900: #431e16;
-
-  --alert-text: var(--color-danger-text);
-  --dialog-scrim: var(--color-scrim);
-  --text-on-strong-ground: var(--color-on-accent);
-  --text-on-pale-ground: var(--color-text);
-  --selection-ground: #2e7d32;
-  --listbox-ground: var(--color-bg);
-  --listbox-alternative-ground: var(--color-neutral-200);
-  --listbox-excluded-ground: var(--color-neutral-400);
-  --listbox-excluded-text: var(--color-text);
-  --severity-critical-ground: #7a1616;
-  --severity-high-ground: #d03b3b;
-  --severity-medium-ground: #eba524;
-  --severity-low-ground: var(--color-accent-300);
 }
 
 html[data-color-mode="contrast"] {
@@ -376,22 +315,6 @@ html[data-color-mode="contrast"] {
   --color-accent-2-700: #ffb199;
   --color-accent-2-800: #ffc8b6;
   --color-accent-2-900: #ffe0d6;
-
-  /* Grounds that carry black text here (the bright status colors), where the
-     light and dark modes carry white or dark text. */
-  --alert-text: var(--color-danger-text);
-  --dialog-scrim: var(--color-scrim);
-  --text-on-strong-ground: var(--color-on-accent);
-  --text-on-pale-ground: var(--color-on-accent);
-  --selection-ground: var(--color-status-success);
-  --listbox-ground: var(--color-surface);
-  --listbox-alternative-ground: var(--color-neutral-200);
-  --listbox-excluded-ground: var(--color-neutral-300);
-  --listbox-excluded-text: var(--color-text);
-  --severity-critical-ground: var(--color-status-error);
-  --severity-high-ground: var(--color-rust);
-  --severity-medium-ground: var(--color-status-interrupted);
-  --severity-low-ground: var(--color-accent);
 
   /* Colors alone flatten in High Contrast: each series also gets a stroke
      pattern, solid, 7 4, 2 3 in turn (as the VS Code High Contrast theme). */
@@ -451,20 +374,6 @@ html[data-color-mode="contrast"] {
   --color-divider: var(--color-border);
 }
 
-/* The list box's light grounds, corrected for the dark canvas. The alert red
-   and the alternative and excluded grays have dark values of their own
-   (--alert-text and the --listbox-* properties above). */
-html[data-color-mode="dark"] .listbox,
-html[data-color-mode="dark"] .listbox-value--possible {
-  background: var(--color-surface);
-}
-html[data-color-mode="dark"] .listbox-value--possible:hover { background: var(--color-accent-100); }
-html[data-color-mode="contrast"] .listbox,
-html[data-color-mode="contrast"] .listbox-value--possible {
-  background: var(--color-surface);
-}
-html[data-color-mode="contrast"] .listbox-value--possible:hover { background: var(--color-accent-100); }
-
 /* In High contrast the hairline role is a bright gray (6:1 on black), which
    leaves the accent marks drawn over a divider-colored track at 1.8:1. Those
    tracks take a dark ground instead, so the marks reach 3:1. */
@@ -497,7 +406,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 .text-muted { color: var(--color-text-muted); }
 :focus { outline: none; }
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-::selection { background: var(--selection-wash); }
+::selection { background: var(--color-selection-wash); }
 
 /* — blueprint frame: 1px hairline border + four "+" registration marks at
      the corners, drawn via ::before/::after on empty <i class="corner ..."> — */
@@ -508,7 +417,7 @@ a { color: var(--color-accent-text); text-underline-offset: 3px; }
 }
 .blueprint > .corner {
   position: absolute; width: 11px; height: 11px;
-  color: var(--corner-mark-color);
+  color: var(--color-text-muted);
 }
 .blueprint > .corner::before, .blueprint > .corner::after {
   content: ""; position: absolute; background: currentColor;
@@ -692,7 +601,7 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
   position: relative; border-bottom: 1px solid var(--color-divider);
   border-left: 2px solid transparent;
 }
-.session-row:hover { background: var(--session-row-hover-wash); }
+.session-row:hover { background: var(--color-accent-tint); }
 .session-row--selected, .session-row--selected:hover {
   background: var(--color-accent-100); border-left-color: var(--color-accent);
 }
@@ -716,7 +625,7 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
 .dialog-backdrop {
   position: fixed; inset: 0; z-index: 30; display: grid; place-items: center;
   padding: var(--space-4);
-  background: var(--dialog-scrim);
+  background: var(--color-scrim);
 }
 .dialog {
   width: min(440px, 100%); display: flex; flex-direction: column; gap: var(--space-3);
@@ -813,7 +722,7 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
 .chart-axis-text { font-size: 11px; fill: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .chart-column { cursor: pointer; outline: none; }
 .chart-band { fill: transparent; }
-.chart-column:hover .chart-band, .chart-column:focus-visible .chart-band { fill: var(--list-row-hover-wash); }
+.chart-column:hover .chart-band, .chart-column:focus-visible .chart-band { fill: var(--color-wash-hover); }
 .chart-band--selected, .chart-column:hover .chart-band--selected { fill: var(--color-accent-100); }
 .chart-column:focus-visible .chart-band { stroke: var(--color-accent); stroke-width: 2; }
 /* The system-prompt icicle's cells take focus (arrow keys, §3.5): the global
@@ -833,7 +742,7 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
   display: grid; grid-template-columns: minmax(80px, 34%) 1fr; align-items: center; gap: var(--space-2);
   padding: 3px 4px; font-size: 12px; cursor: pointer;
 }
-.hbar-row:hover { background: var(--bar-row-hover-wash); }
+.hbar-row:hover { background: var(--color-wash-hover); }
 .hbar-row--selected, .hbar-row--selected:hover { background: var(--color-accent-100); }
 .hbar-label { font-family: var(--font-mono); font-size: 12px; }
 .hbar-track { display: flex; align-items: center; gap: 2px; min-width: 0; }
@@ -845,7 +754,7 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
 .hbar-unknown { display: inline-flex; align-items: center; gap: 6px; font-style: italic; color: var(--color-text-muted); }
 .hbar-gap { display: inline-block; height: 12px; min-width: 6px; box-sizing: border-box; border: 1px dashed var(--color-text-muted); }
 .hbar-remainder { height: 12px; min-width: 4px; box-sizing: border-box; border: 1px solid var(--color-text-muted); background: repeating-linear-gradient(45deg, var(--color-text-muted) 0 2px, transparent 2px 5px); }
-.hbar-value { margin-left: 6px; font-variant-numeric: tabular-nums; color: var(--soft-value-text); }
+.hbar-value { margin-left: 6px; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 /* Step 15.10: on the selected row's tint the muted value fell to 4.4:1 in
    Light Modern (found by the UI check), so it takes the full text colour. */
 .hbar-row--selected .hbar-value { color: var(--color-text); }
@@ -876,7 +785,7 @@ html[data-density="comfortable"] .tag { font-size: 13px; line-height: 18px; padd
 .audit-section { display: flex; flex-direction: column; gap: var(--space-2); padding: 8px; }
 .audit-grid-2 { align-items: start; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-4); }
 .mono { font-family: var(--font-mono); font-size: 12px; }
-.failure-badge { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; font-size: 11px; color: var(--alert-text); font-weight: 500; }
+.failure-badge { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; font-size: 11px; color: var(--color-danger-text); font-weight: 500; }
 
 /* — Insights dashboard (Phase 9.11, https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/insights-dashboard.md):
      QlikView's associative colours — selected green, possible white,
@@ -1015,7 +924,7 @@ td.num { font-variant-numeric: tabular-nums; }
 .cost-compare-table th, .cost-compare-table td { padding: var(--space-2) var(--space-1); }
 .cost-compare-table tbody th, .cost-compare-table tfoot th {
   font-size: 13px; letter-spacing: normal; text-transform: none; color: var(--color-text); font-weight: 400;
-  border-bottom: 1px solid var(--table-rule);
+  border-bottom: 1px solid var(--color-border);
 }
 .cost-compare-table tfoot th, .cost-compare-table tfoot td { font-weight: 600; border-top: 1px solid var(--color-divider); }
 .cost-row-name { display: inline-flex; align-items: center; gap: var(--space-2); }
@@ -1024,7 +933,7 @@ td.num { font-variant-numeric: tabular-nums; }
 .cost-details-entry { display: flex; justify-content: space-between; gap: var(--space-3); }
 .cost-details-entry dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 
-.listbox { border: 1px solid var(--color-divider); background: var(--listbox-ground); }
+.listbox { border: 1px solid var(--color-divider); background: var(--color-listbox-ground); }
 .listbox-header {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
   padding: 2px var(--space-2); background: var(--color-surface); border-bottom: 1px solid var(--color-divider);
@@ -1038,14 +947,14 @@ td.num { font-variant-numeric: tabular-nums; }
 .listbox-value {
   display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); min-height: 24px; box-sizing: border-box;
   padding: 2px var(--space-2); font-size: 12px; cursor: pointer; user-select: none;
-  border-bottom: 1px solid var(--listbox-rule);
+  border-bottom: 1px solid var(--color-border);
 }
 .listbox-value:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-.listbox-value--selected { background: var(--selection-ground); color: var(--text-on-strong-ground); }
-.listbox-value--possible { background: var(--listbox-ground); color: var(--color-text); }
+.listbox-value--selected { background: var(--color-selection-ground); color: var(--color-on-severity-strong); }
+.listbox-value--possible { background: var(--color-listbox-ground); color: var(--color-text); }
 .listbox-value--possible:hover { background: var(--color-accent-100); }
-.listbox-value--alternative { background: var(--listbox-alternative-ground); color: var(--color-text); }
-.listbox-value--excluded { background: var(--listbox-excluded-ground); color: var(--listbox-excluded-text); }
+.listbox-value--alternative { background: var(--color-surface-alternative); color: var(--color-text); }
+.listbox-value--excluded { background: var(--color-surface-excluded); color: var(--color-on-surface-excluded); }
 .listbox-count { font-variant-numeric: tabular-nums; }
 .listbox-empty { font-size: 12px; margin: 0; padding: 2px var(--space-2); }
 .listbox-legend { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; font-size: 11px; }
@@ -1060,22 +969,22 @@ td.num { font-variant-numeric: tabular-nums; }
 .current-selections-list { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; }
 .selection-chip {
   display: inline-flex; align-items: center; gap: 4px; max-width: 360px;
-  background: var(--selection-ground); color: var(--text-on-strong-ground); padding: 2px 2px 2px 8px; font-size: 12px;
+  background: var(--color-selection-ground); color: var(--color-on-severity-strong); padding: 2px 2px 2px 8px; font-size: 12px;
 }
 .selection-chip-clear { background: none; border: 0; color: inherit; cursor: pointer; padding: 0 4px; font-size: 11px; }
-.selection-chip-clear:focus-visible { outline: 2px solid var(--text-on-strong-ground); outline-offset: -2px; }
+.selection-chip-clear:focus-visible { outline: 2px solid var(--color-on-severity-strong); outline-offset: -2px; }
 .current-selections-actions { margin-left: auto; display: flex; gap: var(--space-2); }
 
 .severity-tag { display: inline-block; padding: 1px 6px; font-size: 11px; font-weight: 600; white-space: nowrap; }
-.severity-tag--critical { background: var(--severity-critical-ground); color: var(--text-on-strong-ground); }
-.severity-tag--high { background: var(--severity-high-ground); color: var(--text-on-strong-ground); }
-.severity-tag--medium { background: var(--severity-medium-ground); color: var(--text-on-pale-ground); }
-.severity-tag--low { background: var(--severity-low-ground); color: var(--text-on-pale-ground); }
+.severity-tag--critical { background: var(--color-severity-critical); color: var(--color-on-severity-strong); }
+.severity-tag--high { background: var(--color-severity-high); color: var(--color-on-severity-strong); }
+.severity-tag--medium { background: var(--color-severity-medium); color: var(--color-on-severity-pale); }
+.severity-tag--low { background: var(--color-severity-low); color: var(--color-on-severity-pale); }
 .severity-tag--info { background: var(--color-neutral-200); color: var(--color-text); }
 .findings-table td { vertical-align: top; }
 .findings-evidence {
   display: block; margin-top: 2px; max-width: 420px; white-space: pre-wrap; word-break: break-all;
-  color: var(--soft-value-text);
+  color: var(--color-text-muted);
 }
 
 /* — header Display menu (step 9): a button and a disclosure panel under it — */
@@ -1281,9 +1190,9 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .async-error { display: flex; flex-direction: column; gap: var(--space-3); font-size: 13px; }
 .async-error-message {
   display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--alert-text); background: var(--alert-ground);
+  border: 1px solid var(--color-danger-text); background: var(--color-danger-tint);
 }
-.async-error-icon { color: var(--alert-text); font-weight: 700; }
+.async-error-icon { color: var(--color-danger-text); font-weight: 700; }
 .async-error-details { margin: 2px 0; word-break: break-word; }
 .async-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .async-partial {
@@ -1346,10 +1255,10 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
   border: 1px dashed var(--color-accent-text); color: var(--color-accent-text);
   font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
 }
-.sim-frame { border: 1px dashed var(--color-accent-text); background: var(--sim-wash); }
+.sim-frame { border: 1px dashed var(--color-accent-text); background: var(--color-wash-accent-hover); }
 .table .sim-cell {
   border-left: 1px dashed var(--color-accent-text);
-  background: var(--sim-wash);
+  background: var(--color-wash-accent-hover);
 }
 .table th.sim-group { text-transform: none; letter-spacing: normal; }
 .sim-group-label { display: inline-flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
@@ -1442,8 +1351,8 @@ main[data-layout="narrow"] .nav { flex-wrap: wrap; gap: var(--space-2); }
 .savings-row { border-bottom: 1px solid var(--color-divider); }
 /* Capped title column keeps the amount beside the title on wide screens. */
 .savings-row-button { display: grid; grid-template-columns: auto minmax(0, 52rem) minmax(0, auto); gap: var(--space-2) var(--space-4); align-items: center; width: 100%; padding: var(--space-2) var(--space-3); font: inherit; color: inherit; text-align: left; background: transparent; border: 0; border-left: 3px solid transparent; cursor: pointer; outline-offset: -2px; }
-.savings-row-button:hover { background: var(--list-row-hover-wash); }
-.savings-row-button[aria-pressed="true"] { border-left-color: var(--color-accent-text); background: var(--savings-pressed-wash); outline: 1px solid var(--color-accent-text); outline-offset: -1px; }
+.savings-row-button:hover { background: var(--color-wash-hover); }
+.savings-row-button[aria-pressed="true"] { border-left-color: var(--color-accent-text); background: var(--color-wash-accent-hover); outline: 1px solid var(--color-accent-text); outline-offset: -1px; }
 .savings-rank { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1px solid var(--color-divider); border-radius: 50%; font-size: 12px; }
 .savings-row-main, .savings-row-amount { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .savings-row-amount { align-items: flex-end; text-align: right; }
@@ -1513,10 +1422,10 @@ html[data-color-mode] body {
   /* Faint graph paper on the page only: 20px fine and 100px major cells.
      Panels get an opaque ground below so the grid shows in the gutters. */
   background-image:
-    linear-gradient(to right, var(--ledger-grid-major) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--ledger-grid-major) 1px, transparent 1px),
-    linear-gradient(to right, var(--ledger-grid-minor) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--ledger-grid-minor) 1px, transparent 1px);
+    linear-gradient(to right, var(--color-grid-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-grid-major) 1px, transparent 1px),
+    linear-gradient(to right, var(--color-grid-minor) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-grid-minor) 1px, transparent 1px);
   background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
 }
 html[data-color-mode] .blueprint,
@@ -1726,7 +1635,7 @@ main[data-layout="narrow"] .nav--allowance .nav-field select { max-width: 210px;
   text-align: left; padding: 3px 8px; font: inherit; font-size: 12px; line-height: 1.6;
   color: var(--color-text); background: transparent; border: 0; border-left: 3px solid transparent; cursor: pointer;
 }
-.mcp-tab:hover { background: var(--control-hover-wash); }
+.mcp-tab:hover { background: var(--color-wash-hover); }
 .mcp-tab[aria-selected="true"] { font-weight: 700; background: var(--color-accent-100); border-left-color: var(--color-accent); }
 .mcp-agent-select { display: flex; flex-direction: column; gap: 4px; }
 .mcp-agent-select select { width: 100%; }

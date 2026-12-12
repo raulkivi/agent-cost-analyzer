@@ -5,6 +5,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { ADOPTED_ROLES } from "./test-support/stand-in-roles";
 
 // Ledger v2 phase 5, step 3 (docs/plans/ledger-v2/design-system/migration.md):
 // the generated tokens.css (roles, from tokens.json) is loaded before
@@ -254,7 +255,7 @@ const ADOPTED_BY_CONTROLS = [
   "--size-icon",
   "--size-target-min",
 ];
-const isAdopted = (name: string): boolean => ADOPTED.includes(name) || ADOPTED_BY_CONTROLS.includes(name);
+const isAdopted = (name: string): boolean => ADOPTED.includes(name) || ADOPTED_BY_CONTROLS.includes(name) || ADOPTED_ROLES.includes(name);
 // Step 8: the waterfall and the invalid-field borders read these roles directly.
 // theme-vscode.css and theme-mcp-host.css define them on every host, so they
 // resolve without tokens.css.
@@ -357,7 +358,7 @@ describe("names only tokens.css defines", () => {
         const text = readFileSync(file, "utf-8").replace(aliasBlock, "").replace(NEW_MODE_BLOCKS, "");
         const exempt = DATA_ONLY[path.relative(srcDir, file).split(path.sep).join("/")] ?? [];
         for (const name of roleOnly) {
-          if (exempt.includes(name)) continue;
+          if (exempt.includes(name) || ADOPTED_ROLES.includes(name)) continue;
           if (path.basename(file) === "theme.css" && isAdopted(name)) continue;
           if (path.basename(file) === "turn-payload-pretty.ts" && name.startsWith("--color-json-")) continue;
           if (new RegExp(`${name}(?![\\w-])`).test(text)) hits.push(`${path.relative(srcDir, file)} uses ${name}`);
