@@ -62,12 +62,17 @@ describe("bundled price book (step 15.5)", () => {
     }
   });
 
-  it("ends each promotional price when GitHub says the promotion ends, leaving the price after it unknown", () => {
+  it("ends each promotional price when GitHub says the promotion ends, leaving the price after it unknown unless the book holds a version that starts then", () => {
     // Copilot's only: a vendor channel such as google-api states the price after a promotion.
     const promos = versions.filter((version) => version.channel === "github-copilot" && version.kind === "promo");
     expect(promos.length).toBeGreaterThan(0);
     for (const promo of promos) {
       expect(promo.effectiveTo, promo.id).toBeDefined();
+      const successor = versions.find((version) => version.channel === "github-copilot" && version.modelId === promo.modelId && version.effectiveFrom === promo.effectiveTo);
+      if (successor !== undefined) {
+        expect(book.priceFor("github-copilot", promo.modelId, `${promo.effectiveTo}T00:00:00Z`), promo.id).toMatchObject({ known: true, version: { id: successor.id } });
+        continue;
+      }
       expect(book.priceFor("github-copilot", promo.modelId, `${promo.effectiveTo}T00:00:00Z`)).toEqual({
         known: false,
         reason: `no price for ${promo.modelId} on github-copilot from ${promo.effectiveTo}`,
