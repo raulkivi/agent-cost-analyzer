@@ -140,12 +140,12 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
     it("replaces the URL with the pane, and a URL with a pane opens on it", async () => {
       const { source, user, unmount } = renderRouted({ hash: "#/analyze/session/s1" });
       await explanation("Reads the loader.");
-      await user.click(screen.getByLabelText("Tools"));
+      await user.click(screen.getByRole("tab", { name: "Tools" }));
       expect(source.entries).toEqual(["#/analyze/session/s1?pane=tools"]);
 
       unmount();
       renderRouted({ hash: "#/analyze/session/s1?pane=system-prompt" });
-      await waitFor(() => expect(screen.getAllByLabelText("System prompt").at(-1)).toBeChecked());
+      await waitFor(() => expect(screen.getAllByRole("tab", { name: "System prompt" }).at(-1)).toHaveAttribute("aria-selected", "true"));
     });
   });
 
@@ -695,7 +695,7 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
       await screen.findByRole("button", { name: "Cache Basics" });
       await canonical(source, "#/learn");
       emit({ sessionId: "s1", tab: "tools" });
-      await waitFor(() => expect(screen.getByLabelText("Tools")).toBeChecked());
+      await waitFor(() => expect(screen.getByRole("tab", { name: "Tools" })).toHaveAttribute("aria-selected", "true"));
       expect(await screen.findByRole("heading", { name: "Fix the loader" })).toBeInTheDocument();
       expect(source.entries).toEqual(["#/learn", "#/analyze/session/s1?pane=tools"]);
       emit({ sessionId: "cache-basics", mode: "learn" });
@@ -822,7 +822,7 @@ describe.each(ROUTE_HOSTS)("App routes ($name host)", ({ storage: hostStorage, b
       const { user } = renderRouted({ hash: "#/analyze/session/s1" });
       await screen.findByRole("heading", { name: "Fix the loader" });
       await user.click(turnRows()[1]!);
-      await user.click(screen.getByLabelText("Tools"));
+      await user.click(screen.getByRole("tab", { name: "Tools" }));
       expect(backButton()).toBeDisabled();
     });
 

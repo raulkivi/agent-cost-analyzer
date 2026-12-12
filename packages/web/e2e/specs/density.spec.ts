@@ -112,7 +112,7 @@ for (const viewport of [
     // Below the wide layout the right column sits in the Details drawer.
     const details = page.getByRole("button", { name: "Details", exact: true });
     if (await details.isVisible()) await details.click();
-    await page.locator("label:has(input[value=vendors])").click();
+    await page.getByRole("tab", { name: "Vendors" }).click();
     const tab = page.locator(".vendors-tab");
     await expect(tab.getByRole("heading").first()).toBeVisible();
 
