@@ -87,6 +87,11 @@ function checksFor(set: HostSet): Check[] {
   pair("--color-accent-2-800", "--color-accent-2-100", TEXT);
   pair("--color-neutral-800", "--color-neutral-100", TEXT);
   pair("--color-neutral-800", "--color-neutral-200", TEXT);
+  // Step 10, charts: the web app's ChartTooltip (title, rows and muted footer)
+  // sits on the overlay role. The views draw tooltips as SVG titles, so this
+  // guards the role a host-themed tooltip would take.
+  pair("--color-text", "--color-surface-overlay", TEXT);
+  pair("--color-text-muted", "--color-surface-overlay", TEXT);
   return checks;
 }
 
@@ -131,10 +136,10 @@ describe.each(ALL_SETS)("contrast: $name", (set) => {
 
   it("covers the text and mark pairs it is meant to", () => {
     // Five tokens and the role lists on every ground plus the surface, then
-    // nine fill/tag pairs.
+    // eleven fill/tag pairs.
     const recorded = "--color-background-primary" in set.hostVars;
     const perGround = 5 + TEXT_ROLES.length + MARK_ROLES.length;
-    expect(checks).toHaveLength(perGround * ((recorded ? 3 : 1) + 1) + 9);
+    expect(checks).toHaveLength(perGround * ((recorded ? 3 : 1) + 1) + 11);
   });
 
   it.each(checks.map((check) => [check.label, check] as const))("%s", (_label, check) => {

@@ -260,7 +260,13 @@ const ADOPTED_BY_CONTROLS = [
   "--size-icon",
   "--size-target-min",
 ];
-const isAdopted = (name: string): boolean => ADOPTED.includes(name) || ADOPTED_BY_CONTROLS.includes(name) || ADOPTED_ROLES.includes(name);
+// Step 10, charts (ChartTooltip, BarChart, CostOverTime): the tooltip, the frame
+// lines, the bands and the bars read these roles directly.
+const ADOPTED_BY_CHARTS = [
+  "--color-surface-overlay", "--shadow-overlay", "--size-bar", "--radius-md",
+  "--color-border", "--color-border-strong", "--color-accent-tint", "--color-focus", "--space-2", "--space-3", "--space-4", "--space-6",
+];
+const isAdopted = (name: string): boolean => ADOPTED.includes(name) || ADOPTED_BY_CHARTS.includes(name) || ADOPTED_BY_CONTROLS.includes(name) || ADOPTED_ROLES.includes(name);
 // Step 8: the waterfall and the invalid-field borders read these roles directly.
 // theme-vscode.css and theme-mcp-host.css define them on every host, so they
 // resolve without tokens.css.

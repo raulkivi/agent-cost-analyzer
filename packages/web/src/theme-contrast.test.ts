@@ -284,6 +284,11 @@ describe.each(THEMES)("theme contrast, %s", (theme) => {
     ["muted text on the hover wash", "--color-text-muted", "--color-wash-hover"],
     ["accent text on the accent hover wash", "--color-accent-text", "--color-wash-accent-hover"],
     ["muted text on the tint a hovered session row takes", "--color-text-muted", "--color-accent-tint"],
+    // Step 10, charts: the tooltip's text and footer on the overlay ground, and
+    // the axis text and bar values on the selected band and row.
+    ["text on the tooltip's overlay ground", "--color-text", "--color-surface-overlay"],
+    ["muted footer text on the tooltip's overlay ground", "--color-text-muted", "--color-surface-overlay"],
+    ["text on the selected band and row", "--color-text", "--color-accent-tint"],
   ])("%s", (_label, text, ground) => {
     expect(ratio(theme, `var(${text})`, `var(${ground})`)).toBeGreaterThanOrEqual(AA_TEXT);
   });
@@ -291,6 +296,14 @@ describe.each(THEMES)("theme contrast, %s", (theme) => {
   // White at 75% on the selected value's green is 3.6:1.
   it("list-box counts aren't dimmed with opacity on the coloured value grounds", () => {
     expect(declared(theme, ".listbox-count", "opacity")).toBeUndefined();
+  });
+
+  it.each([".chart-tooltip", ".chart-tooltip-foot"])("%s text on its overlay ground", (selector) => {
+    expect(ruleRatio(theme, selector, "var(--color-surface-overlay)")).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+
+  it("chart axis text on the selected band", () => {
+    expect(ruleRatio(theme, ".chart-axis-text", "var(--color-accent-tint)", "fill")).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
   it("chart axis text on the page", () => {

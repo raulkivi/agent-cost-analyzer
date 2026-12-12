@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { fireEvent, render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { layoutColumnsOverTime, layoutLines, lines, type ColumnsOverTimeModel, type LinesModel } from "@agent-cost-analyzer/charts-core";
 import { checkColumnsRenderer, checkLinesRenderer, contractColumnsModel, contractFormat, contractLinesModel, contractMarkedColumnsModel } from "@agent-cost-analyzer/charts-core/testing";
 import { describe, expect, it } from "vitest";
@@ -137,5 +137,42 @@ describe("CostLinesChart with a late start (W19) under the renderer contract", (
     expect(rows().some((row) => row.includes("Customer portal"))).toBe(true);
     for (let step = 0; step < start; step += 1) fireEvent.keyDown(plot, { key: "ArrowRight" });
     expect(rows().some((row) => row.includes("Billing"))).toBe(true);
+  });
+});
+
+// Ledger v2 step 10 (ChartTooltip): the crosshair's tooltip is a title, a row
+// per series and a muted footer with the coverage; the focusable plot opens it
+// and Escape or blur closes it. The plot is the chart's one tab stop, and the
+// arrow keys move the crosshair, so no mark needs a stop of its own.
+describe("CostLinesChart tooltip", () => {
+  let root: HTMLElement;
+  const plot = () => root.querySelector<HTMLElement>(".cost-chart-plot")!;
+  const open = () => {
+    const base = contractLinesModel();
+    root = render(<CostLinesChart model={base} format={contractFormat} looks={LOOKS} />).container;
+    fireEvent.focus(plot());
+    return screen.getByRole("tooltip");
+  };
+
+  it("has a title, a row per series and a footer with the coverage", () => {
+    const tooltip = open();
+    expect(tooltip.querySelector(".chart-tooltip-title")).not.toBeEmptyDOMElement();
+    expect(tooltip.querySelectorAll(".chart-tooltip-row").length).toBeGreaterThan(0);
+    expect(tooltip.querySelector(".chart-tooltip-foot")).toHaveTextContent(/^Coverage:/);
+  });
+
+  it("is the plot's description while open and has a tab stop on the plot only", () => {
+    const tooltip = open();
+    expect(plot().getAttribute("aria-describedby")).toBe(tooltip.id);
+    expect(plot()).toHaveAttribute("tabindex", "0");
+  });
+
+  it("closes on Escape and on blur", () => {
+    open();
+    fireEvent.keyDown(plot(), { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    fireEvent.focus(plot());
+    fireEvent.blur(plot());
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
 });

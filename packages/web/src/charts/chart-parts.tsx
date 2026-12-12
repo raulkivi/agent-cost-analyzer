@@ -74,6 +74,11 @@ export function ChartLegend({ items }: { items: LegendItem[] }) {
   );
 }
 
+// The data end's radius: the radius tokens are 0 (owner decision 2026-12-12),
+// so a column's end is square. SVG path geometry cannot read a CSS variable;
+// the HTML bars read --radius-md in theme.css.
+export const DATA_END_RADIUS = 0;
+
 // Rect with only its top corners rounded (a column's data end).
 export function roundedTopRectPath(x: number, y: number, width: number, height: number, radius: number): string {
   const r = Math.max(0, Math.min(radius, width / 2, height));
