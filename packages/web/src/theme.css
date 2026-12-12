@@ -237,6 +237,8 @@ html[data-color-mode="light"] {
 
 html[data-color-mode="dark"] {
   color-scheme: dark;
+  /* The marks are light here: hatch in the page ground (3:1 on every one), not white (2.6:1 on the error pink). */
+  --pattern-hatch: var(--color-bg);
   --color-bg: #161d27; /* canvas */
   --color-surface: #212730; /* panel */
   --color-text: #ebe7e4;
@@ -356,6 +358,8 @@ html[data-color-mode="paper"] {
 
 html[data-color-mode="contrast"] {
   color-scheme: dark;
+  /* The marks are light here: hatch in the page ground (3:1 on every one), not white (2.6:1 on the error pink). */
+  --pattern-hatch: var(--color-bg);
 
   /* Ramps run from the ground up, as in dark: 100 steps are dark tints and the
      800 steps light text on them. 900 is the black ground. */

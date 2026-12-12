@@ -447,6 +447,18 @@ describe.each(["vscode-light-modern", "vscode-dark-modern", "vscode-high-contras
   });
 });
 
+// The standalone app's hatching, per color mode: every patterned fill needs
+// the hatch at 3:1 (the webview's block above covers its own themes).
+describe.each(LEDGER_THEMES)("pattern hatch in %s", (theme) => {
+  const FILLS = [...[1, 2, 3, 4, 5, 6, 7, 8].map((slot) => `--color-series-${slot}`), ...["success", "error", "interrupted", "denied", "unknown"].map((status) => `--color-status-${status}`)];
+  it.each(FILLS)("the pattern hatch reaches 3:1 on %s", (role) => {
+    // Where a mode sets no --pattern-hatch the fallback is white (at 90%, so
+    // pure white here is the generous case).
+    const hatch = tokens(theme)["--pattern-hatch"] ?? "#ffffff";
+    expect(ratio(theme, hatch, `var(${role})`)).toBeGreaterThanOrEqual(3);
+  });
+});
+
 // Phase 16 SR16: the savings bars (SavingsRow.tsx) draw the likely low end
 // solid and the possible rest hatched. The words carry the meaning, but the
 // two parts must still be told apart without colour: the hatch is the cue,

@@ -61,14 +61,10 @@ function checksFor(set: HostSet): Check[] {
     on("--color-accent", MARK);
     on("--color-accent-fill", MARK);
     // Ledger v2 phase 5, step 5: the roles theme-mcp-host.css maps, on the
-    // recorded hosts. The product mark is drawn in --color-accent-fill,
-    // checked above. A host that sends no variables is left out: its ground
-    // is an assumption (brand.css's Industry fallbacks), and on the dark one,
-    // #38383a, Ledger's series 5 and agents color are under 3:1.
-    if (hasHostGrounds) {
-      for (const token of TEXT_ROLES) on(token, TEXT);
-      for (const token of MARK_ROLES) on(token, MARK);
-    }
+    // recorded hosts and on the fallbacks. The product mark is drawn in
+    // --color-accent-fill, checked above.
+    for (const token of TEXT_ROLES) on(token, TEXT);
+    for (const token of MARK_ROLES) on(token, MARK);
   }
 
   const pair = (foreground: string, background: string, minimum: number) => {
@@ -133,10 +129,10 @@ describe.each(ALL_SETS)("contrast: $name", (set) => {
   const checks = checksFor(set);
 
   it("covers the text and mark pairs it is meant to", () => {
-    // Five tokens (and on a recorded host the role lists) on every ground
-    // plus the surface, then nine fill/tag pairs.
+    // Five tokens and the role lists on every ground plus the surface, then
+    // nine fill/tag pairs.
     const recorded = "--color-background-primary" in set.hostVars;
-    const perGround = 5 + (recorded ? TEXT_ROLES.length + MARK_ROLES.length : 0);
+    const perGround = 5 + TEXT_ROLES.length + MARK_ROLES.length;
     expect(checks).toHaveLength(perGround * ((recorded ? 3 : 1) + 1) + 9);
   });
 
@@ -216,6 +212,24 @@ describe("rise and fall written as text (A32)", () => {
 describe.each(ALL_SETS)("contrast of rise and fall text: $name", (set) => {
   it.each(tonedTextChecksFor(set).map((check) => [check.label, check] as const))("%s", (_label, check) => {
     expect(check.ratio, `${check.ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(check.minimum);
+  });
+});
+
+// The lighter series 5, agents and JSON punctuation steps are for a dark host
+// that sends no ground; a host that sends variables keeps the Ledger values.
+describe("dark fallback steps apply only without host variables", () => {
+  const LEDGER_DARK_VALUES = { "--color-series-5": "#d55181", "--color-prompt-agents": "#9862bd", "--color-json-punct": undefined };
+  it.each([...CLAUDE_SETS, ...VSCODE_SETS].filter((set) => set.theme === "dark"))("$name keeps the Ledger dark colors", (set) => {
+    const vars = cascadeVars(SHEETS, { theme: set.theme, hostVars: set.hostVars });
+    for (const [token, expected] of Object.entries(LEDGER_DARK_VALUES)) {
+      if (expected) expect(resolveColor(`var(${token})`, vars, "dark")).toEqual(resolveColor(expected, vars, "dark"));
+    }
+  });
+
+  it("the no-host dark fallback uses its own lighter steps", () => {
+    const vars = cascadeVars(SHEETS, { theme: "dark", hostVars: {} });
+    expect(resolveColor("var(--color-series-5)", vars, "dark")).toEqual(resolveColor("#da5a89", vars, "dark"));
+    expect(resolveColor("var(--color-prompt-agents)", vars, "dark")).toEqual(resolveColor("#a56dc9", vars, "dark"));
   });
 });
 

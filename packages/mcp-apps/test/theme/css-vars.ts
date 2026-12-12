@@ -41,13 +41,21 @@ export interface Environment {
 // Specificity of a root-element selector, or undefined when it can't match
 // <html> in this environment. ":root" counts as one class, "html" as one type.
 function specificity(selector: string, env: Environment): number | undefined {
-  const match = /^(:root|html)((?:\[[^\]]+\])*)$/.exec(selector);
+  // :not([style*="--name"]) matches while the host has set no such inline
+  // variable (applyHostStyleVariables writes them to the style attribute).
+  let unhosted = 0;
+  const bare = selector.replace(/:not\(\[style\*="(--[\w-]+)"\]\)/g, (_all, name: string) => {
+    unhosted += env.hostVars[name] === undefined ? 1 : Number.POSITIVE_INFINITY;
+    return "";
+  });
+  if (unhosted === Number.POSITIVE_INFINITY) return undefined;
+  const match = /^(:root|html)((?:\[[^\]]+\])*)$/.exec(bare);
   if (!match) return undefined;
   const attributes = { "data-host": env.markedAsApp === false ? undefined : "mcp-app", "data-theme": env.theme } as Record<string, string | undefined>;
   const tests = [...match[2]!.matchAll(/\[([\w-]+)="([^"]*)"\]/g)];
   if (tests.length !== (match[2]!.match(/\[/g) ?? []).length) return undefined;
   for (const [, name, value] of tests) if (attributes[name!] !== value) return undefined;
-  return (match[1] === ":root" ? 10 : 1) + tests.length * 10;
+  return (match[1] === ":root" ? 10 : 1) + (tests.length + unhosted) * 10;
 }
 
 // Custom properties on <html>, last-declaration-wins within a specificity.
