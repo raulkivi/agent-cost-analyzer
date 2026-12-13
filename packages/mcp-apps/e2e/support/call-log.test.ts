@@ -19,8 +19,8 @@ describe("hostCallOf", () => {
 
   it("records a message by its text blocks, and a non-text block by its type", () => {
     expect(
-      hostCallOf("ui/message", { role: "user", content: [{ type: "text", text: "Analyse session c1" }, { type: "image", data: "", mimeType: "image/png" }] }),
-    ).toEqual({ method: "ui/message", texts: ["Analyse session c1", "[image]"] });
+      hostCallOf("ui/message", { role: "user", content: [{ type: "text", text: "Analyze session c1" }, { type: "image", data: "", mimeType: "image/png" }] }),
+    ).toEqual({ method: "ui/message", texts: ["Analyze session c1", "[image]"] });
   });
 
   it("records a link, a display-mode request and a model-context update", () => {
@@ -41,7 +41,7 @@ const LOG: HostCall[] = [
   { method: "tools/call", name: "get_project_cost", arguments: { projectId: "portal" } },
   { method: "ui/request-display-mode", mode: "fullscreen" },
   { method: "tools/call", name: "get_session_cost", arguments: { sessionId: "c1" } },
-  { method: "ui/message", texts: ["Analyse session c0000000-0000-4000-8000-000000000002"] },
+  { method: "ui/message", texts: ["Analyze session c0000000-0000-4000-8000-000000000002"] },
 ];
 
 describe("toolCallsIn", () => {
@@ -68,10 +68,10 @@ describe("messagesOffTemplate", () => {
 
   it("returns any other text, including a template with logged text after the id", () => {
     const log: HostCall[] = [
-      { method: "ui/message", texts: ["Analyse session c1: Refactor the provider registry"] },
-      { method: "ui/message", texts: ["Analyse session c1", "Placeholder prompt 1."] },
+      { method: "ui/message", texts: ["Analyze session c1: Refactor the provider registry"] },
+      { method: "ui/message", texts: ["Analyze session c1", "Placeholder prompt 1."] },
       { method: "ui/message", texts: ["What did this cost?"] },
     ];
-    expect(messagesOffTemplate(log)).toEqual(["Analyse session c1: Refactor the provider registry", "Placeholder prompt 1.", "What did this cost?"]);
+    expect(messagesOffTemplate(log)).toEqual(["Analyze session c1: Refactor the provider registry", "Placeholder prompt 1.", "What did this cost?"]);
   });
 });

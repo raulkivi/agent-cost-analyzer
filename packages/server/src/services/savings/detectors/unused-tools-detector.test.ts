@@ -213,7 +213,7 @@ describe("UnusedToolsDetector: Copilot", () => {
   });
 });
 
-describe("UnusedToolsDetector: Not analysed (never 0)", () => {
+describe("UnusedToolsDetector: Not analyzed (never 0)", () => {
   const agentHost = session("ah", { providerId: "vscode", copilotHarness: "agent-host" });
   const noInventory = session("ni", { providerId: "pi-agent" });
   const noRounds = session("nr", { turns: [{ ...withRounds([1])[0]!, usage: { ...withRounds([1])[0]!.usage, roundsCount: undefined as never } }], toolInventory: linear() });
@@ -234,7 +234,7 @@ describe("UnusedToolsDetector: Not analysed (never 0)", () => {
     expect(opportunities[0]!.coverage.notAnalysed).toHaveLength(3);
   });
 
-  it("lists a group whose tokens are unknown under Not analysed with the reason, never as 0 tokens", () => {
+  it("lists a group whose tokens are unknown under Not analyzed with the reason, never as 0 tokens", () => {
     const broken = session("br", { turns: withRounds([3]), toolInventory: [tool("mcp__jira__find", null)] });
 
     const { opportunities, notAnalysed } = detector.detect(savingsInput([sessionInput(broken)]));
@@ -358,7 +358,7 @@ describe("UnusedToolsDetector: unpriced sessions", () => {
     ]);
   });
 
-  it("still lists a session whose tool sizes are unknown under Not analysed, priced or not", () => { // codespell:ignore analysed
+  it("still lists a session whose tool sizes are unknown under Not analyzed, priced or not", () => {
     const broken = local("p3", [3], [tool("mcp__jira__find", null)]);
 
     const { opportunities, notAnalysed } = detector.detect(savingsInput([sessionInput(broken, { channel: unpriced })]));

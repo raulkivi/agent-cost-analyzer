@@ -30,26 +30,26 @@ async function tabTo(user: ReturnType<typeof userEvent.setup>, target: HTMLEleme
 }
 
 describe("U5 by keyboard", () => {
-  it("Tab reaches a row's Analyse, Enter sends one message, and the button reads Added to chat and is skipped", async () => {
+  it("Tab reaches a row's Analyze, Enter sends one message, and the button reads Added to chat and is skipped", async () => {
     const user = userEvent.setup();
     const port = new FakeAppHostPort();
     render(<SessionPickerView port={port} brand={brand} result={ok(list)} />);
-    const first = screen.getByRole("button", { name: "Analyse session 7f3a9c2e" });
+    const first = screen.getByRole("button", { name: "Analyze session 7f3a9c2e" });
     await tabTo(user, first);
     await user.keyboard("{Enter}");
-    expect(port.calls.filter((call) => call.method === "sendMessage").map((call) => call.args[0])).toEqual(["Analyse session 7f3a9c2e"]);
+    expect(port.calls.filter((call) => call.method === "sendMessage").map((call) => call.args[0])).toEqual(["Analyze session 7f3a9c2e"]);
     const sent = await screen.findByRole("button", { name: "Added to chat: session 7f3a9c2e" });
     expect(sent).toBeDisabled();
     // The next Tab lands on the next row's button, not on the disabled one.
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Analyse session 5b91d0c4" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Analyze session 5b91d0c4" }));
   });
 
   it("Space works too, and the row itself is not a control", async () => {
     const user = userEvent.setup();
     const port = new FakeAppHostPort();
     render(<SessionPickerView port={port} brand={brand} result={ok(list)} />);
-    await tabTo(user, screen.getByRole("button", { name: "Analyse session 5b91d0c4" }), 3);
+    await tabTo(user, screen.getByRole("button", { name: "Analyze session 5b91d0c4" }), 3);
     await user.keyboard(" ");
     expect(await screen.findByRole("button", { name: "Added to chat: session 5b91d0c4" })).toBeDisabled();
     expect(screen.getAllByRole("button")).toHaveLength(2);

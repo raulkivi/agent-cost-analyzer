@@ -34,7 +34,7 @@ Every spec runs in Claude light and Claude dark (`inEachClaudeSet`), with axe in
 | A24 2.3 two currencies: U9 tile lines and the Currency control (AI Credits \| USD, AI Credits selected, chart unit switches); U10 cells and Together; U11 headings and the single Not explained tile | `specs/u9-project.spec.ts`, `specs/u10-project-chain.spec.ts`, `specs/u11-cost-change.spec.ts` |
 | A24 2.4 U9 → U1: kicker, Back to cost over time, currency kept, focus on the session row, no model turn | `specs/u9-project.spec.ts` |
 | A24 2.5 U10 → U9 → U1: tool call per level, kickers, trail, Back with focus return at each level, no model turn | `specs/u10-project-chain.spec.ts` |
-| A24 2.5 "Ask about this session" sends only `Analyse session <id>` | `specs/u10-project-chain.spec.ts` |
+| A24 2.5 "Ask about this session" sends only `Analyze session <id>` | `specs/u10-project-chain.spec.ts` |
 | A24 2.6 no projects (separate fixture home): what the real server answers, see below | `specs/u10-project-chain.spec.ts` |
 | A24 2.7 U11 for a project and for a repository: period tiles, Change, Not explained, waterfall, model table | `specs/u11-cost-change.spec.ts` |
 | A24 2.8 waterfall: a fall is green, a rise is red, neither is blue, each with its written sign | `specs/u11-cost-change.spec.ts` |
@@ -58,10 +58,10 @@ Every spec runs in Claude light and Claude dark (`inEachClaudeSet`), with axe in
 | A29 board 6 / §9.2 Q16 U15 on another model: "estimate" and "Simulated" tags, replay coverage, turns not replayed, self-check count | `specs/u14-u15-billing.spec.ts` |
 | A29 board 15 U15 at 360 px, plain and simulated: no sideways scroll | `specs/u14-u15-billing.spec.ts` |
 | ST13 (step 10.20) U4 with subagent runs: the sub-line, the Agent filter, the runs list with an unread reason and a flag, canceled calls, 640 and 320 px; U3 names the run on a finding; Claude light and dark, VS Code light, dark and High Contrast | `specs/st13-subagent-audit.spec.ts` |
-| A30 U5 list: rows with title, short id, turns, model and no cost; an Analyse button on every row; the hint that only the fixed text is sent | `specs/a30-audit-picker.spec.ts` |
-| A30 U5 Analyse sends exactly one message matching `Analyse session <id>` (no title, no other host call), the button turns into a disabled Added to chat with the press-send hint, and pressing it again sends nothing; by keyboard too | `specs/a30-audit-picker.spec.ts` |
-| A30 U5 the host declines (owner, 2026-11-11, §9.2 Q7: try, then fall back): that row reads "Ask in the chat: Analyse session <id>" in place of its button, the other rows keep Analyse, one attempt only; 360 px with no sideways scroll | `specs/a30-audit-picker.spec.ts` |
-| A30 U5 in a VS Code host (recorded capabilities with no `message`, one VS Code set): Analyse on every row, the click sends the fixed template, then Added to chat | `specs/a30-audit-picker.spec.ts` |
+| A30 U5 list: rows with title, short id, turns, model and no cost; an Analyze button on every row; the hint that only the fixed text is sent | `specs/a30-audit-picker.spec.ts` |
+| A30 U5 Analyze sends exactly one message matching `Analyze session <id>` (no title, no other host call), the button turns into a disabled Added to chat with the press-send hint, and pressing it again sends nothing; by keyboard too | `specs/a30-audit-picker.spec.ts` |
+| A30 U5 the host declines (owner, 2026-11-11, §9.2 Q7: try, then fall back): that row reads "Ask in the chat: Analyze session <id>" in place of its button, the other rows keep Analyze, one attempt only; 360 px with no sideways scroll | `specs/a30-audit-picker.spec.ts` |
+| A30 U5 in a VS Code host (recorded capabilities with no `message`, one VS Code set): Analyze on every row, the click sends the fixed template, then Added to chat | `specs/a30-audit-picker.spec.ts` |
 | A30 U5 no match: "No sessions match" and what to try, no button; 360 px with no sideways scroll | `specs/a30-audit-picker.spec.ts` |
 | A30 U4 session and rollup: tiles with the failure rate Unknown (never 0 %) where no tool call is recorded, recovery cost labelled "tokens, not AI Credits", no chart without days, a display-only sessions table, no host call; 360 px | `specs/a30-audit-picker.spec.ts` |
 | A32 U14 issued statement with a diff (canned result): Issued status, the amber "the issued copy stays the statement of record" alert, changed, added ("no earlier figure") and removed lines, per-currency totals, what else changed, no control but the three scrollable tables, no host call; a re-run that matches; 360 px | `specs/a32-coverage-gaps.spec.ts` |
@@ -80,7 +80,7 @@ Not in a fake host:
 - **A24 2.3, two currencies in U11.** U11 uses the priced basis and the fixture's AI Credits are billed, not priced, so U11 has one block. `cost-variance.test.ts` covers two blocks.
 - **A24 2.9, U9's own fullscreen layout.** Task A31 builds it. The spec asserts only that U9 renders in fullscreen without scrolling sideways.
 - **A29 board 3 and 5, an issued statement with a diff and an estimate range.** The fixture home has no issued statement (issuing is an app action) and only 4 priced active days, under the 5 an estimate needs, so the real server gives a draft and a refusal. Since A32 the built view shows both from canned results in `specs/a32-coverage-gaps.spec.ts`; `StatementView.test.tsx` and `EstimateView.test.tsx` cover them too.
-- **Claude Desktop's own chrome, the VS Code sets, A16 §1 and A24 §1.** Step 10.17 G4 and G6 cover the VS Code rows in Copilot Chat. The harness runs VS Code sets (`hostKind: "vscode"`); only the A30 U5 VS Code row uses one, to show that a host advertising no `message` still gets Analyse. G4 (A33, `copilot-increment3-views.e2e.ts`) pressed it in real Copilot Chat on VS Code 1.146: the message is accepted and lands in the chat input, unsent, until the user presses Enter (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/mcp-apps.md §6.1). <!-- codespell:ignore analyse -->
+- **Claude Desktop's own chrome, the VS Code sets, A16 §1 and A24 §1.** Step 10.17 G4 and G6 cover the VS Code rows in Copilot Chat. The harness runs VS Code sets (`hostKind: "vscode"`); only the A30 U5 VS Code row uses one, to show that a host advertising no `message` still gets Analyze. G4 (A33, `copilot-increment3-views.e2e.ts`) pressed it in real Copilot Chat on VS Code 1.146: the message is accepted and lands in the chat input, unsent, until the user presses Enter (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/mcp-apps.md §6.1).
 
 ## Adding a spec
 

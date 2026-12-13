@@ -237,7 +237,7 @@ describe("savingsOpportunitySchema", () => {
     expect(() => savingsOpportunitySchema.parse(opportunity({ perWeek: sim, perWindow: sim }))).toThrow(/simulated/);
   });
 
-  it("rejects more analysed sessions than sessions in the window", () => {
+  it("rejects more analyzed sessions than sessions in the window", () => {
     expect(() => savingsOpportunitySchema.parse(opportunity({ coverage: { sessionsInWindow: 1, sessionsAnalysed: 2, notAnalysed: [] } }))).toThrow(/sessionsAnalysed/);
   });
 
@@ -332,14 +332,14 @@ describe("notAnalysedGapTexts", () => {
 
   it("writes one the gap phrase per merged reason", () => {
     expect(notAnalysedGapTexts(coverage([{ reason: "no inventory", sessions: 3 }, { reason: "no inventory", sessions: 2 }, { reason: "no trace", sessions: 1 }]))).toEqual([
-      "5 not analysed: no inventory", // codespell:ignore analysed
-      "1 not analysed: no trace", // codespell:ignore analysed
+      "5 not analyzed: no inventory",
+      "1 not analyzed: no trace",
     ]);
   });
 
   it("drops a trailing full stop so a separator never follows one (no '.;' or '. ·')", () => {
     const phrases = notAnalysedGapTexts(coverage([{ reason: "so unused tools can't be found.", sessions: 2 }, { reason: "Ends with an ellipsis...", sessions: 1 }]));
-    expect(phrases).toEqual(["2 not analysed: so unused tools can't be found", "1 not analysed: Ends with an ellipsis"]); // codespell:ignore analysed
+    expect(phrases).toEqual(["2 not analyzed: so unused tools can't be found", "1 not analyzed: Ends with an ellipsis"]);
     for (const phrase of phrases) expect(phrase).not.toMatch(/\.$/);
   });
 

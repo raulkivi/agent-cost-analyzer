@@ -56,7 +56,7 @@ function expectInert(container: HTMLElement, fake: FakeAppHostPort): void {
   expect(container.querySelector("img, script, iframe, a")).toBeNull();
   expect(JSON.stringify(fake.calls)).not.toContain(SECRET);
   expect(fake.calls.filter((call) => call.method === "openLink" || call.method === "updateModelContext")).toEqual([]);
-  for (const call of fake.calls.filter((entry) => entry.method === "sendMessage")) expect(call.args[0]).toBe("Analyse session 7f3a9c2e");
+  for (const call of fake.calls.filter((entry) => entry.method === "sendMessage")) expect(call.args[0]).toBe("Analyze session 7f3a9c2e");
 }
 
 describe("U9-U11 with logged text planted in every field", () => {

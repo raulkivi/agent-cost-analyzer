@@ -74,9 +74,9 @@ describe("SavingsView (U18)", () => {
     expect(within(section).queryByRole("button")).toBeNull();
   });
 
-  it("lists Not analysed rows with their reason and session count", () => {
+  it("lists Not analyzed rows with their reason and session count", () => {
     setup();
-    const section = screen.getByRole("heading", { level: 2, name: "Not analysed" }).closest("section")!;
+    const section = screen.getByRole("heading", { level: 2, name: "Not analyzed" }).closest("section")!;
     expect(within(section).getByText("no request trace")).toBeInTheDocument();
     expect(within(section).getByText("7 sessions")).toBeInTheDocument();
   });
@@ -285,7 +285,7 @@ describe("SavingsView security (plan §6)", () => {
     expect(new Set(calls.map(([tool]) => tool))).toEqual(new Set(["get_session_cost", "get_turn_series", "get_turn", "replay_session"]));
     expect(calls.find(([tool]) => tool === "replay_session")![1]).toEqual({ sessionId: "9d02e4c1", model: "claude-haiku-5.5", provider: "vscode" });
     // The one message is U1's own "Analyse session <id>" (existing AskAboutSession), never U18's.
-    expect(port.calls.filter((call) => call.method === "sendMessage").map((call) => call.args[0])).toEqual(["Analyse session 4b81d0aa"]);
+    expect(port.calls.filter((call) => call.method === "sendMessage").map((call) => call.args[0])).toEqual(["Analyze session 4b81d0aa"]);
     expect(port.calls.filter((call) => ["openLink", "updateModelContext"].includes(call.method))).toEqual([]);
   });
 

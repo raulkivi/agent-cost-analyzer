@@ -61,7 +61,7 @@ describe("expectedRow and expectedListName", () => {
       title: "Model switched mid-session",
       subject: "a to b",
       amount: "up to $3.20 per week",
-      coverage: "1 of 5 sessions; 4 not analysed: No usage records", // codespell:ignore analysed
+      coverage: "1 of 5 sessions; 4 not analyzed: No usage records",
     });
   });
 

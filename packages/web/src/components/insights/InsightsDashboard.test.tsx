@@ -406,7 +406,7 @@ describe("InsightsDashboard", () => {
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
 
     expect(signals[0].aborted).toBe(true);
-    expect(screen.getByRole("heading", { name: "Loading cancelled" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Loading canceled" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Retry" }));
 

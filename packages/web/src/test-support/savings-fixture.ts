@@ -5,10 +5,10 @@ import type { SavingsAmount, SavingsOpportunity, SavingsReport } from "@agent-co
 // Invented figures shaped like the SR11 boards (docs/plans/mockups/savings-report).
 export const SAVINGS_FIXTURE_NOW = new Date("2026-11-13T12:00:00.000Z");
 
-const coverage = (analysed: number, total: number, reason?: string) => ({
+const coverage = (analyzed: number, total: number, reason?: string) => ({
   sessionsInWindow: total,
-  sessionsAnalysed: analysed,
-  notAnalysed: reason && total > analysed ? [{ reason, sessions: total - analysed }] : [],
+  sessionsAnalysed: analyzed,
+  notAnalysed: reason && total > analyzed ? [{ reason, sessions: total - analyzed }] : [],
 });
 
 export function range(low: number, high: number, currency: "AI_CREDITS" | "USD" = "AI_CREDITS", version = "github-copilot@2026-10-01"): SavingsAmount {

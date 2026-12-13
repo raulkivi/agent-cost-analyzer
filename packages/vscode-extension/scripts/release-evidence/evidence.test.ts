@@ -62,7 +62,7 @@ describe("copilotTestTitle and testIdOf (stable ids, so a renamed test can't dro
     ["A16 U1 session cost", "A16 U1"],
     ["A16 keyboard Tab and Enter", "A16 keyboard"],
     ["A33 U12.compare replay on other models", "A33 U12.compare"],
-    ["A33 U5.analyse one row's Analyse", "A33 U5.analyse"],
+    ["A33 U5.analyse one row's Analyze", "A33 U5.analyse"], // codespell:ignore analyse
     ["SR21 U18 savings report", "SR21 U18"],
   ])("reads a checklist row id from %j", (title, id) => {
     expect(testIdOf(title)).toBe(id);

@@ -10,7 +10,7 @@ export const E5_BEATS = [
   { label: "open the top row: its sessions", beatMs: 1_500 },
   { label: "open the unused-tools row: its tools", beatMs: 1_700 },
   { label: "close the detail, tick Include simulated", beatMs: 600 },
-  { label: "scroll to Not analysed", beatMs: 1_000 }, // codespell:ignore analysed
+  { label: "scroll to Not analyzed", beatMs: 1_000 },
 ] as const;
 
 // Pauses only; pointer glides, clicks and the panel's own load time come on top of this,

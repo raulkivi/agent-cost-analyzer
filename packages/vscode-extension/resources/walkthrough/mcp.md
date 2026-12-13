@@ -19,7 +19,7 @@ whichever model the chat uses:
 
 - costs: tokens, AI Credits and cache use per session, turn and day;
 - tool calls and their outcomes;
-- findings: security, anomaly and behaviour-change flags, with excerpts;
+- findings: security, anomaly and behavior-change flags, with excerpts;
 - turn text: your prompts and the responses.
 
 Secrets found in that text are redacted first, and the text is cut to a

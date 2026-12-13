@@ -180,7 +180,7 @@
         "anthropic-api-news-fable-5-mythos-5",
         "anthropic-api-notes-2026-09-01-fable-5-1"
       ],
-      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2026-06-09 at $10/$50; the 2026-09-01 notes keep 0.1x cache reads for models other than Fable 5.1 and Mythos 5.1. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2026-06-09 at $10/$50; the 2026-09-01 notes keep 0.1x cache reads for models other than Fable 5.1 and Mythos 5.1. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-fable-5.1:2026-10-01",
@@ -205,7 +205,7 @@
         "anthropic-api-notes-2026-09-01-fable-5-1-price",
         "anthropic-api-notes-2026-09-01-fable-5-1"
       ],
-      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2026-09-01 at $10/$50 with cache reads at 0.025x ($0.25). cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2026-09-01 at $10/$50 with cache reads at 0.025x ($0.25). cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-haiku-4.5:2026-10-01",
@@ -229,7 +229,7 @@
         "anthropic-api-pricing-cache-reads",
         "anthropic-api-news-haiku-4-5"
       ],
-      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2025-10-15 at $1/$5. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2025-10-15 at $1/$5. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-haiku-5.5:2026-10-07",
@@ -262,7 +262,7 @@
         "anthropic-api-pricing-long-context",
         "anthropic-api-news-haiku-5-5"
       ],
-      "note": "Launched 2026-10-07, so no earlier price. Priced by prompt length: the first tier covers prompts up to 100,000 tokens, counting cache reads and writes; the 1-hour write is not in the launch announcement and comes from the pricing page (2x input). cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "Launched 2026-10-07, so no earlier price. Priced by prompt length: the first tier covers prompts up to 100,000 tokens, counting cache reads and writes; the 1-hour write is not in the launch announcement and comes from the pricing page (2x input). cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-mythos-5:2026-10-01",
@@ -287,7 +287,7 @@
         "anthropic-api-news-fable-5-mythos-5",
         "anthropic-api-notes-2026-09-01-fable-5-1"
       ],
-      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2026-06-09 with Fable 5 at $10/$50; limited availability (verified organizations). cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2026-06-09 with Fable 5 at $10/$50; limited availability (verified organizations). cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-mythos-5.1:2026-10-01",
@@ -312,7 +312,7 @@
         "anthropic-api-notes-2026-09-01-fable-5-1-price",
         "anthropic-api-notes-2026-09-01-fable-5-1"
       ],
-      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2026-09-01 with Fable 5.1 at $10/$50, cache reads 0.025x ($0.25); limited availability (verified organizations). cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2026-09-01 with Fable 5.1 at $10/$50, cache reads 0.025x ($0.25); limited availability (verified organizations). cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-opus-4.5:2026-10-01",
@@ -336,7 +336,7 @@
         "anthropic-api-pricing-cache-reads",
         "anthropic-api-news-opus-4-5"
       ],
-      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2025-11-24 at $5/$25. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2025-11-24 at $5/$25. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-opus-4.6:2026-10-01",
@@ -360,7 +360,7 @@
         "anthropic-api-pricing-cache-reads",
         "anthropic-api-notes-2026-04-16-opus-4-7"
       ],
-      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. $5/$25 per the 2026-04-16 notes (Opus 4.7 at \"the same ... pricing as Opus 4.6\"). Long-context (over 200k) premium no longer applies: the pricing page says Claude 4.6 and later models get the full 1M context at standard pricing. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. $5/$25 per the 2026-04-16 notes (Opus 4.7 at \"the same ... pricing as Opus 4.6\"). Long-context (over 200k) premium no longer applies: the pricing page says Claude 4.6 and later models get the full 1M context at standard pricing. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-opus-4.7:2026-10-01",
@@ -384,7 +384,7 @@
         "anthropic-api-pricing-cache-reads",
         "anthropic-api-notes-2026-04-16-opus-4-7"
       ],
-      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2026-04-16 at $5/$25. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2026-04-16 at $5/$25. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-opus-4.8:2026-10-01",
@@ -408,7 +408,7 @@
         "anthropic-api-pricing-cache-reads",
         "anthropic-api-notes-2026-07-24-opus-5"
       ],
-      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. $5/$25 per the 2026-07-24 notes (Opus 5 at \"the same pricing as Claude Opus 4.8\"). cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. $5/$25 per the 2026-07-24 notes (Opus 5 at \"the same pricing as Claude Opus 4.8\"). cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-opus-4.8-fast:2026-11-05",
@@ -433,7 +433,7 @@
         "anthropic-api-pricing-fast-mode",
         "anthropic-api-pricing-fast-mode-caching"
       ],
-      "note": "Claude Opus 4.8 with speed \"fast\" (research preview; same id as github-copilot.json). Only today's pricing page (checked 2026-11-05) gives this fast-mode price ($10/$50 for Claude Opus 5 and Claude Opus 4.8); no dated source earlier in the window was found, so earlier fast turns price as unknown. Cache prices are derived: caching multipliers apply on top of fast mode pricing (pricing page); Anthropic does not print fast-mode cache prices. Fast mode for Opus 4.8 is deprecated with removal on 2026-11-30 (release notes, 2026-10-30); that is not a price change, so the version is left open. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "Claude Opus 4.8 with speed \"fast\" (research preview; same id as github-copilot.json). Only today's pricing page (checked 2026-11-05) gives this fast-mode price ($10/$50 for Claude Opus 5 and Claude Opus 4.8); no dated source earlier in the window was found, so earlier fast turns price as unknown. Cache prices are derived: caching multipliers apply on top of fast mode pricing (pricing page); Anthropic does not print fast-mode cache prices. Fast mode for Opus 4.8 is deprecated with removal on 2026-11-30 (release notes, 2026-10-30); that is not a price change, so the version is left open. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-opus-5:2026-10-01",
@@ -457,7 +457,7 @@
         "anthropic-api-pricing-cache-reads",
         "anthropic-api-notes-2026-07-24-opus-5"
       ],
-      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2026-07-24 at $5/$25. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2026-07-24 at $5/$25. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-opus-5-fast:2026-11-05",
@@ -482,7 +482,7 @@
         "anthropic-api-pricing-fast-mode",
         "anthropic-api-pricing-fast-mode-caching"
       ],
-      "note": "Claude Opus 5 with speed \"fast\" (research preview). Only today's pricing page (checked 2026-11-05) gives this fast-mode price ($10/$50 for Claude Opus 5 and Claude Opus 4.8); no dated source earlier in the window was found, so earlier fast turns price as unknown. Cache prices are derived: caching multipliers apply on top of fast mode pricing (pricing page); Anthropic does not print fast-mode cache prices. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "Claude Opus 5 with speed \"fast\" (research preview). Only today's pricing page (checked 2026-11-05) gives this fast-mode price ($10/$50 for Claude Opus 5 and Claude Opus 4.8); no dated source earlier in the window was found, so earlier fast turns price as unknown. Cache prices are derived: caching multipliers apply on top of fast mode pricing (pricing page); Anthropic does not print fast-mode cache prices. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-opus-5.5:2026-10-01",
@@ -506,7 +506,7 @@
         "anthropic-api-pricing-cache-reads",
         "anthropic-api-news-opus-5-5"
       ],
-      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2026-09-22 at $4/$20 with cache reads at $0.20 (0.05x). cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2026-09-22 at $4/$20 with cache reads at $0.20 (0.05x). cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-opus-5.5-fast:2026-10-01",
@@ -532,7 +532,7 @@
         "anthropic-api-pricing-fast-mode-caching",
         "anthropic-api-news-opus-5-5-fast"
       ],
-      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Claude Opus 5.5 with speed \"fast\" (the -fast id follows github-copilot.json's claude-opus-4.8-fast); $8/$40 from its 2026-09-22 launch. Cache prices are derived: Anthropic says caching multipliers apply on top of fast mode pricing, and we assume Opus 5.5's 0.05x read multiplier applies too; Anthropic does not print fast-mode cache prices. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Claude Opus 5.5 with speed \"fast\" (the -fast id follows github-copilot.json's claude-opus-4.8-fast); $8/$40 from its 2026-09-22 launch. Cache prices are derived: Anthropic says caching multipliers apply on top of fast mode pricing, and we assume Opus 5.5's 0.05x read multiplier applies too; Anthropic does not print fast-mode cache prices. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-sonnet-4.5:2026-10-01",
@@ -556,7 +556,7 @@
         "anthropic-api-pricing-cache-reads",
         "anthropic-api-news-sonnet-4-5"
       ],
-      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2025-09-29 at $3/$15; its 1M-context beta (with its long-context premium) was retired 2026-04-30, so requests are capped at 200k and there is no tier. Deprecated 2026-09-30, retiring 2026-11-30 (model deprecations page); a retirement isn't a price change, so the version is left open. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2025-09-29 at $3/$15; its 1M-context beta (with its long-context premium) was retired 2026-04-30, so requests are capped at 200k and there is no tier. Deprecated 2026-09-30, retiring 2026-11-30 (model deprecations page); a retirement isn't a price change, so the version is left open. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-sonnet-4.6:2026-10-01",
@@ -580,7 +580,7 @@
         "anthropic-api-pricing-cache-reads",
         "anthropic-api-news-sonnet-4-6"
       ],
-      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2026-02-17 at $3/$15; full 1M context at standard pricing (pricing page, long context). cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2026-02-17 at $3/$15; full 1M context at standard pricing (pricing page, long context). cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-sonnet-5:2026-10-01",
@@ -604,7 +604,7 @@
         "anthropic-api-pricing-cache-reads",
         "anthropic-api-notes-2026-08-10-sonnet-5"
       ],
-      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Introductory $2/$10 made the standard price on 2026-08-10; the planned 2026-09-01 rise to $3/$15 did not happen. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Introductory $2/$10 made the standard price on 2026-08-10; the planned 2026-09-01 rise to $3/$15 did not happen. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-sonnet-5.5:2026-10-01",
@@ -631,7 +631,7 @@
         "anthropic-api-notes-2026-10-07-sonnet-5-5-cache",
         "anthropic-api-news-haiku-5-5-sonnet-cut"
       ],
-      "note": "Launched 2026-09-28 at $2/$10; cache reads were $0.20 (0.1x) until the 2026-10-07 cut, per the release notes, which also say cache writes and all other prices were unchanged. The Sonnet 5.5 announcement page now shows the later $0.10 read price. The cut's time of day isn't published; the boundary is 2026-10-07 00:00 UTC. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "Launched 2026-09-28 at $2/$10; cache reads were $0.20 (0.1x) until the 2026-10-07 cut, per the release notes, which also say cache writes and all other prices were unchanged. The Sonnet 5.5 announcement page now shows the later $0.10 read price. The cut's time of day isn't published; the boundary is 2026-10-07 00:00 UTC. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-sonnet-5.5:2026-10-07",
@@ -656,7 +656,7 @@
         "anthropic-api-notes-2026-10-07-sonnet-5-5-cache",
         "anthropic-api-news-haiku-5-5-sonnet-cut"
       ],
-      "note": "Cache reads cut to $0.10 (0.05x) on 2026-10-07 (\"starting today\"); everything else unchanged. The cut's time of day isn't published; the boundary is 2026-10-07 00:00 UTC. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "Cache reads cut to $0.10 (0.05x) on 2026-10-07 (\"starting today\"); everything else unchanged. The cut's time of day isn't published; the boundary is 2026-10-07 00:00 UTC. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     }
   ]
 }

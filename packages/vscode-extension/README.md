@@ -63,7 +63,7 @@ reads those and Copilot Chat.
   Credits, its coverage and **Copy text**. It adds no total and changes no
   setting or file.
 
-  ![The Savings tab: a row's sessions with title, date and saving, an unused-tools row listing its tools with estimated tokens, Include simulated and the Not analysed list](https://raw.githubusercontent.com/raulkivi/agent-cost-analyzer/main/docs/images/demo/e5-savings.gif) <!-- codespell:ignore analysed -->
+  ![The Savings tab: a row's sessions with title, date and saving, an unused-tools row listing its tools with estimated tokens, Include simulated and the Not analyzed list](https://raw.githubusercontent.com/raulkivi/agent-cost-analyzer/main/docs/images/demo/e5-savings.gif)
 - **Replay on another model.** Pick a model in **Replay on** to see what a
   session would have cost about there, beside what it did cost, in
   Simulated columns with a summary of coverage and assumptions. **Compare
@@ -86,7 +86,7 @@ reads those and Copilot Chat.
   the chat: session cost, spend by day and model, findings, cost over time
   by repository or project, a repository comparison, why a cost changed,
   price changes, replay on other models, the tool-call audit of a session
-  and across sessions, a session list whose **Analyse** button asks about
+  and across sessions, a session list whose **Analyze** button asks about
   a session, and the ranked savings.
 
   ![Copilot agent mode answers "What drove my spend this week?" with the cost rollup view in the chat; drilling into the top session and a turn, then Back](https://raw.githubusercontent.com/raulkivi/agent-cost-analyzer/main/docs/images/demo/e9-ask-copilot.gif)

@@ -56,7 +56,7 @@ function registerEstimateTool(server: McpServer, estimates: EstimateQueries, gua
     {
       title: "Estimate the cost of planned work",
       description:
-        "Use to estimate what planned work on one project (id from list_projects) or repository (key from list_repositories) will cost: a p50–p90 range in USD at today's prices, never a single number, labelled \"estimate\". " +
+        "Use to estimate what planned work on one project (id from list_projects) or repository (key from list_repositories) will cost: a p50–p90 range in USD at today's prices, never a single number, labeled \"estimate\". " +
         "It is the median and 90th-percentile cost per active day (or per session) in the last 4 or 12 weeks × the planned active days (or sessions); days or sessions with any unpriced turn are left out and counted. " +
         "With fewer than 5 known days or sessions there is no range: `refusal` says why. AI Credits are converted at 1 AI Credit = $0.01. " +
         "With `model`, it estimates on that model instead: every session of the target in the window is replayed on it (as replay_session does) and the unit costs are the simulated ones, priced on each session's own channel as of when it ran (pricing \"as-of-use\"). Those figures are Simulated (same conversation and token counts assumed); `simulation` gives the method, the sessions and turns replayed, the rest by reason, how many self-checks passed, and the assumptions.",

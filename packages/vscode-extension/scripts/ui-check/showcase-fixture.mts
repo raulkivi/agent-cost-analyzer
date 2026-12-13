@@ -68,7 +68,7 @@ const OTHERS: SessionPlan[] = [
   { title: "Rename config keys", model: "claude-haiku-5", turns: 2, daysAgo: 3, hour: 15 },
   { title: "Investigate memory leak in the worker", model: "claude-opus-5", turns: 8, daysAgo: 4, hour: 13 },
   { title: "Add dark mode toggle", model: "gpt-5.1", turns: 5, daysAgo: 5, hour: 9 },
-  { title: "Summarise open TODOs", model: "gpt-5-mini", turns: 2, daysAgo: 5, hour: 17 },
+  { title: "Summarize open TODOs", model: "gpt-5-mini", turns: 2, daysAgo: 5, hour: 17 },
   { title: "Migrate settings to TOML", model: "claude-sonnet-5", turns: 6, daysAgo: 6, hour: 10 },
   { title: "Speed up CI cache", model: "claude-sonnet-5", turns: 4, daysAgo: 7, hour: 14 },
   { title: "Add pagination to the orders API", model: "gpt-5.1", turns: 7, daysAgo: 7, hour: 11 },

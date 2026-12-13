@@ -47,7 +47,7 @@ export function readSavings(): Promise<SavingsScreen> {
           amount: text(row.querySelector(".savings-amount-text")),
         })),
       ),
-      notAnalysed: Array.from(tab?.querySelectorAll("ul[aria-label='Not analysed'] > li") ?? []).map((item) => (item.textContent ?? "").trim()),
+      notAnalysed: Array.from(tab?.querySelectorAll("ul[aria-label='Not analyzed'] > li") ?? []).map((item) => (item.textContent ?? "").trim()),
       text: tab?.textContent ?? "",
     };
   });

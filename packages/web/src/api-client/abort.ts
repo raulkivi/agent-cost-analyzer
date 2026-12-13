@@ -3,7 +3,7 @@
 // What a call rejects with when its AbortSignal fires: the same AbortError
 // fetch rejects with, so the HTTP and webview transports look alike.
 export function abortError(): Error {
-  return new DOMException("The request was cancelled.", "AbortError");
+  return new DOMException("The request was canceled.", "AbortError");
 }
 
 export function isAbortError(error: unknown): boolean {

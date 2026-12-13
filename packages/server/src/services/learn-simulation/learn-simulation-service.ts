@@ -27,7 +27,7 @@ export class UnknownModelError extends Error {
   }
 }
 
-const NOT_SIMULATED = "Not simulated: caching behaviour isn't documented";
+const NOT_SIMULATED = "Not simulated: caching behavior isn't documented";
 const TOTAL_UNKNOWN = "At least one turn's cost is unknown for this vendor.";
 const DEFAULT_VENDOR_ID = "anthropic";
 // D3's fallback when the user has no Analyze usage to pick from.

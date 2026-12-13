@@ -576,7 +576,7 @@
         "anthropic-pc-pricing-1h",
         "anthropic-pc-tier-length"
       ],
-      "note": "Added to the github/docs price table in eb975b9 (2026-10-07). Unchanged through cc0c29a (2026-10-26), the last commit to the table as of 2026-11-05. Until github/docs 8e7396e (2026-10-28) the docs page's Anthropic table had no tier or threshold columns, so it showed this model's two rows unlabelled; the table's data gives the 100K threshold. extendedCacheWriteUsdPerM (1-hour cache write) is 2x the input price, from Anthropic's prompt-caching docs; GitHub's table has no 1-hour column."
+      "note": "Added to the github/docs price table in eb975b9 (2026-10-07). Unchanged through cc0c29a (2026-10-26), the last commit to the table as of 2026-11-05. Until github/docs 8e7396e (2026-10-28) the docs page's Anthropic table had no tier or threshold columns, so it showed this model's two rows unlabeled; the table's data gives the 100K threshold. extendedCacheWriteUsdPerM (1-hour cache write) is 2x the input price, from Anthropic's prompt-caching docs; GitHub's table has no 1-hour column."
     },
     {
       "id": "github-copilot:claude-sonnet-4:2026-10-01",

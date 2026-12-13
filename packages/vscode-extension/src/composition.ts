@@ -105,7 +105,7 @@ export function composeExtension({
   // no Copilot data rather than a guess at this machine's defaults.
   const userDataDir = userDataDirFromGlobalStorage(globalStoragePath);
   if (userDataDir === null) {
-    console.warn(`AI Credits Analyzer: unrecognised VS Code storage layout "${globalStoragePath}"; no Copilot logs will be read`);
+    console.warn(`AI Credits Analyzer: unrecognized VS Code storage layout "${globalStoragePath}"; no Copilot logs will be read`);
   }
   const logPaths = copilotLogPathsFromUserDataDir(userDataDir);
   // The §3.5 timing marks and the webview's answered requests, read by the

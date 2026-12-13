@@ -741,7 +741,7 @@ function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostCo
           <Blueprint className="audit-section">
             <div className="card-kicker">Signals to review</div>
             <p className="text-muted text-xs m-0">
-              Rule-based security signals, statistical anomalies and behaviour changes. Each is a prompt to look, not a verdict.
+              Rule-based security signals, statistical anomalies and behavior changes. Each is a prompt to look, not a verdict.
             </p>
             <FindingsTable
               findings={view.findings}

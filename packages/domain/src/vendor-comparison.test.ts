@@ -21,7 +21,7 @@ describe("vendorProfileSummarySchema", () => {
         modelId: "kimi",
         displayName: "Kimi",
         simulated: false,
-        reason: "Not simulated: caching behaviour isn't documented",
+        reason: "Not simulated: caching behavior isn't documented",
       },
     ],
     assumptions: [{ text: "a", confidence: "unknown" }],

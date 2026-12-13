@@ -71,7 +71,7 @@ describe("toFindingsViewModel summary and tiles", () => {
 describe("toFindingsViewModel filters", () => {
   it("selects All when no filter is set", () => {
     const vm = toFindingsViewModel(result([finding()]), {});
-    expect(vm.kindOptions.map((option) => option.label)).toEqual(["All", "Security", "Anomaly", "Behaviour change", "Price change"]);
+    expect(vm.kindOptions.map((option) => option.label)).toEqual(["All", "Security", "Anomaly", "Behavior change", "Price change"]);
     expect(vm.kindOptions.filter((option) => option.selected).map((option) => option.value)).toEqual(["all"]);
     expect(vm.severityOptions.filter((option) => option.selected).map((option) => option.value)).toEqual(["all"]);
     expect(vm.filterText).toBeUndefined();

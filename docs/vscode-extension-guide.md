@@ -1,6 +1,6 @@
 # AI Credits Analyzer: extension guide
 
-**Last changed:** 2026-12-13 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-14 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 AI Credits Analyzer is a VS Code extension that shows where your GitHub
 Copilot Chat tokens and AI Credits go. It reads the logs Copilot Chat
@@ -279,7 +279,7 @@ a row, the labels (**up to**, range, **estimate**, **inferred**, **Not
 priced**, **Simulated**) and the checks are in the User Guide's
 [The savings report](UserGuide.md#the-savings-report).
 
-![The Savings tab: a row's sessions with title, date and saving, an unused-tools row listing its tools with estimated tokens, Include simulated and the Not analysed list](images/demo/e5-savings.gif) <!-- codespell:ignore analysed -->
+![The Savings tab: a row's sessions with title, date and saving, an unused-tools row listing its tools with estimated tokens, Include simulated and the Not analyzed list](images/demo/e5-savings.gif)
 
 What differs in the panel:
 
@@ -287,7 +287,7 @@ What differs in the panel:
   **Today's prices**. There is no Provider filter.
 - **Checks for Copilot.** Unused tools (local sessions with debug logging;
   an Agent Host session gives only a total, so it is listed under **Not
-  analysed**), cache lost after an idle gap or with no gap, a model
+  analyzed**), cache lost after an idle gap or with no gap, a model
   switched mid-session, repeated failed tool calls (where Copilot logged
   the outcome) and, with **Include simulated**, a cheaper model.
 - **Cheaper model.** Replays use the extension's bundled price book. Off
@@ -638,7 +638,7 @@ or for you.
 | `get_session_audit` | One session's tool-call audit, split by main agent and subagent runs |
 | `list_tool_calls` | One session's tool calls, filtered and paged |
 | `get_audit_rollup` | Tool-call totals split by main agent and subagents, top failing commands and per-day counts across sessions |
-| `list_findings` | Security, anomaly and behaviour-change findings, with redacted evidence |
+| `list_findings` | Security, anomaly and behavior-change findings, with redacted evidence |
 | `list_repositories` | The repositories your Copilot sessions ran in, with sessions, turns and AI Credits (folder names only for local ones) |
 | `list_projects` | No projects here: projects are edited in the standalone Agent Cost Analyzer app, and it says so |
 | `get_price_book` | The dated GitHub Copilot and API prices the extension prices turns with |
@@ -678,8 +678,8 @@ with the server's name in front of it; the tool is the same:
 | What a session would have cost on other models | `compare_models_for_session`, `replay_session` | Each model's simulated total beside the measured one, with the own-model check; one model's replay turn by turn with the self-check, a chart and the turns not replayed. **Simulated** |
 | When prices changed | `get_price_changes` | A timeline of documented and inferred price changes, with % per token type, sources and, for an inferred change, the weekly billed-against-priced figures |
 | Why tool calls failed | `get_session_audit`, `get_audit_rollup` | The failure rate, failure categories, recovery cost in tokens, retried commands and calls by tool; over a date range also failed calls per day, top failing commands and the sessions |
-| Which session to look at | `list_sessions` | A list of sessions with an **Analyse** button per row |
-| How to spend less | `get_savings_report` | **Possible savings**: the ranked changes, each with its amount per week as a range or "up to" and a bar, its coverage and the **estimate** or **inferred** tag where it applies; a **Simulated** section; what was not analysed and why |
+| Which session to look at | `list_sessions` | A list of sessions with an **Analyze** button per row |
+| How to spend less | `get_savings_report` | **Possible savings**: the ranked changes, each with its amount per week as a range or "up to" and a bar, its coverage and the **estimate** or **inferred** tag where it applies; a **Simulated** section; what was not analyzed and why |
 
 The billing tools (`get_statement`, `estimate_cost`) and their views are in
 the standalone app only, as is `get_monthly_allowance`.
@@ -702,13 +702,13 @@ What you can click:
   place; **Back to cost rollup** returns.
 - **The kind and minimum severity filters** in the findings view ask the
   server again. Evidence stays collapsed until you open it.
-- **Ask about this session** (spend view) puts `Analyse session <id>` in
+- **Ask about this session** (spend view) puts `Analyze session <id>` in
   the chat input; press Enter to send it (VS Code 1.146 doesn't send a
   view's message by itself). Only that fixed text goes to the model;
   titles, prompts and evidence never do. If Copilot Chat doesn't take the
-  message, the view shows **Ask in the chat: Analyse session <id>** for you
+  message, the view shows **Ask in the chat: Analyze session <id>** for you
   to type; it doesn't try again by itself.
-- **Analyse** (session picker) puts the same fixed text for that row's
+- **Analyze** (session picker) puts the same fixed text for that row's
   session in the chat input and then reads **Added to chat**, with the hint
   "Press send in the chat to run it.", or shows the text to type if the
   message isn't taken. **Ask about this session** reads the same after a
@@ -825,14 +825,14 @@ context, and so to whichever model the chat uses:
   (each session with its date and its saving over the window), tool or
   program names (redacted, capped) and up to 20 tools of an unused-tools
   row with estimated tokens, never titles or prompts;
-- findings: security, anomaly and behaviour-change flags, with excerpts;
+- findings: security, anomaly and behavior-change flags, with excerpts;
 - repositories: their remote names (`github.com/org/repo`), never a
   remote's credentials; a local repository by its folder name only;
 - turn text: your prompts and the model's responses.
 
 What you click inside an interactive view doesn't go to the model; only the
-fixed `Analyse session <id>` message from **Ask about this session** or the
-session picker's **Analyse** does.
+fixed `Analyze session <id>` message from **Ask about this session** or the
+session picker's **Analyze** does.
 
 Secrets found in that text are redacted first, and text is cut to a
 bounded length. The server never writes files, runs commands or reaches

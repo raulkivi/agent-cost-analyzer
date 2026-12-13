@@ -39,7 +39,7 @@ export interface AnalyseObservation {
 const collapse = (text: string) => text.replace(/\s+/g, " ").trim();
 
 export function analyseOutcome({ sessionId, turnsBefore, turnsAfter, requestTexts, inputText = "", row }: AnalyseObservation): AnalyseOutcome {
-  const message = `Analyse session ${sessionId}`;
+  const message = `Analyze session ${sessionId}`;
   const added = turnsAfter - turnsBefore;
   const shown = requestTexts.map(collapse).filter((text) => text === message).length;
   if (added > 1) return { kind: "failed", reason: `${added} new chat requests after one press` };

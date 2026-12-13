@@ -166,7 +166,7 @@ inEachClaudeSet(() => {
     expect(modelTurnsIn(host.calls)).toEqual([]);
   });
 
-  test("U18 states: Simulated off says how to ask, in text with no control; Not analysed lists reason and count; unknown amounts are Not priced, never 0", async ({ host }) => {
+  test("U18 states: Simulated off says how to ask, in text with no control; Not analyzed lists reason and count; unknown amounts are Not priced, never 0", async ({ host }) => {
     const noPrice = { known: false as const, reason: "no price for gpt-5.1-codex on 2026-10-22" };
     const unknown = row({ key: "u", rank: 2, kind: "failed-tool-calls", subject: "git", perWeek: noPrice, perWindow: noPrice });
     const view = await host.showResult("get_savings_report", savingsOutput({ opportunities: [idleRow, unknown], opportunitiesTotal: 2 }), { args: ARGS });
@@ -174,7 +174,7 @@ inEachClaudeSet(() => {
     const simulated = view.content.getByRole("region", { name: "Simulated" });
     await expect(simulated).toContainText("ask in the chat");
     await expect(simulated.getByRole("button")).toHaveCount(0);
-    const notAnalysed = view.content.getByRole("region", { name: "Not analysed" });
+    const notAnalysed = view.content.getByRole("region", { name: "Not analyzed" });
     await expect(notAnalysed).toContainText("no request trace");
     await expect(notAnalysed).toContainText("7 sessions");
     const unpriced = view.content.getByRole("list", { name: "Not priced, unranked" });

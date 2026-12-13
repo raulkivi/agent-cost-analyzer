@@ -589,7 +589,7 @@ export class FindingsView {
     return this.content.getByText(/^\d+ findings?$/);
   }
 
-  async chooseKind(label: "All" | "Security" | "Anomaly" | "Behaviour change" | "Price change"): Promise<void> {
+  async chooseKind(label: "All" | "Security" | "Anomaly" | "Behavior change" | "Price change"): Promise<void> {
     await this.content.getByRole("group", { name: "Kind", exact: true }).getByText(label, { exact: true }).click();
   }
 
@@ -788,7 +788,7 @@ export class SessionPickerView {
 
   // "Analyse session <short id>" until clicked, then "Added to chat: session <short id>".
   analyseButton(shortId: string): Locator {
-    return this.content.getByRole("button", { name: `Analyse session ${shortId}`, exact: true });
+    return this.content.getByRole("button", { name: `Analyze session ${shortId}`, exact: true });
   }
 
   sentButton(shortId: string): Locator {

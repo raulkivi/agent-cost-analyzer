@@ -221,7 +221,7 @@ const READ_PROMPTS = [
   "Write unit tests for the new parameters.",
   "Check how other endpoints name their paging fields and match them.",
   "Update the OpenAPI description.",
-  "Summarise what changed for the pull request.",
+  "Summarize what changed for the pull request.",
 ];
 const READ_TOOLS = ["grep_search", "read_file", "replace_string_in_file", "replace_string_in_file", "read_file", "replace_string_in_file", "run_in_terminal", "grep_search", "replace_string_in_file", "get_errors"];
 // 0-based turns that start a subagent run.

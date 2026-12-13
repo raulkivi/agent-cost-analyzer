@@ -132,7 +132,7 @@ describe("SavingsTab: ranked lists (D3, D4)", () => {
     for (const row of screen.getAllByTestId("savings-row")) {
       expect(row.textContent).toMatch(/\d+ of \d+ sessions/);
     }
-    expect(rowOf("claude-sonnet-5.5")).toHaveTextContent("38 of 41 sessions; 3 not analysed: no request trace");
+    expect(rowOf("claude-sonnet-5.5")).toHaveTextContent("38 of 41 sessions; 3 not analyzed: no request trace");
   });
 
   it("draws bars with a caption that they compare rows in their own list only", async () => {
@@ -157,7 +157,7 @@ describe("SavingsTab: ranked lists (D3, D4)", () => {
   });
 });
 
-describe("SavingsTab: Simulated and Not analysed", () => {
+describe("SavingsTab: Simulated and Not analyzed", () => {
   it("keeps Simulated savings in their own section, per week, labelled, unranked", async () => {
     renderTab();
     await ready();
@@ -178,11 +178,11 @@ describe("SavingsTab: Simulated and Not analysed", () => {
     expect(screen.queryByRole("region", { name: "Simulated" })).not.toBeInTheDocument();
   });
 
-  it("lists what was not analysed, with the reason, and says no saving is claimed for it", async () => {
+  it("lists what was not analyzed, with the reason, and says no saving is claimed for it", async () => {
     renderTab();
     await ready();
 
-    const section = screen.getByRole("region", { name: "Not analysed" });
+    const section = screen.getByRole("region", { name: "Not analyzed" });
     expect(section).toHaveTextContent("No row below was checked, so no saving is claimed for it.");
     expect(section).toHaveTextContent("Tools loaded but never used");
     expect(section).toHaveTextContent("Claude Code");
@@ -208,7 +208,7 @@ describe("SavingsTab: detail", () => {
     expect(detail).toHaveTextContent("877");
     expect(detail).toHaveTextContent("5,400");
     expect(within(within(detail).getByRole("region", { name: "Evidence" })).getByText("estimate")).toBeInTheDocument();
-    expect(detail).toHaveTextContent("31 of 41 sessions; 10 not analysed: no tool inventory");
+    expect(detail).toHaveTextContent("31 of 41 sessions; 10 not analyzed: no tool inventory");
     expect(detail).toHaveTextContent("The group is read from names in the log, so it is a guess.");
   });
 
@@ -632,7 +632,7 @@ describe("SavingsTab: states", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
-    expect(await screen.findByText("Cancelled")).toBeInTheDocument();
+    expect(await screen.findByText("Canceled")).toBeInTheDocument();
     expect(screen.getByText(/Nothing is shown, because a partial list would misrank the changes\./)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Run again" }));
     expect(loadReport).toHaveBeenCalledTimes(2);
@@ -659,11 +659,11 @@ describe("SavingsTab: states", () => {
     await waitFor(() => expect(loadReport).toHaveBeenLastCalledWith(expect.objectContaining({ since: "2026-08-15" }), expect.any(AbortSignal)));
   });
 
-  it("says nothing was found when sessions were checked but no row is left, and still lists what was not analysed", async () => {
+  it("says nothing was found when sessions were checked but no row is left, and still lists what was not analyzed", async () => {
     renderTab({ loadReport: vi.fn().mockResolvedValue(makeSavingsReport({ opportunities: [], simulated: [] })) });
 
-    expect(await screen.findByText("Nothing found in the analysed sessions")).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Not analysed" })).toBeInTheDocument();
+    expect(await screen.findByText("Nothing found in the analyzed sessions")).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Not analyzed" })).toBeInTheDocument();
   });
 
   it("warns once per report about sessions left out, as partial data", async () => {

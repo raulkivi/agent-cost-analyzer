@@ -127,7 +127,7 @@ describe("FailedCallsDetector", () => {
   });
 });
 
-describe("FailedCallsDetector: Not analysed (never 0)", () => {
+describe("FailedCallsDetector: Not analyzed (never 0)", () => {
   it("lists a session whose tool calls the provider doesn't record, by provider with its reason (Agent Host)", () => {
     const agentHost: Session = { ...auditSession("ah", "2026-10-15T12:00:00Z", [[]]), providerId: "vscode", copilotHarness: "agent-host", copilotEventLog: { status: "missing", reason: "The Copilot CLI event log is missing." } };
 

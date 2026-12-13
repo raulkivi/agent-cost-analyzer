@@ -303,7 +303,7 @@ suite("Increment 3 MCP App views in a real Copilot Chat (A33; opt-in)", function
     await expectNoNewChatRequest();
   });
 
-  test(copilotTestTitle("A33 U5.list", "U5 session picker: Sessions, the seeded sessions with short id, turns, model and repository, no cost, an Analyse button per row, the hint that only Analyse session <id> is sent"), async () => {
+  test(copilotTestTitle("A33 U5.list", "U5 session picker: Sessions, the seeded sessions with short id, turns, model and repository, no cost, an Analyze button per row, the hint that only Analyze session <id> is sent"), async () => {
     const picker = keep("u5", await views.inside(VIEW.picker, (view) => view.snapshot()));
     const newest = history!.sessionIds[0]!.slice(0, 8);
 
@@ -312,9 +312,9 @@ suite("Increment 3 MCP App views in a real Copilot Chat (A33; opt-in)", function
     expect(picker.text).toMatch(/Placeholder portal-web session/);
     expect(picker.text).toContain(newest);
     expect(picker.text).toContain("github.com/example/portal-web");
-    expect(picker.buttons).toContain(`Analyse session ${newest}`);
-    for (const id of history!.sessionIds) expect(picker.buttons).toContain(`Analyse session ${id.slice(0, 8)}`);
-    expect(picker.text).toContain("A click sends only Analyse session <id> to the chat. Titles and other session text are never sent.");
+    expect(picker.buttons).toContain(`Analyze session ${newest}`);
+    for (const id of history!.sessionIds) expect(picker.buttons).toContain(`Analyze session ${id.slice(0, 8)}`);
+    expect(picker.text).toContain("A click sends only Analyze session <id> to the chat. Titles and other session text are never sent.");
     // list_sessions returns no cost, so no row shows one (§9.2 Q8).
     expect(picker.text.replaceAll("AI Credits Analyzer", "")).not.toMatch(/AI Credits|\$/);
   });
@@ -382,7 +382,7 @@ suite("Increment 3 MCP App views in a real Copilot Chat (A33; opt-in)", function
   });
 
   // Last: if VS Code sends the message, it adds a chat request (and the views its answer may show).
-  test(copilotTestTitle("A33 U5.analyse", "U5 Analyse in VS Code (no `message` capability advertised): one press adds exactly one chat request, Analyse session <id>, or puts exactly that text in the chat input unsent, or the row shows Ask in the chat: Analyse session <id>; which one is recorded"), async function () {
+  test(copilotTestTitle("A33 U5.analyse", "U5 Analyze in VS Code (no `message` capability advertised): one press adds exactly one chat request, Analyze session <id>, or puts exactly that text in the chat input unsent, or the row shows Ask in the chat: Analyze session <id>; which one is recorded"), async function () { // codespell:ignore analyse
     const allowed = mayStartTurn();
     if (!allowed.send) skipTest(this, allowed.reason);
     const sessionId = history!.sessionIds[0]!;
@@ -391,7 +391,7 @@ suite("Increment 3 MCP App views in a real Copilot Chat (A33; opt-in)", function
 
     let row = "pending" as AnalyseRowState;
     await views.inside(VIEW.picker, async (view) => {
-      await view.click(`Analyse session ${shortId}`);
+      await view.click(`Analyze session ${shortId}`);
       await browser
         .waitUntil(
           async () => {
@@ -430,7 +430,7 @@ suite("Increment 3 MCP App views in a real Copilot Chat (A33; opt-in)", function
       }
     }
     const outcome = analyseOutcome({ sessionId, turnsBefore, turnsAfter, requestTexts, inputText, row });
-    console.log(`[copilot-e2e] U5 Analyse in Copilot Chat: ${outcome.kind}${outcome.kind === "failed" ? ` (${outcome.reason})` : ""}`);
+    console.log(`[copilot-e2e] U5 Analyze in Copilot Chat: ${outcome.kind}${outcome.kind === "failed" ? ` (${outcome.reason})` : ""}`);
     mkdirSync(OUT_DIR, { recursive: true });
     writeFileSync(path.join(OUT_DIR, "a33-u5-analyse.json"), JSON.stringify({ outcome, turnsBefore, turnsAfter, row }, null, 2));    await saveScreenshot("a33-u5-analyse");
     expect(outcome.kind).not.toBe("failed");

@@ -444,7 +444,7 @@ describe.each(Object.keys(THEMES) as ThemeName[])("axe: no WCAG 2.2 AA violation
       await screen.findByRole("list", { name: "AI Credits" });
     }
 
-    it.each([false, true])("the ranked lists, Simulated and Not analysed (extension: %s)", async (extension) => {
+    it.each([false, true])("the ranked lists, Simulated and Not analyzed (extension: %s)", async (extension) => {
       await openSavings(extension);
 
       await expectNoViolations();

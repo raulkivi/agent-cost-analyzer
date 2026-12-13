@@ -13,7 +13,7 @@ describe("buildNarrative", () => {
       "They used 5.50 AI Credits (3 of 4 turns with known usage); 80% of input tokens were served from cache.",
       "Agents made 3 tool calls; 50% of the 2 with a known outcome failed, mostly command not found (1).",
       "Signals to review: 1 critical. Most severe: “Downloaded script piped straight into an interpreter” on 2026-10-09 09:05 UTC in “Fix tests”.",
-      "Behaviour changes: first use of program `npm` (2026-10-10).",
+      "Behavior changes: first use of program `npm` (2026-10-10).",
     ]);
   });
 
