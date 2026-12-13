@@ -36,6 +36,11 @@ describe("InsightsDashboard", () => {
     expect(tile("Security signals")).toHaveTextContent("1");
   });
 
+  it("names the list box legend in US English", async () => {
+    renderDashboard();
+    expect(await screen.findByRole("list", { name: "List box colors" })).toBeInTheDocument();
+  });
+
   it("explains what happened in plain language", async () => {
     renderDashboard();
     const summary = await screen.findByRole("region", { name: "What happened" });

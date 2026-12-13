@@ -526,7 +526,7 @@ function DashboardBody({ dataset, crossProvider, now, loadCostSeries, loadCostCo
             ))}
           </div>
         ))}
-        <ul className="listbox-legend" aria-label="List box colours">
+        <ul className="listbox-legend" aria-label="List box colors">
           <li><span className="listbox-swatch listbox-value--selected" /> Selected</li>
           <li><span className="listbox-swatch listbox-value--possible" /> Possible</li>
           <li><span className="listbox-swatch listbox-value--alternative" /> Alternative</li>

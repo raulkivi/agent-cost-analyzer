@@ -99,6 +99,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The MCP tool descriptions and server instructions now explain Claude Code subagent runs: a turn's tokens include them, `get_session_cost`'s `subagents` gives tokens and priced cost, replay leaves them out, and an unread or unplaced run is unknown, never 0
 
 ### Fixed
+- The Dashboard's Compare tab and the list box legend spell "colors" in US English, like the rest of the app ("Colors follow the project", and the legend's accessible name "List box colors").
 - The standalone app's dark and High contrast themes draw the hatching of patterned series and tool-call outcomes in the page's background color instead of white, so the stripes reach 3:1 on every bar (white was 2.6:1 on the dark failed-call pink). Light and Paper are unchanged.
 - In the MCP Apps views, a dark host that sends no theme variables draws series 5 (and the response-style category), the agents category and JSON punctuation in lighter steps, so they reach 3:1 (4.5:1 for the text) on the assumed surface. Claude and VS Code are unchanged.
 - A savings row's coverage line now lists each reason once, with the summed count, instead of the same reason twice with two counts (for example "13 not analysed: The log records no tool inventory for this session." where it read "5 not analysed: ... · 8 not analysed: ..."). It showed up when sessions from more than one log source shared the reason, in the Savings tab, the chat view and `get_savings_report`. <!-- codespell:ignore analysed -->
