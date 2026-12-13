@@ -117,18 +117,19 @@ const M4: DesktopScene = {
   ],
 };
 
-// M5. Two medium anomalies and nine "first use" notes; the Anomaly filter narrows to the two, and "Why flagged"
-// opens one's evidence. The severity filter is a native select, which a screen click can't drive reliably.
+// M5. The demo home's findings are "first use" notes (behavior changes): none of its sessions is an outlier, so there
+// is no anomaly to open. The scene filters to that kind and "Why flagged" opens one's evidence. The severity filter is
+// a native select, which a screen click can't drive reliably.
 const M5: DesktopScene = {
   id: "M5",
   slug: "findings",
   title: "Findings across providers in Claude Desktop",
   steps: [
-    ...opening("Anything risky in my sessions in October?"),
+    ...opening("List every finding in my October sessions, including informational ones."),
     step("Wait for the findings view", { kind: "waitFor", template: "findings-kicker" }, 1500),
     step("Wait for the answer", { kind: "waitAnswerDone" }, 1500),
     step("Open the host side pane", { kind: "click", template: "findings-kicker", at: PANE_FROM_KICKER, opensPane: true }, 3000),
-    step("Filter to anomalies", { kind: "click", template: "kind-anomaly" }, 2500),
+    step("Filter to behavior changes", { kind: "click", template: "kind-behavior-change" }, 2500),
     step("Open the evidence", { kind: "click", template: "why-flagged" }, 4000),
   ],
 };
@@ -177,7 +178,7 @@ const M8: DesktopScene = {
   slug: "savings",
   title: "Possible savings in Claude Desktop",
   steps: [
-    ...opening("What could I have saved on my coding agents in October?"),
+    ...opening("What could I have saved on my coding agents in October? Show just the savings report."),
     // No wait for the answer: Claude writes on for about 15 s, which would push the take past 25 s.
     step("Wait for the savings view", { kind: "waitFor", template: "savings-kicker" }, 2500),
     step("Open the host side pane", { kind: "click", template: "savings-kicker", at: PANE_FROM_KICKER, opensPane: true }, 3500),

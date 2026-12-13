@@ -43,10 +43,10 @@ const prompts: Record<string, RegExp> = {
   M2: /Customer portal.*1-6 October.*7-31 October/,
   M3: /^Show me the Customer portal project.s statement for October\.$/,
   M4: /Claude Code sessions.*analyse/i,
-  M5: /risky.*October/,
+  M5: /^List every finding in my October sessions, including informational ones\.$/,
   M6: /scratch.*30 October.*Haiku.*Luna/,
   M7: /ten more active days.*Mobile app/,
-  M8: /^What could I have saved on my coding agents in October\?$/,
+  M8: /^What could I have saved on my coding agents in October\? Show just the savings report\.$/,
 };
 // Chromium wheel notches are not exact, so a scroll is never the only way to a click target: the target
 // is within the last screenful, and the scene overshoots to the bottom of the view.
@@ -147,9 +147,12 @@ describe("scene specifics", () => {
     const open = DESKTOP_SCENES[id]!.steps.find((s) => s.label === "Open the host side pane")!.action;
     expect(open).toMatchObject({ kind: "click", template: expect.stringMatching(/-kicker$/), at: { x: 1086, dy: -54 } });
   });
-  it("M5 filters before it opens an evidence", () => {
+  // The demo home has first-use findings only (no session is an outlier among its 17), so the scene filters to those.
+  it("M5 filters to the kind the demo home has before it opens an evidence", () => {
     const steps = order("M5");
-    expect(steps.indexOf("click:kind-anomaly")).toBeLessThan(steps.indexOf("click:why-flagged"));
+    expect(steps).not.toContain("click:kind-anomaly");
+    expect(steps.indexOf("click:kind-behavior-change")).toBeGreaterThan(-1);
+    expect(steps.indexOf("click:kind-behavior-change")).toBeLessThan(steps.indexOf("click:why-flagged"));
   });
   it("M6 opens the pane of the model comparison, not of the session picker Claude may show above it", () => {
     const open = DESKTOP_SCENES.M6!.steps.find((s) => s.label === "Open the host side pane")!.action;

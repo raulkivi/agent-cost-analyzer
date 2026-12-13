@@ -1,6 +1,6 @@
 # User Guide
 
-**Last changed:** 2026-12-12 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-13 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 A walkthrough of the Agent Cost Analyzer's two modes — **Learn** (guided,
 bundled example sessions) and **Analyze** (your own real sessions from VS
@@ -1222,10 +1222,10 @@ request for one session in the chat, and Claude answers it.
 
 ![A list of Claude Code sessions in Claude Desktop; the button on one reads Added to chat, the request is sent and Claude answers](images/demo/m4-analyse-session.gif)
 
-**Findings.** Findings across providers for October, filtered to anomalies,
+**Findings.** Findings across providers for October, filtered to behavior changes,
 with one finding's evidence opened.
 
-![Findings view in Claude Desktop: severity tiles at the top, a filter set to anomalies, and one finding's evidence opened](images/demo/m5-findings.gif)
+![Findings view in Claude Desktop: severity tiles at the top, a filter set to behavior changes, and one finding's evidence opened](images/demo/m5-findings.gif)
 
 **Replay on another model.** A model comparison for a session, then one
 model's replay turn by turn. The figures are **Simulated**.
@@ -1236,11 +1236,11 @@ model's replay turn by turn. The figures are **Simulated**.
 
 ![Estimate view in Claude Desktop: a cost range for ten more active days, labeled as an estimate](images/demo/m7-estimate.gif)
 
-**Savings.** Asked "What could I have saved on my coding agents in October?",
+**Savings.** Asked "What could I have saved on my coding agents in October? Show just the savings report.",
 Claude Desktop shows the savings view in the side pane. A row opens in place
 with its tools and sessions, then one session's cost, then Back.
 
-![Claude Desktop answering "What could I have saved on my coding agents in October?" with the savings view in the side pane: a row opened with its tools and sessions, each with its date and saving, then one session's cost and Back](images/demo/m8-savings.gif)
+![Claude Desktop answering "What could I have saved on my coding agents in October? Show just the savings report." with the savings view in the side pane: a row opened with its tools and sessions, each with its date and saving, then one session's cost and Back](images/demo/m8-savings.gif)
 
 **Getting the views.** The npm package includes them. Register
 `npx -y --prefer-offline agent-cost-analyzer mcp` as the server's command, as

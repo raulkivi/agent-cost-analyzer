@@ -31,6 +31,8 @@ interface Cut {
   template: string;
   // Shows the state and returns the element to crop.
   prepare: (ctx: Ctx) => Promise<Locator>;
+  // Keep only this many pixels at the element's right edge: the part that tells it from a similar element.
+  rightPx?: number;
 }
 interface Ctx {
   scratchId: string;
@@ -59,17 +61,25 @@ const CUTS: Cut[] = [
     template: "analyse-button",
     prepare: async (c) => (await c.show("list_sessions", { provider: "claude-code", since: "2026-10-30", until: "2026-10-30" })).content.getByRole("button", { name: /^Analyse/ }).first(),
   },
+  // M4 waits for this one in the chat, where Claude answers the sent "Analyse session" message. // codespell:ignore analyse
+  // Only the kicker's end ("SESSION COST"): the whole line scores 0.9 against the session picker's kicker in the pane.
+  {
+    template: "session-cost-chat-kicker",
+    rightPx: 110,
+    prepare: async (c) => kicker(await c.show("get_session_cost", { sessionId: c.scratchId, provider: "claude-code" })),
+  },
   { template: "audit-kicker", prepare: async (c) => kicker(await c.show("get_session_audit", { sessionId: c.scratchId, provider: "claude-code" })) },
   { template: "findings-kicker", prepare: async (c) => kicker(await c.show("list_findings", {})) },
+  // The filter's label is the product's text; the template's file name is US English like the rest of the repo.
   {
-    template: "kind-anomaly",
-    prepare: async (c) => (await c.show("list_findings", {})).content.getByRole("group", { name: "Kind", exact: true }).getByText("Anomaly", { exact: true }),
+    template: "kind-behavior-change",
+    prepare: async (c) => (await c.show("list_findings", {})).content.getByRole("group", { name: "Kind", exact: true }).getByText("Behaviour change", { exact: true }), // codespell:ignore behaviour
   },
   {
     template: "why-flagged",
     prepare: async (c) => {
       const view = await c.show("list_findings", {});
-      await view.findings.chooseKind("Anomaly");
+      await view.findings.chooseKind("Behaviour change"); // codespell:ignore behaviour
       return view.findings.whyFlagged().first();
     },
   },
@@ -109,6 +119,17 @@ const CUTS: Cut[] = [
     },
   },
 ];
+
+async function screenshotCut(page: Page, target: Locator, cut: Cut, file: string): Promise<void> {
+  if (cut.rightPx === undefined) {
+    await target.screenshot({ path: file });
+    return;
+  }
+  const box = await target.boundingBox();
+  if (!box) throw new Error(`${cut.template}: the element has no box to crop`);
+  const width = Math.min(cut.rightPx, box.width);
+  await page.screenshot({ path: file, clip: { x: box.x + box.width - width, y: box.y, width, height: box.height } });
+}
 
 async function openUnusedToolsRow(c: Ctx): Promise<ViewFrame> {
   const view = await c.show("get_savings_report", SAVINGS);
@@ -175,7 +196,7 @@ async function main(): Promise<void> {
         const ctx: Ctx = { scratchId, show: (tool, toolArgs) => host.show(tool, toolArgs, CARD) };
         const target = await cut.prepare(ctx);
         await settle(page);
-        await target.screenshot({ path: path.join(dir, `${cut.template}.png`) });
+        await screenshotCut(page, target, cut, path.join(dir, `${cut.template}.png`));
         if (shots) await page.locator('iframe[title="MCP App view"]').last().screenshot({ path: path.join(shots, `${cut.template}.view.png`) });
         console.log(`cut ${cut.template}`);
         await page.close();
