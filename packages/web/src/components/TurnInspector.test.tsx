@@ -495,7 +495,7 @@ describe("TurnInspector", () => {
     await user.click(await screen.findByRole("button", { name: "Cancel" }));
 
     expect(fetchStub.mock.calls[0][1].signal.aborted).toBe(true);
-    expect(screen.getByRole("heading", { name: "Loading cancelled" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Loading canceled" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Retry" }));
 

@@ -90,7 +90,7 @@ describe("SavingsRanker", () => {
     expect(report.simulated.map((o) => o.key)).toEqual(["sim-small", "sim-large"]);
   });
 
-  it("merges every detector's Not analysed list sorted by kind, provider and reason, and lists the sessions the service left out once, sorted by provider and reason", () => {
+  it("merges every detector's Not analyzed list sorted by kind, provider and reason, and lists the sessions the service left out once, sorted by provider and reason", () => {
     const report = rank(
       [
         { opportunities: [], notAnalysed: [{ kind: "failed-tool-calls", providerId: "vscode", reason: "No audit.", sessions: 1 }] },

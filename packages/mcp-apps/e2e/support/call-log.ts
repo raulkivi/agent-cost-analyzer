@@ -48,7 +48,7 @@ export function modelTurnsIn(log: readonly HostCall[]): HostCall[] {
   return log.filter((call) => call.method === "ui/message" || call.method === "ui/update-model-context");
 }
 
-const ANALYSE_SESSION = /^Analyse session [A-Za-z0-9-]+$/;
+const ANALYSE_SESSION = /^Analyze session [A-Za-z0-9-]+$/;
 
 // Message texts that are not exactly the "Analyse session <id>" template.
 export function messagesOffTemplate(log: readonly HostCall[]): string[] {

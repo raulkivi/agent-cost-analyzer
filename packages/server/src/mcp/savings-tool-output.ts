@@ -214,7 +214,7 @@ function toolsLine(row: OpportunityView): string | null {
 
 // Ranked rows are numbered; Simulated rows are bullets (R12): they are never ranked.
 function rowText(row: OpportunityView, marker: string): string {
-  const coverage = `${row.coverage.sessionsAnalysed} of ${row.coverage.sessionsInWindow} ${sessionsNoun(row.coverage.sessionsInWindow)} analysed`; // codespell:ignore analysed
+  const coverage = `${row.coverage.sessionsAnalysed} of ${row.coverage.sessionsInWindow} ${sessionsNoun(row.coverage.sessionsInWindow)} analyzed`;
   const shown = row.sessions.map(sessionText).join(", ");
   const tools = toolsLine(row);
   return [
@@ -244,7 +244,7 @@ export function savingsReportText(output: SavingsToolOutput): string {
     lines.push("", "Cheaper-model replays were not run; pass includeSimulated true to add them.");
   }
   if (output.notAnalysed.length > 0) {
-    lines.push("", "Not analysed:", ...output.notAnalysed.map((entry) => `- ${entry.kind}, ${entry.providerId}: ${entry.sessions} ${sessionsNoun(entry.sessions)}. ${entry.reason}`)); // codespell:ignore analysed
+    lines.push("", "Not analyzed:", ...output.notAnalysed.map((entry) => `- ${entry.kind}, ${entry.providerId}: ${entry.sessions} ${sessionsNoun(entry.sessions)}. ${entry.reason}`));
   }
   if (output.sessionsLeftOut?.length) {
     lines.push("", "Left out of the whole report:", ...output.sessionsLeftOut.map((entry) => `- ${entry.providerId}: ${entry.sessions} ${sessionsNoun(entry.sessions)}. ${entry.reason}`));

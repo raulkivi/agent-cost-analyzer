@@ -286,5 +286,5 @@ export function mergeNotAnalysedReasons(entries: SavingsCoverage["notAnalysed"])
 // stop is dropped: the phrases are joined with a separator, and "found.;"
 // reads as a typo. The user-visible wording is kept as it was.
 export function notAnalysedGapTexts(coverage: SavingsCoverage): string[] {
-  return mergeNotAnalysedReasons(coverage.notAnalysed).map((gap) => `${gap.sessions} not analysed: ${gap.reason.replace(/\.+$/, "")}`); // codespell:ignore analysed
+  return mergeNotAnalysedReasons(coverage.notAnalysed).map((gap) => `${gap.sessions} not analyzed: ${gap.reason.replace(/\.+$/, "")}`);
 }

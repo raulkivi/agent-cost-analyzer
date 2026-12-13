@@ -13,7 +13,7 @@ describe("E5 beats", () => {
       "open the top row: its sessions",
       "open the unused-tools row: its tools",
       "close the detail, tick Include simulated",
-      "scroll to Not analysed", // codespell:ignore analysed
+      "scroll to Not analyzed",
     ]);
   });
 

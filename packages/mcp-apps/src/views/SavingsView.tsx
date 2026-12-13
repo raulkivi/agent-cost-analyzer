@@ -97,7 +97,7 @@ function SavingsList({
         {vm.simulated.rows.length > 0 && <ul className="sv-list" aria-label="Simulated replays, not ranked">{vm.simulated.rows.map(renderRow)}</ul>}
       </Section>
       {(vm.notAnalysed.length > 0 || vm.leftOut.length > 0) && (
-        <Section title="Not analysed">
+        <Section title="Not analyzed">
           <p className="text-muted sv-note">No row below was checked, so no saving is claimed for it.</p>
           <ul className="sv-na">
             {vm.notAnalysed.map((entry) => (

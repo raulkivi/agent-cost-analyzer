@@ -55,7 +55,7 @@ describe("SessionPickerView content", () => {
 
   it("says only the fixed text is sent, never a title", () => {
     setup(ok(list()));
-    expect(screen.getByText(/A click sends only/)).toHaveTextContent("A click sends only Analyse session <id> to the chat. Titles and other session text are never sent.");
+    expect(screen.getByText(/A click sends only/)).toHaveTextContent("A click sends only Analyze session <id> to the chat. Titles and other session text are never sent.");
   });
 
   it("says what to try when nothing matches", () => {
@@ -66,27 +66,27 @@ describe("SessionPickerView content", () => {
   });
 });
 
-describe("SessionPickerView Analyse", () => {
-  it("sends exactly 'Analyse session <id>' for the row, then shows a disabled Added to chat and the press-send hint", async () => {
+describe("SessionPickerView Analyze", () => {
+  it("sends exactly 'Analyze session <id>' for the row, then shows a disabled Added to chat and the press-send hint", async () => {
     const { port } = setup(ok(list()));
-    fireEvent.click(screen.getByRole("button", { name: "Analyse session 7f3a9c2e" }));
-    expect(sent(port)).toEqual(["Analyse session 7f3a9c2e-1111-4222-8333-444455556666"]);
+    fireEvent.click(screen.getByRole("button", { name: "Analyze session 7f3a9c2e" }));
+    expect(sent(port)).toEqual(["Analyze session 7f3a9c2e-1111-4222-8333-444455556666"]);
     const done = await screen.findByRole("button", { name: "Added to chat: session 7f3a9c2e" });
     expect(done).toBeDisabled();
     expect(done).toHaveTextContent("Added to chat");
     expect(screen.getByText("Press send in the chat to run it.")).toBeInTheDocument();
     // The other rows still offer Analyse.
-    expect(screen.getByRole("button", { name: "Analyse session 5b91d0c4" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Analyze session 5b91d0c4" })).toBeEnabled();
     // And the click did nothing else.
     expect(port.calls.map((call) => call.method)).toEqual(["sendMessage"]);
   });
 
   it("does not send twice for an Added to chat row", async () => {
     const { port } = setup(ok(list()));
-    fireEvent.click(screen.getByRole("button", { name: "Analyse session 5b91d0c4" }));
+    fireEvent.click(screen.getByRole("button", { name: "Analyze session 5b91d0c4" }));
     const done = await screen.findByRole("button", { name: "Added to chat: session 5b91d0c4" });
     fireEvent.click(done);
-    expect(sent(port)).toEqual(["Analyse session 5b91d0c4"]);
+    expect(sent(port)).toEqual(["Analyze session 5b91d0c4"]);
   });
 
   // Owner, 2026-11-11 (§9.2 Q7): try, then fall back.
@@ -94,23 +94,23 @@ describe("SessionPickerView Analyse", () => {
     const port = new FakeAppHostPort();
     port.sendMessageResult = false;
     setup(ok(list()), port);
-    fireEvent.click(screen.getByRole("button", { name: "Analyse session 5b91d0c4" }));
+    fireEvent.click(screen.getByRole("button", { name: "Analyze session 5b91d0c4" }));
     const row = screen.getAllByRole("listitem")[1]!;
-    expect(await within(row).findByRole("status")).toHaveTextContent("Ask in the chat: Analyse session 5b91d0c4");
+    expect(await within(row).findByRole("status")).toHaveTextContent("Ask in the chat: Analyze session 5b91d0c4");
     expect(within(row).queryByRole("button")).toBeNull();
     // The other rows still try.
-    expect(screen.getByRole("button", { name: "Analyse session 7f3a9c2e" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Analyse session 2c07e8a1" })).toBeEnabled();
-    expect(sent(port)).toEqual(["Analyse session 5b91d0c4"]);
+    expect(screen.getByRole("button", { name: "Analyze session 7f3a9c2e" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Analyze session 2c07e8a1" })).toBeEnabled();
+    expect(sent(port)).toEqual(["Analyze session 5b91d0c4"]);
   });
 
   it("falls back the same way when sending fails", async () => {
     const port = new FakeAppHostPort();
     vi.spyOn(port, "sendMessage").mockRejectedValue(new Error("no chat"));
     setup(ok(list()), port);
-    fireEvent.click(screen.getByRole("button", { name: "Analyse session 7f3a9c2e" }));
+    fireEvent.click(screen.getByRole("button", { name: "Analyze session 7f3a9c2e" }));
     const row = screen.getAllByRole("listitem")[0]!;
-    expect(await within(row).findByRole("status")).toHaveTextContent("Ask in the chat: Analyse session 7f3a9c2e-1111-4222-8333-444455556666");
+    expect(await within(row).findByRole("status")).toHaveTextContent("Ask in the chat: Analyze session 7f3a9c2e-1111-4222-8333-444455556666");
     expect(within(row).queryByRole("button")).toBeNull();
   });
 
@@ -124,30 +124,30 @@ describe("SessionPickerView Analyse", () => {
       return new Promise((resolve) => (answer = resolve));
     });
     setup(ok(list()), port);
-    const button = screen.getByRole("button", { name: "Analyse session 5b91d0c4" });
+    const button = screen.getByRole("button", { name: "Analyze session 5b91d0c4" });
     fireEvent.click(button);
     fireEvent.click(button);
     expect(button).toBeDisabled();
-    expect(sent(port)).toEqual(["Analyse session 5b91d0c4"]);
+    expect(sent(port)).toEqual(["Analyze session 5b91d0c4"]);
     answer(true);
     expect(await screen.findByRole("button", { name: "Added to chat: session 5b91d0c4" })).toBeDisabled();
-    expect(sent(port)).toEqual(["Analyse session 5b91d0c4"]);
+    expect(sent(port)).toEqual(["Analyze session 5b91d0c4"]);
   });
 
   it("never retries a declined send: host context changes and a new result for the same list send nothing more", async () => {
     const port = new FakeAppHostPort();
     port.sendMessageResult = false;
     const { rerender } = setup(ok(list()), port);
-    fireEvent.click(screen.getByRole("button", { name: "Analyse session 5b91d0c4" }));
+    fireEvent.click(screen.getByRole("button", { name: "Analyze session 5b91d0c4" }));
     const row = screen.getAllByRole("listitem")[1]!;
     await within(row).findByRole("status");
     port.sendMessageResult = true;
     port.pushHostContext({ theme: "dark", displayMode: "inline" });
     rerender(<SessionPickerView port={port} brand={brand} result={ok(list())} />);
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(within(screen.getAllByRole("listitem")[1]!).getByRole("status")).toHaveTextContent("Ask in the chat: Analyse session 5b91d0c4");
+    expect(within(screen.getAllByRole("listitem")[1]!).getByRole("status")).toHaveTextContent("Ask in the chat: Analyze session 5b91d0c4");
     expect(within(screen.getAllByRole("listitem")[1]!).queryByRole("button")).toBeNull();
-    expect(sent(port)).toEqual(["Analyse session 5b91d0c4"]);
+    expect(sent(port)).toEqual(["Analyze session 5b91d0c4"]);
     expect(port.calls.map((call) => call.method)).toEqual(["sendMessage"]);
   });
 
@@ -162,7 +162,7 @@ describe("SessionPickerView Analyse", () => {
     port.messagingAvailable = false;
     setup(ok(list()), port);
     expect(screen.queryByRole("button")).toBeNull();
-    expect(screen.getByText(/Ask in the chat:/)).toHaveTextContent("Ask in the chat: Analyse session <id>");
+    expect(screen.getByText(/Ask in the chat:/)).toHaveTextContent("Ask in the chat: Analyze session <id>");
     expect(screen.queryByText(/A click sends only/)).toBeNull();
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
     expect(port.calls).toEqual([]);

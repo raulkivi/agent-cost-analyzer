@@ -112,18 +112,18 @@ describe("coverageText", () => {
   it("lists a reason once with the summed count", () => {
     const gap = "The log records no tool inventory for this session.";
     const coverage = { sessionsInWindow: 17, sessionsAnalysed: 4, notAnalysed: [{ reason: gap, sessions: 5 }, { reason: gap, sessions: 8 }] };
-    expect(coverageText(coverage)).toBe(`4 of 17 sessions; 13 not analysed: ${gap.replace(/\.$/, "")}`); // codespell:ignore analysed
+    expect(coverageText(coverage)).toBe(`4 of 17 sessions; 13 not analyzed: ${gap.replace(/\.$/, "")}`);
   });
 
   it("never puts a separator after a reason's own full stop, and writes no empty part", () => {
     const gap = "so unused tools can't be found.";
     const text = coverageText({ sessionsInWindow: 21, sessionsAnalysed: 19, notAnalysed: [{ reason: gap, sessions: 2 }, { reason: "not seen", sessions: 1 }] });
-    expect(text).toBe("19 of 21 sessions; 2 not analysed: so unused tools can't be found; 1 not analysed: not seen"); // codespell:ignore analysed
+    expect(text).toBe("19 of 21 sessions; 2 not analyzed: so unused tools can't be found; 1 not analyzed: not seen");
     expect(text).not.toMatch(/\.;|;\s*;|;\s*$/);
   });
 
-  it("states analysed of total and the reason for each gap", () => {
-    expect(coverageText(UNUSED_TOOLS.coverage)).toBe("31 of 41 sessions; 10 not analysed: no tool inventory");
+  it("states analyzed of total and the reason for each gap", () => {
+    expect(coverageText(UNUSED_TOOLS.coverage)).toBe("31 of 41 sessions; 10 not analyzed: no tool inventory");
     expect(coverageText({ sessionsInWindow: 5, sessionsAnalysed: 5, notAnalysed: [] })).toBe("5 of 5 sessions");
   });
 });

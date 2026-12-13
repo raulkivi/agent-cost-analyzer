@@ -141,7 +141,7 @@ describe("CheaperModelDetector", () => {
   });
 });
 
-describe("CheaperModelDetector: Not analysed (never 0)", () => {
+describe("CheaperModelDetector: Not analyzed (never 0)", () => {
   it("lists a session the provider can't replay, by reason, and spends no place of the 5 on it", async () => {
     const comparer = new FakeComparer((request) =>
       request.sessionId === "pi" ? { status: "not-replayable", reason: "This provider's logs can't be replayed yet." } : { status: "ok", value: replayOf(request) },

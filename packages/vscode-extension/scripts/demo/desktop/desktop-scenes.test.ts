@@ -42,7 +42,7 @@ const ALL = Object.values(DESKTOP_SCENES);
 const prompts: Record<string, RegExp> = {
   M2: /Customer portal.*1-6 October.*7-31 October/,
   M3: /^Show me the Customer portal project.s statement for October\.$/,
-  M4: /Claude Code sessions.*analyse/i,
+  M4: /Claude Code sessions.*analyze/i,
   M5: /^List every finding in my October sessions, including informational ones\.$/,
   M6: /scratch.*4 November.*Haiku.*Luna/,
   M7: /ten more active days.*Mobile app/,
@@ -131,7 +131,7 @@ describe("scene specifics", () => {
     expect(steps.indexOf("waitFor:session-cost-chat-kicker")).toBeGreaterThan(analyse); // codespell:ignore analyse
     expect(steps.lastIndexOf("waitAnswerDone")).toBeGreaterThan(steps.indexOf("waitFor:session-cost-chat-kicker"));
   });
-  it("M4 sends the message Analyse put in the composer with the send button: keyboard focus stays in the view", () => {
+  it("M4 sends the message Analyze put in the composer with the send button: keyboard focus stays in the view", () => {
     const steps = DESKTOP_SCENES.M4!.steps.map((s) => s.action);
     const analyse = steps.findIndex((a) => a.kind === "click" && a.template === "analyse-button");
     // The pane is open by then, so the click searches the chat column too.

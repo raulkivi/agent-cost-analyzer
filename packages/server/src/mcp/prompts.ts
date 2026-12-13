@@ -55,7 +55,7 @@ export function registerPrompts(server: McpServer, options: { costAnalysis?: boo
             : `Call get_cost_rollup${args(since, provider)} first, then get_session_cost on the top 3 sessions and get_turn on their most expensive turns. `) +
           "Explain what drives the spend: cache misses (low cache hit ratio, cache-expiry events), large or growing context, compactions, " +
           "model switches, expensive models used for simple turns, unused tools inflating every request, retries after failed tool calls. " +
-          "Give concrete, prioritised savings with the evidence (session, turn, figures). " +
+          "Give concrete, prioritized savings with the evidence (session, turn, figures). " +
           // Phase 15 step 15.7 (cost-by-repository-and-project.md §10.1.3): the project step.
           "If the list_projects tool is available and returns projects, also call compare_costs with groupBy \"project\" over those project ids (2 to 20) for the period, " +
           "and get_project_cost on the most expensive one; then group your findings and savings by project, with work outside any project last. " +
@@ -87,14 +87,14 @@ export function registerPrompts(server: McpServer, options: { costAnalysis?: boo
       "prepare_statement",
       {
         title: "Prepare a client statement",
-        description: "Summarise a project's statement for a period and draft a short note to the client.",
+        description: "Summarize a project's statement for a period and draft a short note to the client.",
         argsSchema: z.object({ projectId: z.string(), period: z.string() }),
       },
       ({ projectId, period }) =>
         userMessage(
           `Prepare the statement for project "${projectId}", period ${period}. ` +
             `Call get_statement with projectId "${projectId}" and period "${period}". ` +
-            "Summarise the totals per currency (and in the project's own currency if it has one, with its rate), the markup and fixed lines, " +
+            "Summarize the totals per currency (and in the project's own currency if it has one, with its rate), the markup and fixed lines, " +
             "the turns with unknown cost and why (they are not in the totals: say so, never count them as zero), subscription use left off, and the coverage. " +
             "If the statement is issued and the re-run differs, explain the diff line by line (late logs, a price-book change). " +
             "Then draft a short, plain note to the client. Remind me that issuing (freezing) the statement is done in the app's Billing tab, not here.",

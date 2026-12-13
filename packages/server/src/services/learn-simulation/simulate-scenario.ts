@@ -43,7 +43,7 @@ const DEFAULT_GAP_MINUTES = 1;
 const HARNESSES_WITH_LONG_CACHE: Harness[] = ["claude-code"];
 const DEFAULT_ASSUMED_TTL_MINUTES = 5;
 const UNKNOWN_REASON = (vendor: string): string =>
-  `${vendor}'s cache behaviour for this turn is unknown, so it isn't simulated.`;
+  `${vendor}'s cache behavior for this turn is unknown, so it isn't simulated.`;
 
 const TRIGGER: Partial<Record<ScriptEvent["type"], TriggeredEvent>> = {
   "model-switch": "model-switch",

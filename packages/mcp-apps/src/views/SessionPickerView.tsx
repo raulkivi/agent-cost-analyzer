@@ -77,11 +77,11 @@ export function SessionPickerView({ port, brand, result }: { port: AppHostPort; 
           </ul>
           {canSend ? (
             <p className="sp-hint text-muted">
-              A click sends only <code className="inline-code">Analyse session &lt;id&gt;</code> to the chat. Titles and other session text are never sent.
+              A click sends only <code className="inline-code">Analyze session &lt;id&gt;</code> to the chat. Titles and other session text are never sent.
             </p>
           ) : (
             <p className="sp-hint text-muted">
-              Ask in the chat: <code className="inline-code">Analyse session &lt;id&gt;</code>
+              Ask in the chat: <code className="inline-code">Analyze session &lt;id&gt;</code>
             </p>
           )}
         </>

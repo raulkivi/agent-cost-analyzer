@@ -98,7 +98,7 @@ describe("U5 SessionPickerView has no axe violations", () => {
   it("the list, and after Added to chat", async () => {
     renderU5(ok(sessions()));
     await expectNoViolations();
-    fireEvent.click(screen.getByRole("button", { name: "Analyse session 7f3a9c2e" }));
+    fireEvent.click(screen.getByRole("button", { name: "Analyze session 7f3a9c2e" }));
     await screen.findByRole("button", { name: "Added to chat: session 7f3a9c2e" });
     await expectNoViolations();
   });
@@ -107,8 +107,8 @@ describe("U5 SessionPickerView has no axe violations", () => {
     const port = new FakeAppHostPort();
     port.sendMessageResult = false;
     renderU5(ok(sessions()), port);
-    fireEvent.click(screen.getByRole("button", { name: "Analyse session 5b91d0c4" }));
-    expect(await screen.findByText(/^Ask in the chat:/)).toHaveTextContent("Ask in the chat: Analyse session 5b91d0c4");
+    fireEvent.click(screen.getByRole("button", { name: "Analyze session 5b91d0c4" }));
+    expect(await screen.findByText(/^Ask in the chat:/)).toHaveTextContent("Ask in the chat: Analyze session 5b91d0c4");
     await expectNoViolations();
   });
 
@@ -117,14 +117,14 @@ describe("U5 SessionPickerView has no axe violations", () => {
     const pending = new FakeAppHostPort();
     vi.spyOn(pending, "sendMessage").mockReturnValue(new Promise(() => undefined));
     const first = renderU5(ok(sessions()), pending);
-    fireEvent.click(screen.getByRole("button", { name: "Analyse session 7f3a9c2e" }));
-    expect(screen.getByRole("button", { name: "Analyse session 7f3a9c2e" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Analyze session 7f3a9c2e" }));
+    expect(screen.getByRole("button", { name: "Analyze session 7f3a9c2e" })).toBeDisabled();
     await expectNoViolations();
     first.unmount();
     const failing = new FakeAppHostPort();
     vi.spyOn(failing, "sendMessage").mockRejectedValue(new Error("no chat"));
     const second = renderU5(ok(sessions()), failing);
-    fireEvent.click(screen.getByRole("button", { name: "Analyse session 7f3a9c2e" }));
+    fireEvent.click(screen.getByRole("button", { name: "Analyze session 7f3a9c2e" }));
     await screen.findByText(/^Ask in the chat:/);
     await expectNoViolations();
     second.unmount();

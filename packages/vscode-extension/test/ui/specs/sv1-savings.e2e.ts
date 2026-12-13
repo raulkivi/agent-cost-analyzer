@@ -87,7 +87,7 @@ suite("Scenario SV1: VS Code, the Savings view (Phase 16 SR15)", () => {
     const screen = await panel.inside(async () => readSavings());
     await saveScreenshot("sv1-savings-dark");
 
-    expect(screen.lists.filter((name) => name !== "Not analysed")).toEqual(["AI Credits"]);
+    expect(screen.lists.filter((name) => name !== "Not analyzed")).toEqual(["AI Credits"]);
     expect(screen.rows).toHaveLength(report.opportunities.length);
     for (const [index, opportunity] of report.opportunities.entries()) {
       const expected = expectedRow(opportunity);
@@ -101,7 +101,7 @@ suite("Scenario SV1: VS Code, the Savings view (Phase 16 SR15)", () => {
     expect(screen.text).not.toMatch(/\bTotal\b/);
   });
 
-  test("it is Copilot only: the scope tag and the pointer to the standalone app, no Provider filter, the other sessions under Not analysed", async () => {
+  test("it is Copilot only: the scope tag and the pointer to the standalone app, no Provider filter, the other sessions under Not analyzed", async () => {
     await openSavings();
     const screen = await panel.inside(async () => readSavings());
     expect(screen.text).toContain("GitHub Copilot sessions only");

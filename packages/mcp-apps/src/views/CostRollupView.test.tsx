@@ -227,7 +227,7 @@ describe("CostRollupView Ask about this session", () => {
     openSession("Refactor provider registry");
     fireEvent.click(await ask());
     await waitFor(() => expect(calls(port, "sendMessage")).toHaveLength(1));
-    expect(calls(port, "sendMessage")[0]!.args).toEqual(["Analyse session 7f3a9c2e"]);
+    expect(calls(port, "sendMessage")[0]!.args).toEqual(["Analyze session 7f3a9c2e"]);
     expect(await screen.findByText("Press send in the chat to run it.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Added to chat" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: "Ask about this session" })).not.toBeInTheDocument();
@@ -268,7 +268,7 @@ describe("CostRollupView Ask about this session", () => {
     setup({ port });
     openSession("Refactor provider registry");
     fireEvent.click(await ask());
-    expect(await screen.findByText(/^Ask in the chat:/)).toHaveTextContent("Ask in the chat: Analyse session 7f3a9c2e");
+    expect(await screen.findByText(/^Ask in the chat:/)).toHaveTextContent("Ask in the chat: Analyze session 7f3a9c2e");
     expect(screen.queryByRole("button", { name: "Ask about this session" })).not.toBeInTheDocument();
     expect(calls(port, "sendMessage")).toHaveLength(1);
   });
@@ -288,7 +288,7 @@ describe("CostRollupView Ask about this session", () => {
     fireEvent.click(button);
     expect(button).toBeDisabled();
     answer(false);
-    expect(await screen.findByText(/^Ask in the chat:/)).toHaveTextContent("Ask in the chat: Analyse session 7f3a9c2e");
+    expect(await screen.findByText(/^Ask in the chat:/)).toHaveTextContent("Ask in the chat: Analyze session 7f3a9c2e");
     port.pushHostContext({ theme: "dark" });
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.queryByRole("button", { name: "Ask about this session" })).not.toBeInTheDocument();
@@ -300,7 +300,7 @@ describe("CostRollupView Ask about this session", () => {
     port.messagingAvailable = false;
     setup({ port });
     openSession("Refactor provider registry");
-    expect(await screen.findByText(/^Ask in the chat:/)).toHaveTextContent("Ask in the chat: Analyse session 7f3a9c2e");
+    expect(await screen.findByText(/^Ask in the chat:/)).toHaveTextContent("Ask in the chat: Analyze session 7f3a9c2e");
     expect(screen.queryByRole("button", { name: "Ask about this session" })).not.toBeInTheDocument();
     expect(calls(port, "sendMessage")).toEqual([]);
   });
@@ -363,7 +363,7 @@ describe("CostRollupView sends no logged text (plan section 6)", () => {
     for (const name of ["button:Retry", "button:Turn 17", "button:Ask about this session", 'button:Copy title to open in panel']) expect(pressed).toContain(name);
     expect(JSON.stringify(port.calls)).not.toContain(secret);
     expect(new Set(port.calls.map((call) => call.method))).toEqual(new Set(["callTool", "sendMessage"]));
-    expect(calls(port, "sendMessage").map((call) => call.args)).toEqual(rollup.topSessions.slice(1).map((session) => [`Analyse session ${session.sessionId}`]));
+    expect(calls(port, "sendMessage").map((call) => call.args)).toEqual(rollup.topSessions.slice(1).map((session) => [`Analyze session ${session.sessionId}`]));
   });
 });
 

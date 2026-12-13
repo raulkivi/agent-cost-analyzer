@@ -32,7 +32,7 @@ describe("App routing for U4 and U5", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Tool-call failures" })).toBeInTheDocument();
   });
 
-  it("hands a list_sessions result to U5, whose Analyse sends one fixed message", async () => {
+  it("hands a list_sessions result to U5, whose Analyze sends one fixed message", async () => {
     const port = new FakeAppHostPort();
     open(port);
     act(() => {
@@ -40,7 +40,7 @@ describe("App routing for U4 and U5", () => {
       port.pushToolResult({ structuredContent: { total: 1, sessions: [{ id: "7f3a9c2e", title: "Refactor", turnCount: 4, model: "m", repositoryKey: null, projectId: null }] } });
     });
     expect(screen.getByRole("heading", { level: 1, name: "Sessions" })).toBeInTheDocument();
-    act(() => screen.getByRole("button", { name: "Analyse session 7f3a9c2e" }).click());
-    expect(port.calls.filter((call) => call.method === "sendMessage").map((call) => call.args)).toEqual([["Analyse session 7f3a9c2e"]]);
+    act(() => screen.getByRole("button", { name: "Analyze session 7f3a9c2e" }).click());
+    expect(port.calls.filter((call) => call.method === "sendMessage").map((call) => call.args)).toEqual([["Analyze session 7f3a9c2e"]]);
   });
 });

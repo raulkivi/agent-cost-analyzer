@@ -41,7 +41,7 @@ interface AsyncViewProps {
 // person asked for it), with Retry as the next step.
 export function cancelledEmptyState(onRetry: () => void): NonNullable<AsyncViewProps["empty"]> {
   return {
-    title: "Loading cancelled",
+    title: "Loading canceled",
     body: "Nothing was changed: this view only reads your logs.",
     action: { label: "Retry", onClick: onRetry },
   };

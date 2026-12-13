@@ -36,16 +36,16 @@ export function expectAiCreditsRanking(): void {
   expect(screen.getByRole("heading", { name: "AI Credits" })).toBeInTheDocument();
   expect(screen.getByText("VS Code · 4 changes, 1 not priced")).toBeInTheDocument();
   expectRows("AI Credits", [
-    "Cache lost after an idle gapclaude-sonnet-5.538 of 41 sessions; 3 not analysed: no request traceup to 46.0 AI Credits per week", // codespell:ignore analysed
-    "Tools loaded but never usedgithubinferredestimate31 of 41 sessions; 10 not analysed: no tool inventory6.2–38.4 AI Credits per week", // codespell:ignore analysed
-    "Repeated failed tool callsrg40 of 41 sessions; 1 not analysed: no tool-call auditup to 9.8 AI Credits per week", // codespell:ignore analysed
-    "Repeated failed tool callsgit40 of 41 sessions; 1 not analysed: no tool-call auditNot pricedno price for gpt-5.1-codex on 2026-10-22", // codespell:ignore analysed
+    "Cache lost after an idle gapclaude-sonnet-5.538 of 41 sessions; 3 not analyzed: no request traceup to 46.0 AI Credits per week",
+    "Tools loaded but never usedgithubinferredestimate31 of 41 sessions; 10 not analyzed: no tool inventory6.2–38.4 AI Credits per week",
+    "Repeated failed tool callsrg40 of 41 sessions; 1 not analyzed: no tool-call auditup to 9.8 AI Credits per week",
+    "Repeated failed tool callsgit40 of 41 sessions; 1 not analyzed: no tool-call auditNot pricedno price for gpt-5.1-codex on 2026-10-22",
   ]);
 }
 
 export function expectUsDollarsRow(): void {
   expect(screen.getByRole("heading", { name: "US dollars" })).toBeInTheDocument();
-  expectRows("US dollars", ["Cache lost after an idle gapclaude-opus-5.59 of 14 sessions; 5 not analysed: no request traceup to $3.20 per week"]); // codespell:ignore analysed
+  expectRows("US dollars", ["Cache lost after an idle gapclaude-opus-5.59 of 14 sessions; 5 not analyzed: no request traceup to $3.20 per week"]);
 }
 
 export function expectSimulatedSection(): void {
@@ -55,9 +55,9 @@ export function expectSimulatedSection(): void {
 }
 
 export function expectNotAnalysedSection(): void {
-  expect(screen.getByRole("heading", { name: "Not analysed" })).toBeInTheDocument(); // codespell:ignore analysed
+  expect(screen.getByRole("heading", { name: "Not analyzed" })).toBeInTheDocument();
   expect(screen.getByText("No row below was checked, so no saving is claimed for it.")).toBeInTheDocument();
-  expect(within(screen.getByRole("list", { name: "Not analysed" })).getByRole("listitem")).toHaveTextContent("Tools loaded but never usedclaude-codethe logs hold no tool inventory14 sessions"); // codespell:ignore analysed
+  expect(within(screen.getByRole("list", { name: "Not analyzed" })).getByRole("listitem")).toHaveTextContent("Tools loaded but never usedclaude-codethe logs hold no tool inventory14 sessions");
 }
 
 export async function expectChangeDetail(user: ReturnType<typeof userEvent.setup>): Promise<void> {
@@ -66,7 +66,7 @@ export async function expectChangeDetail(user: ReturnType<typeof userEvent.setup
   const detail = screen.getByRole("region", { name: "Savings detail" });
   expect(within(detail).getByText("No lower bound is claimed. Over the 30 days: up to 197.8 AI Credits.")).toBeInTheDocument();
   expect(within(detail).getByText("An upper bound: the most it could be. No lower end is claimed.")).toBeInTheDocument();
-  expect(within(detail).getByRole("region", { name: "Evidence" })).toHaveTextContent("Sessions31Requests877Tokens5,400Found7 breaksCoverage38 of 41 sessions; 3 not analysed: no request trace"); // codespell:ignore analysed
+  expect(within(detail).getByRole("region", { name: "Evidence" })).toHaveTextContent("Sessions31Requests877Tokens5,400Found7 breaksCoverage38 of 41 sessions; 3 not analyzed: no request trace");
   expect(within(detail).getByRole("region", { name: "What to change" })).toHaveTextContent("Suggestion only. This app does not change settings or files.");
   expect(within(detail).getByRole("button", { name: "Open in Analyze: session-1" })).toBeInTheDocument();
 }

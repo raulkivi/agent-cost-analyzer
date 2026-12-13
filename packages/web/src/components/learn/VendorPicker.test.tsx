@@ -30,7 +30,7 @@ const profiles = [
       modelId: "kimi",
       displayName: "Kimi K3",
       simulated: false,
-      reason: "Not simulated: caching behaviour isn't documented",
+      reason: "Not simulated: caching behavior isn't documented",
     },
   ]),
 ];
@@ -77,12 +77,12 @@ describe("VendorPicker", () => {
     expect(option).toHaveTextContent("Kimi K3 (not simulated)");
     expect(option).toHaveAttribute(
       "title",
-      "Not simulated: caching behaviour isn't documented",
+      "Not simulated: caching behavior isn't documented",
     );
     const describedBy = option.getAttribute("aria-describedby");
     expect(describedBy).toBeTruthy();
     expect(document.getElementById(describedBy!)).toHaveTextContent(
-      "Not simulated: caching behaviour isn't documented",
+      "Not simulated: caching behavior isn't documented",
     );
   });
 
@@ -113,7 +113,7 @@ describe("VendorPicker", () => {
       expect(screen.queryByLabelText("Simulate on")).toBeNull();
       const describedBy = screen.getByRole("option", { name: /Kimi K3/ }).getAttribute("aria-describedby");
       expect(describedBy).toBe("add-model-reason-kimi");
-      expect(document.getElementById(describedBy!)).toHaveTextContent("Not simulated: caching behaviour isn't documented");
+      expect(document.getElementById(describedBy!)).toHaveTextContent("Not simulated: caching behavior isn't documented");
     });
 
     it("starts with a placeholder choice whose value is empty, and reports picking it", () => {
@@ -132,7 +132,7 @@ describe("VendorPicker", () => {
       expect(screen.queryByRole("option", { name: "Claude Sonnet 5.5" })).toBeNull();
       expect(screen.getByRole("option", { name: "Claude Haiku 5.5" })).toBeInTheDocument();
       expect(Array.from(select.querySelectorAll("optgroup")).map((g) => g.label)).toEqual(["Anthropic"]);
-      expect(screen.queryByText("Not simulated: caching behaviour isn't documented")).toBeNull();
+      expect(screen.queryByText("Not simulated: caching behavior isn't documented")).toBeNull();
     });
 
     it("marks one model with a note, and describes the select by a given element", () => {

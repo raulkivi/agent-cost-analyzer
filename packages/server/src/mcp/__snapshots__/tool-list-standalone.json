@@ -57,7 +57,7 @@
       {
         "name": "estimate_cost",
         "title": "Estimate the cost of planned work",
-        "description": "Use to estimate what planned work on one project (id from list_projects) or repository (key from list_repositories) will cost: a p50–p90 range in USD at today's prices, never a single number, labelled \"estimate\". It is the median and 90th-percentile cost per active day (or per session) in the last 4 or 12 weeks × the planned active days (or sessions); days or sessions with any unpriced turn are left out and counted. With fewer than 5 known days or sessions there is no range: `refusal` says why. AI Credits are converted at 1 AI Credit = $0.01. With `model`, it estimates on that model instead: every session of the target in the window is replayed on it (as replay_session does) and the unit costs are the simulated ones, priced on each session's own channel as of when it ran (pricing \"as-of-use\"). Those figures are Simulated (same conversation and token counts assumed); `simulation` gives the method, the sessions and turns replayed, the rest by reason, how many self-checks passed, and the assumptions.",
+        "description": "Use to estimate what planned work on one project (id from list_projects) or repository (key from list_repositories) will cost: a p50–p90 range in USD at today's prices, never a single number, labeled \"estimate\". It is the median and 90th-percentile cost per active day (or per session) in the last 4 or 12 weeks × the planned active days (or sessions); days or sessions with any unpriced turn are left out and counted. With fewer than 5 known days or sessions there is no range: `refusal` says why. AI Credits are converted at 1 AI Credit = $0.01. With `model`, it estimates on that model instead: every session of the target in the window is replayed on it (as replay_session does) and the unit costs are the simulated ones, priced on each session's own channel as of when it ran (pricing \"as-of-use\"). Those figures are Simulated (same conversation and token counts assumed); `simulation` gives the method, the sessions and turns replayed, the rest by reason, how many self-checks passed, and the assumptions.",
         "annotations": {
           "readOnlyHint": true,
           "destructiveHint": false,
@@ -244,7 +244,7 @@
       {
         "name": "list_repositories",
         "title": "List repositories",
-        "description": "Lists the code repositories the sessions worked in, across every available provider unless `provider` is given: start here to find a `repository` key for list_sessions or to see which project each repository is in. Each entry has its key (a normalised remote such as github.com/org/app; a repository without a remote, or a folder outside one, is local:<folder name> or path:<folder name>), session and turn counts, first and last use, AI Credits with coverage (null is unknown, never zero) and project ids. Sessions with no repository are grouped by reason under `unattributed`. Local folder paths are never returned.",
+        "description": "Lists the code repositories the sessions worked in, across every available provider unless `provider` is given: start here to find a `repository` key for list_sessions or to see which project each repository is in. Each entry has its key (a normalized remote such as github.com/org/app; a repository without a remote, or a folder outside one, is local:<folder name> or path:<folder name>), session and turn counts, first and last use, AI Credits with coverage (null is unknown, never zero) and project ids. Sessions with no repository are grouped by reason under `unattributed`. Local folder paths are never returned.",
         "annotations": {
           "readOnlyHint": true,
           "destructiveHint": false,
@@ -344,7 +344,7 @@
       {
         "name": "prepare_statement",
         "title": "Prepare a client statement",
-        "description": "Summarise a project's statement for a period and draft a short note to the client.",
+        "description": "Summarize a project's statement for a period and draft a short note to the client.",
         "arguments": [
           {
             "name": "projectId",
@@ -461,7 +461,7 @@
       {
         "name": "estimate_cost",
         "title": "Estimate the cost of planned work",
-        "description": "Use to estimate what planned work on one project (id from list_projects) or repository (key from list_repositories) will cost: a p50–p90 range in USD at today's prices, never a single number, labelled \"estimate\". It is the median and 90th-percentile cost per active day (or per session) in the last 4 or 12 weeks × the planned active days (or sessions); days or sessions with any unpriced turn are left out and counted. With fewer than 5 known days or sessions there is no range: `refusal` says why. AI Credits are converted at 1 AI Credit = $0.01. With `model`, it estimates on that model instead: every session of the target in the window is replayed on it (as replay_session does) and the unit costs are the simulated ones, priced on each session's own channel as of when it ran (pricing \"as-of-use\"). Those figures are Simulated (same conversation and token counts assumed); `simulation` gives the method, the sessions and turns replayed, the rest by reason, how many self-checks passed, and the assumptions.",
+        "description": "Use to estimate what planned work on one project (id from list_projects) or repository (key from list_repositories) will cost: a p50–p90 range in USD at today's prices, never a single number, labeled \"estimate\". It is the median and 90th-percentile cost per active day (or per session) in the last 4 or 12 weeks × the planned active days (or sessions); days or sessions with any unpriced turn are left out and counted. With fewer than 5 known days or sessions there is no range: `refusal` says why. AI Credits are converted at 1 AI Credit = $0.01. With `model`, it estimates on that model instead: every session of the target in the window is replayed on it (as replay_session does) and the unit costs are the simulated ones, priced on each session's own channel as of when it ran (pricing \"as-of-use\"). Those figures are Simulated (same conversation and token counts assumed); `simulation` gives the method, the sessions and turns replayed, the rest by reason, how many self-checks passed, and the assumptions.",
         "annotations": {
           "readOnlyHint": true,
           "destructiveHint": false,
@@ -738,7 +738,7 @@
       {
         "name": "list_repositories",
         "title": "List repositories",
-        "description": "Lists the code repositories the sessions worked in, across every available provider unless `provider` is given: start here to find a `repository` key for list_sessions or to see which project each repository is in. Each entry has its key (a normalised remote such as github.com/org/app; a repository without a remote, or a folder outside one, is local:<folder name> or path:<folder name>), session and turn counts, first and last use, AI Credits with coverage (null is unknown, never zero) and project ids. Sessions with no repository are grouped by reason under `unattributed`. Local folder paths are never returned.",
+        "description": "Lists the code repositories the sessions worked in, across every available provider unless `provider` is given: start here to find a `repository` key for list_sessions or to see which project each repository is in. Each entry has its key (a normalized remote such as github.com/org/app; a repository without a remote, or a folder outside one, is local:<folder name> or path:<folder name>), session and turn counts, first and last use, AI Credits with coverage (null is unknown, never zero) and project ids. Sessions with no repository are grouped by reason under `unattributed`. Local folder paths are never returned.",
         "annotations": {
           "readOnlyHint": true,
           "destructiveHint": false,
@@ -858,7 +858,7 @@
       {
         "name": "prepare_statement",
         "title": "Prepare a client statement",
-        "description": "Summarise a project's statement for a period and draft a short note to the client.",
+        "description": "Summarize a project's statement for a period and draft a short note to the client.",
         "arguments": [
           {
             "name": "projectId",

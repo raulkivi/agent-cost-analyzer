@@ -264,7 +264,7 @@ describe("get_savings_report answer", () => {
     expect(structured(await call(c, { includeSimulated: true })).simulated[0]!).toMatchObject({ kind: "cheaper-model", simulation: { selfCheck: { passed: true } } });
   });
 
-  it("includes the sessions the report left out and what was not analysed, by their fixed reasons", async () => {
+  it("includes the sessions the report left out and what was not analyzed, by their fixed reasons", async () => {
     const report = savingsReportSchema.parse({
       ...reportOf([opportunity(1)]),
       notAnalysed: [{ kind: "unused-tools", providerId: "claude-code", reason: "No tool inventory in the log.", sessions: 2 }],
@@ -273,7 +273,7 @@ describe("get_savings_report answer", () => {
     const result = await call(await connect(new FakeSavings(report)));
 
     expect(structured(result).sessionsLeftOut).toEqual(report.sessionsLeftOut);
-    expect(textOf(result)).toMatch(/Not analysed.*No tool inventory in the log\./s);
+    expect(textOf(result)).toMatch(/Not analyzed.*No tool inventory in the log\./s);
     expect(textOf(result)).toMatch(/Left out.*7 sessions/s);
   });
 
@@ -287,7 +287,7 @@ describe("get_savings_report answer", () => {
     });
     const text = textOf(await call(await connect(new FakeSavings(report))));
 
-    expect(text).toContain("1 of 1 session analysed."); // codespell:ignore analysed
+    expect(text).toContain("1 of 1 session analyzed.");
     expect(text).toContain("- unused-tools, claude-code: 1 session. No tool inventory in the log.");
     expect(text).toContain("- claude-code: 1 session. The session's log could not be read.");
     expect(text).not.toMatch(/\b1 (of 1 )?sessions\b/);

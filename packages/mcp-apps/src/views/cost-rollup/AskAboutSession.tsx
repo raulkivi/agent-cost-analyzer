@@ -7,7 +7,7 @@ import type { AppHostPort } from "../../host/app-host-port.js";
 // the session id. Never the title, a prompt or any other logged text (§6).
 
 export function askAboutSessionText(sessionId: string): string {
-  return `Analyse session ${sessionId}`;
+  return `Analyze session ${sessionId}`;
 }
 
 // A session id comes from the logs (a Claude Code id is the log's file
@@ -87,8 +87,8 @@ export function AnalyseRowButton({ port, sessionId, shortId }: { port: AppHostPo
           {PRESS_SEND}
         </span>
       )}
-      <button type="button" className="btn btn-secondary view-btn sp-analyse" aria-label={done ? `${ADDED_TO_CHAT}: session ${shortId}` : `Analyse session ${shortId}`} disabled={phase === "sending" || done} onClick={send}>
-        {done ? ADDED_TO_CHAT : "Analyse"}
+      <button type="button" className="btn btn-secondary view-btn sp-analyse" aria-label={done ? `${ADDED_TO_CHAT}: session ${shortId}` : `Analyze session ${shortId}`} disabled={phase === "sending" || done} onClick={send}>
+        {done ? ADDED_TO_CHAT : "Analyze"}
       </button>
     </>
   );

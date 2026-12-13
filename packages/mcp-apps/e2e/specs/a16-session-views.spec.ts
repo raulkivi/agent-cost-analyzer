@@ -74,7 +74,7 @@ inEachClaudeSet(() => {
     expect(modelTurnsIn(host.calls)).toEqual([]);
   });
 
-  test("A16 2 U2 Ask about this session sends only Analyse session <id>", async ({ host }) => {
+  test("A16 2 U2 Ask about this session sends only Analyze session <id>", async ({ host }) => {
     const view = await host.show("get_cost_rollup", OCTOBER);
     await view.rollup.openSession("portal-web");
     await expect(view.sessionCost.turnChart()).toBeVisible();

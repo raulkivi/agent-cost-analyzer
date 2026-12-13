@@ -82,7 +82,7 @@ test("SV1: the Savings tab shows the API's figures, labeled, never added up", as
 
   // Not analysed: each entry of the API, with its session count and reason.
   expect(report.notAnalysed.length).toBeGreaterThan(0);
-  const notAnalysed = tab.getByRole("list", { name: "Not analysed" }).getByRole("listitem");
+  const notAnalysed = tab.getByRole("list", { name: "Not analyzed" }).getByRole("listitem");
   await expect(notAnalysed).toHaveCount(report.notAnalysed.length);
   for (const [index, entry] of report.notAnalysed.entries()) {
     await expect(notAnalysed.nth(index)).toContainText(entry.reason);

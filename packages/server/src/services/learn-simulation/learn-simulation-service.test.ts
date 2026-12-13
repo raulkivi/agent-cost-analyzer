@@ -111,7 +111,7 @@ describe("LearnSimulationService.listVendorProfiles", () => {
     const moonshot = list.find((v) => v.vendorId === "moonshot")!;
     expect(moonshot.models.every((m) => !m.simulated)).toBe(true);
     expect(moonshot.models[0]!.reason).toBe(
-      "Not simulated: caching behaviour isn't documented",
+      "Not simulated: caching behavior isn't documented",
     );
   });
 

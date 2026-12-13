@@ -247,7 +247,7 @@ describe("CompareModelsView", () => {
     const cancel = await screen.findByRole("button", { name: "Cancel" }, { timeout: 1000 });
     await act(async () => fireEvent.click(cancel));
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByText("Loading cancelled")).toBeInTheDocument();
+    expect(screen.getByText("Loading canceled")).toBeInTheDocument();
   });
 
   it("has no axe violations, with the table shown and with the assumptions open", async () => {

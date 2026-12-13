@@ -785,7 +785,7 @@
         "anthropic-api-notes-2026-10-07-sonnet-5-5-cache",
         "anthropic-api-news-haiku-5-5-sonnet-cut"
       ],
-      "note": "Cache reads cut to $0.10 (0.05x) on 2026-10-07 (\"starting today\"); everything else unchanged. The cut's time of day isn't published; the boundary is 2026-10-07 00:00 UTC. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modelled."
+      "note": "Cache reads cut to $0.10 (0.05x) on 2026-10-07 (\"starting today\"); everything else unchanged. The cut's time of day isn't published; the boundary is 2026-10-07 00:00 UTC. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "kind": "documented",

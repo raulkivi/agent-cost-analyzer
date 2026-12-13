@@ -180,7 +180,7 @@
         "google-api-notes-2026-10-13-gemini-4-argon",
         "google-api-caching-no-explicit-argon"
       ],
-      "note": "Launched 2026-10-13 (release notes) at an introductory price through 2026-11-30, per the Gemini 4 Argon guide and today's pricing page; no earlier price. Implicit caching only (no explicit caches, so no storage price); cached input is 95% off input. Not on the free tier. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modelled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
+      "note": "Launched 2026-10-13 (release notes) at an introductory price through 2026-11-30, per the Gemini 4 Argon guide and today's pricing page; no earlier price. Implicit caching only (no explicit caches, so no storage price); cached input is 95% off input. Not on the free tier. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modeled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
     },
     {
       "id": "google-api:gemini-4-argon:2026-12-01",
@@ -202,7 +202,7 @@
         "google-api-latest-model-gemini-4-argon-pricing",
         "google-api-caching-no-explicit-argon"
       ],
-      "note": "Scheduled standard price from 2026-12-01 (\"starting December 1, 2026\"), as stated on today's pricing page and in the Gemini 4 Argon guide. Implicit caching only. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modelled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
+      "note": "Scheduled standard price from 2026-12-01 (\"starting December 1, 2026\"), as stated on today's pricing page and in the Gemini 4 Argon guide. Implicit caching only. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modeled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
     },
     {
       "id": "google-api:gemini-3.8-flash:2026-10-01",
@@ -227,7 +227,7 @@
         "google-api-notes-2026-09-02-gemini-3.8-flash",
         "google-api-caching-implicit"
       ],
-      "note": "In force from 2026-10-01: launched 2026-09-02 (release notes), and its guide gives an introductory rate of $0.75/$3.75 from launch through 2026-12-31; today's pricing page lists the same, and no release note records a change in between. The cached input price ($0.075) is from today's pricing page only, under the same introductory period. Explicit context caching also bills storage at $0.50 per 1M tokens per hour, which the tiers can't hold. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modelled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
+      "note": "In force from 2026-10-01: launched 2026-09-02 (release notes), and its guide gives an introductory rate of $0.75/$3.75 from launch through 2026-12-31; today's pricing page lists the same, and no release note records a change in between. The cached input price ($0.075) is from today's pricing page only, under the same introductory period. Explicit context caching also bills storage at $0.50 per 1M tokens per hour, which the tiers can't hold. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modeled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
     },
     {
       "id": "google-api:gemini-3.8-flash:2027-01-01",
@@ -248,7 +248,7 @@
         "google-api-pricing-gemini-3.8-flash",
         "google-api-whats-new-3.8-introductory-pricing"
       ],
-      "note": "Scheduled standard price from 2027-01-01 (\"Standard pricing ... takes effect January 1, 2027\"). Explicit context caching also bills storage at $1.00 per 1M tokens per hour, which the tiers can't hold. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modelled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
+      "note": "Scheduled standard price from 2027-01-01 (\"Standard pricing ... takes effect January 1, 2027\"). Explicit context caching also bills storage at $1.00 per 1M tokens per hour, which the tiers can't hold. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modeled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
     },
     {
       "id": "google-api:gemini-3.6-flash:2026-11-06",
@@ -272,7 +272,7 @@
         "google-api-whats-new-3.8-pricing-3.6-flash",
         "google-api-whats-new-3.6-launch-prices"
       ],
-      "note": "Introductory price through 2026-12-31. Only today's pricing page (checked 2026-11-06) gives this price; no dated Google source earlier in the window was found (the release notes carry no prices for it), so earlier turns price as unknown. Launched 2026-07-21 at $1.50/$7.50 (launch guide); Google has since put it on introductory pricing but does not say when, so October turns stay unknown. Explicit context caching also bills storage at $0.50 per 1M tokens per hour, which the tiers can't hold. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modelled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
+      "note": "Introductory price through 2026-12-31. Only today's pricing page (checked 2026-11-06) gives this price; no dated Google source earlier in the window was found (the release notes carry no prices for it), so earlier turns price as unknown. Launched 2026-07-21 at $1.50/$7.50 (launch guide); Google has since put it on introductory pricing but does not say when, so October turns stay unknown. Explicit context caching also bills storage at $0.50 per 1M tokens per hour, which the tiers can't hold. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modeled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
     },
     {
       "id": "google-api:gemini-3.6-flash:2027-01-01",
@@ -293,7 +293,7 @@
         "google-api-pricing-gemini-3.6-flash",
         "google-api-whats-new-3.8-pricing-3.6-flash"
       ],
-      "note": "Scheduled standard price from 2027-01-01 (\"starting January 1, 2027\"). Explicit context caching also bills storage at $1.00 per 1M tokens per hour, which the tiers can't hold. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modelled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
+      "note": "Scheduled standard price from 2027-01-01 (\"starting January 1, 2027\"). Explicit context caching also bills storage at $1.00 per 1M tokens per hour, which the tiers can't hold. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modeled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
     },
     {
       "id": "google-api:gemini-3.5-flash-lite:2026-10-01",
@@ -315,7 +315,7 @@
         "google-api-whats-new-3.6-launch-prices",
         "google-api-notes-2026-07-21-gemini-3.6-3.5-lite"
       ],
-      "note": "In force from 2026-10-01: launched 2026-07-21 (release notes) at $0.30/$2.50 per its launch guide, today's pricing page lists the same, and no release note records a change in between. The cached input price ($0.03) is from today's pricing page only. One price for text, image, video and audio input. Explicit context caching also bills storage at $1.00 per 1M tokens per hour, which the tiers can't hold. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modelled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
+      "note": "In force from 2026-10-01: launched 2026-07-21 (release notes) at $0.30/$2.50 per its launch guide, today's pricing page lists the same, and no release note records a change in between. The cached input price ($0.03) is from today's pricing page only. One price for text, image, video and audio input. Explicit context caching also bills storage at $1.00 per 1M tokens per hour, which the tiers can't hold. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modeled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
     },
     {
       "id": "google-api:gemini-3.1-flash-lite:2026-11-06",
@@ -335,7 +335,7 @@
       "sourceIds": [
         "google-api-pricing-gemini-3.1-flash-lite"
       ],
-      "note": "GA since 2026-05-07 (release notes). Only today's pricing page (checked 2026-11-06) gives this price; no dated Google source earlier in the window was found (the release notes carry no prices for it), so earlier turns price as unknown. Explicit context caching also bills storage at $1.00 per 1M tokens per hour, which the tiers can't hold. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modelled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
+      "note": "GA since 2026-05-07 (release notes). Only today's pricing page (checked 2026-11-06) gives this price; no dated Google source earlier in the window was found (the release notes carry no prices for it), so earlier turns price as unknown. Explicit context caching also bills storage at $1.00 per 1M tokens per hour, which the tiers can't hold. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modeled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
     },
     {
       "id": "google-api:gemini-3.1-pro-preview:2026-11-06",
@@ -362,7 +362,7 @@
       "sourceIds": [
         "google-api-pricing-gemini-3.1-pro-preview"
       ],
-      "note": "Released 2026-02-19 (release notes). Only today's pricing page (checked 2026-11-06) gives this price; no dated Google source earlier in the window was found (the release notes carry no prices for it), so earlier turns price as unknown. Priced by prompt length: the first tier covers prompts up to 200k tokens. The pricing page gives gemini-3.1-pro-preview-customtools the same prices (not listed separately here). Explicit context caching also bills storage at $4.50 per 1M tokens per hour, which the tiers can't hold. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modelled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
+      "note": "Released 2026-02-19 (release notes). Only today's pricing page (checked 2026-11-06) gives this price; no dated Google source earlier in the window was found (the release notes carry no prices for it), so earlier turns price as unknown. Priced by prompt length: the first tier covers prompts up to 200k tokens. The pricing page gives gemini-3.1-pro-preview-customtools the same prices (not listed separately here). Explicit context caching also bills storage at $4.50 per 1M tokens per hour, which the tiers can't hold. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modeled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
     },
     {
       "id": "google-api:gemini-3-flash-preview:2026-11-06",
@@ -382,7 +382,7 @@
       "sourceIds": [
         "google-api-pricing-gemini-3-flash-preview"
       ],
-      "note": "Launched 2025-12-17 (release notes). Only today's pricing page (checked 2026-11-06) gives this price; no dated Google source earlier in the window was found (the release notes carry no prices for it), so earlier turns price as unknown. Explicit context caching also bills storage at $1.00 per 1M tokens per hour, which the tiers can't hold. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modelled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
+      "note": "Launched 2025-12-17 (release notes). Only today's pricing page (checked 2026-11-06) gives this price; no dated Google source earlier in the window was found (the release notes carry no prices for it), so earlier turns price as unknown. Explicit context caching also bills storage at $1.00 per 1M tokens per hour, which the tiers can't hold. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modeled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
     },
     {
       "id": "google-api:gemini-2.5-pro:2026-11-06",
@@ -412,7 +412,7 @@
         "google-api-pricing-gemini-2.5-pro-routing",
         "google-api-notes-2026-11-02-gemini-2.5-deprecation"
       ],
-      "note": "Only today's pricing page (checked 2026-11-06) gives this price; no dated Google source earlier in the window was found (the release notes carry no prices for it), so earlier turns price as unknown. Priced by prompt length: the first tier covers prompts up to 200k tokens. Deprecated 2026-11-02; from 2026-12-01 requests route to gemini-3.8-flash and are billed at its rates, so this version ends then. Explicit context caching also bills storage at $4.50 per 1M tokens per hour, which the tiers can't hold. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modelled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
+      "note": "Only today's pricing page (checked 2026-11-06) gives this price; no dated Google source earlier in the window was found (the release notes carry no prices for it), so earlier turns price as unknown. Priced by prompt length: the first tier covers prompts up to 200k tokens. Deprecated 2026-11-02; from 2026-12-01 requests route to gemini-3.8-flash and are billed at its rates, so this version ends then. Explicit context caching also bills storage at $4.50 per 1M tokens per hour, which the tiers can't hold. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modeled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
     },
     {
       "id": "google-api:gemini-2.5-pro:2026-12-01",
@@ -436,7 +436,7 @@
         "google-api-notes-2026-11-02-gemini-2.5-deprecation",
         "google-api-pricing-gemini-3.8-flash"
       ],
-      "note": "From 2026-12-01 requests to gemini-2.5-pro route to gemini-3.8-flash and are billed at Gemini 3.8 Flash rates: its introductory price through 2026-12-31. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modelled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
+      "note": "From 2026-12-01 requests to gemini-2.5-pro route to gemini-3.8-flash and are billed at Gemini 3.8 Flash rates: its introductory price through 2026-12-31. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modeled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
     },
     {
       "id": "google-api:gemini-2.5-pro:2027-01-01",
@@ -458,7 +458,7 @@
         "google-api-notes-2026-11-02-gemini-2.5-deprecation",
         "google-api-pricing-gemini-3.8-flash"
       ],
-      "note": "Routed to gemini-3.8-flash since 2026-12-01 and billed at its rates: its standard price from 2027-01-01. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modelled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
+      "note": "Routed to gemini-3.8-flash since 2026-12-01 and billed at its rates: its standard price from 2027-01-01. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modeled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
     },
     {
       "id": "google-api:gemini-2.5-flash:2026-11-06",
@@ -481,7 +481,7 @@
         "google-api-notes-2026-11-02-gemini-2.5-deprecation",
         "google-api-pricing-gemini-3.5-flash-lite"
       ],
-      "note": "Only today's pricing page (checked 2026-11-06) gives this price; no dated Google source earlier in the window was found (the release notes carry no prices for it), so earlier turns price as unknown. Deprecated 2026-11-02; from 2026-12-01 requests route to gemini-3.5-flash-lite and are billed at its rates, which are the same for text ($0.30/$0.03/$2.50), so no boundary is needed; its audio input price changes ($1.00 to $0.30), which the tiers don't hold. Explicit context caching also bills storage at $1.00 per 1M tokens per hour, which the tiers can't hold. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modelled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
+      "note": "Only today's pricing page (checked 2026-11-06) gives this price; no dated Google source earlier in the window was found (the release notes carry no prices for it), so earlier turns price as unknown. Deprecated 2026-11-02; from 2026-12-01 requests route to gemini-3.5-flash-lite and are billed at its rates, which are the same for text ($0.30/$0.03/$2.50), so no boundary is needed; its audio input price changes ($1.00 to $0.30), which the tiers don't hold. Explicit context caching also bills storage at $1.00 per 1M tokens per hour, which the tiers can't hold. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modeled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
     },
     {
       "id": "google-api:gemini-2.5-flash-lite:2026-11-06",
@@ -501,7 +501,7 @@
       "sourceIds": [
         "google-api-pricing-gemini-2.5-flash-lite"
       ],
-      "note": "GA since 2025-07-22 (release notes). Only today's pricing page (checked 2026-11-06) gives this price; no dated Google source earlier in the window was found (the release notes carry no prices for it), so earlier turns price as unknown. Explicit context caching also bills storage at $1.00 per 1M tokens per hour, which the tiers can't hold. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modelled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
+      "note": "GA since 2025-07-22 (release notes). Only today's pricing page (checked 2026-11-06) gives this price; no dated Google source earlier in the window was found (the release notes carry no prices for it), so earlier turns price as unknown. Explicit context caching also bills storage at $1.00 per 1M tokens per hour, which the tiers can't hold. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modeled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
     }
   ]
 }

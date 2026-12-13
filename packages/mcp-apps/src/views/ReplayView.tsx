@@ -63,7 +63,7 @@ function Compare({ port, brand, vm }: { port: AppHostPort; brand: ViewBrand; vm:
           <li className="text-muted">sign: change against measured · ≥ means a floor</li>
         </ul>
       </section>
-      <p className="rp-basis text-muted">The same conversation and token counts are assumed; cache behaviour is replayed per model. Figures are simulated, not what was billed.</p>
+      <p className="rp-basis text-muted">The same conversation and token counts are assumed; cache behavior is replayed per model. Figures are simulated, not what was billed.</p>
     </ViewShell>
   );
 }

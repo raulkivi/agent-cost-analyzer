@@ -3,7 +3,7 @@
 */
 /* U5 SessionPickerView (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/mcp-apps.md §4.5, board SessionPicker.dc.html).
    Host tokens only; no colour literals (§5.4). A row is not a click target:
-   its Analyse button is (owner answer Q6). */
+   its Analyze button is (owner answer Q6). */
 
 .sp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .sp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--color-border-hairline); min-width: 0; }

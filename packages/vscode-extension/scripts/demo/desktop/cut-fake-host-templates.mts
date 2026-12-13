@@ -59,7 +59,7 @@ const CUTS: Cut[] = [
   { template: "sessions-kicker", prepare: async (c) => kicker(await c.show("list_sessions", { provider: "claude-code", since: "2026-10-30", until: "2026-10-30" })) },
   {
     template: "analyse-button",
-    prepare: async (c) => (await c.show("list_sessions", { provider: "claude-code", since: "2026-10-30", until: "2026-10-30" })).content.getByRole("button", { name: /^Analyse/ }).first(),
+    prepare: async (c) => (await c.show("list_sessions", { provider: "claude-code", since: "2026-10-30", until: "2026-10-30" })).content.getByRole("button", { name: /^Analyze/ }).first(),
   },
   // M4 waits for this one in the chat, where Claude answers the sent "Analyse session" message. // codespell:ignore analyse
   // Only the kicker's end ("SESSION COST"): the whole line scores 0.9 against the session picker's kicker in the pane.
@@ -73,13 +73,13 @@ const CUTS: Cut[] = [
   // The filter's label is the product's text; the template's file name is US English like the rest of the repo.
   {
     template: "kind-behavior-change",
-    prepare: async (c) => (await c.show("list_findings", {})).content.getByRole("group", { name: "Kind", exact: true }).getByText("Behaviour change", { exact: true }), // codespell:ignore behaviour
+    prepare: async (c) => (await c.show("list_findings", {})).content.getByRole("group", { name: "Kind", exact: true }).getByText("Behavior change", { exact: true }),
   },
   {
     template: "why-flagged",
     prepare: async (c) => {
       const view = await c.show("list_findings", {});
-      await view.findings.chooseKind("Behaviour change"); // codespell:ignore behaviour
+      await view.findings.chooseKind("Behavior change");
       return view.findings.whyFlagged().first();
     },
   },

@@ -107,11 +107,11 @@ const scene: DemoScene = {
         }),
     },
     {
-      label: "scroll to Not analysed",
-      beatMs: e5BeatMs("scroll to Not analysed"), // codespell:ignore analysed
+      label: "scroll to Not analyzed",
+      beatMs: e5BeatMs("scroll to Not analyzed"),
       action: (driver) =>
         panel.inside(async () => {
-          const list = await (await browser.$("ul[aria-label='Not analysed']")).getElement();
+          const list = await (await browser.$("ul[aria-label='Not analyzed']")).getElement();
           await browser.execute((element: HTMLElement) => element.scrollIntoView({ block: "center", behavior: "instant" }), list as never);
           await driver.pointerTo(list);
         }),

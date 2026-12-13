@@ -129,7 +129,7 @@ describe("createDemoFixture", () => {
     expect(replay.selfCheck?.passed).toBe(true);
   });
 
-  it("E5: Savings finds at least three opportunities over the default 30 days, and leaves something not analysed", async () => {
+  it("E5: Savings finds at least three opportunities over the default 30 days, and leaves something not analyzed", async () => {
     const api = apiOver(fixture);
     const report = await api.getSavingsReport({ since: new Date(now.getTime() - 30 * DAY_MS).toISOString().slice(0, 10), pricing: "as-of-use", includeSimulated: false });
     const kinds = report.opportunities.map((opportunity) => opportunity.kind);

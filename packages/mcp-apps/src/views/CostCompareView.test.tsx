@@ -427,7 +427,7 @@ describe("CostCompareView security", () => {
     const projectArgs = toolCalls(port).filter(([name]) => name === "get_project_cost");
     expect(projectArgs.every(([, args]) => ["projectId", "since", "until", "basis", "pricing", "currency"].join() === Object.keys(args as object).join())).toBe(true);
     expect(calls(port, "openLink")).toHaveLength(0);
-    for (const call of calls(port, "sendMessage")) expect(call.args[0]).toBe("Analyse session 7f3a9c2e");
+    for (const call of calls(port, "sendMessage")) expect(call.args[0]).toBe("Analyze session 7f3a9c2e");
     expect(JSON.stringify(port.calls)).not.toContain("Refactor provider registry");
     expect(JSON.stringify(port.calls)).not.toContain("Provider platform");
   });

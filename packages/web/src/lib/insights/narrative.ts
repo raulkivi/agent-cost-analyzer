@@ -108,7 +108,7 @@ export function buildNarrative(view: InsightRowsView, { crossProvider = true }: 
     .sort((a, b) => (a.at ?? "").localeCompare(b.at ?? ""));
   if (changes.length > 0) {
     lines.push(
-      `Behaviour changes: ${listed(changes.map((finding) => `${lowerFirst(finding.title)}${finding.at ? ` (${finding.at.slice(0, 10)})` : ""}`))}.`,
+      `Behavior changes: ${listed(changes.map((finding) => `${lowerFirst(finding.title)}${finding.at ? ` (${finding.at.slice(0, 10)})` : ""}`))}.`,
     );
   }
   return lines;

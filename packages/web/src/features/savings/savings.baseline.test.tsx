@@ -77,7 +77,7 @@ describe("feature baseline: savings, alone over an in-memory transport and route
     expectSimulatedSection();
   });
 
-  it("lists what was not analysed and claims no saving for it", async () => { // codespell:ignore analysed
+  it("lists what was not analyzed and claims no saving for it", async () => {
     await mountSavings();
     await screen.findByText("Savings report ready");
 
