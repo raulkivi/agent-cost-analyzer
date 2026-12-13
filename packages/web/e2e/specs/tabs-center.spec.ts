@@ -93,8 +93,10 @@ test("a deep link selects its tab", async ({ page, app }) => {
 test("the focused tab shows a 2px ring", async ({ page, app }) => {
   await openAnalyze(page, app.baseURL);
   await page.getByRole("tab", { name: "Turns" }).focus();
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Tab");
+  // Arrow keys keep focus inside the tablist. Shift+Tab then Tab left it, and a control that
+  // loaded in between could take the focus on the way back.
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowLeft");
   // Read the ring only once keyboard focus is on the tab: before that, the unfocused tab's default width is read.
   const turns = page.getByRole("tab", { name: "Turns" });
   await expect(turns).toBeFocused();
