@@ -57,6 +57,19 @@ describe("theme.css (vscode-extension.md §3.5)", () => {
     expect(rule).toMatch(/position:\s*relative/);
   });
 
+  // The row clips overflow-x, which makes overflow-y auto too: a tab hanging
+  // 1px over a border-bottom made every row scrollable vertically. The hairline
+  // is an inset shadow instead, so nothing sticks out of the row.
+  it("draws the tab row's hairline as an inset shadow, with no tab margin hanging over it", () => {
+    const css = readTheme();
+    const row = /\.tabs\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const tab = /\.tab\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+
+    expect(row).toMatch(/box-shadow:\s*inset 0 -1px 0 var\(--color-border\)/);
+    expect(row).not.toMatch(/border-bottom/);
+    expect(tab).not.toMatch(/margin-bottom/);
+  });
+
   describe("reduced motion", () => {
     const block = () => mediaBlock(readTheme(), /\(prefers-reduced-motion:\s*reduce\)/);
 

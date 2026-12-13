@@ -59,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The replay chart's direct labels, Measured and Simulated, now have a halo in the page's color, so Simulated stays legible when the hatched band of an unknown turn lies behind it.
 
 ### Fixed
+- The tab rows in the VS Code panel no longer show a small scroll control at their right end. The selected and hovered tab's underline is now the full 2px, where the row had clipped it to 1px.
 - The Compare tab's Where the money went bars show a pattern per project again (solid, hatch, dots and so on) beside its color, in the bars and the legend swatches. The Ledger chart-core port had drawn them all solid. A project keeps its pattern when others are filtered out.
 
 ### Changed
