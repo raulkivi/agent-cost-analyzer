@@ -169,7 +169,8 @@ try {
   await shoot(page, "guide-dashboard-billing-360.png");
   await page.close();
   // Step 14.8: replay strip and Simulated columns, the summary dialog, Compare models.
-  page = await replayPage(1440, 1000);
+  // 1680 wide: at 1440 the per-turn and Compare tables scroll sideways and hide their Simulated columns.
+  page = await replayPage(1680, 1000);
   await shoot(page, "guide-replay-strip.png");
   await page.getByRole("button", { name: "Replay summary" }).click();
   await page.getByRole("list", { name: "Assumptions" }).waitFor();

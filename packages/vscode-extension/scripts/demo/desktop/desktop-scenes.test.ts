@@ -44,7 +44,7 @@ const prompts: Record<string, RegExp> = {
   M3: /^Show me the Customer portal project.s statement for October\.$/,
   M4: /Claude Code sessions.*analyse/i,
   M5: /^List every finding in my October sessions, including informational ones\.$/,
-  M6: /scratch.*30 October.*Haiku.*Luna/,
+  M6: /scratch.*4 November.*Haiku.*Luna/,
   M7: /ten more active days.*Mobile app/,
   M8: /^What could I have saved on my coding agents in October\? Show just the savings report\.$/,
 };
@@ -73,7 +73,7 @@ describe.each(ALL)("scene $id ($slug)", (scene) => {
   it("names a period inside the fixture, never 'this week'", () => {
     const prompt = scene.steps.find((s) => s.action.kind === "prompt")!.action as { text: string };
     expect(prompt.text).not.toMatch(/this (week|month)|today|yesterday/i);
-    if (scene.id !== "M7") expect(prompt.text).toMatch(/October|30 October/);
+    if (scene.id !== "M7") expect(prompt.text).toMatch(/October|4 November/);
   });
   it("marks the click that opens the pane, so later clicks search the pane only", () => {
     const open = scene.steps.find((s) => s.label === "Open the host side pane")!.action;

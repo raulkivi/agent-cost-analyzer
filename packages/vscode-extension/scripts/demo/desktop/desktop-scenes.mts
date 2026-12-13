@@ -134,14 +134,15 @@ const M5: DesktopScene = {
   ],
 };
 
-// M6. The model may call list_sessions first, which shows a second view (the picker) above the comparison; if two
+// M6. The 4 November "scratch" session runs on one model, so its replay self-check passes; the 30 October one
+// switches models (a cache-break fixture) and shows "Self-check failed". The model may call list_sessions first, which shows a second view (the picker) above the comparison; if two
 // expand icons are on screen the click may pick the picker's. The first live take will show.
 const M6: DesktopScene = {
   id: "M6",
   slug: "replay",
   title: "Replay a session on other models in Claude Desktop",
   steps: [
-    ...opening('What would my Claude Code session "scratch" from 30 October have cost on Claude Haiku 5.5 or GPT-6 Luna?'),
+    ...opening('What would my Claude Code session "scratch" from 4 November have cost on Claude Haiku 5.5 or GPT-6 Luna?'),
     step("Wait for the model comparison", { kind: "waitFor", template: "replay-kicker" }, 1500),
     step("Wait for the answer", { kind: "waitAnswerDone" }, 1500),
     // Claude may show a session picker above the comparison, with its own expand icon.

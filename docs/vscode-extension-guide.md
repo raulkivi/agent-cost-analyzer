@@ -1,6 +1,6 @@
 # AI Credits Analyzer: extension guide
 
-**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-13 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 AI Credits Analyzer is a VS Code extension that shows where your GitHub
 Copilot Chat tokens and AI Credits go. It reads the logs Copilot Chat
@@ -808,11 +808,11 @@ tokens. A figure the log doesn't record reads **Unknown**, never 0. The
 [User Guide](UserGuide.md#interactive-views-in-the-chat) has the same views
 for Claude Desktop.
 
-![The session cost view in Copilot Chat with a turn opened: its tokens, cache reads and writes, and the tool calls it made](images/mcp-apps/vscode-light-u1-drilldown.png)
+![The session cost view in Copilot Chat, opened from the cost rollup: AI Credits, input tokens, cache hit and output tiles, AI Credits per turn and the top turns](images/mcp-apps/vscode-light-u1-drilldown.png)
 
 ![The cost rollup view: AI Credits, sessions, turns and cache hit, daily spend, spend by model and provider, and the top sessions](images/mcp-apps/vscode-light-u2.png)
 
-![The findings view: counts by severity, kind and severity filters, and the findings table](images/mcp-apps/vscode-light-u3.png)
+![The findings view, rendered in the test host without the chat around it: counts by severity, kind and severity filters, and the findings table](images/mcp-apps/vscode-light-u3.png)
 
 ### What goes to the model
 
