@@ -4,6 +4,16 @@ import { columnsOverTimeSummary, UNKNOWN_TEXT, type ColumnsOverTimeModel, type G
 
 // .chart-axis-text is 10px with tabular figures: about 6px a character.
 const CHAR_WIDTH = 6;
+// Air between neighboring axis labels so they never touch.
+const LABEL_GAP = 6;
+
+// The room one axis label needs, from the longest label: the chart core
+// thins labels to this spacing, so none overlaps its neighbor whatever the
+// column step or panel width.
+export function axisLabelRoom(labels: readonly string[]): number {
+  const widest = Math.max(0, ...labels.map((label) => label.length));
+  return widest * CHAR_WIDTH + LABEL_GAP;
+}
 
 // The renderer's half of the missing-data rule for columns: the core says
 // where each run of unknown periods is; this paints it. The word sits in the
