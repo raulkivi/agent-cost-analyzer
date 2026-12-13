@@ -31,7 +31,7 @@ describe("Tabs class contract", () => {
     expect(declarationsOf(".tabs")).toMatchObject({
       display: "flex",
       gap: "var(--space-8)",
-      "border-bottom": "1px solid var(--color-border)",
+      "box-shadow": "inset 0 -1px 0 var(--color-border)",
       "overflow-x": "auto",
     });
   });
@@ -57,7 +57,6 @@ describe("Tabs class contract", () => {
       "font-size": "13px",
       color: "var(--color-text-muted)",
       "border-bottom": "2px solid transparent",
-      "margin-bottom": "-1px",
       "white-space": "nowrap",
       "flex-shrink": "0",
     });
