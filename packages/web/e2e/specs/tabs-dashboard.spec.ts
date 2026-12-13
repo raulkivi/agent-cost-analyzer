@@ -95,8 +95,10 @@ test("Back restores the previous view, and a deep link selects its tab", async (
 test("the focused tab shows a 2px ring", async ({ page, app }) => {
   await openDashboard(page, app.baseURL);
   await tab(page, "Overview").focus();
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Tab");
+  // Arrow keys keep focus inside the tablist. Shift+Tab then Tab left it, and a control that
+  // loaded in between could take the focus on the way back.
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowLeft");
   // Read the ring only once keyboard focus is on the tab: before that, the unfocused tab's default width is read.
   await expect(tab(page, "Overview")).toBeFocused();
   await expect.poll(() => tab(page, "Overview").evaluate((element) => getComputedStyle(element).outlineWidth)).toBe("2px");

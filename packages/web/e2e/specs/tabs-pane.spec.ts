@@ -79,8 +79,10 @@ test("arrow keys move and select, Home and End jump, and only the selected tab i
 test("the focused tab shows a 2px ring", async ({ page, app }) => {
   await openSession(page, app.baseURL);
   await page.getByRole("tab", { name: "Explanation" }).focus();
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Tab");
+  // Arrow keys keep focus inside the tablist. Shift+Tab then Tab left it, and a control that
+  // loaded in between could take the focus on the way back.
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowLeft");
   // Read the ring only once keyboard focus is on the tab: before that, the unfocused tab's default width is read.
   const tab = page.getByRole("tab", { name: "Explanation" });
   await expect(tab).toBeFocused();
