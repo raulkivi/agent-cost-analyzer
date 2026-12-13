@@ -34,6 +34,17 @@ test("Comfortable: the tab row takes the spec's 36px", async ({ page, app }) => 
   expect(box!.height).toBeLessThanOrEqual(38);
 });
 
+// A 1px overflow (the tab hanging over the row's hairline) shows classic
+// scrollbars with arrow buttons at the row's end in the VS Code webview.
+for (const density of ["dense", "comfortable"] as const) {
+  test(`${density}: the tab row does not scroll vertically`, async ({ page, app }) => {
+    if (density === "comfortable") await page.addInitScript(() => window.localStorage.setItem("aca.density", "comfortable"));
+    await openSession(page, app.baseURL);
+    const heights = await pane(page).evaluate((element) => ({ scrollHeight: element.scrollHeight, clientHeight: element.clientHeight }));
+    expect(heights.scrollHeight).toBeLessThanOrEqual(heights.clientHeight);
+  });
+}
+
 test("the selected tab has a 2px underline in a color the others lack", async ({ page, app }) => {
   await openSession(page, app.baseURL);
   const underlines = await pane(page).getByRole("tab").evaluateAll((tabs) =>

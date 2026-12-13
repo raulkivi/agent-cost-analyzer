@@ -239,6 +239,17 @@ test("SV1: row titles start at the same left edge whatever the width of the amou
   await expect(tab.getByTestId("savings-row").nth(1).locator(".savings-coverage")).not.toContainText(/\.;/);
 });
 
+test("SV1: with the detail open beside the list, a row's amount keeps a readable width", async ({ page, app }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const tab = await openSavings(page, app.baseURL);
+  const first = tab.getByTestId("savings-row").first();
+  await first.getByRole("button").click();
+  await tab.getByRole("region", { name: "Savings detail" }).waitFor();
+  // The list is narrower than the title column's cap here: the amount must not collapse to one character per line.
+  const amount = await first.locator(".savings-row-amount").evaluate((element) => element.getBoundingClientRect().width);
+  expect(amount).toBeGreaterThanOrEqual(150);
+});
+
 test("SV1: the keyboard opens a row, Escape closes it and gives focus back", async ({ page, app }) => {
   const report = await reportFromApi(page, app.baseURL);
   const tab = await openSavings(page, app.baseURL);
