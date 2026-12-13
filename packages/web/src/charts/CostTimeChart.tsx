@@ -233,21 +233,36 @@ export interface CostTooltipContent {
   readonly notes: readonly string[];
 }
 
+const GAP_LABEL_PAD = 4;
+
+// Where the word "unknown" goes. Above the plot outside a lane. In a lane the
+// box is as tall as the lane and often narrower than the word, so centered
+// text would cross its side borders: the word sits inside only when it fits
+// with a margin, else beside the box on the side that has room in the plot.
+export function gapLabelPlacement({ rect, left, top, plotWidth, inLane }: { rect: { x: number; y: number; width: number }; left: number; top: number; plotWidth: number; inLane: boolean }): { x: number; y: number; anchor: "start" | "middle" | "end" } {
+  const wordWidth = UNKNOWN_TEXT.length * TAG_CHAR_WIDTH;
+  const boxLeft = left + rect.x;
+  const boxRight = boxLeft + rect.width;
+  if (!inLane) return { x: Math.min(Math.max((boxLeft + boxRight) / 2, left + wordWidth / 2), left + plotWidth - wordWidth / 2), y: top + rect.y - 6, anchor: "middle" };
+  // The text's box starts at its baseline minus 11, so a baseline of 16 leaves 5px under the top edge.
+  if (rect.width >= wordWidth + 2 * GAP_LABEL_PAD) return { x: (boxLeft + boxRight) / 2, y: top + rect.y + 16, anchor: "middle" };
+  if (boxRight + GAP_LABEL_PAD + wordWidth <= left + plotWidth) return { x: boxRight + GAP_LABEL_PAD, y: top + rect.y + 11, anchor: "start" };
+  return { x: boxLeft - GAP_LABEL_PAD, y: top + rect.y + 11, anchor: "end" };
+}
+
 // The word "unknown" over each run of unknown periods, kept inside the plot,
 // and the run's dashed band. `data-gap` names the run's first period.
 function CostGaps({ gaps, left, top, plotWidth, inLane = false, colorOf }: { gaps: readonly GapMarker[]; left: number; top: number; plotWidth: number; inLane?: boolean; colorOf?: (gap: GapMarker) => string | undefined }) {
-  const wordWidth = UNKNOWN_TEXT.length * TAG_CHAR_WIDTH;
   return (
     <>
       {gaps.map((gap) => {
-        const center = left + gap.rect.x + gap.rect.width / 2;
-        const x = Math.min(Math.max(center, left + wordWidth / 2), left + plotWidth - wordWidth / 2);
+        const { x, y, anchor } = gapLabelPlacement({ rect: gap.rect, left, top, plotWidth, inLane });
         return (
           <g key={`${"series" in gap ? String(gap.series) : ""}${gap.keys[0]}`} data-unknown="" data-gap={gap.keys[0]}>
             {/* In a lane of its own the band takes its series' color, so it reads as that series' gap. */}
             <rect x={left + gap.rect.x} y={top + gap.rect.y} width={gap.rect.width} height={gap.rect.height} className="cost-gap-band" style={colorOf?.(gap) === undefined ? undefined : { stroke: colorOf(gap) }} />
-            {/* Above the plot, as today; in a lane of its own (several series) or a compact chart's short margin, at its top inside it. */}
-            <text x={x} y={inLane ? top + gap.rect.y + 11 : top + gap.rect.y - 6} textAnchor="middle" className="chart-axis-text">
+            {/* Above the plot; in a lane of its own (several series) or a compact chart's short margin, inside the box or beside it. */}
+            <text x={x} y={y} textAnchor={anchor} className="chart-axis-text">
               {gap.label}
             </text>
           </g>
