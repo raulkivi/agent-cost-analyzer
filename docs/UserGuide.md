@@ -1266,7 +1266,7 @@ build.
   extension needs 1.144 or later) and check that the extension's MCP server
   is on ([the extension guide](vscode-extension-guide.md#interactive-views-in-copilot-chat)).
 
-![The session cost view in Claude Desktop: AI Credits, input tokens, cache hit and output tiles, AI Credits per turn, the top turns and the context overhead](images/mcp-apps/claude-light-u1.png)
+![The session cost view in Claude Desktop for a Claude Code session: AI Credits (none for Claude Code), priced cost, input tokens, cache hit and output tiles, input tokens per turn, the top turns and the context overhead](images/mcp-apps/claude-light-u1.png)
 
 ### Monthly allowance
 
