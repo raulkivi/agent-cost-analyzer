@@ -72,7 +72,7 @@ const MIN_SEVERITY_LABEL: Record<FindingSeverity, string> = {
 const KIND_LABEL: Record<FindingKind, string> = {
   security: "Security",
   anomaly: "Anomaly",
-  "behavior-change": "Behaviour change",
+  "behavior-change": "Behavior change",
   "price-change": "Price change",
 };
 const KINDS: readonly FindingKind[] = ["security", "anomaly", "behavior-change", "price-change"];

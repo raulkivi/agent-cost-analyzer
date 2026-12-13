@@ -72,7 +72,7 @@ describe("baseline: savings report", () => {
     expectSimulatedSection();
   });
 
-  it("lists what was not analysed and claims no saving for it", async () => { // codespell:ignore analysed
+  it("lists what was not analyzed and claims no saving for it", async () => {
     await openSavings();
 
     expectNotAnalysedSection();

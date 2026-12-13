@@ -80,7 +80,7 @@
           "argsSummary": "npm test (verbose output)"
         }
       ],
-      "explanation": "Tool tokens spike because the test runner's terminal output is verbose. This is the most common source of unexpectedly expensive turns, and it is unrelated to cache behaviour.",
+      "explanation": "Tool tokens spike because the test runner's terminal output is verbose. This is the most common source of unexpectedly expensive turns, and it is unrelated to cache behavior.",
       "newContent": {
         "userTokens": 100,
         "toolResultTokens": 1800,

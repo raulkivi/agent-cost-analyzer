@@ -1,6 +1,6 @@
 # User Guide
 
-**Last changed:** 2026-12-13 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-14 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 A walkthrough of the Agent Cost Analyzer's two modes — **Learn** (guided,
 bundled example sessions) and **Analyze** (your own real sessions from VS
@@ -990,7 +990,7 @@ another:
 | A project's statement (standalone only) | `get_statement` | Totals and lines per currency, turns of unknown cost and, for an issued period, how a re-run today differs from the issued copy |
 | What planned work will cost (standalone only) | `estimate_cost` | A p50–p90 range tagged **estimate**, the history it used, and on another model the replay coverage and self-check. **Simulated** on another model |
 | Why tool calls failed | `get_session_audit`, `get_audit_rollup` | The failure rate, failure categories, recovery cost in tokens, retried commands and calls by tool; over a date range also failed calls per day, top failing commands and the sessions |
-| Which session to look at | `list_sessions` | A list of sessions with an **Analyse** button per row |
+| Which session to look at | `list_sessions` | A list of sessions with an **Analyze** button per row |
 | How to spend less | `get_savings_report` | **Possible savings**: the ranked changes, one list per currency, each with its amount per week as a range or "up to" and a bar, its coverage and the **estimate** or **inferred** tag where it applies; a **Simulated** section; what was not analyzed and why |
 
 The views use the product's name and colors and follow the host's light or
@@ -1061,14 +1061,14 @@ text.
   window still gets the narrow layout. VS Code offers only the inline
   view, so the button isn't there.
 - **Ask about this session** (cost rollup view) sends one fixed message to
-  the chat, `Analyse session <id>`, and the model answers as it would for
+  the chat, `Analyze session <id>`, and the model answers as it would for
   any question. Nothing else from the view is ever sent to the model, not
   the session title or a prompt: they stay in the view. After the click
   the button reads **Added to chat** and a hint says to press send in the
   chat; the host only puts the message in the chat input. If the host
-  declines or can't send it, the view shows **Ask in the chat: Analyse
+  declines or can't send it, the view shows **Ask in the chat: Analyze
   session <id>** for you to type instead; it doesn't try again by itself.
-- **Analyse** (session picker) sends the same fixed message for that row's
+- **Analyze** (session picker) sends the same fixed message for that row's
   session and then reads **Added to chat** with the hint "Press send in
   the chat to run it.", because the host puts the message in the chat
   input and you press send. If the host declines, that row shows the
@@ -1217,7 +1217,7 @@ how many turns each figure covers.
 
 ![A project's October statement in Claude Desktop, with totals per currency and the coverage of each figure](images/demo/m3-statement.gif)
 
-**Session picker.** A list of Claude Code sessions. **Analyse** puts a
+**Session picker.** A list of Claude Code sessions. **Analyze** puts a
 request for one session in the chat, and Claude answers it.
 
 ![A list of Claude Code sessions in Claude Desktop; the button on one reads Added to chat, the request is sent and Claude answers](images/demo/m4-analyse-session.gif)
@@ -1646,7 +1646,7 @@ and computes the report when you open it; nothing is stored.
 
 ![The Savings view: a row's sessions with title, date and saving, an unused-tools row listing its tools, a pi row marked Not priced, and Open in Analyze](images/demo/w3-savings.gif)
 
-![The Savings report at desktop width: two ranked changes in US dollars with their per-week amounts and bars, and a Not analysed list below](images/guide-dashboard-savings.png)
+![The Savings report at desktop width: two ranked changes in US dollars with their per-week amounts and bars, and a Not analyzed list below](images/guide-dashboard-savings.png)
 
 ![The Savings report at 360 px: filters stacked, each ranked change with its amount and bar below its text](images/guide-dashboard-savings-360.png)
 
@@ -1754,7 +1754,7 @@ have cost about X% of what it did". It carries the replay's self-check
 coverage and its assumptions. The other model would not have answered the
 same way.
 
-**Not analysed.** What could not be checked is listed with the reason,
+**Not analyzed.** What could not be checked is listed with the reason,
 never shown as a saving of 0: a provider with no tool inventory or request
 trace, a pi session whose file holds no system message (the logger's
 record names the tools but not their size), a session whose log could not
@@ -1787,7 +1787,7 @@ hard to read (color, size, a screen reader) or when you want exact values.
 
 While the dashboard, the all-sessions audit or a turn's detail loads, a
 progress bar and skeleton show with a **Cancel** button. Canceling replaces
-the view with "Loading cancelled" and a **Retry** button. Nothing is changed
+the view with "Loading canceled" and a **Retry** button. Nothing is changed
 either way: these views only read your logs. A load that fails shows the
 error with **Try again** and **Copy details**.
 

@@ -316,7 +316,7 @@ describe("CostOverTimeView security", () => {
     expect(calls(port, "callTool").filter((call) => call.args[0] === "get_session_cost").every((call) => JSON.stringify(call.args[1]) === JSON.stringify({ sessionId: "7f3a9c2e", provider: "copilot" }))).toBe(true);
     expect(calls(port, "openLink")).toHaveLength(0);
     // The one message, "Ask about this session", names the id only.
-    for (const call of calls(port, "sendMessage")) expect(call.args[0]).toBe("Analyse session 7f3a9c2e");
+    for (const call of calls(port, "sendMessage")) expect(call.args[0]).toBe("Analyze session 7f3a9c2e");
     expect(JSON.stringify(port.calls)).not.toContain("Refactor provider registry");
   });
 

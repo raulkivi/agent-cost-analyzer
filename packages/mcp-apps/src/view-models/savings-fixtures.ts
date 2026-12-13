@@ -13,7 +13,7 @@ export const upTo = (high: number, currency: "AI_CREDITS" | "USD" = "AI_CREDITS"
 export const span = (low: number, high: number, currency: "AI_CREDITS" | "USD" = "AI_CREDITS", versions: string[] = price): SavingsAmount => ({ known: true, currency, low, high, basis: "priced", label: "range", priceVersionIds: versions });
 export const unpriced: SavingsAmount = { known: false, reason: "no price for gpt-5.1-codex on 2026-10-22" };
 
-const cover = (analysed: number, total: number, reason?: string) => ({ sessionsInWindow: total, sessionsAnalysed: analysed, notAnalysed: reason !== undefined && total > analysed ? [{ reason, sessions: total - analysed }] : [] });
+const cover = (analyzed: number, total: number, reason?: string) => ({ sessionsInWindow: total, sessionsAnalysed: analyzed, notAnalysed: reason !== undefined && total > analyzed ? [{ reason, sessions: total - analyzed }] : [] });
 export const refs = (ids: string[], providerId = VSCODE) => ids.map((sessionId) => ({ providerId, sessionId }));
 // V24: a session with its start (midday UTC, the same day in any time zone) and its saving over the window.
 export const dated = (sessionId: string, startedAt: string | undefined, perWindow: SavingsAmount, providerId = VSCODE) => ({ providerId, sessionId, ...(startedAt === undefined ? {} : { startedAt }), perWindow });

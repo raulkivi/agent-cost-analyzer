@@ -128,7 +128,7 @@ export function SavingsTab({
   const empty =
     state.kind === "cancelled"
       ? {
-          title: "Cancelled",
+          title: "Canceled",
           body: "Nothing is shown, because a partial list would misrank the changes. Nothing was changed: this view only reads your logs.",
           action: { label: "Run again", onClick: retry },
         }
@@ -270,8 +270,8 @@ function SavingsReportView({ report, copilotOnly, nothingFound, providerLabel, o
       )}
       {nothingFound && (
         <div className="async-empty">
-          <h4 style={{ margin: 0 }}>Nothing found in the analysed sessions</h4>
-          <div className="text-muted async-empty-body">None of the checks found a cost worth acting on. Sessions that were not analysed are listed below.</div>
+          <h4 style={{ margin: 0 }}>Nothing found in the analyzed sessions</h4>
+          <div className="text-muted async-empty-body">None of the checks found a cost worth acting on. Sessions that were not analyzed are listed below.</div>
         </div>
       )}
       {groups.map((group) => {
@@ -322,10 +322,10 @@ function SavingsReportView({ report, copilotOnly, nothingFound, providerLabel, o
       {report.notAnalysed.length > 0 && (
         <section aria-labelledby="savings-not-analysed" className="savings-group">
           <div className="savings-group-head">
-            <h3 id="savings-not-analysed">Not analysed</h3>
+            <h3 id="savings-not-analysed">Not analyzed</h3>
             <span className="text-muted">No row below was checked, so no saving is claimed for it.</span>
           </div>
-          <ul className="savings-list" aria-label="Not analysed">
+          <ul className="savings-list" aria-label="Not analyzed">
             {report.notAnalysed.map((entry) => (
               <li key={`${entry.kind}/${entry.providerId}/${entry.reason}`} className="savings-row savings-not-analysed">
                 <span className="savings-row-title">{KIND_TITLES[entry.kind]}</span>

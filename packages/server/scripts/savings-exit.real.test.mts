@@ -338,7 +338,7 @@ function expectToolAgrees(label: string, report: SavingsReport, answer: ToolAnsw
     expect(answer.text, `${at}: the text answer lists the row`).toContain(`${index + 1}. [${row.kind}] ${row.subject}:`);
     if (row.sessionsTotal > row.sessions.length) sessionsCut += 1;
   });
-  expect(structured.notAnalysed, `${label}: not analysed`).toEqual(report.notAnalysed);
+  expect(structured.notAnalysed, `${label}: not analyzed`).toEqual(report.notAnalysed);
   expect(structured.sessionsLeftOut, `${label}: left out`).toEqual(report.sessionsLeftOut);
   if (shown === 0) return `no rows, as the report has none (limit ${limit})`;
   return `${shown} of ${report.opportunities.length} rows (limit ${limit}), ranks 1..${shown}, ${sessionsCut} rows with sessions cut to ${MAX_SAVINGS_TOOL_SESSIONS}`;
@@ -567,7 +567,7 @@ const say = (line: string) => {
     for (const { edition, standalone, extension } of copilotReports) {
       const kinds = extension.opportunities.reduce<Record<string, number>>((acc, o) => ({ ...acc, [o.kind]: (acc[o.kind] ?? 0) + 1 }), {});
       const left = extension.notAnalysed.reduce((sum, n) => sum + n.sessions, 0);
-      say(`Copilot ${edition.name}: standalone ${standalone.opportunities.length} ranked rows, extension ${extension.opportunities.length}; kinds ${JSON.stringify(kinds)}; ${left} session-reasons not analysed`);
+      say(`Copilot ${edition.name}: standalone ${standalone.opportunities.length} ranked rows, extension ${extension.opportunities.length}; kinds ${JSON.stringify(kinds)}; ${left} session-reasons not analyzed`);
       expect(extension.window).toEqual(standalone.window);
       expect(extension.opportunities.map((o) => o.key)).toEqual(standalone.opportunities.map((o) => o.key));
       expect(extension, `${edition.name}: the two products' reports differ`).toEqual(standalone);
@@ -707,7 +707,7 @@ const say = (line: string) => {
     const forked = piWindow.filter((b) => b.facts.sharedPrefixRequests > 0);
     say("");
     say(`pi: ${piView.files.length} session files in the stable view (${piView.live} live files left out, ${piView.skippedOld} older than ${VIEW_DAYS} days left out); ${piBranches.length} branches read, ${piWindow.length} started in the window`);
-    say(`  ${withInventory.length} with system messages (a tool inventory), ${sidecarOnly.length} without (D29: Not analysed, ${noInventory} so listed); ${changed.length} changed their tool list between requests; ${forked.length} forked branches sharing a prefix (D27)`); // codespell:ignore analysed
+    say(`  ${withInventory.length} with system messages (a tool inventory), ${sidecarOnly.length} without (D29: Not analyzed, ${noInventory} so listed); ${changed.length} changed their tool list between requests; ${forked.length} forked branches sharing a prefix (D27)`);
     say(`  ${piReport.opportunities.length} ranked rows ${JSON.stringify(piReport.opportunities.reduce<Record<string, number>>((acc, o) => ({ ...acc, [o.kind]: (acc[o.kind] ?? 0) + 1 }), {}))}`);
   });
 

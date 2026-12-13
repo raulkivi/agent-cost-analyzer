@@ -70,7 +70,7 @@ export const SEVERITY_LABELS: Record<FindingSeverity, string> = {
 export const FINDING_KIND_LABELS: Record<FindingKind, string> = {
   security: "Security signal",
   anomaly: "Anomaly",
-  "behavior-change": "Behaviour change",
+  "behavior-change": "Behavior change",
   "price-change": "Price change",
 };
 

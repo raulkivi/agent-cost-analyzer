@@ -103,11 +103,11 @@ const M4: DesktopScene = {
   slug: "analyse-session",
   title: "Pick a session to audit in Claude Desktop",
   steps: [
-    ...opening("Show my Claude Code sessions from 30 October so I can pick one to analyse."),
+    ...opening("Show my Claude Code sessions from 30 October so I can pick one to analyze."),
     step("Wait for the session picker", { kind: "waitFor", template: "sessions-kicker" }, 1500),
     step("Wait for the answer", { kind: "waitAnswerDone" }, 1500),
     step("Open the host side pane", { kind: "click", template: "sessions-kicker", at: PANE_FROM_KICKER, opensPane: true }, 3000),
-    step("Analyse the session", { kind: "click", template: "analyse-button" }, 1500),
+    step("Analyze the session", { kind: "click", template: "analyse-button" }, 1500),
     // Desktop puts the view's "Analyse session <id>" in the composer under a caution note and waits; keyboard focus
     // stays in the view, so Return does nothing: click the composer's send button.
     step("Send it", { kind: "click", template: "composer-send", inChat: true }, 500),

@@ -4,7 +4,7 @@
   "defaultModelId": "mai-code-1.1-flash",
   "caching": {
     "kind": "unknown",
-    "reason": "caching behaviour isn't documented"
+    "reason": "caching behavior isn't documented"
   },
   "invalidation": [
     {

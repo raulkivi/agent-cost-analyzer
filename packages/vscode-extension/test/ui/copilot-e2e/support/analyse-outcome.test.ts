@@ -13,7 +13,7 @@ const NO_BREAK_SPACE = String.fromCharCode(0xa0);
 // the text is read from the requests the chat shows.
 describe("analyseOutcome", () => {
   const sessionId = "00000008-0000-4000-a000-000000000008";
-  const message = "Analyse session 00000008-0000-4000-a000-000000000008";
+  const message = "Analyze session 00000008-0000-4000-a000-000000000008";
   const prompt = "Call these all 6 ai-credits-analyzer MCP tools …";
 
   it("is sent when the chat gained one turn, shows one request with the fixed text, and the view says Added to chat", () => {
@@ -23,7 +23,7 @@ describe("analyseOutcome", () => {
   });
 
   it("reads the request's text with VS Code's spacing collapsed", () => {
-    const outcome = analyseOutcome({ sessionId, turnsBefore: 1, turnsAfter: 2, requestTexts: [`  Analyse session\n${sessionId} `], row: "sent" });
+    const outcome = analyseOutcome({ sessionId, turnsBefore: 1, turnsAfter: 2, requestTexts: [`  Analyze session\n${sessionId} `], row: "sent" });
 
     expect(outcome.kind).toBe("sent");
   });
@@ -49,7 +49,7 @@ describe("analyseOutcome", () => {
   });
 
   it.each([
-    ["another text", 2, ["Analyse session 00000007-0000-4000-a000-000000000007"], "sent", /no request shows the fixed text/],
+    ["another text", 2, ["Analyze session 00000007-0000-4000-a000-000000000007"], "sent", /no request shows the fixed text/],
     ["extra words", 2, [`${message} Placeholder portal-web session 8`], "sent", /no request shows the fixed text/],
     ["the text twice", 2, [message, message], "sent", /2 requests show the fixed text/],
     ["two new turns", 3, [message], "sent", /2 new chat requests/],

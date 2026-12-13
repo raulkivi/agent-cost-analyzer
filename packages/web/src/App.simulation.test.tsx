@@ -18,7 +18,7 @@ const profile = (vendorId: string, models: [string, boolean][]): VendorProfileSu
     modelId,
     displayName: modelId,
     simulated,
-    ...(simulated ? {} : { reason: "Not simulated: caching behaviour isn't documented" }),
+    ...(simulated ? {} : { reason: "Not simulated: caching behavior isn't documented" }),
   })),
   assumptions: [{ text: "Copilot places breakpoints after tools.", confidence: "unknown" }],
   sources: [{ id: "s", title: "Anthropic prompt caching", url: "https://example.com/caching", checkedAt: "2026-11-03" }],

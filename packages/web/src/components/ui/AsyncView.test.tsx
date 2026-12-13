@@ -161,7 +161,7 @@ describe("AsyncView", () => {
     const onRetry = vi.fn();
     render(<AsyncView status="empty" loadingText="Loading…" empty={cancelledEmptyState(onRetry)} />);
 
-    expect(screen.getByRole("heading", { name: "Loading cancelled" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Loading canceled" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 

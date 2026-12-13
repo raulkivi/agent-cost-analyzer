@@ -49,7 +49,7 @@ suite("Panel (checks 1.5, 1.6, 1.11)", () => {
     expect(report.ok).toBe(true);
   });
 
-  test("1.6 cancelling a slow dashboard load shows 'Loading cancelled', and Retry loads it", async () => {
+  test("1.6 canceling a slow dashboard load shows 'Loading canceled', and Retry loads it", async () => {
     await host.hook(INTERNAL_COMMAND_IDS.holdRequests, ["getInsights"]);
     try {
       await panel.openSession(fixture.usageSessionId);
@@ -59,7 +59,7 @@ suite("Panel (checks 1.5, 1.6, 1.11)", () => {
         const skeleton = await browser.$('[data-testid="async-skeleton"]');
         await skeleton.waitForDisplayed({ timeout: 30_000 });
         await view.clickButton("Cancel");
-        await view.waitForText("Loading cancelled");
+        await view.waitForText("Loading canceled");
       });
     } finally {
       await host.hook(INTERNAL_COMMAND_IDS.releaseRequests);
@@ -67,7 +67,7 @@ suite("Panel (checks 1.5, 1.6, 1.11)", () => {
 
     await panel.inside(async (view) => {
       await view.clickButton("Retry");
-      await browser.waitUntil(async () => !(await view.hasText("Loading cancelled")), { timeout: 30_000 });
+      await browser.waitUntil(async () => !(await view.hasText("Loading canceled")), { timeout: 30_000 });
       await view.waitForText("Insights");
     });
   });

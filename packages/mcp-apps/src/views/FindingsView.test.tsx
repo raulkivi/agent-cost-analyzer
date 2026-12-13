@@ -220,7 +220,7 @@ describe("FindingsView filters", () => {
     renderView(new FakeAppHostPort());
     expect(screen.getByRole("radio", { name: "All" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "Security" })).not.toBeChecked();
-    expect(screen.getByRole("radio", { name: "Behaviour change" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Behavior change" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Price change" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Severity" })).toHaveValue("all");
   });
@@ -371,7 +371,7 @@ describe("FindingsView never forwards finding text (plan section 6)", () => {
     const working = await exerciseEveryControl();
 
     const pressed = [...failing, ...working];
-    for (const name of ["radio:Security", "radio:Anomaly", "radio:Behaviour change", "radio:Price change", "radio:All", "button:Retry", "button:Redacted evidence"]) expect(pressed).toContain(name);
+    for (const name of ["radio:Security", "radio:Anomaly", "radio:Behavior change", "radio:Price change", "radio:All", "button:Retry", "button:Redacted evidence"]) expect(pressed).toContain(name);
     for (const severity of ["all", "low", "medium", "high", "critical"]) expect(pressed.some((name) => name.endsWith(`=${severity}`)), severity).toBe(true);
     expect(new Set(port.calls.map((call) => call.method))).toEqual(new Set(["callTool"]));
     expect(JSON.stringify(port.calls)).not.toContain(secret);

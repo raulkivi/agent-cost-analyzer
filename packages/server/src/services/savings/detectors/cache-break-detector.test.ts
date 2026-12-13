@@ -172,7 +172,7 @@ describe("CacheBreakDetector: what is not a saving", () => {
   });
 });
 
-describe("CacheBreakDetector: Not analysed (never 0)", () => {
+describe("CacheBreakDetector: Not analyzed (never 0)", () => {
   it("lists a session with no trace by provider, with the provider's reason or a default", () => {
     const withReason = sessionInput(session("pi", { providerId: "pi-agent" }), { traceUnavailableReason: "pi writes no request trace yet." });
     const plain = sessionInput(session("mm", { providerId: "mitmproxy" }));
