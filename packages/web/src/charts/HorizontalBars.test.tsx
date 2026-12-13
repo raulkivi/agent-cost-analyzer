@@ -220,4 +220,26 @@ describe("HorizontalBars missing data", () => {
     expect(within(screen.getByRole("list", { name: "Legend" })).getByText("Group G")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Group G 50%" })).toBeInTheDocument();
   });
+
+  // A row's own pattern (like its own color) is how a one-series chart of
+  // groups tells them apart by more than color (WCAG 1.4.1).
+  it("draws each row's own pattern when rowPatterns names it, in the bar and the legend swatch", () => {
+    const lone = [{ id: "share", label: "Share", color: "var(--color-series-1)" }];
+    const model = valueBarsModel({ title: "x", series: lone, rows: ["a", "b", "c"].map((key) => ({ key, label: key, values: { share: 1 } })) });
+    const legend: LegendItem[] = [
+      { id: "a", label: "a", color: "red", pattern: "solid" },
+      { id: "b", label: "b", color: "green", pattern: "diagonal" },
+      { id: "c", label: "c", color: "blue", pattern: "dots" },
+    ];
+    const { container } = render(
+      <HorizontalBars model={model} series={lone} format={String} rowColors={{ a: "red", b: "green", c: "blue" }} rowPatterns={{ a: "solid", b: "diagonal", c: "dots" }} legend={legend} />,
+    );
+    const image = (key: string) => (container.querySelector(`[data-bar="${key}"]`) as HTMLElement).style.backgroundImage;
+    expect(image("a")).toBe("");
+    expect(image("b")).toContain("repeating-linear-gradient");
+    expect(image("c")).toContain("radial-gradient");
+    const swatches = [...container.querySelectorAll(".chart-legend-swatch")] as HTMLElement[];
+    expect(swatches.map((el) => el.style.backgroundImage === "")).toEqual([true, false, false]);
+    expect(swatches[2]!.style.backgroundImage).toContain("radial-gradient");
+  });
 });
