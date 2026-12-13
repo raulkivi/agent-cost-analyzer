@@ -12,7 +12,7 @@ import {
 import { useContainerWidth } from "../lib/use-container-width.js";
 import { chartTableProps } from "./chart-table-props.js";
 import { DATA_END_RADIUS, roundedTopRectPath } from "./chart-parts.js";
-import { ColumnGaps, columnsChartName } from "./column-marks.js";
+import { axisLabelRoom, ColumnGaps, columnsChartName } from "./column-marks.js";
 import { ViewAsTable } from "./ViewAsTable.js";
 
 interface TrendColumnsProps {
@@ -37,10 +37,6 @@ const MIN_STEP = 14;
 const MAX_BAR = 24;
 const BAR_INSET = 6;
 const MAX_X_LABELS = 20;
-// .chart-axis-text is 10px with tabular figures: about 6px a character,
-// plus a gap so neighbouring labels never touch.
-const LABEL_CHAR_WIDTH = 6;
-const LABEL_GAP = 6;
 // An identity colour, not the accent: the accent is the button background,
 // black like the page in High Contrast (step 10.17 G7, check 1.8).
 const COLOR = "var(--color-series-1)";
@@ -51,13 +47,12 @@ const COLOR = "var(--color-series-1)";
 // come from the core's layout.
 export function trendFrame(containerWidth: number | undefined, model: ColumnsOverTimeModel): ColumnsFrame {
   const count = model.columns.length;
-  const widest = Math.max(0, ...model.columns.map(({ period }) => period.label.length));
   return {
     width: containerWidth === undefined ? Math.max(1, count) * FALLBACK_STEP : Math.max(1, containerWidth - TREND_MARGIN.left - TREND_MARGIN.right),
     height: HEIGHT - TREND_MARGIN.top - TREND_MARGIN.bottom,
     minStep: MIN_STEP,
     bar: { fraction: 1, inset: BAR_INSET, max: MAX_BAR },
-    labels: { width: widest * LABEL_CHAR_WIDTH + LABEL_GAP, maxLabels: MAX_X_LABELS },
+    labels: { width: axisLabelRoom(model.columns.map(({ period }) => period.label)), maxLabels: MAX_X_LABELS },
   };
 }
 

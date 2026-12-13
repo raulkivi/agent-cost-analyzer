@@ -6,7 +6,7 @@ import { layoutColumnsOverTime, toTable, type ColumnsFrame, type ColumnsOverTime
 import { STATUS_META, type ChartedStatus } from "../lib/audit-format.js";
 import { chartTableProps } from "./chart-table-props.js";
 import { activateOnEnterOrSpace, ChartLegend, DATA_END_RADIUS, patternFillStyle, roundedTopRectPath, SeriesPatternDef } from "./chart-parts.js";
-import { ColumnGaps, columnsChartName } from "./column-marks.js";
+import { axisLabelRoom, ColumnGaps, columnsChartName } from "./column-marks.js";
 import { ViewAsTable } from "./ViewAsTable.js";
 
 interface StackedColumnsProps {
@@ -41,7 +41,7 @@ export function stackedFrame(model: ColumnsOverTimeModel): ColumnsFrame {
     height: HEIGHT - STACKED_MARGIN.top - STACKED_MARGIN.bottom,
     minStep: STEP,
     bar: { fraction: 1, inset: BAR_INSET, max: MAX_BAR },
-    labels: { maxLabels: MAX_X_LABELS },
+    labels: { width: axisLabelRoom(model.columns.map(({ period }) => period.label)), maxLabels: MAX_X_LABELS },
   };
 }
 
