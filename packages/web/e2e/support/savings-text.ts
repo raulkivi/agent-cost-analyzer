@@ -63,7 +63,8 @@ export interface ExpectedRow {
 
 export function expectedRow(opportunity: SavingsOpportunity): ExpectedRow {
   const { coverage } = opportunity;
-  const gaps = coverage.notAnalysed.map((gap) => `${gap.sessions} not analysed: ${gap.reason}`);
+  // Written out here on purpose, like the rest: a reason's own full stop is not shown before the separator.
+  const gaps = coverage.notAnalysed.map((gap) => `${gap.sessions} not analysed: ${gap.reason.replace(/\.+$/, "")}`); // codespell:ignore analysed
   return {
     title: TITLES[opportunity.kind],
     subject: opportunity.subject,

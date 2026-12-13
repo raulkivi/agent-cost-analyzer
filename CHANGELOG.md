@@ -62,6 +62,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Claude Code, pi, mitmproxy and VS Code Copilot Chat sessions load faster when you view them again: the app keeps each parsed session in memory until its log file, or another file it reads (a Claude Code subagents folder, the pi system prompt log, a Copilot Chat debug log folder or `agent-traces.db`), changes. Copilot Chat sessions also build again when their rows in the session store change. The dashboard no longer searches every log file to find each session. Set `AGENT_COST_ANALYZER_SESSION_CACHE=off` to read every file on every view, as before.
 - GitHub Copilot costs for Gemini 4 Argon and Gemini 4 Carbon use the list price from 2026-12-01, when GitHub's promotion ended: $4.00 input, $0.20 cached input and $20.00 output per 1M tokens, double the promotional price. Turns before that day keep the promotional price. Claude Opus 4.8 (fast mode) left GitHub's price table on 2026-12-01; its turns before then keep their price, and later turns have an unknown price (checked 2026-12-12).
 
+### Fixed
+- A Savings row's coverage line no longer shows a stray `;` after a full stop ("...can't be found.;"). The reason's own full stop is dropped before the separator, in the standalone app, the VS Code panel and the MCP Apps view.
+- Savings row titles start at the same left edge in every row. Before, the rank column took a share of the spare width that depended on the width of the row's amount, so titles sat up to 14px apart.
+
 ## [1.2.0] - 2026-11-19
 
 ### Added
