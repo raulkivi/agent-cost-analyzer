@@ -37,8 +37,8 @@
 /* Separate bordered chips: a wrapped strip leaves a lone option inside a
    shared border. The filled selected state still marks the choice. */
 .fv-filters .seg { flex-wrap: wrap; gap: 4px; border: 0; overflow: visible; }
-.fv-filters .seg-opt { border: 1px solid var(--color-divider); border-radius: var(--radius-md); }
-.fv-filters .seg-opt + .seg-opt { border-left: 1px solid var(--color-divider); }
+.fv-filters .seg-opt { border: 1px solid var(--color-border-hairline); border-radius: var(--radius-md); }
+.fv-filters .seg-opt + .seg-opt { border-left: 1px solid var(--color-border-hairline); }
 .fv-filters .seg-opt:has(input:checked) { border-color: var(--color-accent-fill); }
 .fv-table code, .fv-why code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.92em; }
 .fv-filters .seg-opt { padding: 3px 8px; font-size: 12px; white-space: nowrap; }

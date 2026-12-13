@@ -43,6 +43,13 @@ const host = declaredValues(HOST_CSS, HOST_SELECTOR);
 // --color-border-*, --color-ring-*), not a role such as --color-text-muted.
 const HOST_VARIABLE = /var\(--color-(background|text|border|ring)-(primary|secondary|tertiary|inverse|ghost|info|danger|success|warning|disabled)\b/;
 const ledgerName = (role: string) => `--ledger-${role.slice(2)}`;
+// Step 12: a role that follows another role's host value, not tokens.json's
+// parent. The old ramp name it replaces read that role here, and the view
+// colors must not move (the parent role would give the Ledger value).
+const FOLLOWS_OTHER_ROLE: Record<string, string> = {
+  "--color-surface-selected": "var(--color-accent-tint)",
+  "--color-accent-ink": "var(--color-accent-fill-active)",
+};
 
 describe("theme-mcp-host.css role completeness", () => {
   it('declares every role on html[data-host="mcp-app"]', () => {
@@ -54,10 +61,25 @@ describe("theme-mcp-host.css role completeness", () => {
     const dark = ledger("dark");
     for (const role of roles) {
       const value = host.get(role) ?? "";
-      if (value === "transparent" || HOST_VARIABLE.test(value) || value === `var(${ledgerName(role)})`) continue;
+      if (value === "transparent" || HOST_VARIABLE.test(value) || value === `var(${ledgerName(role)})` || value === FOLLOWS_OTHER_ROLE[role]) continue;
       expect(value, role).toBe(light.get(role));
       expect(value, role).toBe(dark.get(role));
     }
+  });
+});
+
+describe("theme-mcp-host.css host roles", () => {
+  it.each(Object.entries({
+    "--color-border-hairline": "var(--color-border-primary, var(--brand-fb-divider))",
+    "--color-border-frame": "var(--color-border-primary, var(--brand-fb-divider))",
+    "--color-surface-detail": "color-mix(in srgb, var(--color-text-primary, var(--brand-fb-text)) 8%, var(--color-background-primary, var(--brand-fb-ground)))",
+    ...FOLLOWS_OTHER_ROLE,
+  }))("maps %s to the value its old ramp name had", (role, value) => {
+    expect(host.get(role)).toBe(value);
+  });
+
+  it("holds no old ramp name", () => {
+    expect(HOST_CSS).not.toMatch(/--color-(?:divider|control-border|neutral-100|accent-100|accent-600|accent-800)(?![\w-])/);
   });
 });
 

@@ -93,6 +93,19 @@ describe("tokens.json", () => {
     }
   });
 
+  // Ledger v2 phase 5, step 12: five roles exist because the VS Code webview and
+  // the MCP Apps hosts compute the old ramp name to a different color than the
+  // parent role. In the standalone app each is its parent, in all four themes.
+  it.each([
+    ["color-border-hairline", "color-border"],
+    ["color-border-frame", "color-border-strong"],
+    ["color-surface-detail", "color-surface-sunken"],
+    ["color-surface-selected", "color-accent-tint"],
+    ["color-accent-ink", "color-accent-fill-hover"],
+  ])("%s follows %s in every theme, so the standalone app shows no change", (role, parent) => {
+    expect(tokens.color.tokens.find((token) => token.name === role)?.value).toBe(`{${parent}}`);
+  });
+
   it("is accepted by the emitter", () => {
     expect(() => emitTokensCss(JSON.parse(jsonText))).not.toThrow();
   });

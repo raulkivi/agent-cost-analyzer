@@ -56,3 +56,27 @@ describe("theme-vscode.css role completeness", () => {
     for (const role of fixed) expect(highContrastLight.get(role), role).toBe(light.get(role));
   });
 });
+
+// Step 12: five roles carry what the old ramp names computed to in the webview,
+// which is not what their parent role computes to here (the old names read the
+// editor's panel border, focus color, text and background directly). The
+// fallbacks are those names' own; they hold in every theme kind.
+const EDITOR_BACKGROUND = "var(--vscode-editor-background, #f2f2f3)";
+const WEBVIEW_HOST_ROLES: [string, string][] = [
+  ["--color-border-hairline", "var(--vscode-panel-border, color-mix(in srgb, #1d1f20 16%, transparent))"],
+  ["--color-border-frame", "var(--vscode-panel-border, color-mix(in srgb, #1d1f20 16%, transparent))"],
+  ["--color-surface-detail", `color-mix(in srgb, var(--vscode-editor-foreground, #1d1f20) 8%, ${EDITOR_BACKGROUND})`],
+  ["--color-surface-selected", `color-mix(in srgb, var(--vscode-focusBorder, #5980a6) 20%, ${EDITOR_BACKGROUND})`],
+  ["--color-accent-ink", "var(--vscode-editor-foreground, #2c455d)"],
+];
+
+describe("theme-vscode.css host roles", () => {
+  it.each(BODY_CLASSES)("body.%s gives each host role the value its old ramp name had", (bodyClass) => {
+    const declared = declaredValues(css, `body.${bodyClass}`);
+    for (const [role, value] of WEBVIEW_HOST_ROLES) expect(declared.get(role), role).toBe(value);
+  });
+
+  it("holds no old ramp name, not even as a fallback", () => {
+    expect(css).not.toMatch(/--color-(?:divider|control-border|neutral-100|accent-100|accent-600|accent-800)(?![\w-])/);
+  });
+});

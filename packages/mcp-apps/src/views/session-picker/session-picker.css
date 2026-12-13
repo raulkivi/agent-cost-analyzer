@@ -6,7 +6,7 @@
    its Analyse button is (owner answer Q6). */
 
 .sp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.sp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--color-divider); min-width: 0; }
+.sp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--color-border-hairline); min-width: 0; }
 .sp-row:last-child { border-bottom: 0; }
 .sp-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
 .sp-title { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

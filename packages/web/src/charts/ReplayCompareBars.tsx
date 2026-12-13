@@ -179,7 +179,7 @@ export function ReplayBarsChart({ model, format, details = {} }: { model: BarsMo
                 top: 0,
                 bottom: 0,
                 left: percent(tick.x),
-                borderLeft: tick.value === 0 ? "1.5px solid var(--color-text)" : "1px solid var(--color-divider)",
+                borderLeft: tick.value === 0 ? "1.5px solid var(--color-text)" : "1px solid var(--color-border-hairline)",
               }}
             />
           ))}

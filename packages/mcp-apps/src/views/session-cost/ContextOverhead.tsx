@@ -15,7 +15,7 @@ import { contextPartition } from "./context-partition.js";
 // matches the turn chart in both themes. --color-accent-fill-active is the
 // strong accent shade, which is pale in dark mode and reads as a glaring
 // block when it is the only color.
-const SHADES = ["var(--color-accent)", "var(--color-accent-fill-active)", "var(--color-text-muted)", "var(--color-accent-100)"];
+const SHADES = ["var(--color-accent)", "var(--color-accent-fill-active)", "var(--color-text-muted)", "var(--color-surface-selected)"];
 
 export function ContextOverhead({ overhead }: { overhead: ContextOverheadView }) {
   const { systemPrompt } = overhead;

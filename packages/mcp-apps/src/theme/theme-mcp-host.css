@@ -26,7 +26,6 @@ html[data-host="mcp-app"] {
   --color-text: var(--color-text-primary, var(--brand-fb-text));
   --color-text-muted: var(--color-text-secondary, var(--brand-fb-text-muted));
   --color-surface: var(--color-background-secondary, var(--brand-fb-surface));
-  --color-divider: var(--color-border-primary, var(--brand-fb-divider));
   --font-body: var(--font-sans, "Barlow", system-ui, sans-serif);
   /* Barlow Condensed only if installed (no font file is bundled or fetched,
      §5.3), then the host's font. */
@@ -121,24 +120,30 @@ html[data-host="mcp-app"] {
   --color-grid-major: color-mix(in srgb, var(--color-text-primary, var(--brand-fb-text)) 4%, transparent);
   --color-grid-minor: color-mix(in srgb, var(--color-text-primary, var(--brand-fb-text)) 2%, transparent);
 
-  /* Old theme.css names (until step 12): the selected and hover shade is
-     the Ledger's pressed fill, which holds 4.5:1 on the tint on every
-     recorded host; the hover fill falls to 4.4:1 on Claude dark. */
-  --color-accent-800: var(--color-accent-fill-active);
+  /* Roles whose host color differs from what their parent role computes to
+     here (Ledger v2 phase 5, step 12; theme-mcp-host-adapter.test.ts). The
+     hairline and the chip and note frame are the host's primary border
+     (--color-border is its tertiary one). Selected rows follow the accent
+     tint. The deep accent is the Ledger's pressed fill, which holds 4.5:1 on
+     the tint on every recorded host; the hover fill falls to 4.4:1 on Claude
+     dark. Detail grounds are re-derived from the host's ground and text so
+     they stay legible on a dark host too. */
+  --color-border-hairline: var(--color-border-primary, var(--brand-fb-divider));
+  --color-border-frame: var(--color-border-primary, var(--brand-fb-divider));
+  --color-surface-selected: var(--color-accent-tint);
+  --color-accent-ink: var(--color-accent-fill-active);
+  --color-surface-detail: color-mix(in srgb, var(--color-text-primary, var(--brand-fb-text)) 8%, var(--color-background-primary, var(--brand-fb-ground)));
 
-  /* The ramp steps theme.css pairs as light ground + dark text (tags,
-     selected rows), re-derived from the host's ground and text so they stay
-     legible on a dark host too. */
-  --color-accent-100: var(--color-accent-tint);
+  /* The ramp steps theme.css pairs as light ground + dark text (tags),
+     re-derived from the host's ground and text. */
   --color-accent-2-800: var(--color-text-primary, var(--brand-fb-text));
-  --color-neutral-100: color-mix(in srgb, var(--color-text-primary, var(--brand-fb-text)) 8%, var(--color-background-primary, var(--brand-fb-ground)));
   --color-neutral-200: color-mix(in srgb, var(--color-text-primary, var(--brand-fb-text)) 14%, var(--color-background-primary, var(--brand-fb-ground)));
   --color-neutral-800: var(--color-text-primary, var(--brand-fb-text));
 }
 
 /* On a dark host, Ledger's dark accent text (#7aaad4) is drawn for its own
-   darker canvas: on Claude dark's tinted rows and tags (--color-accent-100,
-   --color-neutral-100) it falls to 3.9:1. Drawn 25% towards the host's text
+   darker canvas: on Claude dark's tinted rows and tags (--color-surface-selected,
+   --color-surface-detail) it falls to 3.9:1. Drawn 25% towards the host's text
    color it holds 4.9:1 there (theme-contrast.test.ts). */
 html[data-host="mcp-app"][data-theme="dark"] {
   --color-accent-text: color-mix(in srgb, var(--ledger-color-accent-text) 75%, var(--color-text-primary, var(--brand-fb-text)));

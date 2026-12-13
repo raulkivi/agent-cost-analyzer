@@ -20,7 +20,7 @@
 .est-bound { position: absolute; top: 50px; font-size: 10.5px; color: var(--color-text-muted); white-space: nowrap; }
 .est-bound--max { transform: translateX(-100%); }
 .est-note { margin: 0; font-size: 11px; line-height: 1.4; }
-.est-alert { display: flex; gap: 8px; padding: 8px 10px; font-size: 12px; border-radius: var(--radius-sm); border: 1px solid var(--color-border-warning, var(--color-divider)); background: var(--color-background-warning, var(--color-surface)); }
+.est-alert { display: flex; gap: 8px; padding: 8px 10px; font-size: 12px; border-radius: var(--radius-sm); border: 1px solid var(--color-border-warning, var(--color-border-hairline)); background: var(--color-background-warning, var(--color-surface)); }
 .est-alert > svg { flex-shrink: 0; margin-top: 1px; color: var(--color-text-warning, inherit); }
 .est-list { margin: 0; padding-left: 16px; font-size: 12px; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 .est-failed { color: var(--color-danger-text); }

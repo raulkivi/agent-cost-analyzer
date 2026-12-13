@@ -16,7 +16,7 @@ html[data-host="mcp-app"] .view-shell {
   gap: 12px;
   padding: 14px 16px 12px;
   background: transparent;
-  border: 1px solid var(--color-divider);
+  border: 1px solid var(--color-border-hairline);
   font-family: var(--font-body);
   font-size: 13px;
   line-height: 1.45;
@@ -56,18 +56,18 @@ html[data-host="mcp-app"] .blueprint > .corner { color: var(--color-accent); }
 
 .view-chart { display: block; overflow: visible; height: auto; }
 .view-chart-axis { font-size: 10px; fill: var(--color-text-muted); font-family: var(--font-body); }
-.view-skeleton { height: 118px; background: var(--color-surface); border: 1px dashed var(--color-divider); border-radius: var(--radius-sm); }
+.view-skeleton { height: 118px; background: var(--color-surface); border: 1px dashed var(--color-border-hairline); border-radius: var(--radius-sm); }
 
 /* Long tables scroll inside the card (plan §4.3: inline height about 640px). */
 .view-scroll { overflow: auto; max-height: 340px; }
 .view-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.view-table th { font-weight: 600; text-align: right; padding: 4px 6px; white-space: nowrap; color: var(--color-text-muted); border-bottom: 1px solid var(--color-divider); }
-.view-table td { text-align: right; padding: 4px 6px; white-space: nowrap; vertical-align: top; border-bottom: 1px solid var(--color-divider); font-variant-numeric: tabular-nums; }
+.view-table th { font-weight: 600; text-align: right; padding: 4px 6px; white-space: nowrap; color: var(--color-text-muted); border-bottom: 1px solid var(--color-border-hairline); }
+.view-table td { text-align: right; padding: 4px 6px; white-space: nowrap; vertical-align: top; border-bottom: 1px solid var(--color-border-hairline); font-variant-numeric: tabular-nums; }
 .view-table .view-left { text-align: left; }
 .view-table td.view-cell-text { text-align: left; white-space: normal; }
-.view-table tr.view-row-selected > td { background: var(--color-accent-100); }
+.view-table tr.view-row-selected > td { background: var(--color-surface-selected); }
 /* The opened turn's detail carries muted text, which falls below 4.5:1 on the accent tint in VS Code Dark Modern; a neutral tint holds it. */
-.view-table tr.view-row-detail > td { background: var(--color-neutral-100); }
+.view-table tr.view-row-detail > td { background: var(--color-surface-detail); }
 .view-table tr.view-row-selected > td:first-child,
 .view-table tr.view-row-detail > td { box-shadow: inset 2px 0 0 var(--color-accent-text); }
 .view-table tr.view-row-detail > td { text-align: left; white-space: normal; padding: 6px 8px 8px 12px; }
@@ -86,11 +86,11 @@ html[data-host="mcp-app"] .blueprint > .corner { color: var(--color-accent); }
 .view-turn-tokens dt { color: var(--color-text-muted); }
 .view-turn-tokens dd { margin: 0; text-align: right; }
 .view-turn-tools { font-size: 12px; }
-.view-sa { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--color-divider); font-size: 12px; }
+.view-sa { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--color-border-hairline); font-size: 12px; }
 .view-sa-note { margin-left: 8px; color: var(--color-text-muted); }
 .view-sa-mark { vertical-align: -2px; margin-right: 4px; color: var(--color-accent-text); }
 .view-sa-runs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.view-sa-run { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto; gap: 2px 10px; align-items: baseline; padding: 6px 8px; border: 1px solid var(--color-divider); }
+.view-sa-run { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto; gap: 2px 10px; align-items: baseline; padding: 6px 8px; border: 1px solid var(--color-border-hairline); }
 .view-sa-run--unknown { border-style: dashed; }
 .view-sa-name { font-weight: 600; overflow-wrap: anywhere; }
 .view-sa-name > * { margin-left: 6px; }
@@ -106,15 +106,15 @@ html[data-host="mcp-app"] .blueprint > .corner { color: var(--color-accent); }
 .view-stack > .view-stack-gap { background: repeating-linear-gradient(45deg, var(--color-text-muted) 0 1.4px, transparent 1.4px 5px); }
 .view-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11px; color: var(--color-text-muted); }
 
-.view-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--color-divider); font-size: 11px; }
+.view-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--color-border-hairline); font-size: 11px; }
 .view-footer-note { color: var(--color-text-muted); }
 .view-footer-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
 /* nowrap: a label that wrapped inside the fixed height spilled out of the
    button at 360px; the actions wrap as whole buttons instead. */
 .view-btn { height: 26px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
 
-.view-copied { padding: 6px 8px; font-size: 12px; border: 1px solid var(--color-divider); border-radius: var(--radius-sm); background: var(--color-surface); overflow-wrap: anywhere; }
-.view-error { display: flex; gap: 8px; padding: 8px 10px; font-size: 12px; border: 1px solid var(--color-border-danger, var(--color-divider)); background: var(--color-background-danger, var(--color-surface)); border-radius: var(--radius-sm); }
+.view-copied { padding: 6px 8px; font-size: 12px; border: 1px solid var(--color-border-hairline); border-radius: var(--radius-sm); background: var(--color-surface); overflow-wrap: anywhere; }
+.view-error { display: flex; gap: 8px; padding: 8px 10px; font-size: 12px; border: 1px solid var(--color-border-danger, var(--color-border-hairline)); background: var(--color-background-danger, var(--color-surface)); border-radius: var(--radius-sm); }
 .view-error-action { margin-top: 6px; }
 
 /* Narrow hosts (the States board, 360px): tiles wrap to two columns. */

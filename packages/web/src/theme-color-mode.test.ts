@@ -91,8 +91,8 @@ describe("ledger colour modes in theme.css (dense-ledger-ui.md L1)", () => {
 
   // theme-vscode.test.ts wants every derived :root token redeclared for the
   // webview; ledger-only tokens stay out of :root so it gains none.
-  it("keeps the ledger-only control border out of :root", () => {
-    expect(root.has("--color-control-border")).toBe(false);
+  it("keeps the ledger-only frame border out of :root", () => {
+    expect(root.has("--color-border-frame")).toBe(false);
   });
 
   describe.each(MODES)("%s mode", (mode) => {
@@ -106,12 +106,12 @@ describe("ledger colour modes in theme.css (dense-ledger-ui.md L1)", () => {
       "--color-accent",
       "--color-accent-text",
       "--color-accent-fill",
-      "--color-divider",
-      "--color-control-border",
-      "--color-accent-100",
-      "--color-accent-800",
+      "--color-border-hairline",
+      "--color-border-frame",
+      "--color-surface-selected",
+      "--color-accent-ink",
       "--color-accent-2-800",
-      "--color-neutral-100",
+      "--color-surface-detail",
       "--color-neutral-200",
       "--color-neutral-800",
       "--color-series-1",
@@ -206,7 +206,7 @@ describe("ledger component rules (dense-ledger-ui.md L3)", () => {
 
   it("hides the blueprint corner marks and keeps the hairline border", () => {
     expect(ledger(".blueprint > .corner").get("display")).toBe("none");
-    expect(css).toMatch(/\.blueprint\s*\{[^}]*border:\s*1px solid var\(--color-divider\)/);
+    expect(css).toMatch(/\.blueprint\s*\{[^}]*border:\s*1px solid var\(--color-border-hairline\)/);
   });
 
   it.each([".card-kicker", "h6"])(
@@ -375,13 +375,13 @@ describe("ledger component rules (dense-ledger-ui.md L3)", () => {
 
 // WCAG 1.4.11: the boundary that identifies a control needs 3:1. The ledger's
 // hairline divider is ~1.3:1, so fields, buttons, segmented controls and chips
-// take --color-control-border (declared in the ledger modes only; the
-// fallback keeps the VS Code webview and MCP views on the divider).
+// take --color-border-frame (the strong edge in the ledger modes; the VS Code
+// webview and MCP views map it to their hairline).
 describe("ledger control boundaries reach 3:1 (dense-ledger-ui.md L4)", () => {
-  it.each(MODES)("%s mode: --color-control-border reaches 3:1 on the ground and on surfaces", (mode) => {
+  it.each(MODES)("%s mode: --color-border-frame reaches 3:1 on the ground and on surfaces", (mode) => {
     const tokens = modeTokens(mode);
     const vars = Object.fromEntries(tokens);
-    const border = resolveCssColor(tokens.get("--color-control-border")!, { vars });
+    const border = resolveCssColor(tokens.get("--color-border-frame")!, { vars });
     for (const ground of ["--color-bg", "--color-surface"]) {
       const ratio = contrastRatio(border, resolveCssColor(tokens.get(ground)!, { vars }));
       expect(ratio, `${mode} ${ground}`).toBeGreaterThanOrEqual(3);
@@ -396,9 +396,9 @@ describe("ledger control boundaries reach 3:1 (dense-ledger-ui.md L4)", () => {
     expect(border.at(-1), selector).toContain("var(--color-border-strong)");
   });
 
-  it.each([".filter-chip"])("%s draws its border with --color-control-border, falling back to the divider", (selector) => {
+  it.each([".filter-chip"])("%s draws its border with --color-border-frame", (selector) => {
     const declarations = rules.filter((rule) => rule.selectors.includes(selector)).flatMap((rule) => [...rule.declarations]);
     const border = declarations.filter(([name]) => name === "border" || name === "border-color").map(([, value]) => value);
-    expect(border.at(-1), selector).toContain("var(--color-control-border, var(--color-divider))");
+    expect(border.at(-1), selector).toContain("var(--color-border-frame)");
   });
 });

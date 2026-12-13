@@ -152,7 +152,7 @@ describe("session list rules in theme.css", () => {
   });
 
   it("rows are separated by the divider", () => {
-    expect(declarationsOf(".session-row")["border-bottom"]).toBe("1px solid var(--color-divider)");
+    expect(declarationsOf(".session-row")["border-bottom"]).toBe("1px solid var(--color-border-hairline)");
   });
 
   it("the heading is the overline: 11px, 600, 0.08em, uppercase", () => {
