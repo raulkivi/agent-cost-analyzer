@@ -4,7 +4,7 @@
 //   npm run build --workspace=packages/web
 //   npx tsx packages/web/e2e/support/screenshots.mts [outDir]   (default docs/images)
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
@@ -16,7 +16,10 @@ const webDir = path.resolve(import.meta.dirname, "../..");
 const outDir = path.resolve(process.argv[2] ?? path.join(webDir, "../../docs/images"));
 mkdirSync(outDir, { recursive: true });
 
-const home = mkdtempSync(path.join(os.tmpdir(), "aca-e2e-"));
+// A fixed name: the Projects editor prints this path ("Saved in ..."), so a random suffix changes the image.
+const home = path.join(os.tmpdir(), "aca-e2e-screenshots");
+rmSync(home, { recursive: true, force: true });
+mkdirSync(home);
 const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, AGENT_COST_ANALYZER_NOW: FIXTURE_NOW };
 for (const name of ["XDG_CONFIG_HOME", "APPDATA", "COPILOT_HOME"]) delete env[name];
 const child = spawn(path.resolve(webDir, "../../node_modules/.bin/tsx"), ["e2e/support/serve.mts"], { cwd: webDir, env, stdio: ["ignore", "pipe", "inherit"] });

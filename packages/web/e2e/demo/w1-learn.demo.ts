@@ -14,15 +14,9 @@ export const W1: DemoScene = {
   slug: "learn",
   title: "Learn mode",
   steps: [
-    {
-      label: "Flip the header switch from Light to Dark",
-      beatMs: 2200,
-      action: async (page) => {
-        await page.getByRole("button", { name: "Display" }).click();
-        await page.getByRole("combobox", { name: "Color theme" }).selectOption("dark");
-        await page.keyboard.press("Escape");
-      },
-    },
+    { label: "Open the Display panel", beatMs: 1200, action: (page, pointer) => pointer.click(page.getByRole("button", { name: "Display" })) },
+    { label: "Choose the Dark color theme", beatMs: 1500, action: (page, pointer) => pointer.select(page.getByRole("combobox", { name: "Color theme" }), "dark") },
+    { label: "Close the panel", beatMs: 700, action: (page) => page.keyboard.press("Escape") },
     { label: "Pick the cache basics scenario", beatMs: 1200, action: (page, pointer) => pointer.click(scenario(page, /Cache Basics/)) },
     { label: "Step to turn 2", beatMs: 900, action: (page, pointer) => pointer.click(turn(page, 2)) },
     { label: "Step to turn 5", beatMs: 900, action: (page, pointer) => pointer.click(turn(page, 5)) },
