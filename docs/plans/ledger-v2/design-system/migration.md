@@ -1,6 +1,6 @@
 # Why a new system, and how to migrate
 
-**Last changed:** 2026-12-12 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-13 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 This section is the recommendation itself: what the audit of `raulkivi/agent-cost-analyzer` found, what Ledger v2 decides and why, and a step-by-step migration (steps 1 to 12, then the inspector steps 13 to 16) in which every step starts with a failing test.
 
@@ -165,6 +165,17 @@ Confirmed: **step-by-step PRs**, with aliases so nothing breaks in between. Each
    *Change:* done. In `docs/architecture-reference.md` the `theme.css` layers row and the `theme/` row, and the e2e note that names the `:root` set, say "Ledger"; the `components/ui/*` row gains the sentence "Ledger v2 replaces the former Industry look." In `docs/vision.md` the fallback-tokens line says "Ledger". A new CHANGELOG entry under `[Unreleased]` → Changed records the rename. `CHANGELOG.md`, `docs/implementation-plan.md` and `implementation-plan-gantt.md` keep their history as written. `icon.svg`'s fill changed from `#5980a6` to `#4b607c`, and `icon.png` was re-rendered with `rsvg-convert -w 256 -h 256 icon.svg -o icon.png` (the command in the SVG's comment).
 12. **Clean-up.** Remove the alias block from step 3 once a grep for old names returns zero.
    *Done (partly, 2026-12-12):* the block no longer maps seven of the twelve names (`--color-neutral-700`, `--color-accent-600`, `--color-accent-2`, `--color-accent-2-100`, `--color-accent-2-600`, `--color-accent-700`, `--color-accent-900`): nothing read them in the standalone app, so their `:root` and adapter definitions went too (`--color-accent-600` stays defined in `:root` for one fallback in `theme-vscode.css`). Five stay aliased (`--color-accent-100`, `--color-control-border`, `--color-neutral-100`, `--color-accent-800`, `--color-divider`) because the VS Code webview and the MCP Apps views, which set no `data-color-mode`, compute the old name to a different color than the role, and the step promises no visible change. `packages/web/src/theme-old-names.test.ts` fails on any use or definition of the twelve names outside its commented exception list and says why each stays. A name leaves the list when a host adapter maps its role to the same value as the old name, or when its last use goes. The computed-style snapshot passes unchanged.
+   *Done (2026-12-13, owner decision that day: no visible change in any product):* the last five old names and `--color-accent-600` are gone, with the alias block and every `:root` and adapter definition; `theme-old-names.test.ts` now has no exceptions and fails on any use or definition of the twelve names (it also scans `packages/vscode-extension/src`). Each use was renamed to a role, and each host adapter maps that role to the color the old name computed to in that host. Where the adapter could not set the parent role (`--color-border`, `--color-border-strong`, `--color-surface-sunken`, `--color-accent-tint`, `--color-accent-fill-hover`) without moving its other readers, five roles were added to `tokens.json`. In the standalone app each is an alias of its parent in all four themes, so every computed color there is unchanged (`computed-styles.json` passes without regeneration):
+
+   | Old name | New role | Parent (standalone) | VS Code webview | MCP Apps |
+   | --- | --- | --- | --- | --- |
+   | `--color-divider` | `--color-border-hairline` | `--color-border` | panel border, with the old translucent fallback | host primary border (`--color-border` is its tertiary one) |
+   | `--color-control-border` | `--color-border-frame` | `--color-border-strong` | the hairline (the old name was undefined there, so uses fell back to the divider) | the hairline, likewise |
+   | `--color-neutral-100` | `--color-surface-detail` | `--color-surface-sunken` | editor text mixed 8% into the editor ground | host text mixed 8% into the host ground |
+   | `--color-accent-100` | `--color-surface-selected` | `--color-accent-tint` | focus color mixed 20% into the editor ground, one fallback for every theme kind | `--color-accent-tint` |
+   | `--color-accent-800` | `--color-accent-ink` | `--color-accent-fill-hover` | editor text color | `--color-accent-fill-active` |
+
+   `--color-accent-600`'s one use was the primary button's hover fallback in `theme-vscode.css`; it is now `--button-hover-fallback`, a webview-only value next to `--contrast-active-outline`. The adapter tests pin each host value, `theme-roles.test.ts` pins the standalone values per mode, and the contrast tests read the new role names. Verified before and after: the extension UI check's screenshots, the MCP Apps views' computed colors in Claude and VS Code host sets (and with no host variables), and a per-host probe of every renamed value.
 
 ## Task ratings
 
@@ -185,7 +196,7 @@ Each migration step has a complexity rating and the model that suits it, by the 
 | 9 | Density setting (done; the owner approved the visible change on 2026-12-11) | medium | Sonnet | [x] |
 | 10 | New component specifications, view by view (done; each change approved by the owner from screenshots on 2026-12-12) | medium | Sonnet | [x] |
 | 11 | Rename Industry to Ledger in the documents; icon fill | low | Haiku | [x] |
-| 12 | Remove the alias block | low | Haiku | [ ] |
+| 12 | Remove the alias block (done 2026-12-13; no visible change) | low | Haiku | [x] |
 | 13 | Tag-to-category mapping as a pure function, from a given table (the mapping module `lib/prompt-categories.ts` and the inspector's switch to its colors are done; the owner approved the visible change on 2026-12-11) | low | setup8 | [x] |
 | 14 | Part sizes: estimates, totals and shares over the prompt tree | low | setup8 | [x] |
 | 15 | `PromptPart` and `CompositionBar` (done; the owner approved the visible change on 2026-12-11) | medium | Sonnet | [x] |

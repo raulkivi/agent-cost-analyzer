@@ -81,7 +81,7 @@ describe("VS Code theme mapping (vscode-extension.md step 10.5)", () => {
     ["--color-bg", "--vscode-editor-background"],
     ["--color-text", "--vscode-editor-foreground"],
     ["--color-surface", "--vscode-input-background"],
-    ["--color-divider", "--vscode-panel-border"],
+    ["--color-border-hairline", "--vscode-panel-border"],
     ["--color-accent", "--vscode-button-background"],
     ["--font-body", "--vscode-font-family"],
     ["--font-heading", "--vscode-font-family"],

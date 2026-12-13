@@ -106,6 +106,11 @@ const LIGHTNESS_PAIRS: readonly [string, string, number][] = [
 // subject. A new token is covered by a pair or listed here, never silently skipped.
 const NOT_CHECKED: Record<string, string> = {
   "color-border": "A decorative hairline between regions; the control edge color-border-strong carries the 3:1 rule.",
+  "color-border-hairline": "An alias of color-border in the standalone app; only the host adapters give it a value of its own.",
+  "color-border-frame": "An alias of color-border-strong, which the mark pairs above hold at 3:1.",
+  "color-surface-detail": "An alias of color-surface-sunken, a ground the text pairs above check.",
+  "color-surface-selected": "An alias of color-accent-tint, a ground the text pairs above check.",
+  "color-accent-ink": "An alias of color-accent-fill-hover (its pair with color-on-accent is above). The MCP Apps contrast test checks it as ink on the selected-row ground.",
   "color-wash-hover": "A translucent hover wash over any ground; rgba is not parsed. The component contrast tests in web check text on it.",
   "color-wash-accent-hover": "A translucent accent wash over any ground; rgba is not parsed. The component contrast tests in web check text on it.",
   "color-selection-wash": "The highlight behind selected text, a translucent accent; text keeps its own color on it and the browser draws it.",

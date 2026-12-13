@@ -24,7 +24,6 @@ body.vscode-high-contrast {
   --color-bg: var(--vscode-editor-background, #f2f2f3);
   --color-text: var(--vscode-editor-foreground, #1d1f20);
   --color-surface: var(--vscode-input-background, #e9e9ea);
-  --color-divider: var(--vscode-panel-border, color-mix(in srgb, #1d1f20 16%, transparent));
   --color-accent: var(--vscode-button-background, #5980a6);
 
   /* theme.css's text-safe roles, declared again here: a :root token's
@@ -33,13 +32,19 @@ body.vscode-high-contrast {
   --color-accent-text: var(--vscode-textLink-foreground, #416180);
   --color-accent-fill: var(--vscode-button-background, #416180);
 
-  /* The ramp steps theme.css pairs as light ground + dark text (tags, the
-     config banner, selected rows), re-derived so they stay legible on a
+  /* Roles whose webview color differs from what their parent role computes
+     to here (Ledger v2 phase 5, step 12; theme-vscode-adapter.test.ts): the
+     hairline, the chip and note frame, selected rows, detail grounds and the
+     deep accent read the editor's panel border, focus color, text and
+     background directly, with the same fallback in every theme kind. They
+     re-derive the light ground + dark text pairs so they stay legible on a
      dark editor background too. */
-  --color-accent-100: color-mix(in srgb, var(--vscode-focusBorder, #5980a6) 20%, var(--vscode-editor-background, #f2f2f3));
-  --color-accent-800: var(--vscode-editor-foreground, #2c455d);
+  --color-border-hairline: var(--vscode-panel-border, color-mix(in srgb, #1d1f20 16%, transparent));
+  --color-border-frame: var(--vscode-panel-border, color-mix(in srgb, #1d1f20 16%, transparent));
+  --color-surface-selected: color-mix(in srgb, var(--vscode-focusBorder, #5980a6) 20%, var(--vscode-editor-background, #f2f2f3));
+  --color-surface-detail: color-mix(in srgb, var(--vscode-editor-foreground, #1d1f20) 8%, var(--vscode-editor-background, #f2f2f3));
+  --color-accent-ink: var(--vscode-editor-foreground, #2c455d);
   --color-accent-2-800: var(--vscode-descriptionForeground, #314457);
-  --color-neutral-100: color-mix(in srgb, var(--vscode-editor-foreground, #1d1f20) 8%, var(--vscode-editor-background, #f2f2f3));
   --color-neutral-200: color-mix(in srgb, var(--vscode-editor-foreground, #1d1f20) 14%, var(--vscode-editor-background, #f2f2f3));
   --color-neutral-800: var(--vscode-editor-foreground, #424244);
 
@@ -54,8 +59,10 @@ body.vscode-high-contrast {
   font-size: var(--vscode-font-size, 15px);
 
   /* Values only the extension's rules read: the High Contrast active-item
-     outline when the theme sends none, and the replay frame's wash. */
+     outline when the theme sends none, the primary button's hover fill when
+     the theme sends none, and the replay frame's wash. */
   --contrast-active-outline: #f38518;
+  --button-hover-fallback: #597ea3;
   --sim-wash-editor: color-mix(in srgb, var(--vscode-focusBorder, #5980a6) 7%, transparent);
   /* The chart patterns' hatching (chart-parts.tsx) in the page ground: the
      Ledger dark and contrast marks are too light for its white default. */
@@ -150,7 +157,7 @@ body.vscode-high-contrast .btn-primary {
 body.vscode-light .btn-primary:hover,
 body.vscode-dark .btn-primary:hover,
 body.vscode-high-contrast .btn-primary:hover {
-  background: var(--vscode-button-hoverBackground, var(--color-accent-600));
+  background: var(--vscode-button-hoverBackground, var(--button-hover-fallback));
 }
 body.vscode-light .seg-opt:has(input:checked),
 body.vscode-dark .seg-opt:has(input:checked),
@@ -169,7 +176,7 @@ body.vscode-light .input,
 body.vscode-dark .input,
 body.vscode-high-contrast .input {
   background: var(--vscode-input-background, var(--color-surface));
-  border-color: var(--vscode-input-border, var(--color-divider));
+  border-color: var(--vscode-input-border, var(--color-border-hairline));
   color: var(--vscode-input-foreground, var(--color-text));
 }
 
@@ -196,7 +203,7 @@ body.vscode-high-contrast .listbox-value--possible {
 body.vscode-light .listbox-value--possible:hover,
 body.vscode-dark .listbox-value--possible:hover,
 body.vscode-high-contrast .listbox-value--possible:hover {
-  background: var(--color-accent-100);
+  background: var(--color-surface-selected);
 }
 
 /* KPI tiles stay on the editor ground in the webview: the theme's error color
@@ -229,7 +236,7 @@ body.vscode-high-contrast .card,
 body.vscode-high-contrast .blueprint,
 body.vscode-high-contrast .listbox,
 body.vscode-high-contrast .stat-tile {
-  border-color: var(--vscode-contrastBorder, var(--color-divider));
+  border-color: var(--vscode-contrastBorder, var(--color-border-hairline));
 }
 
 /* — VS Code-native chrome (step 10.11, the mock-ups in plan §3.6): the
@@ -580,7 +587,7 @@ body.vscode-high-contrast .sim-frame,
 body.vscode-high-contrast .table .sim-cell,
 body.vscode-high-contrast .turn-metrics .sim-cell,
 body.vscode-high-contrast .replay-note--warn {
-  border-color: var(--vscode-contrastBorder, var(--color-divider));
+  border-color: var(--vscode-contrastBorder, var(--color-border-hairline));
   background: transparent;
 }
 body.vscode-high-contrast .sim-badge {

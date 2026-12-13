@@ -12,27 +12,27 @@
 .rp-simulated { vertical-align: 1px; }
 
 /* The check box: the words carry the state, the border and the icon repeat it. */
-.rp-callout { display: flex; gap: 8px; padding: 8px 10px; font-size: 12px; border-radius: var(--radius-sm); border: 1px solid var(--color-divider); background: var(--color-surface); overflow-wrap: anywhere; }
+.rp-callout { display: flex; gap: 8px; padding: 8px 10px; font-size: 12px; border-radius: var(--radius-sm); border: 1px solid var(--color-border-hairline); background: var(--color-surface); overflow-wrap: anywhere; }
 .rp-callout-icon { flex-shrink: 0; margin-top: 1px; }
 .rp-callout-title { font-weight: 600; }
 .rp-callout--ok .rp-callout-icon { color: var(--color-text-success, var(--brand-fb-success)); }
-.rp-callout--warn { border-color: var(--color-border-warning, var(--color-divider)); background: var(--color-background-warning, var(--color-surface)); }
+.rp-callout--warn { border-color: var(--color-border-warning, var(--color-border-hairline)); background: var(--color-background-warning, var(--color-surface)); }
 .rp-callout--warn .rp-callout-icon { color: var(--color-text-warning, currentColor); }
-.rp-callout--fail { border-color: var(--color-border-danger, var(--color-divider)); background: var(--color-background-danger, var(--color-surface)); }
+.rp-callout--fail { border-color: var(--color-border-danger, var(--color-border-hairline)); background: var(--color-background-danger, var(--color-surface)); }
 .rp-callout--fail .rp-callout-icon { color: var(--color-text-danger, var(--brand-fb-danger)); }
 
 /* Compare rows: name, bar, figure, change. */
 .rp-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.rp-row { position: relative; display: grid; grid-template-columns: 150px minmax(0, 1fr) 128px 62px; align-items: center; gap: 4px 8px; padding: 5px 4px; font-size: 12px; border-bottom: 1px solid var(--color-divider); }
+.rp-row { position: relative; display: grid; grid-template-columns: 150px minmax(0, 1fr) 128px 62px; align-items: center; gap: 4px 8px; padding: 5px 4px; font-size: 12px; border-bottom: 1px solid var(--color-border-hairline); }
 .rp-row--measured { border-bottom-color: var(--color-text-muted); }
-.rp-row:hover:not(.rp-row--measured) { background: var(--color-accent-100); box-shadow: inset 2px 0 0 var(--color-accent-text); }
+.rp-row:hover:not(.rp-row--measured) { background: var(--color-surface-selected); box-shadow: inset 2px 0 0 var(--color-accent-text); }
 .rp-name { display: flex; flex-direction: column; min-width: 0; }
 .rp-name b, .rp-model { font-weight: 600; overflow-wrap: anywhere; }
 .rp-name span { font-size: 10.5px; color: var(--color-text-muted); overflow-wrap: anywhere; }
 /* The button's hit area is the whole row, so a click anywhere on it opens the replay. */
 .rp-model { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--color-text-muted); text-underline-offset: 2px; }
 .rp-model::after { content: ""; position: absolute; inset: 0; }
-.rp-track { display: block; height: 12px; background: var(--color-surface); border: 1px solid var(--color-divider); }
+.rp-track { display: block; height: 12px; background: var(--color-surface); border: 1px solid var(--color-border-hairline); }
 .rp-bar { display: block; height: 100%; box-sizing: border-box; }
 .rp-bar--measured { background: var(--color-accent); }
 .rp-bar--simulated { background: repeating-linear-gradient(45deg, var(--color-accent) 0 2px, transparent 2px 4px); border: 1px solid var(--color-accent); }
@@ -50,7 +50,7 @@
 .rp-swatch { display: inline-block; width: 14px; height: 8px; flex-shrink: 0; box-sizing: border-box; }
 .rp-swatch--measured { background: var(--color-accent); }
 .rp-swatch--simulated { background: repeating-linear-gradient(45deg, var(--color-accent) 0 2px, transparent 2px 4px); border: 1px solid var(--color-accent); }
-.rp-swatch--gap { background: repeating-linear-gradient(45deg, var(--color-text-muted) 0 1px, transparent 1px 3px); border: 1px solid var(--color-divider); }
+.rp-swatch--gap { background: repeating-linear-gradient(45deg, var(--color-text-muted) 0 1px, transparent 1px 3px); border: 1px solid var(--color-border-hairline); }
 
 /* Replay mode: three tiles. */
 .rp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -69,7 +69,7 @@
 .rp-label--simulated { fill: var(--color-text); }
 .rp-table-toggle { margin-left: auto; }
 
-.rp-empty { padding: 8px 10px; font-size: 12px; border: 1px solid var(--color-divider); border-radius: var(--radius-sm); background: var(--color-surface); overflow-wrap: anywhere; }
+.rp-empty { padding: 8px 10px; font-size: 12px; border: 1px solid var(--color-border-hairline); border-radius: var(--radius-sm); background: var(--color-surface); overflow-wrap: anywhere; }
 .rp-reasons { margin: 0; padding-left: 18px; font-size: 12px; overflow-wrap: anywhere; }
 .rp-assumptions { font-size: 12px; }
 .rp-assumptions summary { cursor: pointer; color: var(--color-accent-text); }

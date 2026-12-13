@@ -116,7 +116,7 @@ export function SystemPromptBreakdown({
               style={{
                 height: 5,
                 background: "var(--color-surface)",
-                border: "1px solid var(--color-divider)",
+                border: "1px solid var(--color-border-hairline)",
               }}
             >
               <div

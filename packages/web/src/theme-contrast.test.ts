@@ -204,7 +204,7 @@ function ruleRatio(theme: Theme, selector: string, ground?: string, colorPropert
 const THEMES: Theme[] = ["standalone", ...LEDGER_THEMES, "vscode-fallback", "vscode-dark-modern", "vscode-light-modern", "vscode-high-contrast"];
 // Every ground muted or accent text sits on: the page, inputs and list-box
 // headers, and selected rows, cards and the config banner.
-const GROUNDS = ["var(--color-bg)", "var(--color-surface)", "var(--color-accent-100)"];
+const GROUNDS = ["var(--color-bg)", "var(--color-surface)", "var(--color-surface-selected)"];
 
 describe.each(THEMES)("theme contrast, %s", (theme) => {
   it("body text on the page", () => {
@@ -560,7 +560,7 @@ describe.each(LEDGER_THEMES)("ledger boundaries, %s", (theme) => {
   });
 
   it.each(PANEL_GROUNDS)("the control border reaches 3:1 on %s", (ground) => {
-    expect(ratio(theme, "var(--color-control-border)", ground)).toBeGreaterThanOrEqual(GRAPHICS);
+    expect(ratio(theme, "var(--color-border-frame)", ground)).toBeGreaterThanOrEqual(GRAPHICS);
   });
 
   it.each(PANEL_GROUNDS)("the accent reaches 3:1 on %s", (ground) => {

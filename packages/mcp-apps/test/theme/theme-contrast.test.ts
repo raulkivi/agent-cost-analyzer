@@ -81,10 +81,10 @@ function checksFor(set: HostSet): Check[] {
   pair("--color-rust-text", "--color-rust-tint", TEXT);
   // Accent text on the tinted rows and tags (U1's open turn and subagent
   // runs, U14's changed statement lines; the e2e axe checks found them).
-  pair("--color-accent-text", "--color-accent-100", TEXT);
-  pair("--color-accent-text", "--color-neutral-100", TEXT);
-  pair("--color-accent-800", "--color-accent-100", TEXT);
-  pair("--color-neutral-800", "--color-neutral-100", TEXT);
+  pair("--color-accent-text", "--color-surface-selected", TEXT);
+  pair("--color-accent-text", "--color-surface-detail", TEXT);
+  pair("--color-accent-ink", "--color-surface-selected", TEXT);
+  pair("--color-neutral-800", "--color-surface-detail", TEXT);
   pair("--color-neutral-800", "--color-neutral-200", TEXT);
   // Step 10, charts: the web app's ChartTooltip (title, rows and muted footer)
   // sits on the overlay role. The views draw tooltips as SVG titles, so this

@@ -13,7 +13,8 @@ import { ADOPTED_ROLES } from "./test-support/stand-in-roles";
 // aliased only the names that already agreed with their role in light and dark
 // (no visible change). Step 4 aliases the rest, so the app's colors move to the
 // Ledger values, and drops theme.css's own status and series declarations.
-// Only the two cost-direction names stay literals (step 8).
+// Only the two cost-direction names stay literals (step 8). Step 12 removed the
+// last five aliases for five roles of their own (HOST_ROLES below).
 // computed-styles.spec.ts shows the change in a browser; this file pins the
 // lists and the load order.
 
@@ -101,44 +102,6 @@ const themeOnly = (mode: Mode) => cascade([themeCss], mode);
 const tokensOnly = (mode: Mode) => cascade([tokensCss], mode);
 const loaded = (mode: Mode) => cascade([tokensCss, themeCss], mode);
 
-// What theme.css declared for each old name before step 3 (`was`), what the
-// name is meant to be an alias of, and the role's value it follows now
-// (`now`, migration.md steps 3 and 4). Pinned as literals because an aliased
-// name no longer carries a value of its own.
-interface Pair {
-  old: string;
-  role: string;
-  was: Record<Mode, string>;
-  now: Record<Mode, string>;
-}
-const pair = (old: string, role: string, light: string, dark: string, now: [string, string] = [light, dark]): Pair => ({
-  old,
-  role,
-  was: { light, dark },
-  now: { light: now[0], dark: now[1] },
-});
-
-// The five aliases step 12 keeps (theme-old-names.test.ts says why). They
-// differed from the role in at least one mode: aliased in step 4, so the app's
-// colors moved to the Ledger value (the owner approved the before/after
-// screenshots). The divider was a mix with transparency and is now the flat
-// border role.
-const MOVED_ALIASES: Pair[] = [
-  pair("--color-accent-100", "--color-accent-tint", "#dde3ea", "#243246"),
-  pair("--color-control-border", "--color-border-strong", "#7d766f", "#6b737e", ["#7d766f", "#7d8590"]),
-  pair("--color-neutral-100", "--color-surface-sunken", "#e2ddd9", "#252f3d", ["#e2ddd9", "#10161e"]),
-  pair("--color-accent-800", "--color-accent-fill-hover", "#34445a", "#b3cde6", ["#34445a", "#8ab4da"]),
-  pair(
-    "--color-divider",
-    "--color-border",
-    "color-mix(in srgb, #8b847d 40%, transparent)",
-    "color-mix(in srgb, #495059 50%, transparent)",
-    ["#cfc8c2", "#323b47"],
-  ),
-];
-
-const ALIASED: Pair[] = MOVED_ALIASES;
-
 // Status and series names both stylesheets declare. Step 4 removes theme.css's
 // own declarations from the mode blocks, so these take the tokens.css value;
 // `was` is the value the app showed before. The :root Industry set keeps its
@@ -184,28 +147,28 @@ describe("tokens.css in the standalone app", () => {
 
     it("leaves every custom property theme.css declares at its own value", () => {
       const after = loaded(mode);
-      const aliased = new Map(ALIASED.map((one) => [one.old, one.now[mode]]));
       const fromTokens = new Set(TAKEN_FROM_TOKENS[mode].map(([name]) => name));
-      // A stand-in that reads an aliased name (a wash of --color-accent-100) is
-      // expected at that name's moved value, since the alias has no value of its own here.
-      const before = new Map([...themeOnly(mode), ...aliased]);
+      const before = themeOnly(mode);
       for (const [name, value] of themeOnly(mode)) {
         if (fromTokens.has(name)) continue;
-        const expected = aliased.get(name) ?? (value.includes("var(") ? resolve(value, before) : value);
+        const expected = value.includes("var(") ? resolve(value, before) : value;
         expect(resolve(after.get(name)!, after), `${name} in ${mode}`).toBe(expected.toLowerCase());
       }
     });
   });
 });
 
-describe.each(MODES)("role aliases, %s mode", (mode) => {
-  it.each(MOVED_ALIASES.map((one) => [one.old, one] as const))("%s now follows its role and shows the Ledger value", (_old, one) => {
-    expect(resolve(`var(${one.role})`, tokensOnly(mode)), one.role).toBe(one.now[mode].toLowerCase());
-    expect(resolve(loaded(mode).get(one.old)!, loaded(mode)), one.old).toBe(one.now[mode].toLowerCase());
-    expect(modeBlockNames(mode).has(one.old), `${one.old} keeps no literal in the ${mode} block`).toBe(false);
-  });
-
-});
+// Step 12: five roles replace the last old ramp names. In the standalone app
+// each is its parent role in tokens.css, so every color stays what the old name
+// showed (pinned here as literals, per mode); only the host adapters differ
+// (theme-vscode-adapter.test.ts, theme-mcp-host-adapter.test.ts).
+const HOST_ROLES: [role: string, parent: string, values: Record<"light" | "dark" | "paper" | "contrast", string>][] = [
+  ["--color-border-hairline", "--color-border", { light: "#cfc8c2", dark: "#323b47", paper: "#d9dde3", contrast: "#8c8c8c" }],
+  ["--color-border-frame", "--color-border-strong", { light: "#7d766f", dark: "#7d8590", paper: "#767f8c", contrast: "#ffffff" }],
+  ["--color-surface-detail", "--color-surface-sunken", { light: "#e2ddd9", dark: "#10161e", paper: "#e9ecf0", contrast: "#000000" }],
+  ["--color-surface-selected", "--color-accent-tint", { light: "#dde3ea", dark: "#243246", paper: "#dfe7f1", contrast: "#12304d" }],
+  ["--color-accent-ink", "--color-accent-fill-hover", { light: "#34445a", dark: "#8ab4da", paper: "#324a6b", contrast: "#b5d9ff" }],
+];
 
 // Step 9 (Density) adopts the four size tokens in theme.css's density rules: a
 // Dense page takes the same 28px from the token that the rule had before.
@@ -264,12 +227,12 @@ const isAdopted = (name: string): boolean => ADOPTED.includes(name) || ADOPTED_B
 // Step 8: the waterfall and the invalid-field borders read these roles directly.
 // theme-vscode.css and theme-mcp-host.css define them on every host, so they
 // resolve without tokens.css.
-const DEFINED_BY_ADAPTERS = ["--color-cost-up", "--color-cost-down", "--color-danger-text"];
+// Step 12: so do the five host-split roles (HOST_ROLES), which the components
+// read directly.
+const DEFINED_BY_ADAPTERS = ["--color-cost-up", "--color-cost-down", "--color-danger-text", ...HOST_ROLES.map(([role]) => role)];
 
-// Step 5a: the same aliases in Paper and High contrast, where they have no
-// older value to keep, so each simply follows its role in tokens.css.
-describe.each(["paper", "contrast"] as const)("role aliases, %s mode", (mode) => {
-  const roleValues = (): Map<string, string> => {
+describe.each(["light", "dark", "paper", "contrast"] as const)("host-split roles, %s mode", (mode) => {
+  const vars = (): Map<string, string> => {
     const winning = new Map<string, string>();
     for (const sheet of [tokensCss, themeCss]) {
       for (const rule of parseRules(sheet)) {
@@ -280,32 +243,24 @@ describe.each(["paper", "contrast"] as const)("role aliases, %s mode", (mode) =>
     return winning;
   };
 
-  it.each(ALIASED.map((one) => [one.old, one] as const))("%s follows %s", (_old, one) => {
-    const vars = roleValues();
-    expect(vars.get(one.old), one.old).toBe(`var(${one.role})`);
-    expect(resolve(`var(${one.old})`, vars), one.old).toBe(resolve(`var(${one.role})`, vars));
+  it.each(HOST_ROLES)("%s follows %s and shows the value the old name had", (role, parent, values) => {
+    const loadedVars = vars();
+    expect(resolve(`var(${role})`, loadedVars), role).toBe(values[mode]);
+    expect(resolve(`var(${parent})`, loadedVars), parent).toBe(values[mode]);
   });
 });
 
-describe("the alias rule in theme.css", () => {
-  // Step 5a adds Paper and High contrast to the same rule.
-  const BOTH = ['html[data-color-mode="light"]', 'html[data-color-mode="dark"]', 'html[data-color-mode="paper"]', 'html[data-color-mode="contrast"]'];
-  const aliasRule = parseRules(themeCss).find((rule) => rule.selectors.length === BOTH.length && rule.selectors.every((selector, index) => selector === BOTH[index]));
-
-  it("is one rule for all four modes", () => {
-    expect(aliasRule?.selectors).toEqual(BOTH);
+describe("theme.css after step 12", () => {
+  it("declares no role alias block: the roles come from tokens.css and the adapters", () => {
+    expect(themeCss).not.toMatch(/Role aliases/);
+    const alias = parseRules(themeCss).filter((rule) => rule.declarations.some(([name, value]) => name.startsWith("--color-") && /^var\(--color-[\w-]+\)$/.test(value) && rule.selectors.some((selector) => selector.startsWith('html[data-color-mode="') && !selector.includes(" "))));
+    expect(alias.flatMap((rule) => rule.declarations.map(([name]) => name))).toEqual([]);
   });
 
-  it("declares exactly the aliased old names, each as var(--role)", () => {
-    expect(aliasRule?.declarations).toEqual(ALIASED.map((one) => [one.old, `var(${one.role})`]));
-  });
-
-  it("is the only place theme.css uses a role that tokens.css alone defines", () => {
+  it("uses a role that tokens.css alone defines only when it is adopted (a section list above)", () => {
     const own = new Set([...themeOnly("light").keys(), ...themeOnly("dark").keys()]);
     const roleOnly = new Set([...tokensOnly("light").keys(), ...tokensOnly("dark").keys()].filter((name) => !own.has(name) && !DEFINED_BY_ADAPTERS.includes(name)));
-    const aliasBlock = /\/\* Role aliases[\s\S]*?\*\/\s*html\[data-color-mode="light"\],\s*html\[data-color-mode="dark"\],\s*html\[data-color-mode="paper"\],\s*html\[data-color-mode="contrast"\]\s*\{[^}]*\}/;
-    expect(themeCss).toMatch(aliasBlock);
-    const rest = themeCss.replace(aliasBlock, "").replace(NEW_MODE_BLOCKS, "");
+    const rest = themeCss.replace(NEW_MODE_BLOCKS, "");
     const used = [...rest.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]!).filter((name) => roleOnly.has(name) && !isAdopted(name));
     expect(used).toEqual([]);
   });
@@ -351,16 +306,15 @@ describe("names only tokens.css defines", () => {
     });
   }
 
-  it("are used by no stylesheet or component outside the alias rule", () => {
+  it("are used by no stylesheet or component unless adopted", () => {
     const own = new Set([...themeOnly("light").keys(), ...themeOnly("dark").keys()]);
     const roleOnly = [...new Set([...tokensOnly("light").keys(), ...tokensOnly("dark").keys()])].filter((name) => !own.has(name) && !DEFINED_BY_ADAPTERS.includes(name));
     expect(roleOnly.length).toBeGreaterThan(30);
-    const aliasBlock = /\/\* Role aliases[\s\S]*?\*\/\s*html\[data-color-mode="light"\],\s*html\[data-color-mode="dark"\],\s*html\[data-color-mode="paper"\],\s*html\[data-color-mode="contrast"\]\s*\{[^}]*\}/;
     const hits: string[] = [];
     for (const root of SOURCE_ROOTS) {
       for (const file of sourceFiles(root)) {
         if (ADAPTERS.has(path.relative(srcDir, file))) continue;
-        const text = readFileSync(file, "utf-8").replace(aliasBlock, "").replace(NEW_MODE_BLOCKS, "");
+        const text = readFileSync(file, "utf-8").replace(NEW_MODE_BLOCKS, "");
         const exempt = DATA_ONLY[path.relative(srcDir, file).split(path.sep).join("/")] ?? [];
         for (const name of roleOnly) {
           if (exempt.includes(name) || ADOPTED_ROLES.includes(name)) continue;

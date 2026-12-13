@@ -79,7 +79,7 @@ export function LinesChart({ model, tickFormat, spec, styleOf, name, pointTitle,
           <line x1="2.5" y1="0" x2="2.5" y2="5" stroke="var(--color-text-muted)" strokeWidth="1.4" />
         </pattern>
       </defs>
-      <line x1={left} x2={spec.width - RIGHT} y1={base} y2={base} stroke="var(--color-divider)" />
+      <line x1={left} x2={spec.width - RIGHT} y1={base} y2={base} stroke="var(--color-border-hairline)" />
       {layout.ticks.map((tick) => (
         <text key={tick.value} data-number="" x={left - spec.tickGap} y={fixed(top + tick.y + 3)} textAnchor="end" className="view-chart-axis">
           {tickFormat(tick.value)}

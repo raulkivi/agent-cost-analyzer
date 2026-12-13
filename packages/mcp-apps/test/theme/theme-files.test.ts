@@ -30,7 +30,7 @@ describe("theme-mcp-host.css", () => {
       "--color-text": "--color-text-primary",
       "--color-text-muted": "--color-text-secondary",
       "--color-surface": "--color-background-secondary",
-      "--color-divider": "--color-border-primary",
+      "--color-border-hairline": "--color-border-primary",
       "--font-body": "--font-sans",
       "--radius-sm": "--border-radius-sm",
       "--radius-md": "--border-radius-md",
