@@ -95,8 +95,10 @@ test("the focused tab shows a 2px ring", async ({ page, app }) => {
   await page.getByRole("tab", { name: "Turns" }).focus();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
-  const outline = await page.getByRole("tab", { name: "Turns" }).evaluate((tab) => getComputedStyle(tab).outlineWidth);
-  expect(outline).toBe("2px");
+  // Read the ring only once keyboard focus is on the tab: before that, the unfocused tab's default width is read.
+  const turns = page.getByRole("tab", { name: "Turns" });
+  await expect(turns).toBeFocused();
+  await expect.poll(() => turns.evaluate((element) => getComputedStyle(element).outlineWidth)).toBe("2px");
 });
 
 test.describe("narrow layout", () => {
