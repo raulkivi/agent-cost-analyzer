@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import {
-  mergeNotAnalysedReasons,
+  notAnalysedGapTexts,
   savingsActionText,
   unlistedTools,
   type Currency,
@@ -146,8 +146,7 @@ export function toolListOf(opportunity: Pick<SavingsOpportunity, "tools" | "tool
 }
 
 export function coverageText(coverage: SavingsCoverage): string {
-  const gaps = mergeNotAnalysedReasons(coverage.notAnalysed).map((gap) => `${gap.sessions} not analysed: ${gap.reason}`); // codespell:ignore analysed
-  return [`${coverage.sessionsAnalysed} of ${coverage.sessionsInWindow} sessions`, ...gaps].join("; ");
+  return [`${coverage.sessionsAnalysed} of ${coverage.sessionsInWindow} sessions`, ...notAnalysedGapTexts(coverage)].join("; ");
 }
 
 // Percentages of the list's largest high end: solid up to the low end (likely),

@@ -281,3 +281,10 @@ export function mergeNotAnalysedReasons(entries: SavingsCoverage["notAnalysed"])
   for (const { reason, sessions } of entries) merged.set(reason, (merged.get(reason) ?? 0) + sessions);
   return [...merged].map(([reason, sessions]) => ({ reason, sessions }));
 }
+
+// One gap phrase (count, then the reason) per merged reason. The reason's own full
+// stop is dropped: the phrases are joined with a separator, and "found.;"
+// reads as a typo. The user-visible wording is kept as it was.
+export function notAnalysedGapTexts(coverage: SavingsCoverage): string[] {
+  return mergeNotAnalysedReasons(coverage.notAnalysed).map((gap) => `${gap.sessions} not analysed: ${gap.reason.replace(/\.+$/, "")}`); // codespell:ignore analysed
+}

@@ -550,6 +550,7 @@ export {
   savingsLeftOutSchema,
   savingsReportSchema,
   mergeNotAnalysedReasons,
+  notAnalysedGapTexts,
   type SavingsOpportunityKind,
   type SavingsBasis,
   type SavingsLabel,

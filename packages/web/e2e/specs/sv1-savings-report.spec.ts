@@ -45,7 +45,7 @@ function rowOf(tab: Locator, opportunity: SavingsOpportunity): Locator {
   return tab.getByRole("list", { name: expectedListName(opportunity)! }).getByTestId("savings-row").filter({ hasText: expectedRow(opportunity).title });
 }
 
-test("SV1: the Savings tab shows the API's figures, labelled, never added up", async ({ page, app }) => {
+test("SV1: the Savings tab shows the API's figures, labeled, never added up", async ({ page, app }) => {
   const report = await reportFromApi(page, app.baseURL);
   const kinds = report.opportunities.map((opportunity) => opportunity.kind).sort();
   expect(kinds, "the fixture's Claude Code session: an idle gap and a model switch").toEqual(["idle-cache-expiry", "model-switch"]);
@@ -210,6 +210,33 @@ test("SV1: an unused-tools row lists its tools, five shown, with 'and N more' an
   await expect(tools.getByText("estimate")).toBeVisible();
   await expect(tools).not.toContainText("mcp_github_get_me");
   expect(await axeViolations(page)).toEqual([]);
+});
+
+test("SV1: row titles start at the same left edge whatever the width of the amount, labels and coverage line", async ({ page, app }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  const report = await reportFromApi(page, app.baseURL);
+  const base = report.opportunities[0]!;
+  // The amount column's width differs from row to row; the title column must not move with it.
+  const usd = (low: number, high: number) => ({ known: true as const, currency: "USD" as const, low, high, basis: "priced" as const, label: "range" as const, priceVersionIds: ["fixture"] });
+  const plain: SavingsOpportunity = { ...base, key: "plain", subject: "rg", perWeek: usd(0, 6.1) };
+  const long = "VS Code's Agent Host records the total tool-definition tokens only, not each tool, so unused tools can't be found. ".repeat(3);
+  const labeled: SavingsOpportunity = {
+    ...base,
+    key: "unused-tools:github:USD",
+    kind: "unused-tools",
+    subject: "github",
+    inferred: true,
+    perWeek: usd(0.3, 3112.1),
+    evidence: { sessions: 31, requests: 877, tokens: { known: true as const, value: 5400, estimated: true as const }, occurrences: null },
+    coverage: { sessionsInWindow: 21, sessionsAnalysed: 19, notAnalysed: [{ reason: long, sessions: 2 }] },
+  };
+  await page.route(/\/api\/savings\?/, (route) => route.fulfill({ json: { ...report, opportunities: [plain, labeled, plain] } }));
+  const tab = await openSavings(page, app.baseURL);
+  const lefts = await tab.getByTestId("savings-row").locator(".savings-row-title").evaluateAll((titles) => titles.map((title) => title.getBoundingClientRect().left));
+  expect(lefts.length).toBe(3);
+  for (const left of lefts) expect(left).toBeCloseTo(lefts[0]!, 1);
+  // A reason's full stop is not followed by the separator.
+  await expect(tab.getByTestId("savings-row").nth(1).locator(".savings-coverage")).not.toContainText(/\.;/);
 });
 
 test("SV1: the keyboard opens a row, Escape closes it and gives focus back", async ({ page, app }) => {
