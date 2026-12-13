@@ -1,6 +1,6 @@
 # Changelog
 
-**Last changed:** 2026-12-12 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-13 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 All notable changes to this project are documented in this file.
 
@@ -57,6 +57,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The replay chart in the chat view (per-turn credits, measured and simulated) now writes "unknown" above each run of turns with no figure, with a band per line: a turn whose measured figure is unknown gets one too, not only the turns not replayed. Its "View as table" now shows the chart's table with "unknown" for a missing figure, a Note column with the reason, and the Cache column.
 - The context overhead bar in the chat view (session cost) now shows a system prompt component with no token count as a hatched marker after the known segments, so the known segments are slightly shorter, and its name says how many components are unknown. It has a "View as table" button with a table of each component's count and share, and a Total row that reads as partly known when a component is unknown.
 - The replay chart's direct labels, Measured and Simulated, now have a halo in the page's color, so Simulated stays legible when the hatched band of an unknown turn lies behind it.
+
+### Fixed
+- The Compare tab's Where the money went bars show a pattern per project again (solid, hatch, dots and so on) beside its color, in the bars and the legend swatches. The Ledger chart-core port had drawn them all solid. A project keeps its pattern when others are filtered out.
 
 ### Changed
 - Claude Code, pi, mitmproxy and VS Code Copilot Chat sessions load faster when you view them again: the app keeps each parsed session in memory until its log file, or another file it reads (a Claude Code subagents folder, the pi system prompt log, a Copilot Chat debug log folder or `agent-traces.db`), changes. Copilot Chat sessions also build again when their rows in the session store change. The dashboard no longer searches every log file to find each session. Set `AGENT_COST_ANALYZER_SESSION_CACHE=off` to read every file on every view, as before.

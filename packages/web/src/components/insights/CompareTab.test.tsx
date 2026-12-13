@@ -117,6 +117,30 @@ describe("CompareTab (plan §11.3, boards 2a and 2b)", () => {
     expect(screen.getAllByRole("button", { name: "View as table" })).toHaveLength(2);
   });
 
+  // WCAG 1.4.1: projects differ by a pattern as well as a color, as before the chart-core port.
+  it("gives each project's share bar and legend swatch its own pattern, by its place in the full project list", async () => {
+    renderTab();
+    await screen.findByRole("table", { name: /Compare/ });
+    const chart = screen.getByRole("group", { name: "Share of total" });
+    const image = (key: string) => (chart.querySelector(`[data-bar="${key}"]`) as HTMLElement).style.backgroundImage;
+    expect(image("portal")).toBe("");
+    expect(image("billing")).toContain("repeating-linear-gradient");
+    expect(image("tools")).toContain("radial-gradient");
+    const swatches = [...chart.querySelectorAll(".chart-legend-swatch")] as HTMLElement[];
+    expect(swatches.map((el) => el.style.backgroundImage)).toEqual([image("portal"), image("billing"), image("tools")]);
+  });
+
+  it("keeps a project's pattern when another project is filtered out", async () => {
+    const comparison = sampleCostComparison();
+    const rows = comparison.rows.filter((row) => row.key !== "portal");
+    renderTab({ loadComparison: vi.fn().mockResolvedValue({ ...comparison, rows }) });
+    await screen.findByRole("table", { name: /Compare/ });
+    const chart = screen.getByRole("group", { name: "Share of total" });
+    const image = (key: string) => (chart.querySelector(`[data-bar="${key}"]`) as HTMLElement).style.backgroundImage;
+    expect(image("billing")).toContain("repeating-linear-gradient");
+    expect(image("tools")).toContain("radial-gradient");
+  });
+
   it("spells the share chart's footnote in US English", async () => {
     renderTab();
     await screen.findByRole("table", { name: /Compare/ });

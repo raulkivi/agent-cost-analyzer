@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { barsSummary, layoutBars, toTable, UNKNOWN_TEXT, type BarsFrame, type BarsModel, type ValueFormatter } from "@agent-cost-analyzer/charts-core";
 import { chartTableProps } from "./chart-table-props.js";
-import { activateOnEnterOrSpace, ChartLegend, patternFillStyle, patternFor, type LegendItem } from "./chart-parts.js";
+import { activateOnEnterOrSpace, ChartLegend, patternFillStyle, patternFor, type LegendItem, type SeriesPattern } from "./chart-parts.js";
 import { ViewAsTable } from "./ViewAsTable.js";
 
 interface HorizontalBarsProps {
@@ -18,6 +18,9 @@ interface HorizontalBarsProps {
   // A row's own color, over its series' (an identity color per group, stable
   // under filtering). Its legend is `legend`, not the series.
   rowColors?: Readonly<Record<string, string>>;
+  // A row's own pattern, parallel to rowColors, so groups differ by more than
+  // color (WCAG 1.4.1). A row without one uses its series' pattern.
+  rowPatterns?: Readonly<Record<string, SeriesPattern>>;
   legend?: readonly LegendItem[];
   // Whether a row's accessible name lists its parts after the total; default
   // true. A chart of one series per row says the total alone.
@@ -51,7 +54,7 @@ function chartName(model: BarsModel): string {
 // at the bar tip, segments separated by a 2px surface gap. HTML rather than
 // SVG so long labels truncate with a native title instead of colliding. A
 // thin renderer: the layout and the table come from the chart core.
-export function HorizontalBars({ model, series: plainSeries, format, rowColors, legend: legendItems, partsInName = true, selectedKey, onSelect, emptyText, kicker }: HorizontalBarsProps) {
+export function HorizontalBars({ model, series: plainSeries, format, rowColors, rowPatterns, legend: legendItems, partsInName = true, selectedKey, onSelect, emptyText, kicker }: HorizontalBarsProps) {
   // Stacked series differ by a fill pattern as well as colour (check 1.8); a
   // lone series stays solid, and a series may name its own (a status keeps its
   // pattern in every chart).
@@ -68,7 +71,7 @@ export function HorizontalBars({ model, series: plainSeries, format, rowColors, 
           <p className="text-muted chart-empty">{emptyText ?? "No data."}</p>
         </>
       ) : (
-        <Rows model={model} format={format} legend={legend} partsInName={partsInName} {...(rowColors === undefined ? {} : { rowColors })} {...(selectedKey === undefined ? {} : { selectedKey })} {...(onSelect === undefined ? {} : { onSelect })} {...(kicker === undefined ? {} : { kicker })} styleOf={styleOf} />
+        <Rows model={model} format={format} legend={legend} partsInName={partsInName} {...(rowColors === undefined ? {} : { rowColors })} {...(rowPatterns === undefined ? {} : { rowPatterns })} {...(selectedKey === undefined ? {} : { selectedKey })} {...(onSelect === undefined ? {} : { onSelect })} {...(kicker === undefined ? {} : { kicker })} styleOf={styleOf} />
       )}
     </div>
   );
@@ -82,9 +85,10 @@ function Rows({
   selectedKey,
   onSelect,
   rowColors,
+  rowPatterns,
   partsInName,
   styleOf,
-}: Pick<HorizontalBarsProps, "model" | "format" | "kicker" | "selectedKey" | "onSelect" | "rowColors"> & { partsInName: boolean; legend: ReactNode; styleOf: (key: string) => LegendItem & { pattern: NonNullable<LegendItem["pattern"]> } }) {
+}: Pick<HorizontalBarsProps, "model" | "format" | "kicker" | "selectedKey" | "onSelect" | "rowColors" | "rowPatterns"> & { partsInName: boolean; legend: ReactNode; styleOf: (key: string) => LegendItem & { pattern: NonNullable<LegendItem["pattern"]> } }) {
   const layout = layoutBars(model, barsFrame());
   const table = chartTableProps(toTable(model, format));
   return (
@@ -125,7 +129,7 @@ function Rows({
                         data-segment={segment.series}
                         data-bar={slot.key}
                         className="hbar-segment"
-                        style={{ width: percent(segment.rect.width), ...patternFillStyle(rowColors?.[slot.key] ?? styleOf(segment.series).color, styleOf(segment.series).pattern) }}
+                        style={{ width: percent(segment.rect.width), ...patternFillStyle(rowColors?.[slot.key] ?? styleOf(segment.series).color, rowPatterns?.[slot.key] ?? styleOf(segment.series).pattern) }}
                       />
                     ))}
                     {slot.kind === "partial" && <span data-partial={slot.key} className="hbar-remainder" aria-hidden="true" style={{ width: percent(slot.remainder.width) }} />}{" "}

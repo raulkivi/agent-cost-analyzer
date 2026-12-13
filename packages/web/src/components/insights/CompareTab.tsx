@@ -15,6 +15,7 @@ import {
 import { fetchCostComparison, fetchCostTimeSeries, type CostCompareQuery, type CostSeriesQuery } from "../../api-client/cost-analysis.js";
 import { bars, fromNullable } from "@agent-cost-analyzer/charts-core";
 import { CostLinesChart } from "../../charts/CostTimeChart.js";
+import { patternFor, type SeriesPattern } from "../../charts/chart-parts.js";
 import { HorizontalBars } from "../../charts/HorizontalBars.js";
 import { coverageNote, coverageRatio, formatAmount, formatChange, formatPercent, unitLabel, usdIn, type DisplayUnit } from "../../lib/cost/cost-format.js";
 import { compareScope, type ScopePlaceholders } from "../../lib/cost/cost-scope.js";
@@ -210,6 +211,13 @@ function rowLabel(row: { key: string | null; label: string }, groupBy: CostCompa
   return groupBy === "repository" && row.key !== null ? repositoryFolderLabel(row.label) : row.label;
 }
 
+// A group's pattern follows its place in the full list, as its color does, so
+// filtering never changes it; the placeholder bucket stays solid.
+function rowPattern(palette: SeriesPalette, key: string): SeriesPattern {
+  const slot = palette.slotOf(key);
+  return slot === null ? "solid" : patternFor(slot);
+}
+
 function CompareBody({ data, groupBy, unit, narrow, palette, kicker }: CompareBodyProps) {
   const { comparison, series } = data;
   const [extra, setExtra] = useState<ColumnId[]>([]);
@@ -327,7 +335,8 @@ function CompareBody({ data, groupBy, unit, narrow, palette, kicker }: CompareBo
             model={shareModel}
             series={[{ id: "share", label: "Share of total", color: "var(--color-series-1)" }]}
             rowColors={Object.fromEntries(rows.map((row) => [row.key, palette.styleFor(row.key).color]))}
-            legend={rows.map((row) => ({ id: row.key, label: rowLabel(row, groupBy), color: palette.styleFor(row.key).color }))}
+            rowPatterns={Object.fromEntries(rows.map((row) => [row.key, rowPattern(palette, row.key)]))}
+            legend={rows.map((row) => ({ id: row.key, label: rowLabel(row, groupBy), color: palette.styleFor(row.key).color, pattern: rowPattern(palette, row.key) }))}
             partsInName={false}
             format={(value) => formatPercent(value)}
             emptyText="No known cost."
