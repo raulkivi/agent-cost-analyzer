@@ -117,6 +117,12 @@ describe("CompareTab (plan §11.3, boards 2a and 2b)", () => {
     expect(screen.getAllByRole("button", { name: "View as table" })).toHaveLength(2);
   });
 
+  it("spells the share chart's footnote in US English", async () => {
+    renderTab();
+    await screen.findByRole("table", { name: /Compare/ });
+    expect(screen.getByText(/Colors follow the project/)).toBeInTheDocument();
+  });
+
   // Charts-core §7 (W20): a group with no known share is a gap that says so, not a 0% bar.
   it("draws a group with no known share as unknown, not as 0%", async () => {
     const comparison = sampleCostComparison();

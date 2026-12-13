@@ -332,7 +332,7 @@ function CompareBody({ data, groupBy, unit, narrow, palette, kicker }: CompareBo
             format={(value) => formatPercent(value)}
             emptyText="No known cost."
           />
-          <p className="text-muted cost-footnote">Bars, not a pie. Colours follow the {groupBy}, not its rank, so filtering never repaints them.</p>
+          <p className="text-muted cost-footnote">Bars, not a pie. Colors follow the {groupBy}, not its rank, so filtering never repaints them.</p>
         </Blueprint>
       </div>
 
