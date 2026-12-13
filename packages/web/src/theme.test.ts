@@ -106,7 +106,7 @@ describe("theme.css (vscode-extension.md §3.5)", () => {
     });
 
     it("caps the savings row title column so the amount sits beside it", () => {
-      expect(rule(".savings-row-button")).toMatch(/grid-template-columns:\s*auto minmax\(0, 52rem\) minmax\(0, 1fr\)/);
+      expect(rule(".savings-row-button")).toMatch(/grid-template-columns:\s*auto minmax\(0, 52rem\) minmax\(12rem, 1fr\)/);
       expect(rule(".savings-row-button")).toMatch(/padding:\s*var\(--space-2\) var\(--space-3\)/);
     });
 
