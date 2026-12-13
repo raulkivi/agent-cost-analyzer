@@ -23,7 +23,8 @@ async function openAllSessions(page: Page, baseURL: string): Promise<void> {
   // The tabs belong to the session pane: open any session first.
   await page.getByRole("button", { name: AUDIT_READ_SESSION_TITLE }).click();
   // Narrow widths swap the tabs for a View select.
-  const select = page.locator(".view-select select");
+  // The center View select is a label; the Replay picker shares the class on a div.
+  const select = page.locator("label.view-select select");
   const tab = page.getByRole("tab", { name: "All sessions" });
   await expect(select.or(tab)).toBeVisible();
   if (await select.isVisible()) await select.selectOption({ label: "All sessions" });
