@@ -22,6 +22,13 @@ describe("series colours (plan §11.7: fixed order, colour follows the entity)",
     expect(palette.styleFor("billing")).toEqual(seriesStyle(1));
   });
 
+  it("exposes an entity's slot so a pattern can follow it, null outside the palette", () => {
+    const palette = new SeriesPalette(["portal", "billing", "tools"]);
+    expect(palette.slotOf("tools")).toBe(2);
+    expect(palette.slotOf("not-in-order")).toBeNull();
+    expect(palette.slotOf(null)).toBeNull();
+  });
+
   it("orders vendors as the plan does", () => {
     expect(VENDOR_ORDER.slice(0, 3)).toEqual(["anthropic", "openai", "google"]);
   });

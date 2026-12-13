@@ -32,6 +32,12 @@ export class SeriesPalette {
     this.slots = new Map(order.map((key, index) => [key, index]));
   }
 
+  // The entity's place in the fixed order, which a fill pattern follows as its
+  // color does; null for an unknown key or the placeholder bucket.
+  slotOf(key: string | null): number | null {
+    return key === null ? null : (this.slots.get(key) ?? null);
+  }
+
   styleFor(key: string | null): SeriesStyle {
     if (key === null) return NEUTRAL_SERIES;
     return seriesStyle(this.slots.get(key) ?? -1);
