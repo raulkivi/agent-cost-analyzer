@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
 import * as domain from "./index.js";
-import { savingsAmountSchema, savingsOpportunitySchema, savingsReportSchema, mergeNotAnalysedReasons, type SavingsOpportunity, type SavingsReport } from "./savings.js";
+import { savingsAmountSchema, savingsOpportunitySchema, savingsReportSchema, mergeNotAnalysedReasons, notAnalysedGapTexts, type SavingsOpportunity, type SavingsReport } from "./savings.js";
 
 // Phase 16 step SR1 (docs/plans/savings-report.md §5.2, §7): a saving is a
 // range or an upper bound (priced) or a Simulated figure, never a bare
@@ -324,5 +324,27 @@ describe("mergeNotAnalysedReasons", () => {
   it("leaves distinct reasons and an empty list as they are", () => {
     expect(mergeNotAnalysedReasons([])).toEqual([]);
     expect(mergeNotAnalysedReasons([{ reason: "a", sessions: 1 }, { reason: "b", sessions: 1 }])).toHaveLength(2);
+  });
+});
+
+describe("notAnalysedGapTexts", () => {
+  const coverage = (notAnalysed: SavingsOpportunity["coverage"]["notAnalysed"]) => ({ sessionsInWindow: 20, sessionsAnalysed: 10, notAnalysed });
+
+  it("writes one the gap phrase per merged reason", () => {
+    expect(notAnalysedGapTexts(coverage([{ reason: "no inventory", sessions: 3 }, { reason: "no inventory", sessions: 2 }, { reason: "no trace", sessions: 1 }]))).toEqual([
+      "5 not analysed: no inventory", // codespell:ignore analysed
+      "1 not analysed: no trace", // codespell:ignore analysed
+    ]);
+  });
+
+  it("drops a trailing full stop so a separator never follows one (no '.;' or '. ·')", () => {
+    const phrases = notAnalysedGapTexts(coverage([{ reason: "so unused tools can't be found.", sessions: 2 }, { reason: "Ends with an ellipsis...", sessions: 1 }]));
+    expect(phrases).toEqual(["2 not analysed: so unused tools can't be found", "1 not analysed: Ends with an ellipsis"]); // codespell:ignore analysed
+    for (const phrase of phrases) expect(phrase).not.toMatch(/\.$/);
+  });
+
+  it("has no parts for an empty list and never an empty part", () => {
+    expect(notAnalysedGapTexts(coverage([]))).toEqual([]);
+    expect(notAnalysedGapTexts(coverage([{ reason: "", sessions: 1 }, { reason: ".", sessions: 1 }])).every((phrase) => phrase !== "")).toBe(true);
   });
 });

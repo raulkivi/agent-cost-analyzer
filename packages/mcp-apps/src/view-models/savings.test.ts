@@ -77,16 +77,22 @@ describe("toSavingsViewModel", () => {
     expect(rowOf(toSavingsViewModel(savingsOutput()), "idle:sonnet").coverageText).toBe("38 of 41 sessions · 3 not analysed: no request trace"); // codespell:ignore analysed
   });
 
+  it("never puts a separator after a reason's own full stop", () => {
+    const gaps = row({ key: "g", kind: "unused-tools", subject: "x", coverage: { sessionsInWindow: 21, sessionsAnalysed: 19, notAnalysed: [{ reason: "so unused tools can't be found.", sessions: 2 }, { reason: "not seen", sessions: 1 }] } });
+    const text = rowOf(toSavingsViewModel(savingsOutput({ opportunities: [gaps], opportunitiesTotal: 1 })), "g").coverageText;
+    expect(text).toBe("19 of 21 sessions · 2 not analysed: so unused tools can't be found · 1 not analysed: not seen"); // codespell:ignore analysed
+  });
+
   // R15: no special case for a reason that starts with "no": every gap reads "N not analysed: <reason>". codespell:ignore analysed
   it("writes every gap as 'N not analysed: reason', whatever the reason starts with", () => { // codespell:ignore analysed
     const gaps = row({ key: "g", kind: "unused-tools", subject: "x", coverage: { sessionsInWindow: 10, sessionsAnalysed: 6, notAnalysed: [{ reason: "no tool inventory", sessions: 3 }, { reason: "The log records no request trace.", sessions: 1 }] } });
-    expect(rowOf(toSavingsViewModel(savingsOutput({ opportunities: [gaps], opportunitiesTotal: 1 })), "g").coverageText).toBe("6 of 10 sessions · 3 not analysed: no tool inventory · 1 not analysed: The log records no request trace."); // codespell:ignore analysed
+    expect(rowOf(toSavingsViewModel(savingsOutput({ opportunities: [gaps], opportunitiesTotal: 1 })), "g").coverageText).toBe("6 of 10 sessions · 3 not analysed: no tool inventory · 1 not analysed: The log records no request trace"); // codespell:ignore analysed
   });
 
   it("lists a reason once with the summed count", () => {
     const gap = "The log records no tool inventory for this session.";
     const merged = row({ key: "m", kind: "unused-tools", subject: "x", coverage: { sessionsInWindow: 17, sessionsAnalysed: 4, notAnalysed: [{ reason: gap, sessions: 5 }, { reason: gap, sessions: 8 }] } });
-    expect(rowOf(toSavingsViewModel(savingsOutput({ opportunities: [merged], opportunitiesTotal: 1 })), "m").coverageText).toBe(`4 of 17 sessions · 13 not analysed: ${gap}`); // codespell:ignore analysed
+    expect(rowOf(toSavingsViewModel(savingsOutput({ opportunities: [merged], opportunitiesTotal: 1 })), "m").coverageText).toBe(`4 of 17 sessions · 13 not analysed: ${gap.replace(/\.$/, "")}`); // codespell:ignore analysed
   });
 
   // V24 (boards Savings.dc.html frames 5 and 6, D19): date and saving per shown session, ids only.
