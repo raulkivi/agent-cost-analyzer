@@ -235,28 +235,40 @@ export interface CostTooltipContent {
 
 const GAP_LABEL_PAD = 4;
 
+// A marker line this close to the word reads as touching it.
+const GAP_LABEL_CLEARANCE = 2;
+
 // Where the word "unknown" goes. Above the plot outside a lane. In a lane the
 // box is as tall as the lane and often narrower than the word, so centered
 // text would cross its side borders: the word sits inside only when it fits
-// with a margin, else beside the box on the side that has room in the plot.
-export function gapLabelPlacement({ rect, left, top, plotWidth, inLane }: { rect: { x: number; y: number; width: number }; left: number; top: number; plotWidth: number; inLane: boolean }): { x: number; y: number; anchor: "start" | "middle" | "end" } {
+// with a margin, else beside the box. `avoid` holds the x of each marker line
+// (they run the plot's full height): the word takes the right side unless a
+// line crosses it there and the left side is free, or the right has no room.
+export function gapLabelPlacement({ rect, left, top, plotWidth, inLane, avoid = [] }: { rect: { x: number; y: number; width: number }; left: number; top: number; plotWidth: number; inLane: boolean; avoid?: readonly number[] }): { x: number; y: number; anchor: "start" | "middle" | "end" } {
   const wordWidth = UNKNOWN_TEXT.length * TAG_CHAR_WIDTH;
   const boxLeft = left + rect.x;
   const boxRight = boxLeft + rect.width;
   if (!inLane) return { x: Math.min(Math.max((boxLeft + boxRight) / 2, left + wordWidth / 2), left + plotWidth - wordWidth / 2), y: top + rect.y - 6, anchor: "middle" };
   // The text's box starts at its baseline minus 11, so a baseline of 16 leaves 5px under the top edge.
   if (rect.width >= wordWidth + 2 * GAP_LABEL_PAD) return { x: (boxLeft + boxRight) / 2, y: top + rect.y + 16, anchor: "middle" };
-  if (boxRight + GAP_LABEL_PAD + wordWidth <= left + plotWidth) return { x: boxRight + GAP_LABEL_PAD, y: top + rect.y + 11, anchor: "start" };
-  return { x: boxLeft - GAP_LABEL_PAD, y: top + rect.y + 11, anchor: "end" };
+  const y = top + rect.y + 11;
+  const onRight = { x: boxRight + GAP_LABEL_PAD, y, anchor: "start" as const };
+  const onLeft = { x: boxLeft - GAP_LABEL_PAD, y, anchor: "end" as const };
+  const crossed = (from: number) => avoid.some((line) => line >= from - GAP_LABEL_CLEARANCE && line <= from + wordWidth + GAP_LABEL_CLEARANCE);
+  const rightFits = onRight.x + wordWidth <= left + plotWidth;
+  const leftFits = onLeft.x - wordWidth >= left;
+  if (!rightFits) return onLeft;
+  if (crossed(onRight.x) && leftFits && !crossed(onLeft.x - wordWidth)) return onLeft;
+  return onRight;
 }
 
 // The word "unknown" over each run of unknown periods, kept inside the plot,
 // and the run's dashed band. `data-gap` names the run's first period.
-function CostGaps({ gaps, left, top, plotWidth, inLane = false, colorOf }: { gaps: readonly GapMarker[]; left: number; top: number; plotWidth: number; inLane?: boolean; colorOf?: (gap: GapMarker) => string | undefined }) {
+function CostGaps({ gaps, left, top, plotWidth, inLane = false, avoid = [], colorOf }: { gaps: readonly GapMarker[]; left: number; top: number; plotWidth: number; inLane?: boolean; avoid?: readonly number[]; colorOf?: (gap: GapMarker) => string | undefined }) {
   return (
     <>
       {gaps.map((gap) => {
-        const { x, y, anchor } = gapLabelPlacement({ rect: gap.rect, left, top, plotWidth, inLane });
+        const { x, y, anchor } = gapLabelPlacement({ rect: gap.rect, left, top, plotWidth, inLane, avoid });
         return (
           <g key={`${"series" in gap ? String(gap.series) : ""}${gap.keys[0]}`} data-unknown="" data-gap={gap.keys[0]}>
             {/* In a lane of its own the band takes its series' color, so it reads as that series' gap. */}
@@ -659,6 +671,7 @@ export function CostLinesChart({ model, format, formatTick = format, looks, mark
         top={top}
         plotWidth={frame.width}
         inLane={several || compact}
+        avoid={layout.markers.map((marker) => left + marker.x)}
         {...(several ? { colorOf: (gap: GapMarker) => ("series" in gap ? lookOf(looks, String(gap.series), String(gap.series)).color : undefined) } : {})}
       />
       {layout.series.map((series) => {

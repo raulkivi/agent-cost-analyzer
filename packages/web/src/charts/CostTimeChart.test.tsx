@@ -15,6 +15,8 @@ const lines = chartLines(series, { palette, unit: "AI_CREDITS" });
 const markers = groupPriceMarkers([PRICE_MARKER, { ...PRICE_MARKER, channel: "anthropic-api", toVersionId: "anthropic-api:claude-sonnet-5.5:2026-10-07" }]);
 const format = (value: number) => formatAmount(value, "AI_CREDITS");
 const tick = (value: number) => formatTick(value, "AI_CREDITS");
+// The width the chart assumes for the word "unknown".
+const word7 = 7 * 6.6;
 
 function renderChart(props: { lines?: ChartLine[]; emptyText?: string } = {}) {
   const shown = props.lines ?? lines;
@@ -150,6 +152,36 @@ describe("CostTimeChart (plan §11.2)", () => {
       expect(x).toBeLessThanOrEqual(40 + 270 - 3);
       expect(x - word).toBeGreaterThanOrEqual(40);
     });
+    it("puts the label left of a narrow box when a marker line would cross it on the right", () => {
+      // The word on the right would span 164 to 210.2; the marker stands at 200.
+      const { x, anchor } = gapLabelPlacement({ ...frame, rect: { x: 100, y: 50, width: 20 }, inLane: true, avoid: [200] });
+      expect(anchor).toBe("end");
+      expect(x).toBeLessThanOrEqual(40 + 100 - 3);
+    });
+    it("keeps the label on the right when the marker line is clear of the word", () => {
+      expect(gapLabelPlacement({ ...frame, rect: { x: 100, y: 50, width: 20 }, inLane: true, avoid: [214] }).anchor).toBe("start");
+      expect(gapLabelPlacement({ ...frame, rect: { x: 100, y: 50, width: 20 }, inLane: true, avoid: [150] }).anchor).toBe("start");
+    });
+    it("counts a marker line within 2px of the word as crossing it", () => {
+      expect(gapLabelPlacement({ ...frame, rect: { x: 100, y: 50, width: 20 }, inLane: true, avoid: [211] }).anchor).toBe("end");
+    });
+    it("keeps the label on the right when marker lines cross both sides", () => {
+      expect(gapLabelPlacement({ ...frame, rect: { x: 100, y: 50, width: 20 }, inLane: true, avoid: [200, 110] }).anchor).toBe("start");
+    });
+    it("keeps the label on the right when the left side has no room in the plot", () => {
+      expect(gapLabelPlacement({ ...frame, rect: { x: 10, y: 50, width: 20 }, inLane: true, avoid: [100] }).anchor).toBe("start");
+    });
+  });
+
+  it("passes the marker lines to the gap labels, so a label beside its box is not crossed by one", () => {
+    const { container } = renderChart();
+    const label = container.querySelector("[data-unknown] text")!;
+    const anchor = label.getAttribute("text-anchor");
+    const x = Number(label.getAttribute("x"));
+    const span = anchor === "start" ? [x, x + word7] : anchor === "end" ? [x - word7, x] : [x - word7 / 2, x + word7 / 2];
+    const lines = [...container.querySelectorAll("line[data-marker]")].map((line) => Number(line.getAttribute("x1")));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) expect(line < span[0]! - 2 || line > span[1]! + 2).toBe(true);
   });
 
   // Step 15.10 (plan §6.4 point 2): an observed change is a dashed marker,
