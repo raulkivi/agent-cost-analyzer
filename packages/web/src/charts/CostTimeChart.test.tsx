@@ -7,7 +7,7 @@ import { SeriesPalette } from "../lib/cost/series-colors.js";
 import { chartLines, groupPriceMarkers, type ChartLine } from "../lib/cost/series-model.js";
 import { PRICE_MARKER, sampleCostSeries } from "../test-support/cost-fixture.js";
 import { costColumnsModel, costLinesModel, costLooks } from "../lib/cost/cost-time-model.js";
-import { CostColumnsChart, CostLinesChart, labelPositions } from "./CostTimeChart.js";
+import { CostColumnsChart, CostLinesChart, gapLabelPlacement, labelPositions } from "./CostTimeChart.js";
 
 const palette = new SeriesPalette(["portal", "billing", "tools"]);
 const series = sampleCostSeries();
@@ -125,6 +125,31 @@ describe("CostTimeChart (plan §11.2)", () => {
     const placed = labelPositions([200, 200, 200], 10, 200, 32);
     expect([...placed].sort((a, b) => a - b)).toEqual([136, 168, 200]);
     expect(labelPositions([50, 120], 10, 200, 32)).toEqual([50, 120]);
+  });
+
+  describe("gapLabelPlacement", () => {
+    const frame = { left: 40, top: 10, plotWidth: 300 };
+    const word = 7 * 6.6;
+    it("keeps the label above the plot outside a lane", () => {
+      expect(gapLabelPlacement({ ...frame, rect: { x: 100, y: 0, width: 20 }, inLane: false })).toEqual({ x: 150, y: 4, anchor: "middle" });
+    });
+    it("centers the label inside a box wide enough, clear of its top edge", () => {
+      const { x, y, anchor } = gapLabelPlacement({ ...frame, rect: { x: 100, y: 50, width: 80 }, inLane: true });
+      expect(anchor).toBe("middle");
+      expect(x).toBe(180);
+      expect(y).toBeGreaterThan(10 + 50 + 11);
+    });
+    it("puts the label right of a box narrower than the word, with a gap", () => {
+      const { x, anchor } = gapLabelPlacement({ ...frame, rect: { x: 100, y: 50, width: 20 }, inLane: true });
+      expect(anchor).toBe("start");
+      expect(x).toBeGreaterThanOrEqual(40 + 120 + 3);
+    });
+    it("puts the label left of a narrow box near the plot's right edge", () => {
+      const { x, anchor } = gapLabelPlacement({ ...frame, rect: { x: 290 - 20, y: 50, width: 20 }, inLane: true });
+      expect(anchor).toBe("end");
+      expect(x).toBeLessThanOrEqual(40 + 270 - 3);
+      expect(x - word).toBeGreaterThanOrEqual(40);
+    });
   });
 
   // Step 15.10 (plan §6.4 point 2): an observed change is a dashed marker,
