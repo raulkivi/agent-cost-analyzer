@@ -1,6 +1,6 @@
 # Changelog
 
-**Last changed:** 2026-12-15 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-16 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 All notable changes to AI Credits Analyzer, the VS Code extension, are
 documented in this file. The standalone app, Agent Cost Analyzer, has its
@@ -48,6 +48,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Cost over time chart of two to four projects or repositories draws each series' unknown periods as its own dashed gap, in a lane of the plot's height kept for that series and outlined in its color, instead of one band across all series, and writes "unknown" once over a run of adjacent unknown periods. Its table gains a Note column with the reason for each unknown figure.
 - The Compare tab's Growth chart (cost indexed to the first period = 100) starts each line at its base period with nothing drawn before it, and draws each line's unknown periods from there as a dashed gap labeled "unknown" in a lane kept for that line, instead of one band across all lines, so no two "unknown" labels overlap. Its table gives the reason for an unknown period in a Note column, leaves a line's cells before its base period empty and has a row for the line at 100; a partly known period is a hollow marker.
 - The Cost over time small multiples (five or more projects or repositories) now write "unknown" in each dashed gap, inside the plot, and draw a run of adjacent unknown periods as one gap. Their shared table gains a Note column with the reason for each unknown figure.
+
+### Fixed
+- The tool-call audit lists a subagent run that keeps going across turns once, with all its tool calls. A Copilot CLI background run that was still working when the next message arrived had one row per turn, each with part of its calls, and counted more than once in the number of runs (the panel's Tool audit, `get_session_audit` and `get_audit_rollup`).
 
 ## [1.0.0] - 2026-11-17
 
