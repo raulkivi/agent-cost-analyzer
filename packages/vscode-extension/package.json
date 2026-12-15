@@ -2,7 +2,7 @@
   "name": "ai-credits-analyzer",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "publisher": "raulkivi",
   "icon": "icon.png",
   "private": true,
