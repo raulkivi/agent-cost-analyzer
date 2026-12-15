@@ -21,11 +21,12 @@ function defaultUnreadReason(label: string): string {
   return `The tool calls of the subagent run ${label} were not read, so they are unknown.`;
 }
 
-// One draft per run a turn started, from three sources in precedence order
-// of detail: the run's calls (origin), the reader's gap (reason, nesting),
-// the cost side's usage entry (every run 10.19 knows of).
-function draftsOf(turn: Turn): RunDraft[] {
-  const drafts = new Map<string, RunDraft>();
+// Adds a turn's part of each run to the session's drafts, from three sources
+// in precedence order of detail: the run's calls (origin), the reader's gap
+// (reason, nesting), the cost side's usage entry (every run 10.19 knows of).
+// A background run goes on after the turn that started it, so later turns add
+// to the same draft; the first turn that names the run gives its turn index.
+function addTurn(drafts: Map<string, RunDraft>, turn: Turn): void {
   const draft = (runId: string, init: Omit<RunDraft, "runId" | "turnIndex" | "calls">): RunDraft => {
     let existing = drafts.get(runId);
     if (!existing) {
@@ -65,7 +66,6 @@ function draftsOf(turn: Turn): RunDraft[] {
       entry.byTime = true;
     }
   }
-  return [...drafts.values()];
 }
 
 function rowOf(entry: RunDraft): AuditedRun {
@@ -94,5 +94,7 @@ function rowOf(entry: RunDraft): AuditedRun {
 // Pure: one row per subagent run the session's turns know of, read or not
 // (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/subagent-tool-audit.md §5.5, §6, D5, D12).
 export function buildSubagentRuns(session: Session): AuditedRun[] {
-  return session.turns.flatMap((turn) => draftsOf(turn).map(rowOf));
+  const drafts = new Map<string, RunDraft>();
+  session.turns.forEach((turn) => addTurn(drafts, turn));
+  return [...drafts.values()].map(rowOf);
 }

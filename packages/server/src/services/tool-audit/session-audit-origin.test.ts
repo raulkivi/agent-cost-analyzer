@@ -334,3 +334,44 @@ describe("buildSessionAudit: failureRecoveryCost counts main-agent rounds only (
     expect(audit.failureRecoveryCost.recoveryRounds).toBe(1);
   });
 });
+
+describe("buildSessionAudit: a run that keeps going across turns", () => {
+  // A Copilot CLI background run goes on while the user sends the next message.
+  const spanning = () =>
+    buildSessionAudit(
+      session([
+        turn(0, [shell("a", "success", run("bg")), shell("b", "error", run("bg"))], {}, [runUsage("bg", "runSubagent-Explore")]),
+        turn(1, [shell("c", "success")]),
+        turn(2, [shell("d", "success", run("bg")), shell("e", "success", run("other"))]),
+      ]),
+    );
+
+  it("gets one row with all its calls, at the turn that started it", () => {
+    const rows = spanning().subagentRuns ?? [];
+
+    expect(rows.map((r) => r.runId)).toEqual(["bg", "other"]);
+    expect(rows[0]).toMatchObject({ runId: "bg", turnIndex: 0, totals: { toolCalls: 3, succeeded: 2, failed: 1 } });
+    expect(rows[1]).toMatchObject({ runId: "other", turnIndex: 2, totals: { toolCalls: 1 } });
+  });
+
+  it("counts once in byOrigin", () => {
+    expect(spanning().byOrigin?.subagents).toMatchObject({ toolCalls: 4, runs: 2 });
+  });
+
+  it("keeps a later turn's unread reason and read marker", () => {
+    const audit = buildSessionAudit(
+      session([
+        turn(0, [shell("a", "success", run("bg"))], {}, [runUsage("bg", "runSubagent-Explore"), runUsage("quiet", "searchSubagent")]),
+        turn(1, [], {
+          subagentRunsRead: ["quiet"],
+          subagentRunGaps: [{ runId: "bg", label: "runSubagent-Explore", depth: 1, reason: "cut short" } as SubagentRunGap],
+        }),
+      ]),
+    );
+
+    expect(audit.subagentRuns).toHaveLength(2);
+    expect(audit.subagentRuns?.[0]).toMatchObject({ runId: "bg", turnIndex: 0, unreadReason: "cut short", totals: { toolCalls: 1 } });
+    expect(audit.subagentRuns?.[1]).toMatchObject({ runId: "quiet", turnIndex: 0, totals: { toolCalls: 0 } });
+    expect(sessionAuditSchema.safeParse(audit).success).toBe(true);
+  });
+});
