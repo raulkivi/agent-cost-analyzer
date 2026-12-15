@@ -1,6 +1,6 @@
 # AI Credits Analyzer
 
-**Last changed:** 2026-11-18 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-15 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 See where your GitHub Copilot Chat tokens and AI Credits go. AI Credits
 Analyzer reads the logs Copilot Chat writes on your machine and shows each
@@ -183,7 +183,7 @@ All commands are in the **AI Credits Analyzer** category.
 
 ## Requirements
 
-- VS Code 1.146 or later. Each release of the extension requires the VS
+- VS Code 1.150 or later. Each release of the extension requires the VS
   Code version that was stable when it was published.
 - GitHub Copilot Chat. Chats run with the Local harness also need debug
   file logging turned on (see above).

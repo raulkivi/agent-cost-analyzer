@@ -1,6 +1,6 @@
 # Changelog
 
-**Last changed:** 2026-12-12 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-15 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 All notable changes to AI Credits Analyzer, the VS Code extension, are
 documented in this file. The standalone app, Agent Cost Analyzer, has its
@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The MCP tool `get_turn` gives a turn's usage per round, one round per model request: tokens, and AI Credits where Copilot Chat's debug log records them per request. A figure the log keeps only per turn, such as an Agent Host turn's AI Credits, is unknown with a reason, never 0. Requests the turn counts that no round shows (a helper agent's request, a subagent's calls) are listed apart, so the rounds plus them add up to the turn's own figures.
 
 ### Changed
+- **Requires VS Code 1.150 or later** (was 1.146).
 - The timeline under the turns table is a strip of one column per turn, its height the turn's cost (AI Credits where Copilot Chat records them), instead of a plain slider. An unknown cost is a hatched column at half height, never an empty one; a compaction turn has a cap; the current turn is ringed in the editor's focus color. The head reads "Turn 3 of 8 · 5.37 AI Credits", Previous and Next step one turn, and clicking or dragging along the strip picks a turn. It is one slider for the keyboard: Left and Right step, Home and End jump. In High Contrast the columns take the link color and the current turn the focus color.
 - The panel's right column switch (Explanation, System prompt, Tools; Explanation and Vendors in Learn) is a row of tabs: the selected tab has a 2px underline in the editor's link color, arrow keys, Home and End move between tabs, and the row scrolls sideways in a narrow panel. Dense keeps the 28px row.
 - Chart tooltips in the panel take the editor widget colors with a title, value rows and a muted footer, open on keyboard focus as well as hover, and close on Escape; chart gridlines use the panel border color and column tops are square.
