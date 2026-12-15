@@ -1,6 +1,6 @@
 # Changelog
 
-**Last changed:** 2026-12-14 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-15 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 All notable changes to this project are documented in this file.
 
@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.3.0] - 2026-12-15
 
 ### Added
 - The session and scenario lists take the Ledger design: the current row has a tinted ground and a 2px accent rule on its left edge, the heading is the small uppercase label, and Comfortable density gives the rows more room. A session whose cost is unknown now says "cost unknown" in its row. Dense rows keep their height.
