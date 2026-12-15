@@ -413,6 +413,18 @@ describe("UnusedToolsDetector: forked branches", () => {
     if (row!.perWindow.known) expect(row!.perWindow.high).toBeCloseTo((800 * 6 * 2) / 1e6, 12);
   });
 
+  it("lists a session with an inventory and no model request at all as not analyzed, outside the row's counts", () => {
+    const idle = session("idle", { turns: withRounds([0]), toolInventory: linear() });
+    const busy = session("busy", { turns: withRounds([3]), toolInventory: linear() });
+
+    const { opportunities, notAnalysed } = detector.detect(savingsInput([sessionInput(idle), sessionInput(busy)]));
+
+    const reason = "This session made no model request, so its tools cost nothing.";
+    expect(notAnalysed).toEqual([{ kind: "unused-tools", providerId: "claude-code", reason, sessions: 1 }]);
+    expect(opportunities[0]!.evidence).toMatchObject({ sessions: 1, requests: 3 });
+    expect(opportunities[0]!.coverage).toMatchObject({ sessionsInWindow: 2, sessionsAnalysed: 1, notAnalysed: [{ reason, sessions: 1 }] });
+  });
+
   it("gives a branch with no request of its own no row, and lists it nowhere as unreadable", () => {
     const contained = session("contained", { turns: withRounds([2]), toolInventory: linear(), sharedPrefixRequests: 2 });
 

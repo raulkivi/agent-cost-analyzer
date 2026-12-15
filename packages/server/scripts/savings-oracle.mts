@@ -492,6 +492,8 @@ export function unusedToolRowOf(subject: string, sessions: readonly ToolSessionF
   for (const facts of sessions) {
     if ([...facts.invoked].some((name) => toolGroupOf(name) === subject)) ran = true;
     if (!facts.loaded) continue;
+    // The report lists a session with no model request as not analyzed, so it is no row here.
+    if ([...facts.requestsByModel.values()].reduce((a, b) => a + b, 0) === 0) continue;
     let tokens = 0;
     let loaded = false;
     for (const [name, count] of facts.loaded) {
