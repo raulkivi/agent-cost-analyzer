@@ -17,6 +17,7 @@ import { withSubagentCallsNote } from "../subagent-calls-note.js";
 const NO_INVENTORY = "The log records no tool inventory for this session.";
 const AGENT_HOST = "VS Code's Agent Host records the total tool-definition tokens only, not each tool, so unused tools can't be found.";
 const NO_REQUESTS = "The log records no request count for this session, so tool tokens can't be multiplied by requests.";
+const NO_MODEL_REQUEST = "This session made no model request, so its tools cost nothing.";
 
 interface Group {
   subject: string;
@@ -48,9 +49,9 @@ function toolNameOf(rawName: string): string {
 // round counts, less the leading requests a forked pi branch shares with an
 // earlier branch (D27: counted once, under that one). Null: the log gives no
 // count; an empty map: the session has no request of its own.
-function requestsByModel(input: SavingsSessionInput): Map<string, number> | null {
+function requestsByModel(input: SavingsSessionInput, skipShared = true): Map<string, number> | null {
   const counts = new Map<string, number>();
-  let shared = input.session.sharedPrefixRequests ?? 0;
+  let shared = skipShared ? (input.session.sharedPrefixRequests ?? 0) : 0;
   const bump = (model: string, by: number) => {
     const skipped = Math.min(shared, by);
     shared -= skipped;
@@ -116,8 +117,12 @@ export class UnusedToolsDetector implements SavingsDetector {
       } else {
         const requests = requestsByModel(session);
         if (requests === null) unusable.add(session, NO_REQUESTS);
-        // A forked branch with no request of its own adds nothing (D27).
-        else if (total(requests) > 0) {
+        else if (total(requests) === 0) {
+          // A forked branch whose requests all sit in the shared prefix adds nothing and
+          // is not listed (D27); a session that made no request at all is, so the row's
+          // coverage accounts for it.
+          if (total(requestsByModel(session, false) ?? new Map()) === 0) unusable.add(session, NO_MODEL_REQUEST);
+        } else {
           usable.push(
             session.channel.known
               ? { input: session, inventory, requests, channel: session.channel.channel }

@@ -324,6 +324,18 @@ describe("tool definitions and unused tools", () => {
     );
     expect(row.perTool).toHaveLength(2);
   });
+
+  // The product lists such a session as not analyzed, so the row leaves it out.
+  it("leaves a session that loaded the group but made no request out of every count", () => {
+    const busy = toolSessionFactsOf(log([]));
+    const idle = { ...busy, requestsByModel: new Map<string, number>() };
+    const tokens = busy.loaded!.get("Workflow")!;
+
+    const row = unusedToolRowOf("Workflow", [busy, idle], tables);
+
+    expect(row).toMatchObject({ sessions: 1, requests: 2, tokensPerSession: tokens, pricedSessions: 1 });
+    expect(row.perTool).toEqual([{ rawName: "Workflow", name: "Workflow", tokens, sessions: 1 }]);
+  });
 });
 
 describe("loadBundledTables", () => {

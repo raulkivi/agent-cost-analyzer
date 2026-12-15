@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Cost over time small multiples (five or more projects or repositories) now write "unknown" in each dashed gap, inside the plot, and draw a run of adjacent unknown periods as one gap. Their shared table gains a Note column with the reason for each unknown figure.
 
 ### Fixed
+- The Savings report's unused-tools row now lists a session that loaded the tools but made no model request in its coverage line ("This session made no model request, so its tools cost nothing."). Before, such a session was left out without a word, so the row's session count could differ from what the logs show.
 - The tool-call audit lists a subagent run that keeps going across turns once, with all its tool calls. A Copilot CLI background run that was still working when the next message arrived had one row per turn, each with part of its calls, and counted more than once in the number of runs (the panel's Tool audit, `get_session_audit` and `get_audit_rollup`).
 
 ## [1.0.0] - 2026-11-17

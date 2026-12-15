@@ -62,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The replay chart's direct labels, Measured and Simulated, now have a halo in the page's color, so Simulated stays legible when the hatched band of an unknown turn lies behind it.
 
 ### Fixed
+- The Savings report's unused-tools row now lists a session that loaded the tools but made no model request in its coverage line ("This session made no model request, so its tools cost nothing."). Before, such a session was left out without a word, so the row's session count could differ from what the logs show.
 - The tool-call audit lists a subagent run that keeps going across turns once, with all its tool calls. A Copilot CLI background run that was still working when the next message arrived had one row per turn, each with part of its calls, and counted more than once in the number of runs (the app's Tool audit, `get_session_audit` and `get_audit_rollup`).
 - The tab rows in the VS Code panel no longer show a small scroll control at their right end. The selected and hovered tab's underline is now the full 2px, where the row had clipped it to 1px.
 - The Compare tab's Where the money went bars show a pattern per project again (solid, hatch, dots and so on) beside its color, in the bars and the legend swatches. The Ledger chart-core port had drawn them all solid. A project keeps its pattern when others are filtered out.
