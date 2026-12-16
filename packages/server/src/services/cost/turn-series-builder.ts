@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { Session, TurnSeries } from "@agent-cost-analyzer/domain";
+import { isTurnRow, type Session, type TurnSeries } from "@agent-cost-analyzer/domain";
 import { buildInsightRows } from "../insights/insights-dataset-builder.js";
 import { inputTokensOf } from "./cost-aggregation.js";
 
@@ -24,7 +24,7 @@ export function buildTurnSeries(session: Session, maxTurns: number = DEFAULT_MAX
 
   return {
     sessionId: session.id,
-    turns: rows.map((row) => {
+    turns: rows.filter(isTurnRow).map((row) => {
       const startedAt = startedAtByIndex.get(row.turnIndex);
       return {
         turnIndex: row.turnIndex,

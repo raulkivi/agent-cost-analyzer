@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { PriceBookEntry, ProjectCost } from "@agent-cost-analyzer/domain";
+import { isTurnRow, type PriceBookEntry, type ProjectCost } from "@agent-cost-analyzer/domain";
 import { measureTotal } from "../cost/cost-aggregation.js";
 import type { CostCube } from "./cost-cube.js";
 import { breakdownRow, coverageOf, groupingFor, groupRows, turnCount, viewTotal, wholeRow } from "./cube-aggregation.js";
@@ -28,7 +28,8 @@ export function buildProjectCost(cube: CostCube, query: ProjectCostQuery, priceV
   const rows = cube.rows.filter(
     (row) => grouping.matches(row, projectId) && (view.since === undefined || row.date >= view.since) && (view.until === undefined || row.date <= view.until),
   );
-  const models = groupRows(rows, groupingFor("model", cube), view);
+  // Token types are the turns' own: spend between turns has no tokens.
+  const models = groupRows(rows.filter(isTurnRow), groupingFor("model", cube), view);
   const sessions = groupRows(rows, { ...groupingFor("model", cube), rowsOf: wholeRow, keyOf: (row) => ({ key: row.sessionKey }) }, view);
 
   return {
@@ -53,7 +54,7 @@ export function buildProjectCost(cube: CostCube, query: ProjectCostQuery, priceV
         title: first.sessionTitle,
         model: first.sessionModel,
         ...(first.sessionStartedAt !== undefined ? { startedAt: first.sessionStartedAt } : {}),
-        turns: group.rows.length,
+        turns: turnCount(group.rows),
         cost: viewTotal(group.rows, view),
         coverage: coverageOf(group.rows),
       };

@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import {
   buildCostReconciliation,
+  isTurnRow,
   splitByModel,
   type CostBasisChoice,
   type CostVariance,
@@ -315,7 +316,8 @@ function Reconciliation({
   findings: readonly InsightFinding[];
   turns: readonly InsightTurnRow[];
 }) {
-  const inScope = turns.filter((turn) => turn.projectId === projectId && turn.date !== undefined && turn.date >= range.since && turn.date <= range.until);
+  // A turn-keyed comparison: spend between turns has no priced figure.
+  const inScope = turns.filter((turn) => isTurnRow(turn) && turn.projectId === projectId && turn.date !== undefined && turn.date >= range.since && turn.date <= range.until);
   // Step 10.19: per cost line's model, so a subagent run is reconciled under its own model.
   const rows = buildCostReconciliation(inScope.flatMap(splitByModel).flatMap((turn) => (turn.cost ? [{ month: turn.date!.slice(0, 7), model: turn.model, cost: turn.cost }] : [])));
   const userVersions = [...new Set(rows.flatMap((row) => row.userPriceVersionIds ?? []))].sort();

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { z } from "zod";
-import { addDays, redactRepositoryKey, type CostEstimate } from "@agent-cost-analyzer/domain";
+import { addDays, isTurnRow, redactRepositoryKey, type CostEstimate } from "@agent-cost-analyzer/domain";
 import type { CostCubeSource, ProjectDirectory } from "../cost-analysis/cost-analysis-service.js";
 import { buildCostEstimate, estimateRows } from "./estimate-builder.js";
 import { replayEstimateRows, resolveEstimateModel, simulatedConversion, type EstimateReplaySources } from "./estimate-replay.js";
@@ -97,7 +97,7 @@ export class EstimateService implements EstimateQueries {
     const query = { target, unit: request.unit, planned: request.planned, weeks: request.weeks, now };
     const redactedTarget = { ...target, id: target.groupBy === "repository" ? redactRepositoryKey(target.id) : target.id };
     if (model === undefined) return { ...buildCostEstimate(cube, query), target: redactedTarget };
-    const { figureOf, simulation } = await replayEstimateRows(estimateRows(cube, query), this.deps.replay!, model, request.weeks);
+    const { figureOf, simulation } = await replayEstimateRows(estimateRows(cube, query).filter(isTurnRow), this.deps.replay!, model, request.weeks);
     return {
       ...buildCostEstimate(cube, query, figureOf),
       target: redactedTarget,

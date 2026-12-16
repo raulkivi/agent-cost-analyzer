@@ -96,23 +96,23 @@ describe("readAgentHostTurns on the real-shaped fixture", () => {
       // turn 1: single model
       {
         turnId: T(1),
-        usage: { tokens: { input: 459425, cached: 410538, output: 5271 }, model: "gpt-6-luna", nanoAiu: 1285093000 },
+        usage: { tokens: { input: 459425, cached: 410538, output: 5271 }, model: "gpt-6-luna", nanoAiu: 1285093000, sessionNanoAiu: 1208465000 },
       },
       // turn 2: two models summed (9899296+59601, 9847477+35655, 36139+1297); top-level model wins
       {
         turnId: T(2),
-        usage: { tokens: { input: 9958897, cached: 9883132, output: 37436 }, model: "claude-sonnet-5", nanoAiu: 246039490000 },
+        usage: { tokens: { input: 9958897, cached: 9883132, output: 37436 }, model: "claude-sonnet-5", nanoAiu: 246039490000, sessionNanoAiu: 538656826500 },
       },
       // turn 3: no turn_usage row
       { turnId: T(3), usage: null },
       // turn 4: top-level model (gpt-5.3-codex) differs from first totals entry (gpt-6.1-sol): top-level wins
       {
         turnId: T(4),
-        usage: { tokens: { input: 466898, cached: 331673, output: 8588 }, model: "gpt-5.3-codex", nanoAiu: 35494578000 },
+        usage: { tokens: { input: 466898, cached: 331673, output: 8588 }, model: "gpt-5.3-codex", nanoAiu: 35494578000, sessionNanoAiu: 35766346500 },
       },
       {
         turnId: T(5),
-        usage: { tokens: { input: 111111, cached: 108174, output: 268 }, model: "gpt-6-luna", nanoAiu: 158271500 },
+        usage: { tokens: { input: 111111, cached: 108174, output: 268 }, model: "gpt-6-luna", nanoAiu: 158271500, sessionNanoAiu: 2233682000 },
       },
     ]);
   });
@@ -125,9 +125,11 @@ describe("readAgentHostTurns on the real-shaped fixture", () => {
     expect(rows[0]!.usage!.tokens!.cached).not.toBe(48398);
   });
 
-  it("ignores sessionTotalNanoAiu (rule 5)", () => {
+  it("reads sessionTotalNanoAiu apart from the turn's own figure (rule 5)", () => {
     // turn 1 sessionTotalNanoAiu is 1208465000, totalNanoAiu is 1285093000
-    expect(readAgentHostTurns(fromFixture())[0]!.usage!.nanoAiu).toBe(1285093000);
+    const usage = readAgentHostTurns(fromFixture())[0]!.usage!;
+    expect(usage.nanoAiu).toBe(1285093000);
+    expect(usage.sessionNanoAiu).toBe(1208465000);
   });
 
   it("converts nanoAiu to AI Credits by hand-computed amounts", () => {
@@ -203,7 +205,7 @@ describe("usage parsing (rule 2)", () => {
     expect(usageOf("true")).toBeNull();
   });
   it("is an object with all-null fields for an empty object", () => {
-    expect(usageOf({})).toEqual({ tokens: null, model: null, nanoAiu: null });
+    expect(usageOf({})).toEqual({ tokens: null, model: null, nanoAiu: null, sessionNanoAiu: null });
   });
 });
 
@@ -348,12 +350,34 @@ describe("nanoAiu (rule 5)", () => {
     });
     expect(readAgentHostTurns(db)[0]!.usage!.nanoAiu).toBeNull();
   });
-  it("ignores sessionTotalNanoAiu and directCopilotUsage", () => {
+  it("keeps sessionTotalNanoAiu out of the turn's figure and ignores directCopilotUsage", () => {
     expect(nano({ sessionTotalNanoAiu: 999 })).toBeNull();
     expect(
       usageOf({ _meta: { directCopilotUsage: { totalNanoAiu: 77 } } })!.nanoAiu,
     ).toBeNull();
     expect(nano({ totalNanoAiu: 5, sessionTotalNanoAiu: 999 })).toBe(5);
+  });
+});
+
+describe("sessionNanoAiu, the running total (rule 5)", () => {
+  const running = (cu: unknown) => usageOf({ _meta: { copilotUsage: cu } })!.sessionNanoAiu;
+
+  it("reads _meta.copilotUsage.sessionTotalNanoAiu", () => {
+    expect(running({ totalNanoAiu: 1, sessionTotalNanoAiu: 538656826500 })).toBe(538656826500);
+    expect(running({ sessionTotalNanoAiu: 0 })).toBe(0);
+  });
+  it("is null when missing, negative, not finite or not a number", () => {
+    expect(running({ totalNanoAiu: 1 })).toBeNull();
+    expect(running({ sessionTotalNanoAiu: -1 })).toBeNull();
+    expect(running({ sessionTotalNanoAiu: "5" })).toBeNull();
+    expect(usageOf({})!.sessionNanoAiu).toBeNull();
+    const db = build((w) => {
+      insertTurn(w, "t");
+      insertUsage(w, "t", '{"_meta":{"copilotUsage":{"totalNanoAiu":5,"sessionTotalNanoAiu":1e999}}}');
+    });
+    const usage = readAgentHostTurns(db)[0]!.usage!;
+    expect(usage.sessionNanoAiu).toBeNull();
+    expect(usage.nanoAiu).toBe(5);
   });
 });
 

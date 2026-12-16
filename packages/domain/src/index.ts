@@ -135,6 +135,15 @@ export {
   type CopilotHarness,
   type Session,
 } from "./session.js";
+export {
+  BETWEEN_TURNS_MODEL_ID,
+  BETWEEN_TURNS_MODEL_NAME,
+  betweenTurnsSpendSchema,
+  holdsBetweenTurns,
+  isTurnRow,
+  modelDisplayName,
+  type BetweenTurnsSpend,
+} from "./between-turns.js";
 export { configWarningSchema, type ConfigWarning } from "./config-warning.js";
 export { configStatusSchema, type ConfigStatus } from "./config-status.js";
 export {
@@ -509,6 +518,7 @@ export {
   replayPricingSchema,
   replayTurnSchema,
   replayTotalSchema,
+  replayBetweenTurnsSchema,
   replayCoverageSchema,
   replaySubagentRunsSchema,
   replaySelfCheckSchema,

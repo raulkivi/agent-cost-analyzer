@@ -56,6 +56,9 @@ export const statementLineSchema = z.object({
   // Priced lines only (1.0 V2, threat-model 5.10): the price version is one
   // the user added; omitted otherwise, so older statements still parse.
   userPriced: z.literal(true).optional(),
+  // The line of AI Credits spent between turns (Agent Host): billed, but in
+  // no turn, so its turns are 0 and its tokens unknown. Absent otherwise.
+  betweenTurns: z.literal(true).optional(),
 });
 
 const groupLineSchema = z.object({ reason: z.string(), turns: count, sessions: count });

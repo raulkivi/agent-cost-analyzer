@@ -1023,6 +1023,10 @@ interface Session {
   title: string;
   model: string;
   turns: Turn[];
+  turnCount: number;
+  costAiCredits: TokenCount; // the session's bill; Agent Host: see betweenTurnsSpend
+  subagentSpend?: SubagentSpend; // classic Copilot sessions only (step 10.19)
+  betweenTurnsSpend?: BetweenTurnsSpend; // Agent Host only (§6.2.2.1); absent: nothing between turns
   systemPrompt?: SystemPromptComponent[]; // Analyze mode only
   toolInventory?: ToolInventoryEntry[]; // Analyze mode only
   usageDataAvailable: boolean; // false ⇒ UI shows behavioral proxies, per constraint 6
@@ -1030,6 +1034,15 @@ interface Session {
   startedAt?: string; // Analyze mode only — ISO date, sourced from sessions.created_at
   copilotHarness?: "local" | "agent-host"; // VS Code (Copilot) sessions only; §6.2.2.1
   workspace?: SessionWorkspace; // Analyze mode only (Phase 15 step 15.1)
+}
+
+// AI Credits an Agent Host session's running total counts and no turn does
+// (background subagent runs that kept working between turns). Invariant:
+// costAiCredits.value = Σ turns' usage.costAiCredits + aiCredits.
+interface BetweenTurnsSpend {
+  aiCredits: number; // > 0: running total R of turn k − the turns 0..k
+  sessionTotalAiCredits: number; // the bill, = costAiCredits.value
+  reason: string;
 }
 
 // Phase 15 step 15.1 (plans/cost-by-repository-and-project.md §4.1): the
@@ -1099,6 +1112,76 @@ Classic subagent runs (step 10.19, `packages/domain`;
   and `vendorId` (with `vendorUnknownReason`) so a vendor breakdown credits a
   run's vendor. Present only for turns with runs; the lines sum to the row.
   `costLinesOf(row)` returns `row.lines ?? [row]`.
+
+Spend between turns (owner's decisions, 2026-12-16; §6.2.2.1 has the bill
+rule). All additions are optional, so older data still parses:
+
+- `Session.betweenTurnsSpend` (`betweenTurnsSpendSchema`, above): set on an
+  Agent Host session whose running total exceeds the sum of its turns, on the
+  list summary and the detail alike. Kept apart from `subagentSpend`, which
+  counts runs inside turns.
+- Insights rows: `buildInsightRows` adds at most one row per session for the
+  amount, flagged `InsightTurnRow.betweenTurns: true`. Its key is
+  `<sessionKey>:between`, its `turnIndex` the number of turns, its model the
+  placeholder `BETWEEN_TURNS_MODEL_ID` (`"between-turns"`, shown as
+  `BETWEEN_TURNS_MODEL_NAME`, "Between turns", through `modelDisplayName`).
+  It has the session's repository and project (the same as its turn rows,
+  which an Agent Host turn takes from the session's folder), channel
+  `github-copilot`, an unknown vendor with a reason, no tokens, a `null`
+  `toolCallCount`, and is dated at the last turn's start, else the session's.
+  Its cost is billed (the amount); reported and priced are unknown with a
+  reason. A session whose cost is unknown gets no such row.
+- `isTurnRow(row)` is the one predicate every aggregate excludes the row by.
+  Money totals count it; turn counts, turn coverage (`turns`, `knownTurns`,
+  `preferredBasisTurns`), token measures, `cacheHitRatio`, rankings of turns,
+  `topTurns`, the turn series, the reconciliation, variance, price-change
+  detection and estimates leave it out.
+- `sumCostFigures(figures, uncounted)` and `costBasisTotals(rows,
+  betweenTurns)` add the amount to a total without counting a turn.
+  `CostTotal.betweenTurnsSessions` and `CostAmount.betweenTurnsSessions` say
+  how many sessions' spend between turns a total holds (absent: none). A total
+  of only such spend (the placeholder model's group, or a by-channel or
+  by-vendor group no turn shares) has `turns: 0`, `knownTurns: 0`, an amount
+  and `betweenTurnsSessions`; it is not "an amount over no known turn".
+- `SessionCost.betweenTurns { aiCredits, reason }` and
+  `CostRollup.betweenTurns { aiCredits, sessions }` name the amount the
+  totals include. `StatementLine.betweenTurns: true` marks its billed line
+  (0 turns, tokens unknown). `CostEstimate.betweenTurnsLeftOut { aiCredits,
+  sessions, reason }` names what an estimate leaves out. A replay's
+  `coverage.betweenTurns { aiCredits, reason }` (and a comparison's
+  `betweenTurns`) names what the replay leaves out.
+- `holdsBetweenTurns(total)` is true when `betweenTurnsSessions > 0`. The
+  web Dashboard's measures and charts and the MCP App views apply
+  `isTurnRow` and `holdsBetweenTurns` the same way: such a total is drawn
+  at its amount, never as an idle 0. A model group's label for the
+  placeholder is "Between turns" (`modelDisplayName`); its key stays the id.
+
+![5. Spend between turns](diagrams/5-agent-host-between-turns-spend.drawio.svg)
+
+<!-- mermaid-source: diagrams/5-agent-host-between-turns-spend.drawio.svg
+```mermaid
+classDiagram
+  class Session {
+    costAiCredits
+    betweenTurnsSpend?
+  }
+  class Turn {
+    usage.costAiCredits
+  }
+  class BetweenTurnsSpend {
+    aiCredits
+    sessionTotalAiCredits
+    reason
+  }
+  class InsightTurnRow {
+    betweenTurns: true
+    model: between-turns
+  }
+  Session "1" *-- "0..*" Turn : turns
+  Session "1" *-- "0..1" BetweenTurnsSpend : turns plus between-turns sum to costAiCredits
+  BetweenTurnsSpend ..> InsightTurnRow : one row per session
+```
+-->
 
 
 Attribution (Phase 15 step 15.4): `RepositorySource` also has
@@ -1935,7 +2018,9 @@ startup.
     `outputTokens`. `_meta.copilotUsage.totalNanoAiu` gives the turn's AI
     Credits, at ÷ 10⁹. The top-level `inputTokens`, `outputTokens` and
     `cacheReadTokens` describe only the turn's last model call, so they
-    aren't used. `sessionTotalNanoAiu` lags the turns, so it isn't used.
+    aren't used. `_meta.copilotUsage.sessionTotalNanoAiu` is the session's
+    running total after the turn; it decides the session's bill (below).
+    `directCopilotUsage` isn't used.
   - `session_metadata`: `customTitle` (title) and `copilot.model` (model).
 
 **What is unknown, and why.** Each unrecorded figure is `unknown` with a
@@ -1952,6 +2037,49 @@ reason, never 0.
 - A turn without `totalNanoAiu` has unknown AI Credits. The session total
   is unknown when any turn's AI Credits are unknown (all-or-nothing, as for
   classic sessions).
+
+**The session's bill (owner's decisions, 2026-12-16).** Background subagent
+runs can keep working after a turn ends. Their AI Credits are in the
+running total and in no turn, so the sum of the turns understates the bill;
+the Copilot CLI's own closing total then equals the last running total.
+Without background runs the running total can lag slightly below the sum,
+and the sum is right. So `buildAgentHostSession` takes k, the last turn in
+rowid order whose `sessionTotalNanoAiu` is a finite number ≥ 0 (not the
+largest), and its running total R. It compares R with the sum of turns
+0..k, which R covers, in integer nanoAiu. The spend between turns is
+R − that sum when positive (any positive difference counts), else none.
+The bill is the sum of all turns plus the spend between turns: R plus the
+turns after k when R is above its partial sum. The spend between turns is
+`Session.betweenTurnsSpend` with the reason
+`AGENT_HOST_BETWEEN_TURNS_REASON`; turns keep their own figures.
+The product reads `session.db` only for the bill, never the event log's
+closing total.
+
+With turns of 1 and 2 AI Credits:
+
+| Running total | Session cost | `betweenTurnsSpend.aiCredits` |
+|---|---|---|
+| Missing on every turn | sum of turns: 3 | absent |
+| On turn 2, equal to the sum (3) | 3 | absent |
+| On turn 2, below the sum (2.999999) | 3 | absent |
+| On turn 2, above the sum (5) | 5 | 2 |
+| On turn 1 only (5): turn 2 has none | 5 + 2 = 7 | 4 |
+| On turn 1 (1.5); turn 2's is non-finite, negative or not a number | 1.5 + 2 = 3.5 | 0.5 |
+| Any turn's cost unknown | unknown, existing reason | absent |
+| Zero turns, or no `session.db` | unknown, existing reasons | absent |
+
+**How the spend between turns is attributed.** Every reader of
+`Session.costAiCredits` (the session list, the monthly allowance,
+`list_repositories`, the extension's sidebar and status bar) gets the bill
+as is. Turn-keyed aggregates get one "between turns" Insights row per
+session (§5): its amount is in every money total (`get_session_cost`,
+`get_cost_rollup`, the series, `get_project_cost`, `compare_costs`, the
+statement's own billed line for the placeholder model, the anomaly cost
+metric), never in a turn count, turn coverage, token measure or ranking of
+turns. `estimate_cost` and `explain_cost_change` leave it out; the estimate
+names the amount (`betweenTurnsLeftOut`). A replay leaves it out and names it
+in `coverage.betweenTurns`. A statement issued before this rule was billed
+at the sum of the turns, so a re-run can differ from it.
 
 **Marker.** `Session.copilotHarness` is `"agent-host"` on these sessions and
 `"local"` on classic Copilot Chat sessions (§5). The event-log status

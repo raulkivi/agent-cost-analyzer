@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { activeView } from "./active-session.js";
 import type { ActiveView } from "./active-session.js";
-import type { CostRollup } from "@agent-cost-analyzer/domain";
+import { modelDisplayName, type CostRollup } from "@agent-cost-analyzer/domain";
 import { formatAiCreditsValue } from "@agent-cost-analyzer/ui-kit/lib/format-ai-credits";
 import { UNKNOWN_TEXT, coverageNote, formatCount, formatDay, formatPercent, formatTokens, measureView, periodText, pluralize, valueView } from "./format.js";
 import type { MeasureView } from "./format.js";
@@ -77,7 +77,7 @@ export function toCostRollupViewModel(rollup: CostRollup): CostRollupViewModel {
       cacheHit: withUnknownNote(valueView(rollup.cacheHitRatio, formatPercent), inputPartNotes(rollup.totals).cacheHit),
     },
     daily: { points: days, maxValue: knownDays.length === 0 ? null : Math.max(...knownDays) },
-    byModel: shareRows(rollup.byModel.map((row) => ({ label: row.model, aiCredits: row.aiCredits })), grandTotal),
+    byModel: shareRows(rollup.byModel.map((row) => ({ label: modelDisplayName(row.model), aiCredits: row.aiCredits })), grandTotal),
     byProvider: shareRows(rollup.byProvider.map((row) => ({ label: row.providerLabel, aiCredits: row.aiCredits })), grandTotal),
     topSessions: rollup.topSessions.map((session): TopSessionRow => {
       const aiCredits = valueView(session.aiCredits, formatAiCreditsValue);

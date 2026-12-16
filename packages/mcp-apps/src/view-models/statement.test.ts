@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
+import { BETWEEN_TURNS_MODEL_ID } from "@agent-cost-analyzer/domain";
 import { issuedAnswerWithDiff, statement, statementAnswer } from "./increment3-fixtures.js";
 import { toStatementViewModel } from "./statement.js";
 
@@ -86,5 +87,15 @@ describe("toStatementViewModel", () => {
       expect(vm.diff!.sessionsText).toBe("1 session added, none removed");
       expect(vm.diff!.inputsText).toEqual(["the price book changed"]);
     });
+  });
+});
+
+// Spend between turns (owner's decisions, 2026-12-16) is billed on a line for a placeholder model.
+describe("toStatementViewModel and spend between turns", () => {
+  it("shows the placeholder model as Between turns", () => {
+    const base = statement();
+    const between = { ...base.lines[1]!, key: `billed|AI_CREDITS|github-copilot|${BETWEEN_TURNS_MODEL_ID}|`, model: BETWEEN_TURNS_MODEL_ID, turns: 0, sessions: 1, amount: 2, betweenTurns: true as const };
+    const { lines } = toStatementViewModel(statementAnswer({ statement: statement({ lines: [...base.lines, between] }) }));
+    expect(lines.find((line) => line.key === between.key)).toMatchObject({ model: "Between turns", turnsText: "0 turns", amountText: "2.00 AI Credits" });
   });
 });

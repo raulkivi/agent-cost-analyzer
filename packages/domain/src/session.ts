@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { z } from "zod";
+import { betweenTurnsSpendSchema } from "./between-turns.js";
 import { turnCostFiguresSchema } from "./cost-figure.js";
 import { subagentTokensSchema } from "./subagent-summary.js";
 import { systemPromptComponentSchema } from "./system-prompt-component.js";
@@ -53,6 +54,10 @@ export const sessionSchema = z.object({
   turnCount: z.number(),
   costAiCredits: tokenCountSchema,
   subagentSpend: subagentSpendSchema.optional(), // classic Copilot sessions only
+  // Agent Host sessions only: the AI Credits the running total counts and no
+  // turn does. Absent: nothing between turns. costAiCredits is the turns'
+  // sum plus this amount.
+  betweenTurnsSpend: betweenTurnsSpendSchema.optional(),
   systemPrompt: z.array(systemPromptComponentSchema).optional(), // Analyze mode only
   // pi sessions only: set when the system prompt shown is not the exact one sent (what is missing, and how to get it).
   systemPromptNote: z.string().optional(),

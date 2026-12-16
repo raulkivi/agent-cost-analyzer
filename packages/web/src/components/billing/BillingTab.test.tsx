@@ -3,7 +3,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { diffStatements, type Statement, type StatementAnswer } from "@agent-cost-analyzer/domain";
+import { BETWEEN_TURNS_MODEL_ID, diffStatements, type Statement, type StatementAnswer } from "@agent-cost-analyzer/domain";
 import { sampleStatement } from "../../test-support/statement-sample.js";
 import { BillingTab } from "./BillingTab.js";
 
@@ -99,6 +99,16 @@ describe("BillingTab (plan §11.5, board 4)", () => {
       await screen.findByRole("table", { name: /Statement lines/ });
       expect(screen.queryByRole("note", { name: /your own price/ })).not.toBeInTheDocument();
     });
+  });
+
+  // Spend between turns (owner's decisions, 2026-12-16) is billed on a line for a placeholder model.
+  it("shows the placeholder model of the spend between turns line as Between turns", async () => {
+    const base = sampleStatement();
+    const between: Statement["lines"][number] = { ...base.lines[0]!, key: `billed|AI_CREDITS|github-copilot|${BETWEEN_TURNS_MODEL_ID}|`, model: BETWEEN_TURNS_MODEL_ID, turns: 0, sessions: 1, amount: 2, betweenTurns: true };
+    renderTab({ loadStatement: vi.fn().mockResolvedValue({ statement: sampleStatement({ lines: [...base.lines, between] }), canIssue: { ok: true }, issuedPeriods: [] }) });
+    const lines = await screen.findByRole("table", { name: /Statement lines/ });
+    expect(within(lines).getByRole("row", { name: /Between turns/ })).toBeInTheDocument();
+    expect(within(lines).queryByText(BETWEEN_TURNS_MODEL_ID)).not.toBeInTheDocument();
   });
 
   it("says how many sessions a source's session limit left unread, as a warning", async () => {

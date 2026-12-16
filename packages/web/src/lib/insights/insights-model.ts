@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { channelLabel, costLinesOf, isLocalRepositoryKey, preferredCostFigure, repositoryFolderLabel } from "@agent-cost-analyzer/domain";
+import { channelLabel, costLinesOf, isLocalRepositoryKey, modelDisplayName, preferredCostFigure, repositoryFolderLabel } from "@agent-cost-analyzer/domain";
 import type {
   FailureCategory,
   FindingKind,
@@ -231,7 +231,7 @@ export function createInsightsModel(dataset: InsightsDataset): AssociativeModel 
         display: (value) => sessionTitles.get(value) ?? value,
       }),
       {
-        ...field<InsightTurnRow>(FIELD.model, "Model", TABLE.turns, (row) => row.model),
+        ...field<InsightTurnRow>(FIELD.model, "Model", TABLE.turns, (row) => row.model, { display: modelDisplayName }),
         // Step 10.19: a run's own model counts too; an unread run's line
         // carries "unknown", which is a reason, not a model.
         values: (row) => modelsOf(row as InsightTurnRow),

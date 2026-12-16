@@ -12,7 +12,7 @@ import {
 } from "@agent-cost-analyzer/domain";
 import { cacheHitRatio, inputTokensOf } from "../cost/cost-aggregation.js";
 import type { CostCube, CostCubeRow } from "./cost-cube.js";
-import { coverageOf, groupingFor, groupsForIds, inDateRange, sessionCount, viewFields, viewTotal, type CostView } from "./cube-aggregation.js";
+import { coverageOf, groupingFor, groupsForIds, inDateRange, sessionCount, turnCount, viewFields, viewTotal, type CostView } from "./cube-aggregation.js";
 
 // Phase 15 step 15.7 (docs/plans/cost-by-repository-and-project.md §8.2,
 // §10.1.1): the §8.2 measures for 2 to 20 repositories or projects over one
@@ -73,19 +73,20 @@ export function buildCostComparison(cube: CostCube, query: CostComparisonQuery):
     const previousTotal = viewTotal(before, query);
     const sessions = sessionCount(group.rows);
     const activeDays = new Set(group.rows.map((row) => row.date)).size;
+    const turns = turnCount(group.rows);
     return {
       key: group.key!,
       label: group.label,
       sessions,
-      turns: group.rows.length,
+      turns,
       activeDays,
       total,
       coverage: coverageOf(group.rows),
-      previous: { sessions: sessionCount(before), turns: before.length, total: previousTotal, coverage: coverageOf(before) },
+      previous: { sessions: sessionCount(before), turns: turnCount(before), total: previousTotal, coverage: coverageOf(before) },
       change: changeOf(total, previousTotal),
       perSession: perUnit(total, sessions),
       perActiveDay: perUnit(total, activeDays),
-      perTurn: perUnit(total, group.rows.length),
+      perTurn: perUnit(total, turns),
       share: total.amounts.flatMap((amount) => {
         const whole = amountIn(all, amount.currency);
         return whole === null || whole === 0 ? [] : [{ currency: amount.currency, share: amount.amount / whole }];

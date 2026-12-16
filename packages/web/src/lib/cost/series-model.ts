@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { repositoryFolderLabel, type CostSeries, type CostSeriesLine, type Currency, type ObservedPriceChange, type PriceChangeMarker } from "@agent-cost-analyzer/domain";
+import { holdsBetweenTurns, repositoryFolderLabel, type CostSeries, type CostSeriesLine, type Currency, type ObservedPriceChange, type PriceChangeMarker } from "@agent-cost-analyzer/domain";
 import { amountIn, formatChange, type DisplayUnit } from "./cost-format.js";
 import { keepLine, type SeriesScope } from "./cost-scope.js";
 import type { DateRange } from "./date-ranges.js";
@@ -21,6 +21,9 @@ export interface ChartPoint {
   knownTurns: number;
   // Some, not all, of its turns have a known cost.
   partial: boolean;
+  // Sessions whose spend between turns it holds (owner's decisions,
+  // 2026-12-16): a known amount even with no turn, never an idle 0.
+  betweenTurnsSessions?: number;
 }
 
 export interface ChartLine {
@@ -29,7 +32,7 @@ export interface ChartLine {
   style: SeriesStyle;
   points: ChartPoint[];
   total: number | null;
-  coverage: { turns: number; knownTurns: number };
+  coverage: { turns: number; knownTurns: number; betweenTurnsSessions?: number };
   currencies: Currency[];
   // The user's own price versions behind the line's priced figures (1.0 V2); empty when none.
   userPriceVersionIds: string[];
@@ -54,13 +57,18 @@ function toLine(line: CostSeriesLine, groupBy: CostSeries["groupBy"], { palette,
       period: point.period,
       start: point.start,
       end: point.end,
-      value: point.turns === 0 ? 0 : amountIn(point.cost, unit),
+      value: point.turns === 0 && !holdsBetweenTurns(point.cost) ? 0 : amountIn(point.cost, unit),
       turns: point.turns,
       knownTurns: point.cost.knownTurns,
       partial: point.cost.knownTurns > 0 && point.cost.knownTurns < point.turns,
+      ...(holdsBetweenTurns(point.cost) ? { betweenTurnsSessions: point.cost.betweenTurnsSessions! } : {}),
     })),
-    total: line.total.turns === 0 ? 0 : amountIn(line.total, unit),
-    coverage: { turns: line.total.turns, knownTurns: line.total.knownTurns },
+    total: line.total.turns === 0 && !holdsBetweenTurns(line.total) ? 0 : amountIn(line.total, unit),
+    coverage: {
+      turns: line.total.turns,
+      knownTurns: line.total.knownTurns,
+      ...(holdsBetweenTurns(line.total) ? { betweenTurnsSessions: line.total.betweenTurnsSessions! } : {}),
+    },
     currencies: line.total.amounts.map((amount) => amount.currency),
     userPriceVersionIds: line.total.userPriceVersionIds ?? [],
   };
@@ -81,7 +89,7 @@ const sumKnown = (values: (number | null)[]): number | null =>
 
 export interface CostKpis {
   total: number | null;
-  coverage: { turns: number; knownTurns: number };
+  coverage: { turns: number; knownTurns: number; betweenTurnsSessions?: number };
   previous: number | null;
   change: number | null;
   activeDays: number | null;
@@ -93,15 +101,18 @@ export interface CostKpis {
 // period to the end of this one, for the change and the active days; absent
 // until it loads (both stay unknown).
 export function costKpis(lines: readonly ChartLine[], summary: CostSeries | undefined, range: DateRange, options: LineOptions): CostKpis {
-  const coverage = lines.reduce((sum, line) => ({ turns: sum.turns + line.coverage.turns, knownTurns: sum.knownTurns + line.coverage.knownTurns }), { turns: 0, knownTurns: 0 });
-  const total = coverage.turns === 0 ? 0 : sumKnown(lines.map((line) => line.total));
+  const counted = lines.reduce((sum, line) => ({ turns: sum.turns + line.coverage.turns, knownTurns: sum.knownTurns + line.coverage.knownTurns }), { turns: 0, knownTurns: 0 });
+  const betweenTurnsSessions = lines.reduce((sum, line) => sum + (line.coverage.betweenTurnsSessions ?? 0), 0);
+  const coverage = betweenTurnsSessions > 0 ? { ...counted, betweenTurnsSessions } : counted;
+  const total = coverage.turns === 0 && betweenTurnsSessions === 0 ? 0 : sumKnown(lines.map((line) => line.total));
   const userPriceVersionIds = [...new Set(lines.flatMap((line) => line.userPriceVersionIds))].sort();
   if (!summary) return { total, coverage, previous: null, change: null, activeDays: null, perActiveDay: null, userPriceVersionIds };
   const keys = new Set(lines.map((line) => line.key));
   const days = chartLines(summary, options).filter((line) => keys.has(line.key)).flatMap((line) => line.points);
-  const previousDays = days.filter((point) => point.end < range.since && point.turns > 0);
+  const active = (point: ChartPoint) => point.turns > 0 || holdsBetweenTurns(point);
+  const previousDays = days.filter((point) => point.end < range.since && active(point));
   const previous = sumKnown(previousDays.map((point) => point.value));
-  const activeDays = new Set(days.filter((point) => point.start >= range.since && point.start <= range.until && point.turns > 0).map((point) => point.period)).size;
+  const activeDays = new Set(days.filter((point) => point.start >= range.since && point.start <= range.until && active(point)).map((point) => point.period)).size;
   const change = total === null || previous === null || previous === 0 ? null : (total - previous) / previous;
   const perActiveDay = total === null || activeDays === 0 ? null : total / activeDays;
   return { total, coverage, previous, change, activeDays, perActiveDay, userPriceVersionIds };

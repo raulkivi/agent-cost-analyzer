@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { isFailedStatus, type InsightFinding, type InsightSessionRow } from "@agent-cost-analyzer/domain";
+import { isFailedStatus, isTurnRow, type InsightFinding, type InsightSessionRow } from "@agent-cost-analyzer/domain";
 import { callsOfSession, indexRows, type DetectorInput, type FindingDetector, type RowIndex } from "./finding-detector.js";
 
 // Session-level outliers by robust z-score (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/insights-dashboard.md
@@ -51,7 +51,8 @@ const METRICS: Metric[] = [
     id: "output",
     label: "Output tokens",
     format: (value) => Math.round(value).toLocaleString("en-US"),
-    valueOf: (session, index) => sumKnown((index.turnsBySession.get(session.key) ?? []).map((turn) => turn.output)),
+    // Turns only: spend between turns has no tokens, and is in the cost above.
+    valueOf: (session, index) => sumKnown((index.turnsBySession.get(session.key) ?? []).filter(isTurnRow).map((turn) => turn.output)),
   },
   {
     id: "tool-volume",

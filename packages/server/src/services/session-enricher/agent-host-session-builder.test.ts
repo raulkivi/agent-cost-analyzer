@@ -55,6 +55,7 @@ function usage(overrides: Partial<AgentHostTurnUsage> = {}): AgentHostTurnUsage 
     tokens: { input: 1000, cached: 800, output: 50 },
     model: "gpt-6-luna",
     nanoAiu: 1_500_000_000,
+    sessionNanoAiu: null,
     ...overrides,
   };
 }
@@ -495,6 +496,7 @@ describe("with the Copilot CLI event log (step 10.14)", () => {
           tokens: { input: totalsOf(row).inputTokens, cached: totalsOf(row).cachedTokens, output: totalsOf(row).outputTokens },
           model: row.usage.model,
           nanoAiu: row.usage._meta.copilotUsage.totalNanoAiu,
+          sessionNanoAiu: null,
         },
       })),
       model: null,
