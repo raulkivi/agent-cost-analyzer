@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { SubagentSpend, Turn } from "@agent-cost-analyzer/domain";
+import type { BetweenTurnsSpend, SubagentSpend, Turn } from "@agent-cost-analyzer/domain";
 import { sessionKpis } from "../lib/session-kpis.js";
 import { sessionSubagentLine } from "../lib/subagent-runs.js";
 import { pricedSessionLine, pricedSessionTotal } from "../lib/subagent-priced.js";
@@ -20,8 +20,16 @@ function usdTitle(turns: Turn[]): string | undefined {
   return `≈ ${formatUsd(aiCreditsToUsd(total))}`;
 }
 
-export function SessionKpiTiles({ turns, subagentSpend }: { turns: Turn[]; subagentSpend?: SubagentSpend | undefined }) {
-  const kpis = sessionKpis(turns);
+export function SessionKpiTiles({
+  turns,
+  subagentSpend,
+  betweenTurnsSpend,
+}: {
+  turns: Turn[];
+  subagentSpend?: SubagentSpend | undefined;
+  betweenTurnsSpend?: BetweenTurnsSpend | undefined;
+}) {
+  const kpis = sessionKpis(turns, betweenTurnsSpend);
   // Step CS13: a session without AI Credits (Claude Code) gets a Priced cost
   // tile; the subagent sub-line moves there.
   const priced = pricedSessionTotal(turns);

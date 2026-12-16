@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: MIT
 import { useRef } from "react";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
-import type { ReplayTurn, SessionReplay, TokenCount, Turn } from "@agent-cost-analyzer/domain";
+import type { BetweenTurnsSpend, ReplayTurn, SessionReplay, TokenCount, Turn } from "@agent-cost-analyzer/domain";
 import { sumTokenCounts } from "@agent-cost-analyzer/domain";
 import { isFailedStatus } from "@agent-cost-analyzer/domain";
-import { formatAiCredits } from "../lib/format-ai-credits.js";
+import { betweenTurnsAmountText } from "@agent-cost-analyzer/ui-kit/lib/between-turns-text";
+import { formatAiCredits, formatAiCreditsValue } from "../lib/format-ai-credits.js";
 import { TRIGGER_LABELS } from "../lib/trigger-labels.js";
 import { aiCreditsToUsd, formatUsd } from "../lib/ai-credits-usd.js";
 import { formatSimulatedCost, replayCostTitle } from "../lib/replay-format.js";
@@ -173,6 +174,37 @@ interface TurnsTableProps {
   // Phase 14 step 14.7: the session replayed on another model. Its
   // simulated columns follow the measured ones, which stay as they are.
   replay?: SessionReplay;
+  // Agent Host: AI Credits the session total holds that no turn does. Shown
+  // as the table's footer, never as a turn row.
+  betweenTurnsSpend?: BetweenTurnsSpend;
+}
+
+// The footer that makes the AI Credits column add up to the session total:
+// the amount under AI Credits, the total under Cumulative. A summary row
+// (tfoot, row header), not a turn: not selectable and not counted.
+function BetweenTurnsFooter({ spend, columns, simulatedCount }: { spend: BetweenTurnsSpend; columns: TurnColumnId[]; simulatedCount: number }) {
+  const amount = betweenTurnsAmountText(spend.aiCredits);
+  const showsAmount = columns.includes("aiCredits");
+  const label = showsAmount ? "Between turns" : `Between turns: ${amount} AI Credits`;
+  return (
+    <tfoot>
+      <tr className="turns-table-between" title={spend.reason}>
+        {columns.map((id) => {
+          if (id === columns[0]) {
+            return (
+              <th key={id} scope="row">
+                {label}
+              </th>
+            );
+          }
+          if (id === "aiCredits") return <td key={id}>{amount}</td>;
+          if (id === "cumulative") return <td key={id} title="Session total">{formatAiCreditsValue(spend.sessionTotalAiCredits)}</td>;
+          return <td key={id} />;
+        })}
+        {simulatedCount > 0 && <td colSpan={simulatedCount} />}
+      </tr>
+    </tfoot>
+  );
 }
 
 function SimulatedCells({ columns, replayTurn, ...props }: CellProps & { columns: TurnColumnId[] }) {
@@ -202,6 +234,7 @@ export function TurnsTable({
   onOpenTurn,
   columns: requestedColumns = ALL_TURN_COLUMNS,
   replay,
+  betweenTurnsSpend,
 }: TurnsTableProps) {
   const simulated = turns.some((turn) => turn.simulation !== undefined);
   const replayed = replay !== undefined;
@@ -291,6 +324,7 @@ export function TurnsTable({
           </tr>
         ))}
       </tbody>
+      {betweenTurnsSpend && <BetweenTurnsFooter spend={betweenTurnsSpend} columns={columns} simulatedCount={simulatedColumns.length} />}
     </table>
   );
 }

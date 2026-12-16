@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { useMemo, type ReactNode } from "react";
 import type { Session, SessionReplay, Turn } from "@agent-cost-analyzer/domain";
+import { BetweenTurnsNote } from "../../components/BetweenTurnsNote.js";
 import { SessionKpiTiles } from "../../components/SessionKpiTiles.js";
 import { TimelineScrubber } from "../../components/TimelineScrubber.js";
 import { TurnMetrics } from "../../components/TurnMetrics.js";
@@ -59,7 +60,10 @@ export function SessionTurnsView(props: SessionTurnsViewProps) {
         }
         details={layout !== "wide" ? { expanded: props.drawerShown, onToggle: props.onToggleDetails } : undefined}
       />
-      {layout === "narrow" && <SessionKpiTiles turns={session.turns} subagentSpend={session.subagentSpend} />}
+      {layout === "narrow" && (
+        <SessionKpiTiles turns={session.turns} subagentSpend={session.subagentSpend} betweenTurnsSpend={session.betweenTurnsSpend} />
+      )}
+      {session.betweenTurnsSpend && <BetweenTurnsNote spend={session.betweenTurnsSpend} />}
       {props.beforeTable}
       {comparing !== undefined ? (
         comparing
@@ -73,6 +77,7 @@ export function SessionTurnsView(props: SessionTurnsViewProps) {
             onSelectTurn={props.onSelectTurn}
             onOpenTurn={layout === "wide" ? undefined : props.onOpenDetails}
             columns={visibleColumns}
+            {...(session.betweenTurnsSpend ? { betweenTurnsSpend: session.betweenTurnsSpend } : {})}
             {...replayed}
           />
         </div>
