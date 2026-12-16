@@ -74,6 +74,7 @@ import {
   claudeCodeTurns,
   copilotClassicTurns,
   inChatPanelScope,
+  isTurnRow,
   emptyCell,
   figuresOf,
   pricedParts,
@@ -382,8 +383,10 @@ function checkTotals(where: string, value: unknown, problems: string[]): number 
       seen += 1;
       const total = record as unknown as CostTotal;
       if (total.knownTurns > total.turns) problems.push(`${where}${at}: knownTurns ${total.knownTurns} > turns ${total.turns}`);
-      if (total.knownTurns === 0 && (total.amounts.length > 0 || total.usd !== null)) problems.push(`${where}${at}: nothing known but an amount (${JSON.stringify(total.amounts)}, usd ${total.usd})`);
-      for (const amount of total.amounts) if (amount.knownTurns === 0) problems.push(`${where}${at}: a ${amount.currency} amount over no known turn`);
+      // Spend between turns is money over no turn: the product marks such a total and amount with the sessions it comes from.
+      const between = (node: unknown) => typeof (node as { betweenTurnsSessions?: unknown }).betweenTurnsSessions === "number" && (node as { betweenTurnsSessions: number }).betweenTurnsSessions > 0;
+      if (total.knownTurns === 0 && !between(total) && (total.amounts.length > 0 || total.usd !== null)) problems.push(`${where}${at}: nothing known but an amount (${JSON.stringify(total.amounts)}, usd ${total.usd})`);
+      for (const amount of total.amounts) if (amount.knownTurns === 0 && !between(amount)) problems.push(`${where}${at}: a ${amount.currency} amount over no known turn`);
     }
     for (const [k, child] of Object.entries(record)) walk(child, `${at}.${k}`);
   };
@@ -552,11 +555,12 @@ const SESSION_TITLE_AT = /\.provenance\.sessions\.\d+\.title$/;
     logsBefore = statLogs(stableFiles);
 
     // ---- the oracle: every turn of every session started in the window ----
+    // An Agent Host session's between-turns row is attributed as its turns are, but is no turn.
     const add = (turns: OracleTurn[], start: string | null, counter: { sessions: number; turns: number }) => {
       if (!inWindow(start)) return;
       counter.sessions += 1;
       for (const turn of turns) {
-        counter.turns += 1;
+        if (isTurnRow(turn)) counter.turns += 1;
         attributed.push({ turn, key: repositoryKeyOf(turn.folder, turn.recordedRepository), month: turn.at ? monthOf(turn.at) : null });
       }
     };
@@ -589,7 +593,7 @@ const SESSION_TITLE_AT = /\.provenance\.sessions\.\d+\.title$/;
 
     // ---- two projects over the four busiest repositories (not pi-only) ----
     const busy = new Map<string, number>();
-    for (const a of attributed) if (a.key !== null && !a.key.startsWith("path:") && a.turn.provider !== "pi-agent") busy.set(a.key, (busy.get(a.key) ?? 0) + 1);
+    for (const a of attributed) if (isTurnRow(a.turn) && a.key !== null && !a.key.startsWith("path:") && a.turn.provider !== "pi-agent") busy.set(a.key, (busy.get(a.key) ?? 0) + 1);
     const top = [...busy.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(([key]) => key);
     expect(top.length, "fewer than three repositories with Copilot or Claude Code turns").toBeGreaterThanOrEqual(3);
     projects = [
@@ -659,9 +663,12 @@ const SESSION_TITLE_AT = /\.provenance\.sessions\.\d+\.title$/;
     say(`pi: ${counts.pi.sessions} files, ${counts.pi.turns} turns (${piView.live} live files left out; ${piForkedFiles} files with forks)`);
     say(`Copilot Chat (classic store): ${counts.copilot.sessions} sessions, ${counts.copilot.turns} turns (${copilotRaw.live} debug-log files written in the last 15 minutes)`);
     say(`  outside every view by the §18.2 scope (store host type other than vscode and agent name other than GitHub Copilot Chat): ${otherAgents.sessions} sessions, ${otherAgents.turns} turns, ${round(otherAgents.credits)} AI Credits in their logs`);
-    const hostTurns = attributed.filter((a) => a.turn.provider === "vscode" && agentHostRaw.sessions.some((s) => s.turns.includes(a.turn)));
-    const hostCredits = hostTurns.reduce((s, a) => s + (a.turn.billed ?? 0), 0);
-    say(`Copilot Agent Host: ${counts.agentHost.sessions} sessions, ${counts.agentHost.turns} turns, ${round(hostCredits)} AI Credits on ${hostTurns.filter((a) => typeof a.turn.billed === "number").length} turns (${agentHostRaw.live} stores or logs written in the last 15 minutes)`);
+    const hostRows = attributed.filter((a) => a.turn.provider === "vscode" && agentHostRaw.sessions.some((s) => s.turns.includes(a.turn)));
+    const hostTurns = hostRows.filter((a) => isTurnRow(a.turn));
+    const between = hostRows.filter((a) => !isTurnRow(a.turn));
+    const credits = (rows: Attributed[]) => rows.reduce((s, a) => s + (a.turn.billed ?? 0), 0);
+    say(`Copilot Agent Host: ${counts.agentHost.sessions} sessions, ${counts.agentHost.turns} turns, ${round(credits(hostTurns))} AI Credits on ${hostTurns.filter((a) => typeof a.turn.billed === "number").length} turns (${agentHostRaw.live} stores or logs written in the last 15 minutes)`);
+    say(`  between turns (the running total over the turns up to its own, one row per session, no turn): ${between.length} sessions, ${round(credits(between))} AI Credits`);
     const keys = new Set(attributed.map((a) => a.key).filter((key) => key !== null));
     say(`oracle: ${keys.size} repository keys (${attributed.filter((a) => a.key === null).length} unattributed turns); projects: A ${projects[0]!.members.length} repositories, B ${projects[1]!.members.length} (ids ${projects.flatMap((p) => p.members.map((m) => tag(m.repository))).join(", ")})`);
     expect(counts.claude.turns + counts.copilot.turns + counts.pi.turns, "no turn in the window").toBeGreaterThan(0);
@@ -788,7 +795,8 @@ const SESSION_TITLE_AT = /\.provenance\.sessions\.\d+\.title$/;
     expect({ ...fromMcp, generatedAt: "" }, "MCP and the Dashboard differ").toEqual({ ...fromApi, generatedAt: "" });
     const problems: string[] = [];
     for (const period of [periodA, periodB]) {
-      const inPeriod = attributed.filter((a) => projectIdOf(a) === PROJECT_A && a.month === period);
+      // The between-turns rows are left out of the explanation (owner's decision 8, 2026-12-16).
+      const inPeriod = attributed.filter((a) => projectIdOf(a) === PROJECT_A && a.month === period && isTurnRow(a.turn));
       // Each cost line is explained on its own (10.19): a turn with one unknown line is
       // not explained, and its known lines still count.
       const parted = inPeriod.map((a) => pricedParts(a.turn, book));
@@ -839,11 +847,14 @@ const SESSION_TITLE_AT = /\.provenance\.sessions\.\d+\.title$/;
     const issued = statementAnswerSchema.parse(await api.issueStatement(PROJECT_A, period));
     const statement = issued.statement;
     const problems: string[] = [];
-    const known = inPeriod.filter((a) => figuresOf(a.turn, book).preferred.known);
-    if (statement.coverage.turns !== inPeriod.length) problems.push(`coverage: ${statement.coverage.turns} turns vs oracle ${inPeriod.length}`);
+    // A between-turns row bills money on its own line but is no turn of the coverage.
+    const billedRows = inPeriod.filter((a) => figuresOf(a.turn, book).preferred.known);
+    const turnRows = inPeriod.filter((a) => isTurnRow(a.turn));
+    const known = billedRows.filter((a) => isTurnRow(a.turn));
+    if (statement.coverage.turns !== turnRows.length) problems.push(`coverage: ${statement.coverage.turns} turns vs oracle ${turnRows.length}`);
     if (statement.coverage.knownTurns !== known.length) problems.push(`coverage: ${statement.coverage.knownTurns} known vs oracle ${known.length}`);
     for (const currency of CURRENCIES) {
-      const expected = known.reduce((s, a) => {
+      const expected = billedRows.reduce((s, a) => {
         const f = figuresOf(a.turn, book).preferred;
         return f.known && f.currency === currency ? s + f.amount : s;
       }, 0);
@@ -896,7 +907,7 @@ const SESSION_TITLE_AT = /\.provenance\.sessions\.\d+\.title$/;
       diffLine = `contract at twice the list price of the top priced model (${target.version.modelId}): issued figures unchanged, re-run diff ${round(difference)} ${currency} (oracle ${round(target.amount)}), ${after.diff?.lines.length} lines changed`;
       writeFileSync(path.join(settingsDir, "projects.json"), JSON.stringify(projectFileOf(), null, 2));
     }
-    say(`statement ${PROJECT_A} ${period} (UTC): ${statement.lines.length} lines, totals ${statement.totals.map((t) => `${round(t.total)} ${t.currency}`).join(" + ") || "none"}, coverage ${statement.coverage.knownTurns}/${statement.coverage.turns} (oracle ${known.length}/${inPeriod.length}), ${statement.unknown.reduce((n, u) => n + u.turns, 0)} turns listed as unknown`);
+    say(`statement ${PROJECT_A} ${period} (UTC): ${statement.lines.length} lines, totals ${statement.totals.map((t) => `${round(t.total)} ${t.currency}`).join(" + ") || "none"}, coverage ${statement.coverage.knownTurns}/${statement.coverage.turns} (oracle ${known.length}/${turnRows.length}; ${inPeriod.length - turnRows.length} between-turns rows), ${statement.unknown.reduce((n, u) => n + u.turns, 0)} turns listed as unknown`);
     say(`  ${diffLine}`);
     for (const p of problems) say(`  ${p}`);
     expect(problems, problems.join("\n")).toEqual([]);

@@ -16,10 +16,11 @@ import {
   classicSession,
   dayKeyIn,
   daysBetween,
-  eventLogCredits,
+  eventLogClosingCredits,
   firstLogEventMs,
   inClassicScope,
   instantInside,
+  malformedClosingTotals,
   periodBack,
   type OracleSession,
 } from "./allowance-oracle.mjs";
@@ -146,8 +147,14 @@ describe("inClassicScope (agentic-coding-explained.md §18.2, owner decision 202
 
 // ---- synthetic Agent Host stores and Copilot CLI event logs -------------------------
 
-const turnUsage = (nano: number | null) => JSON.stringify({ model: "m", _meta: { turnTokenTotals: [{ inputTokens: 10, cachedTokens: 0, outputTokens: 1 }], ...(nano === null ? {} : { copilotUsage: { totalNanoAiu: nano } }) } });
-const storeTurn = (id: string, nano: number | null) => ({ id, event_id: null, usage: turnUsage(nano) });
+// running: the turn's sessionTotalNanoAiu (the store's running total); undefined leaves it out,
+// Infinity writes the JSON literal 1e999, which parses to a non-finite number.
+const turnUsage = (nano: number | null, running?: unknown) => {
+  const usage = { ...(nano === null ? {} : { totalNanoAiu: nano }), ...(running === undefined ? {} : { sessionTotalNanoAiu: running === Infinity ? "__INF__" : running }) };
+  const text = JSON.stringify({ model: "m", _meta: { turnTokenTotals: [{ inputTokens: 10, cachedTokens: 0, outputTokens: 1 }], ...(Object.keys(usage).length === 0 ? {} : { copilotUsage: usage }) } });
+  return text.replace('"__INF__"', "1e999");
+};
+const storeTurn = (id: string, nano: number | null, running?: unknown) => ({ id, event_id: null, usage: turnUsage(nano, running) });
 const START = Date.parse("2026-11-04T10:00:00.000Z");
 
 describe("agentHostIdOf (a Copilot CLI row of VS Code's Agent Host catalog)", () => {
@@ -181,21 +188,102 @@ describe("agentHostSession (session.db's turn_usage, read raw)", () => {
   });
 });
 
-describe("eventLogCredits (the Copilot CLI's events.jsonl, parsed as the V3 oracle parses it)", () => {
+// Owner's decisions 2026-12-16 (refined): R is the last valid running total in row order, on
+// turn k; the amount between turns is max(0, R - sum of turns 0..k); the bill is the sum of all
+// turns plus that amount. Compared in integer nanoAiu.
+describe("agentHostSession: the store's running total (sessionTotalNanoAiu)", () => {
+  const billOf = (...storeTurns: ReturnType<typeof storeTurn>[]) => agentHostSession({ id: "h1", startTimeMs: START, storeTurns });
+  const known = (billed: number) => ({ id: "h1", harness: "agent-host", startMs: START, billed, unknownBecause: null });
+
+  it("on the last turn: bills the running total when it exceeds the sum of the turns, and names the difference", () => {
+    expect(billOf(storeTurn("t1", 1e9), storeTurn("t2", 2e9, 5e9))).toEqual({ ...known(5), betweenTurns: 2 });
+  });
+
+  it("on the last turn: bills the sum when the running total is below it, equal to it or missing", () => {
+    for (const running of [2_999_999_000, 3e9, undefined]) expect(billOf(storeTurn("t1", 1e9), storeTurn("t2", 2e9, running)), String(running)).toEqual(known(3));
+  });
+
+  it("counts a difference of one nanoAiu", () => {
+    expect(billOf(storeTurn("t1", 1e9), storeTurn("t2", 2e9, 3_000_000_001))).toMatchObject({ billed: 3_000_000_001 / 1e9, betweenTurns: 1e-9 });
+  });
+
+  it("on an earlier turn: compares it with the turns up to that one and adds the later turns", () => {
+    expect(billOf(storeTurn("t1", 1e9, 5e9), storeTurn("t2", 2e9))).toEqual({ ...known(7), betweenTurns: 4 });
+    expect(billOf(storeTurn("t1", 1e9, 999_999_999), storeTurn("t2", 2e9))).toEqual(known(3));
+    expect(billOf(storeTurn("t1", 1e9, 1e9), storeTurn("t2", 2e9))).toEqual(known(3));
+  });
+
+  it("takes the last valid running total in row order, not the largest", () => {
+    expect(billOf(storeTurn("t1", 1e9, 6e9), storeTurn("t2", 2e9, 4e9))).toEqual({ ...known(4), betweenTurns: 1 });
+  });
+
+  it("ignores a negative, non-number or non-finite running total and falls back to the last valid earlier one", () => {
+    for (const bad of [-1, "x", "5000000000", Infinity, null]) {
+      expect(billOf(storeTurn("t1", 1e9), storeTurn("t2", 2e9, bad)), String(bad)).toEqual(known(3));
+      expect(billOf(storeTurn("t1", 1e9, 1.5e9), storeTurn("t2", 2e9, bad)), String(bad)).toEqual({ ...known(3.5), betweenTurns: 0.5 });
+    }
+  });
+
+  it("stays unknown when a turn has no billed AI Credits, whatever the running total", () => {
+    expect(billOf(storeTurn("t1", null), storeTurn("t2", 2e9, 1e10))).toEqual({ id: "h1", harness: "agent-host", startMs: START, billed: null, unknownBecause: "turn-without-credits" });
+  });
+
+  it("keeps zero turns and a missing store as they were", () => {
+    expect(billOf()).toBeNull();
+    expect(agentHostSession({ id: "h1", startTimeMs: START, storeTurns: null })).toMatchObject({ billed: null, unknownBecause: "no-store" });
+  });
+});
+
+// Owner's decision 12 (2026-12-16): the CLI's closing total is whichever of a shutdown total
+// and a usage checkpoint comes last in the file; with neither, the usage records' sum.
+describe("eventLogClosingCredits (the Copilot CLI's events.jsonl, parsed as the V3 oracle parses it)", () => {
   const record = (nano: number | undefined, agentId?: string) => ({
     type: "session.usage_record",
     ...(agentId ? { agentId } : {}),
     data: { usage: { inputTokens: 10, outputTokens: 1, cacheReadTokens: 0, ...(nano === undefined ? {} : { copilotUsage: { totalNanoAiu: nano } }) } },
   });
-  const events = (lines: object[]) => parseJsonl(jsonl(lines));
+  const shutdown = (data: object) => ({ type: "session.shutdown", data });
+  // Infinity is written as the JSON literal 1e999, which parses to a non-finite number.
+  const raw = (total: unknown) => (total === Infinity ? "__INF__" : total);
+  const snapshot = (total: unknown) => shutdown({ accountingSnapshot: { totalNanoAiu: raw(total) } });
+  const checkpoint = (total: unknown) => ({ type: "session.usage_checkpoint", data: { totalNanoAiu: raw(total) } });
+  const events = (lines: object[]) => parseJsonl(jsonl(lines).replaceAll('"__INF__"', "1e999"));
+  const message = { type: "user.message", data: { content: "x" } };
 
-  it("sums every call's billed AI Credits, the sub-agents' included", () => {
-    expect(eventLogCredits(events([{ type: "user.message", data: { content: "x" } }, record(1e9), record(5e8, "sub-1")]))).toBe(1.5);
+  it("takes a shutdown's accounting snapshot, else its top-level total", () => {
+    expect(eventLogClosingCredits(events([message, record(1e9), snapshot(5e9)]))).toEqual({ credits: 5, source: "shutdown" });
+    expect(eventLogClosingCredits(events([message, record(1e9), shutdown({ totalNanoAiu: 4e9 })]))).toEqual({ credits: 4, source: "shutdown" });
   });
 
-  it("is unknown without a usage record or when one has no credits", () => {
-    expect(eventLogCredits(events([{ type: "user.message", data: { content: "x" } }]))).toBeNull();
-    expect(eventLogCredits(events([record(1e9), record(undefined)]))).toBeNull();
+  it("takes the last usage checkpoint when there is no shutdown", () => {
+    expect(eventLogClosingCredits(events([checkpoint(3e9), record(1e9), checkpoint(4e9)]))).toEqual({ credits: 4, source: "checkpoint" });
+  });
+
+  it("takes whichever of a shutdown and a checkpoint comes last in the file", () => {
+    expect(eventLogClosingCredits(events([snapshot(4e9), checkpoint(6e9)]))).toEqual({ credits: 6, source: "checkpoint" });
+    expect(eventLogClosingCredits(events([checkpoint(6e9), snapshot(4e9)]))).toEqual({ credits: 4, source: "shutdown" });
+  });
+
+  it("sums every call's billed AI Credits, the sub-agents' included, when neither is recorded", () => {
+    expect(eventLogClosingCredits(events([message, record(1e9), record(5e8, "sub-1")]))).toEqual({ credits: 1.5, source: "records" });
+  });
+
+  it("lets a malformed total fall through to the next source, and counts it", () => {
+    for (const bad of [-1, "x", Infinity, null]) {
+      expect(eventLogClosingCredits(events([checkpoint(3e9), snapshot(bad)])), String(bad)).toEqual({ credits: 3, source: "checkpoint" });
+      expect(eventLogClosingCredits(events([record(2e9), snapshot(bad)])), String(bad)).toEqual({ credits: 2, source: "records" });
+      expect(eventLogClosingCredits(events([record(2e9), checkpoint(bad)])), String(bad)).toEqual({ credits: 2, source: "records" });
+      expect(malformedClosingTotals(events([record(2e9), snapshot(bad), checkpoint(bad), checkpoint(3e9)])), String(bad)).toBe(2);
+    }
+    // A shutdown with an accounting snapshot never falls back to its top-level total.
+    expect(eventLogClosingCredits(events([record(2e9), shutdown({ accountingSnapshot: { totalNanoAiu: -1 }, totalNanoAiu: 9e9 })]))).toEqual({ credits: 2, source: "records" });
+    // A total not recorded at all is no malformed value.
+    expect(malformedClosingTotals(events([record(2e9), shutdown({ accountingSnapshot: {} }), { type: "session.usage_checkpoint", data: {} }]))).toBe(0);
+  });
+
+  it("is unknown without any total or record, or when a record has no credits", () => {
+    expect(eventLogClosingCredits(events([message]))).toBeNull();
+    expect(eventLogClosingCredits(events([record(1e9), record(undefined)]))).toBeNull();
   });
 });
 

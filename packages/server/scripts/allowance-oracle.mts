@@ -16,7 +16,10 @@
 // Rules, from the plan (§4.4, §4.5), not from the code:
 //   - billed only: Copilot's own AI Credits (copilotUsageNanoAiu in the debug
 //     logs, copilotUsage.totalNanoAiu in session.db and events.jsonl) / 1e9;
-//     nothing estimated;
+//     nothing estimated; an Agent Host session's bill is the sum of its turns
+//     plus max(0, R - the sum of turns 0..k), R being the last valid running
+//     total (copilotUsage.sessionTotalNanoAiu), on turn k (owner's decisions
+//     2026-12-16);
 //   - whole-session known (constraint 6, https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/monthly-allowance.md D7): one turn
 //     or request without billed credits makes the session unknown, never a
 //     partial sum; a classic session's turns are its store rows plus any
@@ -26,7 +29,7 @@
 //     without a readable start counts in no period;
 //   - the period: from the reset day of this month, or of the last month
 //     before the reset day, to the same day a month later.
-import { agentHostTurns, alignLogTurns, type AgentHostStoreTurn } from "./cost-by-project-oracle.mjs";
+import { agentHostBillNano, agentHostTurns, alignLogTurns, isTurnRow, type AgentHostStoreTurn } from "./cost-by-project-oracle.mjs";
 import type { RawLine } from "./savings-oracle.mjs";
 import { classifySubagentFileName, parseJsonlLines, summarizeSession } from "./subagent-spend-lib.mjs";
 
@@ -48,6 +51,8 @@ export interface OracleSession {
   harness: Harness;
   startMs: number | null; // null: no readable start, so in no period
   billed: number | null; // AI Credits; null: unknown, never 0
+  // Agent Host: the AI Credits billed between turns (R - the turns up to R's); absent: none.
+  betweenTurns?: number;
   unknownBecause: UnknownReason | null;
 }
 
@@ -157,13 +162,45 @@ export function agentHostSession(input: AgentHostInput): OracleSession | null {
   if (input.storeTurns === null) return { ...base, billed: null, unknownBecause: "no-store" };
   if (input.storeTurns.length === 0) return null;
   const { turns } = agentHostTurns({ session: { id: input.id, startedAt: startMs === null ? "" : new Date(startMs).toISOString(), folder: null }, storeTurns: input.storeTurns, events: null });
-  if (turns.some((t) => typeof t.billed !== "number")) return { ...base, billed: null, unknownBecause: "turn-without-credits" };
-  return { ...base, billed: turns.reduce((sum, t) => sum + (t.billed as number), 0), unknownBecause: null };
+  const own = turns.filter(isTurnRow);
+  if (own.some((t) => typeof t.billed !== "number")) return { ...base, billed: null, unknownBecause: "turn-without-credits" };
+  // Summed in nanoAiu and divided once, so the bill matches the store's figures exactly.
+  const bill = agentHostBillNano(input.storeTurns)!;
+  const billed = bill.billedNano / NANO_PER_AI_CREDIT;
+  return bill.betweenNano === null ? { ...base, billed, unknownBecause: null } : { ...base, billed, betweenTurns: bill.betweenNano / NANO_PER_AI_CREDIT, unknownBecause: null };
 }
 
-// The Copilot CLI's own record of the same spend: every model call's usage
-// record, the sub-agents' included. null: no record, or one without credits.
-export function eventLogCredits(events: readonly RawLine[]): number | null {
+// The Copilot CLI's own record of the same spend (owner's decision 12, 2026-12-16).
+export type ClosingSource = "shutdown" | "checkpoint" | "records";
+
+interface ClosingScan {
+  closing: { nano: number; source: ClosingSource } | null; // the last valid shutdown or checkpoint total
+  malformed: number;
+}
+
+// A shutdown's total: its accounting snapshot's, else (no snapshot) its top-level one.
+// undefined: none recorded, which is no malformed value.
+function shutdownTotal(data: unknown): unknown {
+  if (!isRecord(data)) return undefined;
+  return isRecord(data.accountingSnapshot) ? data.accountingSnapshot.totalNanoAiu : data.totalNanoAiu;
+}
+
+function scanClosing(events: readonly RawLine[]): ClosingScan {
+  const scan: ClosingScan = { closing: null, malformed: 0 };
+  for (const event of events) {
+    const source: ClosingSource | null = event.type === "session.shutdown" ? "shutdown" : event.type === "session.usage_checkpoint" ? "checkpoint" : null;
+    if (source === null) continue;
+    const total = source === "shutdown" ? shutdownTotal(event.data) : isRecord(event.data) ? event.data.totalNanoAiu : undefined;
+    if (total === undefined) continue;
+    if (isBilled(total)) scan.closing = { nano: total, source };
+    else scan.malformed += 1;
+  }
+  return scan;
+}
+
+// Every model call's usage record, the sub-agents' included. null: no record,
+// or one without credits (all or nothing).
+function recordsNano(events: readonly RawLine[]): number | null {
   const records = events.filter((e) => e.type === "session.usage_record");
   if (records.length === 0) return null;
   let nano = 0;
@@ -173,7 +210,21 @@ export function eventLogCredits(events: readonly RawLine[]): number | null {
     if (!isBilled(total)) return null;
     nano += total;
   }
-  return nano / NANO_PER_AI_CREDIT;
+  return nano;
+}
+
+// The CLI's closing total: whichever valid shutdown or usage-checkpoint total comes last in
+// the file; with neither, the usage records' sum. A malformed total falls through to the next.
+export function eventLogClosingCredits(events: readonly RawLine[]): { credits: number; source: ClosingSource } | null {
+  const { closing } = scanClosing(events);
+  if (closing !== null) return { credits: closing.nano / NANO_PER_AI_CREDIT, source: closing.source };
+  const nano = recordsNano(events);
+  return nano === null ? null : { credits: nano / NANO_PER_AI_CREDIT, source: "records" };
+}
+
+// How many shutdown and checkpoint totals were malformed (not a finite number, or negative).
+export function malformedClosingTotals(events: readonly RawLine[]): number {
+  return scanClosing(events).malformed;
 }
 
 // ------------------------------------------------------------------- the period

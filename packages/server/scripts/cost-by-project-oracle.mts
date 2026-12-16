@@ -26,7 +26,10 @@
 //     session.db (its turn_usage: token totals, model, AI Credits), timed by
 //     the Copilot CLI event log's user.message with the row's event id, its
 //     cache writes from that turn's usage records when they add up to the
-//     totals.
+//     totals. When every turn is billed and the last valid running total
+//     (sessionTotalNanoAiu, on turn k) exceeds the sum of turns 0..k, the
+//     difference is one more row, between turns: counted in money, never as
+//     a turn (owner's decisions 2026-12-16).
 //   - Claude Code subagent runs (C15, plan https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/claude-code-subagents.md): a turn
 //     also holds the runs its Agent calls started, each a part on its own model
 //     (claude-subagent-runs-oracle.mts has the placement, fork-copy and unknown
@@ -37,8 +40,10 @@
 //     any usage lacks it; priced (§6.2): tokens x the list version in force on
 //     the turn's channel at its time, per model; Copilot in AI Credits at
 //     1 credit = $0.01. Preferred = billed, else reported, else priced.
-//   - channel (§6.3): Copilot github-copilot, Claude Code anthropic-api, pi the
-//     API of the provider it names (anthropic, openai, google); else unknown.
+//   - channel (§6.3, step 15.4 "Channels"): Copilot github-copilot, Claude Code
+//     anthropic-api, pi the API of the turn's model vendor (by model family,
+//     whatever pi calls its provider); a model of no known vendor, or of a
+//     vendor with no API channel, unknown.
 //   - cache writes (step 15.6 notes): a recorded 1-hour split is used; else
 //     Claude Code's writes are 1-hour, the others' standard; Copilot's unknown
 //     writes are inside uncached input, so a version charging writes as input
@@ -80,9 +85,33 @@ export function normaliseRemote(url: string): string | null {
     if (!match) return null;
     hostAndPath = `${match[1]}/${match[2]}`;
   }
-  const cleaned = hostAndPath.replace(/\/+$/, "").replace(/\.git$/i, "").replace(/\/+$/, "").toLowerCase();
-  const [host, ...parts] = cleaned.split("/");
-  return host && parts.length > 0 && parts.every((p) => p !== "") ? cleaned : null;
+  const [rawHost, ...rawParts] = hostAndPath.split("/");
+  const host = rawHost!.toLowerCase();
+  const parts = rawParts.filter((p) => p !== "").map((p) => decodeSegment(p).toLowerCase());
+  if (parts.length > 0) parts[parts.length - 1] = parts.at(-1)!.replace(/\.git$/, "");
+  if (host === "" || parts.length === 0 || parts.at(-1) === "") return null;
+  return azureDevOpsKey(host, parts) ?? `${host}/${parts.join("/")}`;
+}
+
+// A segment that is not valid percent-encoding is kept as written.
+function decodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+// Azure DevOps names one repository in several URL forms (plan §4.2); each is
+// keyed dev.azure.com/<org>/<project>/<repo>. Null: not an Azure DevOps host.
+function azureDevOpsKey(host: string, parts: readonly string[]): string | null {
+  const key = (rest: readonly string[]) => `dev.azure.com/${rest.join("/")}`;
+  if ((host === "ssh.dev.azure.com" || host === "vs-ssh.visualstudio.com") && parts[0] === "v3") return key(parts.slice(1));
+  if (host === "dev.azure.com") return key(parts.filter((p) => p !== "_git"));
+  const legacyOrg = /^([a-z0-9-]+)\.visualstudio\.com$/.exec(host)?.[1];
+  if (legacyOrg === undefined) return null;
+  const rest = parts.filter((p) => p !== "_git");
+  return key([legacyOrg, ...(rest[0] === "defaultcollection" ? rest.slice(1) : rest)]);
 }
 
 function isDir(p: string): boolean {
@@ -263,7 +292,15 @@ export interface OracleTurn {
   parts: Part[];
   billed: number | null | undefined; // AI Credits; null unknown; undefined: not recorded by this provider
   reported: number | null | undefined; // USD
+  // An Agent Host session's spend between turns (owner's decisions 2026-12-16): money, not a turn.
+  betweenTurns?: true;
 }
+
+// The between-turns row's model: a placeholder no price-book version names.
+export const BETWEEN_TURNS_MODEL = "(between turns)";
+
+// Decision 5: a between-turns row counts in money totals, never in turn counts or coverage.
+export const isTurnRow = (turn: OracleTurn): boolean => turn.betweenTurns !== true;
 
 export type Figure = { known: true; amount: number; currency: Currency } | { known: false };
 
@@ -330,14 +367,15 @@ export function emptyCell(): Cell {
 }
 
 export function addTurn(cell: Cell, turn: OracleTurn, book: readonly BookVersion[]): void {
-  cell.turns += 1;
+  const counted = isTurnRow(turn);
+  if (counted) cell.turns += 1;
   cell.sessions.add(`${turn.provider}:${turn.session}`);
   const figures = figuresOf(turn, book);
   for (const b of BASES) {
     const figure = figures[b];
     if (!figure.known) continue;
     const sum = cell.basis[b];
-    sum.knownTurns += 1;
+    if (counted) sum.knownTurns += 1;
     sum.amounts[figure.currency] = (sum.amounts[figure.currency] ?? 0) + figure.amount;
   }
 }
@@ -493,7 +531,27 @@ export function claudeCodeTurns(text: string, file: string): ReadTurns {
 
 // ---------------------------------------------------------------- pi reader
 
-const PI_CHANNELS: Readonly<Record<string, string>> = { anthropic: "anthropic-api", openai: "openai-api", google: "google-api" };
+// Plan step 15.4, "Channels": pi calls the model vendor's own API, so its
+// channel is that vendor's, whatever pi names its provider (a custom provider
+// can serve any vendor's model). The vendor is the model family, the id's
+// first hyphen segment after any `vendor/` prefix; the families are those the
+// bundled vendor profiles use, one vendor each. A vendor with no API channel
+// (Microsoft's `mai`) or an unknown family has none: unknown, never 0.
+const FAMILY_API_CHANNELS: ReadonlyMap<string, string> = new Map([
+  ["claude", "anthropic-api"],
+  ["gpt", "openai-api"],
+  ["gemini", "google-api"],
+  ["grok", "xai-api"],
+  ["kimi", "moonshot-api"],
+]);
+
+export function vendorApiChannelOf(model: string | null): string | null {
+  if (model === null) return null;
+  const words = model.trim().toLowerCase().split(" ").filter((word) => word !== "").join("-");
+  const id = words.slice(words.lastIndexOf("/") + 1);
+  const dash = id.indexOf("-");
+  return FAMILY_API_CHANNELS.get(dash > 0 ? id.slice(0, dash) : id) ?? null;
+}
 
 export function piTurns(text: string, file: string): ReadTurns {
   const lines = parseJsonl(text);
@@ -532,7 +590,7 @@ export function piTurns(text: string, file: string): ReadTurns {
       const cost = usage && isRecord(usage.cost) ? num(usage.cost.total) : undefined;
       reported = reported === null || cost === undefined || cost < 0 ? null : reported + cost;
     }
-    const provider = str(last?.provider);
+    const model = last ? str(last.model) ?? "unknown" : null;
     turns.push({
       provider: "pi-agent",
       session: file,
@@ -540,8 +598,8 @@ export function piTurns(text: string, file: string): ReadTurns {
       at: str(current.prompt.timestamp) ?? str(header?.timestamp),
       folder: str(header?.cwd),
       recordedRepository: null,
-      channel: provider !== null ? PI_CHANNELS[provider] ?? null : null,
-      parts: [{ model: last ? str(last.model) ?? "unknown" : null, requests: assistants.length, tokens }],
+      channel: vendorApiChannelOf(model),
+      parts: [{ model, requests: assistants.length, tokens }],
       billed: undefined,
       reported,
     });
@@ -769,7 +827,14 @@ interface HostUsage {
   totals: { input: number; cached: number; output: number } | null;
   model: string | null;
   nano: number | null;
+  running: number | null; // the session's running total so far (sessionTotalNanoAiu); null: none valid
 }
+
+// A billed figure: a finite number, not negative.
+const nanoOf = (value: unknown): number | null => {
+  const n = num(value);
+  return n !== undefined && n >= 0 ? n : null;
+};
 
 function hostUsage(text: string | null): HostUsage | null {
   if (text === null) return null;
@@ -786,8 +851,32 @@ function hostUsage(text: string | null): HostUsage | null {
     Array.isArray(meta.turnTokenTotals) && meta.turnTokenTotals.length > 0
       ? entries.reduce<NonNullable<HostUsage["totals"]>>((t, e) => ({ input: t.input + (num(e.inputTokens) ?? 0), cached: t.cached + (num(e.cachedTokens) ?? 0), output: t.output + (num(e.outputTokens) ?? 0) }), { input: 0, cached: 0, output: 0 })
       : null;
-  const nano = isRecord(meta.copilotUsage) ? num(meta.copilotUsage.totalNanoAiu) : undefined;
-  return { totals, model: str(parsed.model) ?? (entries[0] ? str(entries[0].model) : null), nano: nano !== undefined && nano >= 0 ? nano : null };
+  const usage = isRecord(meta.copilotUsage) ? meta.copilotUsage : {};
+  return { totals, model: str(parsed.model) ?? (entries[0] ? str(entries[0].model) : null), nano: nanoOf(usage.totalNanoAiu), running: nanoOf(usage.sessionTotalNanoAiu) };
+}
+
+// The last valid running total in row order (not the largest), in nanoAiu, and the
+// index of the turn that carries it; null: none.
+export function agentHostRunningTotal(storeTurns: readonly AgentHostStoreTurn[]): { nanoAiu: number; turnIndex: number } | null {
+  let last: { nanoAiu: number; turnIndex: number } | null = null;
+  storeTurns.forEach((row, turnIndex) => {
+    const running = hostUsage(row.usage)?.running ?? null;
+    if (running !== null) last = { nanoAiu: running, turnIndex };
+  });
+  return last;
+}
+
+// Background subagent runs keep spending between turns, so a running total R on turn k can
+// exceed the turns 0..k: max(0, R - their sum) belongs to no turn. The bill is every turn
+// plus that amount, in nanoAiu. null: no turn, or one without billed AI Credits (all or
+// nothing); betweenNano null: nothing between turns.
+export function agentHostBillNano(storeTurns: readonly AgentHostStoreTurn[]): { billedNano: number; betweenNano: number | null } | null {
+  const nanos = storeTurns.map((row) => hostUsage(row.usage)?.nano ?? null);
+  if (nanos.length === 0 || nanos.some((n) => n === null)) return null;
+  const sumOf = (rows: readonly (number | null)[]) => rows.reduce<number>((s, n) => s + n!, 0);
+  const running = agentHostRunningTotal(storeTurns);
+  const over = running === null ? 0 : running.nanoAiu - sumOf(nanos.slice(0, running.turnIndex + 1));
+  return { billedNano: sumOf(nanos) + Math.max(0, over), betweenNano: over > 0 ? over : null };
 }
 
 const count = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null);
@@ -850,6 +939,22 @@ export function agentHostTurns(input: { session: AgentHostSession; storeTurns: r
       reported: undefined,
     };
   });
+  const between = agentHostBillNano(input.storeTurns)?.betweenNano ?? null;
+  if (between !== null) {
+    turns.push({
+      provider: "vscode",
+      session: input.session.id,
+      turnKey: `${input.session.id}#between`,
+      at: turns.at(-1)!.at,
+      folder: input.session.folder,
+      recordedRepository: null,
+      channel: "github-copilot",
+      parts: [{ model: BETWEEN_TURNS_MODEL, requests: 0, tokens: null }],
+      billed: between / 1e9,
+      reported: undefined,
+      betweenTurns: true,
+    });
+  }
   const prompts = [...taken].map((i) => events[i]!).map((e) => (isRecord(e.data) && typeof e.data.content === "string" ? e.data.content : ""));
   return { start: input.session.startedAt, turns, prompts };
 }
