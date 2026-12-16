@@ -27,7 +27,10 @@
 //     owner's settings folder is never written.
 // The Copilot CLI's event logs are read in place (the product reads only a
 // titled session's first prompt from them); a log written in the last 15
-// minutes is left out of the cross-check.
+// minutes is left out of the cross-check, which compares session.db's bill
+// (the running total when it exceeds the turns' sum) with the CLI's closing
+// total: the last shutdown or usage-checkpoint total, else the usage records'
+// sum (owner's decision 12, 2026-12-16).
 //
 // Checked for each reset day, in the current period and the two previous full
 // periods (D11): the state, the coverage, `used` within 0.01 AI Credits of the
@@ -61,11 +64,13 @@ import {
   classicSession,
   dayKeyIn,
   daysBetween,
-  eventLogCredits,
+  eventLogClosingCredits,
   firstLogEventMs,
   inClassicScope,
   instantInside,
+  malformedClosingTotals,
   periodBack,
+  type ClosingSource,
   type OracleAllowance,
   type OraclePeriod,
   type OracleSession,
@@ -259,14 +264,14 @@ interface AgentHostRead {
   sharedIds: number;
   // Sessions under a scheme the product's reader doesn't take: their ids.
   otherScheme: Set<string>;
-  logCheck: { agree: number; differ: string[]; withoutRecords: number; noLog: number; live: number; unknownInStore: number };
+  logCheck: { agree: Record<ClosingSource, number>; differ: { source: ClosingSource; line: string }[]; withoutTotal: number; malformed: number; noLog: number; live: number; unknownInStore: number };
   stableFiles: string[];
 }
 
 // The catalog's Copilot CLI sessions (not tombstoned) and each one's session.db,
 // snapshotted from the real user-data dir; the event log cross-checks the bill.
 function readAgentHost(userData: string, snapshot: string, now: number): AgentHostRead {
-  const out: AgentHostRead = { sessions: [], rows: 0, tombstoned: 0, neverSent: 0, stores: 0, sdkIds: [], rowsByScheme: new Map(), noId: 0, sharedIds: 0, otherScheme: new Set(), logCheck: { agree: 0, differ: [], withoutRecords: 0, noLog: 0, live: 0, unknownInStore: 0 }, stableFiles: [] };
+  const out: AgentHostRead = { sessions: [], rows: 0, tombstoned: 0, neverSent: 0, stores: 0, sdkIds: [], rowsByScheme: new Map(), noId: 0, sharedIds: 0, otherScheme: new Set(), logCheck: { agree: { shutdown: 0, checkpoint: 0, records: 0 }, differ: [], withoutTotal: 0, malformed: 0, noLog: 0, live: 0, unknownInStore: 0 }, stableFiles: [] };
   const catalogPath = path.join(snapshot, "User", "globalStorage", "agent-host.db");
   if (!snapshotDb(path.join(userData, "User", "globalStorage", "agent-host.db"), catalogPath)) return out;
   const catalog = new DatabaseSync(catalogPath, { readOnly: true });
@@ -335,7 +340,7 @@ function readAgentHost(userData: string, snapshot: string, now: number): AgentHo
     out.sessions.push(session);
     if (!PRODUCT_SCHEMES.includes(schemeOf(row.session_uri))) out.otherScheme.add(id);
 
-    // The Copilot CLI's own record of the bill, where it keeps one.
+    // The Copilot CLI's own closing total, where it keeps one.
     const sdk = chats
       .filter((c) => c.owner_session_uri === row.session_uri)
       .map((c) => {
@@ -357,11 +362,13 @@ function readAgentHost(userData: string, snapshot: string, now: number): AgentHo
       continue;
     }
     out.stableFiles.push(logPath);
-    const fromLog = eventLogCredits(parseJsonl(readFileSync(logPath, "utf-8")));
-    if (fromLog === null) out.logCheck.withoutRecords += 1;
+    const events = parseJsonl(readFileSync(logPath, "utf-8"));
+    out.logCheck.malformed += malformedClosingTotals(events);
+    const closing = eventLogClosingCredits(events);
+    if (closing === null) out.logCheck.withoutTotal += 1;
     else if (session.billed === null) out.logCheck.unknownInStore += 1;
-    else if (Math.abs(fromLog - session.billed) <= 1e-9 * Math.max(1, session.billed)) out.logCheck.agree += 1;
-    else out.logCheck.differ.push(`${tag(id)} store ${round(session.billed)} log ${round(fromLog)}`);
+    else if (Math.abs(closing.credits - session.billed) <= 1e-9 * Math.max(1, session.billed)) out.logCheck.agree[closing.source] += 1;
+    else out.logCheck.differ.push({ source: closing.source, line: `${tag(id)} store ${round(session.billed)} log ${round(closing.credits)} (${closing.source})` });
   }
   return out;
 }
@@ -518,10 +525,15 @@ const textOf = (value: unknown): string => JSON.stringify(value);
     expect(sessions.length, "no Copilot session on this machine").toBeGreaterThan(0);
   });
 
-  it("the Copilot CLI's event logs bill each Agent Host session as session.db does, where they record usage", () => {
+  it("the Copilot CLI's closing total equals session.db's bill (the running total when it exceeds the turns) for each Agent Host session", () => {
     const c = host.logCheck;
-    say(`Agent Host bill cross-check (events.jsonl usage records vs session.db): ${c.agree} agree, ${c.differ.length} differ, ${c.withoutRecords} logs without usage records, ${c.unknownInStore} unknown in session.db, ${c.noLog} without a log, ${c.live} live left out`);
-    expect(c.differ).toEqual([]);
+    const sources: readonly ClosingSource[] = ["shutdown", "checkpoint", "records"];
+    const bySource = sources.map((source) => `${source} ${c.agree[source]} agree, ${c.differ.filter((d) => d.source === source).length} differ`).join("; ");
+    const between = host.sessions.filter((s) => s.betweenTurns !== undefined);
+    say(`Agent Host bill cross-check (events.jsonl closing total vs session.db): ${bySource}; ${c.withoutTotal} logs without a closing total or complete usage records, ${c.malformed} malformed shutdown or checkpoint totals skipped, ${c.unknownInStore} unknown in session.db, ${c.noLog} without a log, ${c.live} live left out`);
+    say(`  sessions billed at the running total (spend between turns): ${between.length}, ${round(between.reduce((n, s) => n + s.betweenTurns!, 0))} AI Credits between turns`);
+    for (const d of c.differ) say(`  ${d.line}`);
+    expect(c.differ.map((d) => d.line)).toEqual([]);
   });
 
   for (const resetDay of RESET_DAYS) {

@@ -8,15 +8,18 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import {
+  BETWEEN_TURNS_MODEL,
   addTurn,
   agentHostCatalogIdOf,
   agentHostCatalogSessions,
+  agentHostRunningTotal,
   agentHostTurns,
   alignLogTurns,
   claudeCodeTurns,
   copilotClassicTurns,
   emptyCell,
   inChatPanelScope,
+  isTurnRow,
   monthOf,
   normaliseRemote,
   piTurns,
@@ -502,6 +505,87 @@ describe("agentHostTurns (VS Code's Agent Host: session.db turns, the CLI's even
     const storeTurns = [{ id: "request_1", event_id: "u1", usage: usage({ model: "m", _meta: { turnTokenTotals: [{ inputTokens: 999, cachedTokens: 40, outputTokens: 10 }] } }) }];
     expect(agentHostTurns({ session, storeTurns, events }).turns[0]!.parts[0]!.tokens).toMatchObject({ uncached: 959, cacheWrite: null });
     expect(agentHostTurns({ session, storeTurns, events: null }).turns[0]).toMatchObject({ at: "2026-10-01T00:00:00.000Z", parts: [{ tokens: { cacheWrite: null } }] });
+  });
+});
+
+// Owner's decisions 2026-12-16: the store's running total (sessionTotalNanoAiu) bills a session
+// when it exceeds the sum of the turns; the difference is one "between turns" row per session.
+describe("agentHostRunningTotal and the between-turns row", () => {
+  const session = { id: "h", startedAt: "2026-10-01T00:00:00.000Z", folder: "/w" };
+  // running: undefined leaves it out; Infinity writes the JSON literal 1e999 (non-finite once parsed).
+  const row = (id: string, nano: number | null, running?: unknown, eventId: string | null = null) => {
+    const usage = { ...(nano === null ? {} : { totalNanoAiu: nano }), ...(running === undefined ? {} : { sessionTotalNanoAiu: running === Infinity ? "__INF__" : running }) };
+    const text = JSON.stringify({ model: "m", _meta: { turnTokenTotals: [{ inputTokens: 10, cachedTokens: 0, outputTokens: 1 }], copilotUsage: usage } }).replace('"__INF__"', "1e999");
+    return { id, event_id: eventId, usage: text };
+  };
+  const events = [
+    { id: "u1", type: "user.message", timestamp: "2026-10-01T10:00:00Z", agentId: null, data: { content: "first" } },
+    { id: "u2", type: "user.message", timestamp: "2026-10-02T10:00:00Z", agentId: null, data: { content: "second" } },
+  ];
+  const turnsOf = (storeTurns: ReturnType<typeof row>[], withEvents = true) => agentHostTurns({ session, storeTurns, events: withEvents ? events : null }).turns;
+
+  it("is the last valid running total in row order, in nanoAiu, not the largest", () => {
+    expect(agentHostRunningTotal([row("a", 1e9, 6e9), row("b", 2e9, 4e9)])).toBe(4e9);
+    expect(agentHostRunningTotal([row("a", 1e9, 5e9), row("b", 2e9)])).toBe(5e9);
+    expect(agentHostRunningTotal([row("a", 1e9), row("b", 2e9)])).toBeNull();
+    expect(agentHostRunningTotal([])).toBeNull();
+    expect(agentHostRunningTotal([{ id: "a", event_id: null, usage: null }, { id: "b", event_id: null, usage: "not json" }])).toBeNull();
+  });
+
+  it("ignores a negative, non-number or non-finite running total", () => {
+    for (const bad of [-1, "5000000000", Infinity, null]) {
+      expect(agentHostRunningTotal([row("a", 1e9), row("b", 2e9, bad)]), String(bad)).toBeNull();
+      expect(agentHostRunningTotal([row("a", 1e9, 4e9), row("b", 2e9, bad)]), String(bad)).toBe(4e9);
+    }
+  });
+
+  it("adds one between-turns row for the difference, dated at the last turn, with no tokens and the placeholder model", () => {
+    const turns = turnsOf([row("a", 1e9, undefined, "u1"), row("b", 2e9, 5e9, "u2")]);
+    expect(turns).toHaveLength(3);
+    expect(turns.filter(isTurnRow)).toHaveLength(2);
+    expect(turns[2]).toEqual({
+      provider: "vscode",
+      session: "h",
+      turnKey: "h#between",
+      at: "2026-10-02T10:00:00Z",
+      folder: "/w",
+      recordedRepository: null,
+      channel: "github-copilot",
+      parts: [{ model: BETWEEN_TURNS_MODEL, requests: 0, tokens: null }],
+      billed: 2,
+      reported: undefined,
+      betweenTurns: true,
+    });
+    // The turns keep their own figures.
+    expect(turns.slice(0, 2).map((t) => t.billed)).toEqual([1, 2]);
+  });
+
+  it("dates the row at the session's start when the last turn has no time of its own", () => {
+    expect(turnsOf([row("a", 1e9), row("b", 2e9, 5e9)], false)[2]).toMatchObject({ at: "2026-10-01T00:00:00.000Z", betweenTurns: true });
+  });
+
+  it("counts a difference of one nanoAiu, and none at or below the sum", () => {
+    expect(turnsOf([row("a", 1e9), row("b", 2e9, 3_000_000_001)])[2]).toMatchObject({ billed: 1e-9, betweenTurns: true });
+    for (const running of [2_999_999_000, 3e9, undefined, -1, "5000000000", Infinity]) expect(turnsOf([row("a", 1e9), row("b", 2e9, running)]), String(running)).toHaveLength(2);
+  });
+
+  it("uses an earlier turn's running total when the last one's isn't valid", () => {
+    expect(turnsOf([row("a", 1e9, 4e9), row("b", 2e9, -1)])[2]).toMatchObject({ billed: 1, betweenTurns: true });
+  });
+
+  it("adds no row when a turn's cost is unknown (all or nothing)", () => {
+    expect(turnsOf([row("a", null), row("b", 2e9, 1e10)])).toHaveLength(2);
+  });
+
+  it("counts the row's money in a cell, never as a turn or a known turn", () => {
+    const turns = turnsOf([row("a", 1e9, undefined, "u1"), row("b", 2e9, 5e9, "u2")]);
+    const cell = emptyCell();
+    for (const t of turns) addTurn(cell, t, book);
+    expect(cell.turns).toBe(2);
+    expect(cell.sessions).toEqual(new Set(["vscode:h"]));
+    expect(cell.basis.billed).toEqual({ knownTurns: 2, amounts: { AI_CREDITS: 5 } });
+    expect(cell.basis.preferred).toEqual({ knownTurns: 2, amounts: { AI_CREDITS: 5 } });
+    expect(cell.basis.priced).toEqual({ knownTurns: 0, amounts: {} });
   });
 });
 
