@@ -56,6 +56,27 @@ describe("readRecordLines", () => {
     }
   });
 
+  it("removes a carriage return that ends one chunk when the line feed starts the next", async () => {
+    writeFileSync(file, "a\r\nbc\r\n\r\nd");
+    for (const highWaterMark of [1, 2, 3]) {
+      expect(await collect(file, { highWaterMark })).toEqual(["a", "bc", "", "d"]);
+    }
+  });
+
+  // A record of many megabytes (a logged API request) spans thousands of chunks.
+  // Joining the carry with every chunk copies it each time, which took minutes
+  // on real logs; the time limit fails that and passes a linear reader with room.
+  it("reads a line that spans thousands of chunks in linear time", async () => {
+    const long = "x".repeat(16 * 1024 * 1024);
+    writeFileSync(file, `first\n${long}\nlast`);
+    const lines = await collect(file, { highWaterMark: 4096 });
+    expect(lines.length).toBe(3);
+    expect(lines[0]).toBe("first");
+    expect(lines[1]!.length).toBe(long.length);
+    expect(lines[1] === long).toBe(true);
+    expect(lines[2]).toBe("last");
+  }, 5000);
+
   it("rejects with ENOENT for a missing file", async () => {
     await expect(collect(path.join(dir, "missing"))).rejects.toMatchObject({ code: "ENOENT" });
   });
