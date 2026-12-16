@@ -264,7 +264,7 @@ interface AgentHostRead {
   sharedIds: number;
   // Sessions under a scheme the product's reader doesn't take: their ids.
   otherScheme: Set<string>;
-  logCheck: { agree: Record<ClosingSource, number>; differ: { source: ClosingSource; line: string }[]; withoutTotal: number; malformed: number; noLog: number; live: number; unknownInStore: number };
+  logCheck: { agree: Record<ClosingSource, number>; differ: { source: ClosingSource; line: string; storeAbove: boolean }[]; withoutTotal: number; malformed: number; noLog: number; live: number; unknownInStore: number };
   stableFiles: string[];
 }
 
@@ -368,7 +368,7 @@ function readAgentHost(userData: string, snapshot: string, now: number): AgentHo
     if (closing === null) out.logCheck.withoutTotal += 1;
     else if (session.billed === null) out.logCheck.unknownInStore += 1;
     else if (Math.abs(closing.credits - session.billed) <= 1e-9 * Math.max(1, session.billed)) out.logCheck.agree[closing.source] += 1;
-    else out.logCheck.differ.push({ source: closing.source, line: `${tag(id)} store ${round(session.billed)} log ${round(closing.credits)} (${closing.source})` });
+    else out.logCheck.differ.push({ source: closing.source, line: `${tag(id)} store ${round(session.billed)} log ${round(closing.credits)} (${closing.source})`, storeAbove: session.billed > closing.credits });
   }
   return out;
 }
@@ -525,15 +525,22 @@ const textOf = (value: unknown): string => JSON.stringify(value);
     expect(sessions.length, "no Copilot session on this machine").toBeGreaterThan(0);
   });
 
-  it("the Copilot CLI's closing total equals session.db's bill (the turns plus the running total's excess) for each Agent Host session", () => {
+  // Owner, 2026-12-16: the product bills from session.db. A bill below the CLI's closing total is money
+  // missed and fails; one above it (seen after a compaction or a resume, where a turn's own total
+  // exceeds what the CLI adds to its session total) is listed for the owner's sign-off.
+  it("session.db's bill (the turns plus the running total's excess) is never below the Copilot CLI's closing total for an Agent Host session", () => {
     const c = host.logCheck;
     const sources: readonly ClosingSource[] = ["shutdown", "checkpoint", "records"];
     const bySource = sources.map((source) => `${source} ${c.agree[source]} agree, ${c.differ.filter((d) => d.source === source).length} differ`).join("; ");
     const between = host.sessions.filter((s) => s.betweenTurns !== undefined);
     say(`Agent Host bill cross-check (events.jsonl closing total vs session.db): ${bySource}; ${c.withoutTotal} logs without a closing total or complete usage records, ${c.malformed} malformed shutdown or checkpoint totals skipped, ${c.unknownInStore} unknown in session.db, ${c.noLog} without a log, ${c.live} live left out`);
     say(`  sessions billed at the running total (spend between turns): ${between.length}, ${round(between.reduce((n, s) => n + s.betweenTurns!, 0))} AI Credits between turns`);
-    for (const d of c.differ) say(`  ${d.line}`);
-    expect(c.differ.map((d) => d.line)).toEqual([]);
+    const below = c.differ.filter((d) => !d.storeAbove);
+    const above = c.differ.filter((d) => d.storeAbove);
+    for (const d of below) say(`  below the closing total: ${d.line}`);
+    say(`  above the closing total (listed for sign-off, not a failure): ${above.length}`);
+    for (const d of above) say(`    ${d.line}`);
+    expect(below.map((d) => d.line)).toEqual([]);
   });
 
   for (const resetDay of RESET_DAYS) {
