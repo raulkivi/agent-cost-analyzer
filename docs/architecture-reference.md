@@ -1155,6 +1155,16 @@ rule). All additions are optional, so older data still parses:
   `isTurnRow` and `holdsBetweenTurns` the same way: such a total is drawn
   at its amount, never as an idle 0. A model group's label for the
   placeholder is "Between turns" (`modelDisplayName`); its key stays the id.
+- The session views explain the gap where turns and total show together.
+  `betweenTurnsNote` (ui-kit `lib/between-turns-text`) joins the amount (the
+  AI Credits rounding rule) and the data's own `reason`; the web turns view
+  shows it as a note, adds a `tfoot` "Between turns" row to the turns table
+  (amount under AI Credits, `sessionTotalAiCredits` under Cumulative: a
+  summary row, not a turn, so not selectable or counted) and folds the amount
+  into the narrow KPI tile. The MCP App's session cost view shows the note
+  from `SessionCost.betweenTurns`, and the extension's Sessions tooltip adds
+  the amount and the reason. No surface shows the amount when the field is
+  absent.
 
 ![5. Spend between turns](diagrams/5-agent-host-between-turns-spend.drawio.svg)
 

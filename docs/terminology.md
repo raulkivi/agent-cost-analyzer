@@ -1,6 +1,6 @@
 # AI-Assisted Coding Terminology
 
-**Last changed:** 2026-11-16 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-16 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 A glossary of terms used when working with AI coding assistants (GitHub
 Copilot, Claude Code, Cursor, and similar tools), sorted alphabetically.
@@ -70,6 +70,15 @@ input between steps.
 *Example: an autonomous agent given "fix the failing CI build" that
 diagnoses the error, edits the code, and re-runs the pipeline on its
 own.*
+
+## Between turns (spend)
+AI Credits a session's running total counts but no turn does: background
+subagent runs that keep working after a turn ends. Agent Host (Copilot CLI)
+sessions only; shown as a note and a **Between turns** footer row, never as a
+turn. See [Spend between turns](UserGuide.md#spend-between-turns).
+
+*Example: turns of 1.00 and 2.00 AI Credits and a running total of 5.00 leave
+2.00 AI Credits between turns.*
 
 ## Cache breakpoint
 
