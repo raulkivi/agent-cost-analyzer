@@ -1,6 +1,6 @@
 # VS Code extension: implementation and deployment plan
 
-**Last changed:** 2026-12-15 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-16 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Status: **code and docs complete (Phase 10, #57-#80); 0.1.0 released
 (`ext-v0.1.0`, 2026-11-03).** Some VS Code manual checks stay open, see
@@ -1317,7 +1317,13 @@ fixtures in `packages/server/fixtures/agent-host/`):
   `_meta.turnTokenTotals` (per model: `inputTokens` including cached,
   `cachedTokens`, `outputTokens`), and its AI Credits in
   `_meta.copilotUsage.totalNanoAiu`. `sessionTotalNanoAiu` is a running
-  total that lags the turns, so it isn't used.
+  total that lags the turns, so it isn't used. *Amended 2026-12-16 (owner's
+  decisions):* background subagent runs can spend AI Credits between turns
+  that only the running total counts. The session is billed at its last
+  valid running total when that exceeds the sum of the turns, else at the
+  sum; the difference is `Session.betweenTurnsSpend` and one "between turns"
+  Insights row per session. The rule and its edge cases are in
+  [architecture-reference.md](../architecture-reference.md) §6.2.2.1.
 - `<userData>/logs/<run>/ahp/*.jsonl`: Agent Host protocol traffic, per
   run, so not a durable source.
 - `~/.copilot/session-state/<sdkSessionId>/events.jsonl`: the Copilot
