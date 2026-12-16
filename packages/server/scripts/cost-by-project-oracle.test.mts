@@ -54,6 +54,32 @@ describe("normaliseRemote (plan §4.2 step 2)", () => {
     expect(normaliseRemote("")).toBeNull();
     expect(normaliseRemote("../relative")).toBeNull();
   });
+
+  it("percent-decodes each path segment, and keeps a segment that fails to decode as it is", () => {
+    expect(normaliseRemote("https://example.org/Team/My%20App.git")).toBe("example.org/team/my app");
+    expect(normaliseRemote("https://example.org/team/bad%E0%A4%Aname")).toBe("example.org/team/bad%e0%a4%aname");
+  });
+
+  it("gives Azure DevOps' https form as dev.azure.com/<org>/<project>/<repo>, without _git", () => {
+    expect(normaliseRemote("https://dev.azure.com/Org/My%20Project/_git/My%20Repo")).toBe("dev.azure.com/org/my project/my repo");
+    expect(normaliseRemote("https://someone@dev.azure.com/Org/Proj/_git/Repo")).toBe("dev.azure.com/org/proj/repo");
+  });
+
+  it("gives Azure DevOps' ssh v3 forms the dev.azure.com host, without the v3 segment", () => {
+    expect(normaliseRemote("git@ssh.dev.azure.com:v3/Org/Proj/Repo")).toBe("dev.azure.com/org/proj/repo");
+    expect(normaliseRemote("ssh://git@ssh.dev.azure.com:22/v3/Org/Proj/Repo")).toBe("dev.azure.com/org/proj/repo");
+    expect(normaliseRemote("Org@vs-ssh.visualstudio.com:v3/Org/Proj/Repo")).toBe("dev.azure.com/org/proj/repo");
+  });
+
+  it("gives a legacy <org>.visualstudio.com remote the org from its host, with or without DefaultCollection", () => {
+    expect(normaliseRemote("https://Org.visualstudio.com/Proj/_git/Repo")).toBe("dev.azure.com/org/proj/repo");
+    expect(normaliseRemote("https://org.visualstudio.com/DefaultCollection/Proj/_git/Repo")).toBe("dev.azure.com/org/proj/repo");
+  });
+
+  it("leaves a GitHub remote as it was", () => {
+    expect(normaliseRemote("https://github.com/Org/App")).toBe("github.com/org/app");
+    expect(normaliseRemote("git@github.com:org/_git.git")).toBe("github.com/org/_git");
+  });
 });
 
 describe("repositoryKeyOf (plan §4.2)", () => {

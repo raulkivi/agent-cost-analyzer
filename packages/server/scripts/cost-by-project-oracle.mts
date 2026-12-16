@@ -83,9 +83,33 @@ export function normaliseRemote(url: string): string | null {
     if (!match) return null;
     hostAndPath = `${match[1]}/${match[2]}`;
   }
-  const cleaned = hostAndPath.replace(/\/+$/, "").replace(/\.git$/i, "").replace(/\/+$/, "").toLowerCase();
-  const [host, ...parts] = cleaned.split("/");
-  return host && parts.length > 0 && parts.every((p) => p !== "") ? cleaned : null;
+  const [rawHost, ...rawParts] = hostAndPath.split("/");
+  const host = rawHost!.toLowerCase();
+  const parts = rawParts.filter((p) => p !== "").map((p) => decodeSegment(p).toLowerCase());
+  if (parts.length > 0) parts[parts.length - 1] = parts.at(-1)!.replace(/\.git$/, "");
+  if (host === "" || parts.length === 0 || parts.at(-1) === "") return null;
+  return azureDevOpsKey(host, parts) ?? `${host}/${parts.join("/")}`;
+}
+
+// A segment that is not valid percent-encoding is kept as written.
+function decodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+// Azure DevOps names one repository in several URL forms (plan §4.2); each is
+// keyed dev.azure.com/<org>/<project>/<repo>. Null: not an Azure DevOps host.
+function azureDevOpsKey(host: string, parts: readonly string[]): string | null {
+  const key = (rest: readonly string[]) => `dev.azure.com/${rest.join("/")}`;
+  if ((host === "ssh.dev.azure.com" || host === "vs-ssh.visualstudio.com") && parts[0] === "v3") return key(parts.slice(1));
+  if (host === "dev.azure.com") return key(parts.filter((p) => p !== "_git"));
+  const legacyOrg = /^([a-z0-9-]+)\.visualstudio\.com$/.exec(host)?.[1];
+  if (legacyOrg === undefined) return null;
+  const rest = parts.filter((p) => p !== "_git");
+  return key([legacyOrg, ...(rest[0] === "defaultcollection" ? rest.slice(1) : rest)]);
 }
 
 function isDir(p: string): boolean {
