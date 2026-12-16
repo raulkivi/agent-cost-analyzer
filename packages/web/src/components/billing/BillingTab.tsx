@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import {
   channelLabel,
   exportStatement,
+  modelDisplayName,
   notReadText,
   parseStatementPeriod,
   type CostEstimate,
@@ -292,7 +293,7 @@ function StatementTables({ statement }: { statement: Statement }) {
             {statement.lines.map((line) => (
               <tr key={line.key}>
                 <td>{line.channel ? channelLabel(line.channel) : "unknown channel"}</td>
-                <td>{line.model}</td>
+                <td>{modelDisplayName(line.model)}</td>
                 <td>
                   {line.priceVersionId ?? "—"}
                   {line.userPriced && line.priceVersionId && <UserPriceTag ids={[line.priceVersionId]} />}

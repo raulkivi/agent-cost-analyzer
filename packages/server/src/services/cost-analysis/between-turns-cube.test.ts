@@ -111,8 +111,14 @@ describe("cost series and project cost", () => {
     expect(project.topSessions[0]).toMatchObject({ turns: 2, coverage: { preferred: { turns: 2, knownTurns: 2 } } });
     expect(aiCredits(project.topSessions[0]!.cost.amounts)).toBe(5);
     const placeholder = project.byVendor.flatMap((vendor) => vendor.models).find((model) => model.key === BETWEEN_TURNS_MODEL_ID)!;
-    expect(placeholder).toMatchObject({ turns: 0, sessions: 1, coverage: { preferred: { turns: 0, knownTurns: 0 } } });
+    expect(placeholder).toMatchObject({ label: "Between turns", turns: 0, sessions: 1, coverage: { preferred: { turns: 0, knownTurns: 0 } } });
     expect(placeholder.cost).toMatchObject({ turns: 0, knownTurns: 0, betweenTurnsSessions: 1, amounts: [{ currency: "AI_CREDITS", amount: 2, knownTurns: 0, betweenTurnsSessions: 1 }] });
+  });
+
+  it("labels the placeholder model Between turns in a series by model, keyed by its id", () => {
+    const series = costSeriesSchema.parse(buildCostSeries(cube, { ...view, bucket: "month", ...OCTOBER, groupBy: "model" }, []));
+    expect(series.series.map((line) => [line.key, line.label])).toContainEqual([BETWEEN_TURNS_MODEL_ID, "Between turns"]);
+    expect(series.series.map((line) => [line.key, line.label])).toContainEqual(["m", "m"]);
   });
 
   it("compare_costs totals include 2; turns and per-turn figures count turns only", () => {

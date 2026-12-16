@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { Currency, Statement, StatementAnswer, StatementDiff, StatementLine, StatementTotal } from "@agent-cost-analyzer/domain";
+import { modelDisplayName, type Currency, type Statement, type StatementAnswer, type StatementDiff, type StatementLine, type StatementTotal } from "@agent-cost-analyzer/domain";
 import { NO_EARLIER_FIGURE, creditsFirst } from "./analysis-common.js";
 import { UNKNOWN_TEXT, coverageNote, formatCount, formatDay, formatTokens, pluralize, valueView } from "./format.js";
 import type { MeasureView } from "./format.js";
@@ -99,7 +99,7 @@ function lineView(line: StatementLine): StatementLineView {
     basisText: line.basis,
     currency: line.currency,
     channelText: line.channel ?? "no channel",
-    model: line.model,
+    model: modelDisplayName(line.model),
     turnsText: pluralize(line.turns, "turn"),
     sessionsText: pluralize(line.sessions, "session"),
     tokens: {
@@ -145,7 +145,7 @@ function statusText(statement: Statement): string {
 function diffLabel(key: string): { labelText: string; currency: Currency } {
   const [basis = "", currency = "", channel = "", model = ""] = key.split("|");
   const channelText = channel === "" || channel === "null" ? "no channel" : channel;
-  return { labelText: `${basis}, ${channelText}, ${model}`, currency: currency === "USD" ? "USD" : "AI_CREDITS" };
+  return { labelText: `${basis}, ${channelText}, ${modelDisplayName(model)}`, currency: currency === "USD" ? "USD" : "AI_CREDITS" };
 }
 
 function diffLineView(line: StatementDiff["lines"][number]): DiffLineView {

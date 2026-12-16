@@ -5,6 +5,7 @@ import {
   costFigureFor,
   costInCurrency,
   isTurnRow,
+  modelDisplayName,
   splitByModel,
   splitByVendor,
   sumCostFigures,
@@ -130,7 +131,8 @@ export function groupingFor(groupBy: CostSeriesGroupBy, cube: Pick<CostCube, "pr
         keyOf: (row) => ({ key: row.model }),
         matches: (row, id) => row.model === id,
         outputKey: (key) => key,
-        label: (key) => key,
+        // The placeholder for spend between turns reads "Between turns".
+        label: modelDisplayName,
         unknownLabel: "Unknown model",
       };
   }
