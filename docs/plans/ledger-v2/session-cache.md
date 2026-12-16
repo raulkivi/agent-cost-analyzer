@@ -1,6 +1,6 @@
 # Ledger v2: session cache
 
-**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-16 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Design for phase 6 step 2 of [architecture-plan.md](architecture-plan.md): cache parsed sessions.
 It covers task 6.2a (a pure module for the local model, spec in §9) and task 6.2b (the wiring, Opus).
@@ -156,7 +156,7 @@ One standalone page load on the dashboard, as the web app issues it:
 
 | Provider | Key (one per file) | Sessions per file | Declared dependencies (stamped) | Salt |
 | --- | --- | --- | --- | --- |
-| Claude Code | `<project>/<session>.jsonl` | 1 | The `<session>/subagents/` folder and every file in it | `cc1` |
+| Claude Code | `<project>/<session>.jsonl` | 1 | The `<session>/subagents/` folder and every file in it | `cc2` |
 | pi | The session file | 1 per leaf branch | The system prompt sidecar log, when configured | `pi1` |
 | mitmproxy | The `.har` file | 1 per idle-gap segment | None | `mitm1:<idleGapThresholdMs>:<decoder ids>` |
 | VS Code, classic store | The session's resolved `main.jsonl` path | 1 | The session folder's subagent files; for the detail tier also `agent-traces.db` and its `-wal` when configured | `vsc1:<SHA-256 of the session's store rows>` |

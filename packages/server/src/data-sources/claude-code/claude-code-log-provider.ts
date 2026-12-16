@@ -39,7 +39,7 @@ import { describeTurnUsage } from "../../services/turn-usage-sentence.js";
 
 const PROVIDER_ID = "claude-code";
 /** Session cache salt (session-cache.md §2.3): bump it when a build's output changes shape. */
-export const CLAUDE_CODE_SESSION_CACHE_SALT = "cc1";
+export const CLAUDE_CODE_SESSION_CACHE_SALT = "cc2";
 const NO_AI_CREDITS_REASON =
   "AI Credits are GitHub Copilot's own billing unit — a Claude Code CLI session has no AI Credits conversion.";
 

@@ -95,11 +95,6 @@ type Placement =
   | { kind: "cycle" }
   | { kind: "unmatched"; reason: string };
 
-// The fields a round can be left out of. `reasoning` is a part of `output`
-// and `extendedCacheWrite` a part of `cacheWrite`: an unknown part leaves no
-// round out, so it is no reason to make the session unknown.
-const TOKEN_FIELDS = ["uncachedInput", "cacheWrite", "cacheRead", "output"] as const;
-
 const FOLDER_REASONS = {
   "not-regular-folder": SUBAGENT_FOLDER_NOT_REGULAR_REASON,
   "too-many": SUBAGENT_TOO_MANY_REASON,
@@ -174,8 +169,9 @@ function turnStartMs(group: ClaudeCodeTurnGroup): number | null {
 const startedAtMs = (run: SubagentRunUsage): number =>
   run.startedAt === undefined ? Number.POSITIVE_INFINITY : Date.parse(run.startedAt);
 
-// Collects the result; every unknown is also a session reason, so no caller
-// can lose one between turn placement and the session total.
+// Collects the result. An unknown run stands on the turn it was placed on and
+// makes only that turn unknown (the merge reads it there); a session reason is
+// kept only for what fits no turn, so no total can lose one.
 class AttributionBuilder {
   private readonly byTurn = new Map<number, ClaudeCodeTurnRuns>();
   private readonly reasons = new Set<string>();
@@ -192,10 +188,6 @@ class AttributionBuilder {
 
   place(turn: number, run: SubagentRunUsage): void {
     this.turn(turn).runs.push(run);
-    for (const field of TOKEN_FIELDS) {
-      const count = run[field];
-      if (!count.known) this.reasons.add(count.reason);
-    }
   }
 
   note(turn: number, note: string): void {

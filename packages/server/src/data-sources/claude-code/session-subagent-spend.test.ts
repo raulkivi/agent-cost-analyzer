@@ -75,4 +75,24 @@ describe("claudeCodeSubagentSpend", () => {
       output: { known: false, reason },
     });
   });
+
+  it("with only a placed unknown run and no session reason, every figure is unknown and the run is counted", () => {
+    const reason = "The subagent transcript this turn started is missing.";
+    const missing = run("m", {
+      uncachedInput: unavailableTokenCount(reason),
+      cacheWrite: unavailableTokenCount(reason),
+      cacheRead: unavailableTokenCount(reason),
+      output: unavailableTokenCount(reason),
+    });
+
+    const spend = claudeCodeSubagentSpend([turnWith(undefined), turnWith([run("a")]), turnWith([missing])], []);
+
+    expect(spend?.runs).toBe(2);
+    expect(spend?.tokens).toEqual({
+      uncachedInput: { known: false, reason },
+      cacheWrite: { known: false, reason },
+      cacheRead: { known: false, reason },
+      output: { known: false, reason },
+    });
+  });
 });

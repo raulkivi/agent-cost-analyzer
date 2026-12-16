@@ -305,6 +305,9 @@ export function oracleSession(input: OracleSessionInput): OracleSession {
   }
 
   const unknownKinds = new Set<UnknownKind>();
+  // An unknown run placed on a turn makes that turn unknown; only what fits no
+  // turn (an unusable folder, an unmatched or too-deep run) is the session's.
+  let fitsNoTurn = false;
   const runs: OracleRun[] = [];
   const offBranchRunIds: string[] = [];
   let countedElsewhere = 0;
@@ -348,6 +351,7 @@ export function oracleSession(input: OracleSessionInput): OracleSession {
   if (input.folder.status !== "ok") {
     const kind: UnknownKind = input.folder.status === "unreadable" ? "folder-unreadable" : input.folder.status;
     unknownKinds.add(kind);
+    fitsNoTurn = true;
     placeCalls(new Set(), () => kind);
   } else {
     const byId = new Map(input.runs.map((run) => [run.agentId, run]));
@@ -389,7 +393,10 @@ export function oracleSession(input: OracleSessionInput): OracleSession {
       const placement = placementOf(run, new Set());
       if (placement.kind === "turn") placed.push({ run, placement });
       else if (placement.kind === "off-branch") offBranchRunIds.push(run.agentId);
-      else unknownKinds.add(placement.kind === "cycle" ? "too-deep" : "unmatched");
+      else {
+        unknownKinds.add(placement.kind === "cycle" ? "too-deep" : "unmatched");
+        fitsNoTurn = true;
+      }
     }
 
     // Ancestors first: a nested fork skips the main branch's rounds and every
@@ -443,7 +450,7 @@ export function oracleSession(input: OracleSessionInput): OracleSession {
   }
   // A session-level unknown belongs to no turn, yet no total of the session may
   // stay known: the first turn that made a request carries it.
-  if (unknownKinds.size > 0 && turns.length > 0) {
+  if (fitsNoTurn && turns.length > 0) {
     const carrier = turns.findIndex((t) => t.ownRounds !== 0 || t.own.output !== null);
     for (const field of FOUR) turns[carrier === -1 ? 0 : carrier]!.total[field] = null;
   }

@@ -220,7 +220,7 @@ describe("attributeClaudeCodeRuns, section 6 rows", () => {
     expect(run.output).toEqual({ known: false, reason: SUBAGENT_TRANSCRIPT_MISSING_REASON });
     expect(isKnownRun(run)).toBe(false);
     expect(SUBAGENT_TRANSCRIPT_MISSING_REASON).toBe("The subagent transcript this turn started is missing.");
-    expect(result.sessionUnknownReasons).toEqual([SUBAGENT_TRANSCRIPT_MISSING_REASON]);
+    expect(result.sessionUnknownReasons).toEqual([]);
   });
 
   it("a non-failed Agent call with no run in the folder is missing, as an unknown placeholder run", async () => {
@@ -232,7 +232,7 @@ describe("attributeClaudeCodeRuns, section 6 rows", () => {
     expect(run.id).toBe("toolu_lr_call");
     expect(run.attribution).toBe("tool-use-id");
     expect(run.uncachedInput).toEqual({ known: false, reason: SUBAGENT_TRANSCRIPT_MISSING_REASON });
-    expect(result.sessionUnknownReasons).toEqual([SUBAGENT_TRANSCRIPT_MISSING_REASON]);
+    expect(result.sessionUnknownReasons).toEqual([]);
   });
 
   it("an Agent call with is_error and no transcript is no run, and every figure stays known (D8)", async () => {
@@ -263,7 +263,7 @@ describe("attributeClaudeCodeRuns, section 6 rows", () => {
 
     expect(runsOf(result, 0)[0].output).toEqual({ known: false, reason: SUBAGENT_TRANSCRIPT_NOT_REGULAR_REASON });
     expect(SUBAGENT_TRANSCRIPT_NOT_REGULAR_REASON).toContain("not a regular file");
-    expect(result.sessionUnknownReasons).toEqual([SUBAGENT_TRANSCRIPT_NOT_REGULAR_REASON]);
+    expect(result.sessionUnknownReasons).toEqual([]);
   });
 
   it("a folder that is not a regular folder leaves each non-failed call missing and the session unknown", async () => {
@@ -324,7 +324,7 @@ describe("attributeClaudeCodeRuns, section 6 rows", () => {
     const result = attribute({ ...loaded, runs: [{ ...loaded.runs[0], transcript: { status: "unreadable" } }] });
 
     expect(runsOf(result, 0)[0].output).toEqual({ known: false, reason: SUBAGENT_TRANSCRIPT_UNREADABLE_REASON });
-    expect(result.sessionUnknownReasons).toEqual([SUBAGENT_TRANSCRIPT_UNREADABLE_REASON]);
+    expect(result.sessionUnknownReasons).toEqual([]);
   });
 
   it("a transcript with 0 parsable lines is an unknown run, not an empty known one", async () => {
@@ -333,10 +333,10 @@ describe("attributeClaudeCodeRuns, section 6 rows", () => {
     const result = attribute({ ...loaded, runs: [{ ...loaded.runs[0], transcript: { status: "read", entries: [] } }] });
 
     expect(runsOf(result, 0)[0].output.known).toBe(false);
-    expect(result.sessionUnknownReasons).toEqual([SUBAGENT_TRANSCRIPT_UNREADABLE_REASON]);
+    expect(result.sessionUnknownReasons).toEqual([]);
   });
 
-  it("a round missing a numeric usage field makes that field unknown for the run and the session", () => {
+  it("a round missing a numeric usage field makes that field unknown for the run, on its turn only", () => {
     const loaded = oneCallSession("toolu_f", "af1");
     const transcript = transcriptOf(
       "af1",
@@ -347,9 +347,9 @@ describe("attributeClaudeCodeRuns, section 6 rows", () => {
 
     const [run] = runsOf(out, 0);
     expect(run.output.known).toBe(false);
+    expect(run.output).toEqual({ known: false, reason: expect.stringContaining("numeric usage figure") });
     expect(run.uncachedInput).toEqual(known(10));
-    expect(out.sessionUnknownReasons).toHaveLength(1);
-    expect(out.sessionUnknownReasons[0]).toContain("numeric usage figure");
+    expect(out.sessionUnknownReasons).toEqual([]);
   });
 
   it("a partial last line of a live run is skipped: figures are as of now and known", async () => {
@@ -387,7 +387,7 @@ describe("attributeClaudeCodeRuns, section 6 rows", () => {
     expect(placed.filter(isKnownRun)).toHaveLength(MAX_CLAUDE_CODE_RUN_DEPTH);
     const deepest = placed.find((run) => run.id === chain[MAX_CLAUDE_CODE_RUN_DEPTH]);
     expect(deepest?.output).toEqual({ known: false, reason: SUBAGENT_NESTING_TOO_DEEP_REASON });
-    expect(out.sessionUnknownReasons).toEqual([SUBAGENT_NESTING_TOO_DEEP_REASON]);
+    expect(out.sessionUnknownReasons).toEqual([]);
     expect(SUBAGENT_NESTING_TOO_DEEP_REASON).toBe("nested subagents beyond the read depth");
   });
 
@@ -624,8 +624,8 @@ describe("attributeClaudeCodeRuns, decisions", () => {
       }
       const counted = roundIds(loaded.branch).size + allRuns(result).reduce((sum, run) => sum + run.roundsCount, 0);
 
-      // An unknown session may leave rounds out, and says so; a known one may not.
-      if (result.sessionUnknownReasons.length === 0) expect(counted, name).toBe(everyRound.size);
+      // An unknown session or run may leave rounds out, and says so; a known one may not.
+      if (result.sessionUnknownReasons.length === 0 && allRuns(result).every(isKnownRun)) expect(counted, name).toBe(everyRound.size);
     }
   });
 
@@ -671,7 +671,7 @@ describe("attributeClaudeCodeRuns, decisions", () => {
 
     const result = attribute({ ...loaded, runs: [] }, new Set(["toolu_someone_else"]));
 
-    expect(result.sessionUnknownReasons).toEqual([SUBAGENT_TRANSCRIPT_MISSING_REASON]);
+    expect(result.sessionUnknownReasons).toEqual([]);
   });
 
   it("D8: a failed launch is no run and figures stay known", async () => {
@@ -728,7 +728,7 @@ describe("attributeClaudeCodeRuns, other rules", () => {
     expect(runsOf(out, 1).map((run) => run.id)).toEqual(["ap4"]);
   });
 
-  it("a run unknown for one reason adds that reason to the session once", () => {
+  it("a run unknown for one reason stays on its turn and adds no session reason", () => {
     const loaded = oneCallSession("toolu_r", "ar1");
     const runs: ClaudeCodeRunInput[] = [
       { agentId: "ar1", meta: { toolUseId: "toolu_r" }, transcript: { status: "missing" } },
@@ -737,10 +737,14 @@ describe("attributeClaudeCodeRuns, other rules", () => {
 
     const out = attribute({ ...loaded, folder: OK_FOLDER, runs });
 
-    expect(out.sessionUnknownReasons).toEqual([SUBAGENT_TRANSCRIPT_MISSING_REASON]);
+    expect(runsOf(out, 0).map((run) => run.output)).toEqual([
+      { known: false, reason: SUBAGENT_TRANSCRIPT_MISSING_REASON },
+      { known: false, reason: SUBAGENT_TRANSCRIPT_MISSING_REASON },
+    ]);
+    expect(out.sessionUnknownReasons).toEqual([]);
   });
 
-  it("an unreadable ancestor still leaves a known child's total unknown through the session reason", () => {
+  it("an unreadable ancestor leaves its turn unknown through the run standing on that turn", () => {
     const loaded = oneCallSession("toolu_u", "au1");
     const runs: ClaudeCodeRunInput[] = [
       { agentId: "au1", meta: { toolUseId: "toolu_u" }, transcript: { status: "unreadable" } },
@@ -749,7 +753,8 @@ describe("attributeClaudeCodeRuns, other rules", () => {
 
     const out = attribute({ ...loaded, folder: OK_FOLDER, runs });
 
-    expect(out.sessionUnknownReasons).toEqual([SUBAGENT_TRANSCRIPT_UNREADABLE_REASON]);
+    expect(runsOf(out, 0).some((run) => !isKnownRun(run))).toBe(true);
+    expect(out.sessionUnknownReasons).toEqual([]);
   });
 
   it("every run's costAiCredits stays unknown without becoming a session reason", async () => {

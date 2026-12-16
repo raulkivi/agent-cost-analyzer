@@ -1,6 +1,6 @@
 # Architecture: Agent Cost Analyzer and AI Credits Analyzer
 
-**Last changed:** 2026-12-13 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-16 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 This is the detailed architecture reference; [architecture.md](architecture.md) is the short overview.
 
@@ -2708,7 +2708,10 @@ own path.
 - **Session-level reasons.** `Session` has no token-total field, so a reason
   that makes the whole session unknown (more than 500 files, an unreadable or
   symlinked folder, an unmatched transcript) is carried on the first turn
-  with usage, as unknown token fields with the reason.
+  with usage, as unknown token fields with the reason. A run placed on a turn
+  (a missing, unreadable or too deeply nested transcript) is no session
+  reason: it makes only its own turn unknown, and `Session.subagentSpend`
+  reads it from that turn's runs.
 - **No AI Credits.** Claude Code records none, so every run's `costAiCredits`
   is unknown with the same reason as the main agent's. Cost is priced from
   the tokens on each run's own model. `Session.subagentSpend` holds the run
@@ -2748,7 +2751,7 @@ Per provider:
 
 | Provider | Sessions per file | Salt | Declared dependencies | Id index key |
 | --- | --- | --- | --- | --- |
-| Claude Code | 1 | `cc1` | The session's `subagents/` folder and every entry in it | The session id |
+| Claude Code | 1 | `cc2` | The session's `subagents/` folder and every entry in it | The session id |
 | pi | 1 per leaf branch | `pi1` | The system prompt sidecar log, when configured | The file hash, the part of the id before `__branch__` |
 | mitmproxy | 1 per idle-gap segment | `mitm1`, plus the idle gap and the decoder ids per file | None | The file hash, the part of the id before the segment index |
 | VS Code classic | 1, keyed by its resolved `main.jsonl` | `vsc1`, plus a SHA-256 of the session's store rows per tier (the detail adds the `agent-traces.db` path) | Summary: the session folder and its subagent logs. Detail: the folder, every entry in it, `agent-traces.db`, its `-journal` and `-wal` | None: ids resolve through the store |
