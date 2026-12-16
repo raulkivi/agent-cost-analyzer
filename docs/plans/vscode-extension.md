@@ -1319,9 +1319,10 @@ fixtures in `packages/server/fixtures/agent-host/`):
   `_meta.copilotUsage.totalNanoAiu`. `sessionTotalNanoAiu` is a running
   total that lags the turns, so it isn't used. *Amended 2026-12-16 (owner's
   decisions):* background subagent runs can spend AI Credits between turns
-  that only the running total counts. The session is billed at its last
-  valid running total when that exceeds the sum of the turns, else at the
-  sum; the difference is `Session.betweenTurnsSpend` and one "between turns"
+  that only the running total counts. The last valid running total R, on
+  turn k, is compared with the sum of turns 0..k; the positive difference
+  is the spend between turns, and the session is billed at the sum of all
+  turns plus it. It is `Session.betweenTurnsSpend` and one "between turns"
   Insights row per session. The rule and its edge cases are in
   [architecture-reference.md](../architecture-reference.md) §6.2.2.1.
 - `<userData>/logs/<run>/ahp/*.jsonl`: Agent Host protocol traffic, per

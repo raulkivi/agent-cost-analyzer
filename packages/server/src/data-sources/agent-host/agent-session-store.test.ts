@@ -517,6 +517,9 @@ describe("readAgentHostTurns", () => {
         { turnId: "t-string", usage: { _meta: { copilotUsage: { totalNanoAiu: 5, sessionTotalNanoAiu: "5" } } } },
         { turnId: "t-null", usage: { _meta: { copilotUsage: { totalNanoAiu: 5, sessionTotalNanoAiu: null } } } },
         { turnId: "t-object", usage: { _meta: { copilotUsage: { totalNanoAiu: 5, sessionTotalNanoAiu: {} } } } },
+        { turnId: "t-word", usage: { _meta: { copilotUsage: { totalNanoAiu: 5, sessionTotalNanoAiu: "x" } } } },
+        // JSON.stringify cannot write a non-finite number; 1e999 parses to Infinity.
+        { turnId: "t-infinite", usage: '{"_meta":{"copilotUsage":{"totalNanoAiu":5,"sessionTotalNanoAiu":1e999}}}' },
       ];
       const usages = readCases(db, cases);
 

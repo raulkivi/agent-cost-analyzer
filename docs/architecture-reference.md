@@ -1040,8 +1040,8 @@ interface Session {
 // (background subagent runs that kept working between turns). Invariant:
 // costAiCredits.value = Σ turns' usage.costAiCredits + aiCredits.
 interface BetweenTurnsSpend {
-  aiCredits: number; // > 0: the running total − the sum of the turns
-  sessionTotalAiCredits: number; // the running total, = costAiCredits.value
+  aiCredits: number; // > 0: running total R of turn k − the turns 0..k
+  sessionTotalAiCredits: number; // the bill, = costAiCredits.value
   reason: string;
 }
 
@@ -2038,22 +2038,28 @@ runs can keep working after a turn ends. Their AI Credits are in the
 running total and in no turn, so the sum of the turns understates the bill;
 the Copilot CLI's own closing total then equals the last running total.
 Without background runs the running total can lag slightly below the sum,
-and the sum is right. So `buildAgentHostSession` bills the last valid
-running total (the last turn in rowid order whose `sessionTotalNanoAiu` is
-a finite number ≥ 0; not the largest) when it exceeds the sum of the
-turns, compared in integer nanoAiu, else the sum. Any positive difference
-counts. The difference is `Session.betweenTurnsSpend` with the reason
+and the sum is right. So `buildAgentHostSession` takes k, the last turn in
+rowid order whose `sessionTotalNanoAiu` is a finite number ≥ 0 (not the
+largest), and its running total R. It compares R with the sum of turns
+0..k, which R covers, in integer nanoAiu. The spend between turns is
+R − that sum when positive (any positive difference counts), else none.
+The bill is the sum of all turns plus the spend between turns: R plus the
+turns after k when R is above its partial sum. The spend between turns is
+`Session.betweenTurnsSpend` with the reason
 `AGENT_HOST_BETWEEN_TURNS_REASON`; turns keep their own figures.
 The product reads `session.db` only for the bill, never the event log's
 closing total.
 
-| Running total | Session cost | `betweenTurnsSpend` |
+With turns of 1 and 2 AI Credits:
+
+| Running total | Session cost | `betweenTurnsSpend.aiCredits` |
 |---|---|---|
-| Missing on every turn | sum of turns | absent |
-| Non-finite, negative or non-number on a row | that row is ignored; the last valid earlier one is used | per that value |
-| Equal to the sum | sum | absent |
-| Below the sum | sum | absent |
-| Above the sum | the running total | the difference |
+| Missing on every turn | sum of turns: 3 | absent |
+| On turn 2, equal to the sum (3) | 3 | absent |
+| On turn 2, below the sum (2.999999) | 3 | absent |
+| On turn 2, above the sum (5) | 5 | 2 |
+| On turn 1 only (5): turn 2 has none | 5 + 2 = 7 | 4 |
+| On turn 1 (1.5); turn 2's is non-finite, negative or not a number | 1.5 + 2 = 3.5 | 0.5 |
 | Any turn's cost unknown | unknown, existing reason | absent |
 | Zero turns, or no `session.db` | unknown, existing reasons | absent |
 

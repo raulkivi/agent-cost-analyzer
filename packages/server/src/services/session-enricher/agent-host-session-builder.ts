@@ -280,27 +280,32 @@ interface SessionBill {
 // The last turn, in rowid order, whose running total is valid (the reader
 // turns a malformed one into null). Not the largest: the store's own
 // closing figure is the last one it wrote.
-function lastRunningNanoAiu(rows: readonly AgentHostTurnRow[]): number | null {
+// The last turn in rowid order with a valid running total (the reader
+// reads a malformed one as null), as its index and value.
+function lastRunningNanoAiu(rows: readonly AgentHostTurnRow[]): { index: number; running: number } | null {
   for (let i = rows.length - 1; i >= 0; i--) {
     const running = rows[i]!.usage?.sessionNanoAiu ?? null;
     if (running !== null) {
-      return running;
+      return { index: i, running };
     }
   }
   return null;
 }
 
-// The running total minus the sum of the turns, in nanoAiu, when the store
-// recorded a running total above that sum. Background subagent runs that
-// kept working between turns are in the running total and in no turn; a
-// running total at or below the sum only lags, so the sum stands.
-function betweenTurnsNanoAiu(rows: readonly AgentHostTurnRow[]): { running: number; between: number } | null {
-  const running = lastRunningNanoAiu(rows);
-  if (running === null) {
+const ownNanoAiu = (rows: readonly AgentHostTurnRow[]): number => rows.reduce((total, row) => total + (row.usage?.nanoAiu ?? 0), 0);
+
+// The running total R of the last turn k that records one, minus the turns
+// up to and including k, in nanoAiu, when positive: background subagent
+// runs that kept working between turns are in R and in no turn. A running
+// total at or below those turns only lags, so they stand. The turns after
+// k add their own figures to the bill.
+function betweenTurnsNanoAiu(rows: readonly AgentHostTurnRow[]): { bill: number; between: number } | null {
+  const last = lastRunningNanoAiu(rows);
+  if (last === null) {
     return null;
   }
-  const sum = rows.reduce((total, row) => total + (row.usage?.nanoAiu ?? 0), 0);
-  return running > sum ? { running, between: running - sum } : null;
+  const between = last.running - ownNanoAiu(rows.slice(0, last.index + 1));
+  return between > 0 ? { bill: ownNanoAiu(rows) + between, between } : null;
 }
 
 // All-or-nothing like the classic path (constraint 6), and unknown rather
@@ -321,7 +326,7 @@ function sessionBill(store: AgentHostSessionStoreContents | null, turns: Turn[])
   if (gap === null) {
     return { cost: sum };
   }
-  const sessionTotalAiCredits = nanoAiuToAiCredits(gap.running);
+  const sessionTotalAiCredits = nanoAiuToAiCredits(gap.bill);
   return {
     cost: known(sessionTotalAiCredits),
     betweenTurnsSpend: { aiCredits: nanoAiuToAiCredits(gap.between), sessionTotalAiCredits, reason: AGENT_HOST_BETWEEN_TURNS_REASON },

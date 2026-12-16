@@ -17,9 +17,10 @@ import {
   type AgentHostSessionStoreContents,
 } from "./agent-host-session-builder.js";
 
-// The session bill (owner's decisions, 2026-12-16): the last valid running
-// total when it exceeds the sum of the turns, else the sum; the difference
-// is the spend between turns. Turns of 1e9 and 2e9 nanoAiu (1 and 2 AI Credits).
+// The session bill (owner's decisions, 2026-12-16, corrected after review):
+// k is the last turn with a valid running total R. The spend between turns
+// is R minus the sum of turns 0..k when positive; the bill is the sum of all
+// turns plus it. Turns of 1e9 and 2e9 nanoAiu (1 and 2 AI Credits).
 
 const catalogRow: AgentHostSessionRow = {
   id: "5b1e0c2d-2222-4b2c-9d02-bbbbbbbbbbb2",
@@ -85,10 +86,30 @@ describe("the Agent Host session bill", () => {
     expect(session.betweenTurnsSpend?.aiCredits).toBe(1);
   });
 
-  it("uses an earlier turn's running total when a later turn has none", () => {
+  it("compares an earlier turn's running total with the turns up to it, and adds the turns after it", () => {
     const session = bill(store(usage(1e9, 5e9), usage(2e9, null)));
-    expect(session.costAiCredits).toEqual({ known: true, value: 5 });
-    expect(session.betweenTurnsSpend?.aiCredits).toBe(2);
+    expect(session.costAiCredits).toEqual({ known: true, value: 7 });
+    expect(session.betweenTurnsSpend).toEqual({ aiCredits: 4, sessionTotalAiCredits: 7, reason: AGENT_HOST_BETWEEN_TURNS_REASON });
+  });
+
+  // The reader reads a malformed running total ("x", -1, a non-finite
+  // number) as null (agent-session-store.test.ts), so turn 2 has none.
+  it("skips a later turn whose running total is malformed and uses the earlier one", () => {
+    const session = bill(store(usage(1e9, 1.5e9), usage(2e9, null)));
+    expect(session.costAiCredits).toEqual({ known: true, value: 3.5 });
+    expect(session.betweenTurnsSpend).toEqual({ aiCredits: 0.5, sessionTotalAiCredits: 3.5, reason: AGENT_HOST_BETWEEN_TURNS_REASON });
+  });
+
+  it("takes no spend between turns when the earlier running total is at or below the turns up to it", () => {
+    const session = bill(store(usage(1e9, 1e9), usage(2e9, null), usage(3e9, null)));
+    expect(session.costAiCredits).toEqual({ known: true, value: 6 });
+    expect(session.betweenTurnsSpend).toBeUndefined();
+  });
+
+  it("compares a middle turn's running total with the turns up to it", () => {
+    const session = bill(store(usage(1e9, null), usage(2e9, 4e9), usage(3e9, null)));
+    expect(session.costAiCredits).toEqual({ known: true, value: 7 });
+    expect(session.betweenTurnsSpend?.aiCredits).toBe(1);
   });
 
   it("is unknown with the existing reason when any turn's cost is unknown, whatever the running total", () => {
@@ -134,7 +155,14 @@ describe("the Agent Host session bill", () => {
         const cost = session.costAiCredits.known ? session.costAiCredits.value : Number.NaN;
         const between = session.betweenTurnsSpend?.aiCredits ?? 0;
         expect(cost).toBeCloseTo(turnSum(session) + between, 9);
-        if (session.betweenTurnsSpend) expect(session.betweenTurnsSpend.sessionTotalAiCredits).toBe(cost);
+        if (session.betweenTurnsSpend) {
+          expect(session.betweenTurnsSpend.sessionTotalAiCredits).toBe(cost);
+          expect(session.betweenTurnsSpend.aiCredits).toBeGreaterThan(0);
+        }
+        // The spend between turns is R minus the turns up to k, never more.
+        const k = turns.findLastIndex(([, running]) => running !== null);
+        const expected = k < 0 ? 0 : Math.max(0, turns[k]![1]! - turns.slice(0, k + 1).reduce((sum, [own]) => sum + own, 0));
+        expect(between).toBeCloseTo(expected / 1e9, 9);
       }),
     );
     const exact = bill(store(usage(1e9, 1e9), usage(2e9, 5e9)));
