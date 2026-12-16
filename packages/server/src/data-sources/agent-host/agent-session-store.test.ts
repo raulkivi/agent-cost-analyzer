@@ -156,6 +156,7 @@ const FIXTURE_ROWS: AgentHostTurnRow[] = [
       tokens: { input: 459425, cached: 410538, output: 5271 },
       model: "gpt-6-luna",
       nanoAiu: 1285093000,
+      sessionNanoAiu: 1208465000,
     },
   },
   {
@@ -164,6 +165,7 @@ const FIXTURE_ROWS: AgentHostTurnRow[] = [
       tokens: { input: 9958897, cached: 9883132, output: 37436 },
       model: "claude-sonnet-5",
       nanoAiu: 246039490000,
+      sessionNanoAiu: 538656826500,
     },
   },
   { turnId: TURN_3, usage: null },
@@ -173,6 +175,7 @@ const FIXTURE_ROWS: AgentHostTurnRow[] = [
       tokens: { input: 466898, cached: 331673, output: 8588 },
       model: "gpt-5.3-codex",
       nanoAiu: 35494578000,
+      sessionNanoAiu: 35766346500,
     },
   },
   {
@@ -181,6 +184,7 @@ const FIXTURE_ROWS: AgentHostTurnRow[] = [
       tokens: { input: 111111, cached: 108174, output: 268 },
       model: "gpt-6-luna",
       nanoAiu: 158271500,
+      sessionNanoAiu: 2233682000,
     },
   },
 ];
@@ -244,7 +248,7 @@ describe("readAgentHostTurns", () => {
       createTurnUsageTable(db, [{ turnId: "t-1", usage: { model: "m" } }]);
 
       expect(readAgentHostTurns(db)).toEqual([
-        { turnId: "t-1", usage: { tokens: null, model: "m", nanoAiu: null } },
+        { turnId: "t-1", usage: { tokens: null, model: "m", nanoAiu: null, sessionNanoAiu: null } },
         { turnId: "t-2", usage: null },
       ]);
     });
@@ -296,8 +300,8 @@ describe("readAgentHostTurns", () => {
         }
         expect(usages.get(testCase.turnId)).toBeNull();
       }
-      expect(usages.get("t-object")).toEqual({ tokens: null, model: null, nanoAiu: null });
-      expect(usages.get("t-object-text")).toEqual({ tokens: null, model: "m", nanoAiu: null });
+      expect(usages.get("t-object")).toEqual({ tokens: null, model: null, nanoAiu: null, sessionNanoAiu: null });
+      expect(usages.get("t-object-text")).toEqual({ tokens: null, model: "m", nanoAiu: null, sessionNanoAiu: null });
     });
   });
 
@@ -470,7 +474,7 @@ describe("readAgentHostTurns", () => {
   });
 
   describe("rule 5 — nanoAiu from _meta.copilotUsage", () => {
-    it("reads copilotUsage.totalNanoAiu, ignoring the sibling figures", () => {
+    it("reads copilotUsage.totalNanoAiu and the running sessionTotalNanoAiu, ignoring directCopilotUsage", () => {
       const usage = usageFor(dir, "aiu", {
         _meta: {
           copilotUsage: { totalNanoAiu: 246039490000, sessionTotalNanoAiu: 538656826500 },
@@ -479,21 +483,47 @@ describe("readAgentHostTurns", () => {
       });
 
       expect(usage!.nanoAiu).toBe(246039490000);
+      expect(usage!.sessionNanoAiu).toBe(538656826500);
     });
 
     it("accepts 0", () => {
       expect(usageFor(dir, "aiu-zero", { _meta: { copilotUsage: { totalNanoAiu: 0 } } })!.nanoAiu).toBe(0);
     });
 
-    it("ignores sessionTotalNanoAiu and directCopilotUsage", () => {
+    it("reads neither figure from directCopilotUsage or from _meta itself", () => {
       const usage = usageFor(dir, "aiu-siblings", {
         _meta: {
           sessionTotalNanoAiu: 538656826500,
-          directCopilotUsage: { totalNanoAiu: 246039490000 },
+          directCopilotUsage: { totalNanoAiu: 246039490000, sessionTotalNanoAiu: 538656826500 },
         },
       });
 
       expect(usage!.nanoAiu).toBeNull();
+      expect(usage!.sessionNanoAiu).toBeNull();
+    });
+
+    it("reads the running total on its own, without the turn's figure", () => {
+      const usage = usageFor(dir, "aiu-running-only", { _meta: { copilotUsage: { sessionTotalNanoAiu: 1e10 } } });
+
+      expect(usage!.nanoAiu).toBeNull();
+      expect(usage!.sessionNanoAiu).toBe(1e10);
+    });
+
+    it("is null for a running total that is missing, negative, not finite or not a number", () => {
+      const db = freshDb(dir, "running-shapes");
+      const cases: UsageSeed[] = [
+        { turnId: "t-missing", usage: { _meta: { copilotUsage: { totalNanoAiu: 5 } } } },
+        { turnId: "t-negative", usage: { _meta: { copilotUsage: { totalNanoAiu: 5, sessionTotalNanoAiu: -1 } } } },
+        { turnId: "t-string", usage: { _meta: { copilotUsage: { totalNanoAiu: 5, sessionTotalNanoAiu: "5" } } } },
+        { turnId: "t-null", usage: { _meta: { copilotUsage: { totalNanoAiu: 5, sessionTotalNanoAiu: null } } } },
+        { turnId: "t-object", usage: { _meta: { copilotUsage: { totalNanoAiu: 5, sessionTotalNanoAiu: {} } } } },
+      ];
+      const usages = readCases(db, cases);
+
+      for (const testCase of cases) {
+        expect(usages.get(testCase.turnId)!.sessionNanoAiu).toBeNull();
+        expect(usages.get(testCase.turnId)!.nanoAiu).toBe(5);
+      }
     });
 
     it("is null when totalNanoAiu is missing, negative or not a number", () => {

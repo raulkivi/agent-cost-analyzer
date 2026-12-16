@@ -16,6 +16,8 @@ export interface AgentHostTurnUsage {
   tokens: AgentHostTurnTokens | null;
   model: string | null;
   nanoAiu: number | null;
+  /** the session's running total after this turn (`sessionTotalNanoAiu`); null when missing or malformed */
+  sessionNanoAiu: number | null;
 }
 
 export interface AgentHostTurnRow {
@@ -79,12 +81,14 @@ function readModel(topModel: unknown, totals: unknown): string | null {
 }
 
 // `copilotUsage` covers the turn's subagent calls too; `sessionTotalNanoAiu`
-// spans the whole session and `directCopilotUsage` only the direct calls.
-function readNanoAiu(copilot: unknown): number | null {
+// is the whole session's running total, which also counts background
+// subagent runs that kept working between turns; `directCopilotUsage`
+// covers only the direct calls and is never read.
+function readNanoAiu(copilot: unknown, field: "totalNanoAiu" | "sessionTotalNanoAiu"): number | null {
   if (!isRecord(copilot)) {
     return null;
   }
-  const total = toFiniteNumber(copilot.totalNanoAiu);
+  const total = toFiniteNumber(copilot[field]);
   return total === null || total < 0 ? null : total;
 }
 
@@ -108,7 +112,8 @@ function parseUsage(text: string | null): AgentHostTurnUsage | null {
   return {
     tokens: sumTurnTokenTotals(totals),
     model: readModel(parsed.model, totals),
-    nanoAiu: readNanoAiu(meta?.copilotUsage),
+    nanoAiu: readNanoAiu(meta?.copilotUsage, "totalNanoAiu"),
+    sessionNanoAiu: readNanoAiu(meta?.copilotUsage, "sessionTotalNanoAiu"),
   };
 }
 
