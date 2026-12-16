@@ -215,13 +215,22 @@ export type CostAmount = z.infer<typeof costAmountSchema>;
 export type CostTotal = z.infer<typeof costTotalSchema>;
 export type CostBasisTotals = z.infer<typeof costBasisTotalsSchema>;
 
-export function sumCostFigures(figures: readonly CostFigure[]): CostTotal {
+// `uncounted`: figures that add to the amounts but are no turn (spend
+// between turns), so they change neither turns nor knownTurns.
+export function sumCostFigures(figures: readonly CostFigure[], uncounted: readonly CostFigure[] = []): CostTotal {
   const byCurrency = new Map<Currency, CostAmount>();
   let knownTurns = 0;
   let usd: number | null = null;
   let estimated = false;
   let apiEquivalentTurns = 0;
   const userVersions: string[] = [];
+  for (const figure of uncounted) {
+    if (!figure.known) continue;
+    const entry = byCurrency.get(figure.currency) ?? { currency: figure.currency, amount: 0, knownTurns: 0 };
+    entry.amount += figure.amount;
+    byCurrency.set(figure.currency, entry);
+    usd = (usd ?? 0) + toUsd(figure)!;
+  }
   for (const figure of figures) {
     if (!figure.known) continue;
     knownTurns += 1;
@@ -249,7 +258,9 @@ export function sumCostFigures(figures: readonly CostFigure[]): CostTotal {
   };
 }
 
-export function costBasisTotals(rows: readonly TurnCostFigures[]): CostBasisTotals {
+// `betweenTurns`: the figures of spend between turns, added to the amounts
+// of each basis but to no turn count or coverage (sumCostFigures).
+export function costBasisTotals(rows: readonly TurnCostFigures[], betweenTurns: readonly TurnCostFigures[] = []): CostBasisTotals {
   const preferred = rows.map(preferredCostFigure);
   const preferredBasisTurns = { billed: 0, reported: 0, priced: 0, unknown: 0 };
   for (const figure of preferred) {
@@ -257,10 +268,10 @@ export function costBasisTotals(rows: readonly TurnCostFigures[]): CostBasisTota
   }
   const versions = new Set(rows.flatMap((row) => (row.priced.known ? (row.priced.priceVersionIds ?? []) : [])));
   return {
-    preferred: sumCostFigures(preferred),
-    billed: sumCostFigures(rows.map((row) => row.billed)),
-    reported: sumCostFigures(rows.map((row) => row.reported)),
-    priced: sumCostFigures(rows.map((row) => row.priced)),
+    preferred: sumCostFigures(preferred, betweenTurns.map(preferredCostFigure)),
+    billed: sumCostFigures(rows.map((row) => row.billed), betweenTurns.map((row) => row.billed)),
+    reported: sumCostFigures(rows.map((row) => row.reported), betweenTurns.map((row) => row.reported)),
+    priced: sumCostFigures(rows.map((row) => row.priced), betweenTurns.map((row) => row.priced)),
     preferredBasisTurns,
     priceVersionIds: [...versions].sort(),
     conversion: AI_CREDIT_CONVERSION_NOTE,

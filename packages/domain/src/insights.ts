@@ -127,6 +127,11 @@ export const insightTurnRowSchema = z.object({
   cost: turnCostFiguresSchema.optional(),
   // Step 10.19: present only for turns that ran subagents.
   lines: z.array(costLineSchema).optional(),
+  // The session's spend between turns (Agent Host), not a turn: at most one
+  // per session, keyed `<sessionKey>:between`. Money totals count it; turn
+  // counts, coverage, token measures and rankings of turns leave it out
+  // (isTurnRow). Absent on every turn row.
+  betweenTurns: z.literal(true).optional(),
 }).superRefine(checkAttribution);
 
 export type InsightTurnRow = z.infer<typeof insightTurnRowSchema>;

@@ -141,6 +141,10 @@ export const sessionCostSchema = z.object({
       cost: turnCostFiguresSchema.optional(),
     })
     .optional(),
+  // Agent Host: the AI Credits spent between turns, included in totals.aiCredits
+  // and cost but in no turn (knownTurns, turns and topTurns leave it out).
+  // Absent: nothing between turns.
+  betweenTurns: z.object({ aiCredits: z.number().positive(), reason: z.string().min(1) }).optional(),
   unavailableReasons: z.array(z.string()),
 });
 
@@ -214,6 +218,10 @@ export const costRollupSchema = z.object({
   byChannel: z.array(costGroupSchema),
   // Step 15.6: Copilot's billed AI Credits against the price book, per model and month.
   reconciliation: z.array(costReconciliationRowSchema),
+  // Agent Host: the AI Credits spent between turns, over how many sessions;
+  // included in the money totals, left out of turnCount and turn coverage.
+  // Absent: none.
+  betweenTurns: z.object({ aiCredits: z.number().positive(), sessions: z.number().int().positive() }).optional(),
 });
 
 export type CostRollup = z.infer<typeof costRollupSchema>;
