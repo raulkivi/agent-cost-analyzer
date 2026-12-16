@@ -383,8 +383,10 @@ function checkTotals(where: string, value: unknown, problems: string[]): number 
       seen += 1;
       const total = record as unknown as CostTotal;
       if (total.knownTurns > total.turns) problems.push(`${where}${at}: knownTurns ${total.knownTurns} > turns ${total.turns}`);
-      if (total.knownTurns === 0 && (total.amounts.length > 0 || total.usd !== null)) problems.push(`${where}${at}: nothing known but an amount (${JSON.stringify(total.amounts)}, usd ${total.usd})`);
-      for (const amount of total.amounts) if (amount.knownTurns === 0) problems.push(`${where}${at}: a ${amount.currency} amount over no known turn`);
+      // Spend between turns is money over no turn: the product marks such a total and amount with the sessions it comes from.
+      const between = (node: unknown) => typeof (node as { betweenTurnsSessions?: unknown }).betweenTurnsSessions === "number" && (node as { betweenTurnsSessions: number }).betweenTurnsSessions > 0;
+      if (total.knownTurns === 0 && !between(total) && (total.amounts.length > 0 || total.usd !== null)) problems.push(`${where}${at}: nothing known but an amount (${JSON.stringify(total.amounts)}, usd ${total.usd})`);
+      for (const amount of total.amounts) if (amount.knownTurns === 0 && !between(amount)) problems.push(`${where}${at}: a ${amount.currency} amount over no known turn`);
     }
     for (const [k, child] of Object.entries(record)) walk(child, `${at}.${k}`);
   };
