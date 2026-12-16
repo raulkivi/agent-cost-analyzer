@@ -40,8 +40,10 @@
 //     any usage lacks it; priced (§6.2): tokens x the list version in force on
 //     the turn's channel at its time, per model; Copilot in AI Credits at
 //     1 credit = $0.01. Preferred = billed, else reported, else priced.
-//   - channel (§6.3): Copilot github-copilot, Claude Code anthropic-api, pi the
-//     API of the provider it names (anthropic, openai, google); else unknown.
+//   - channel (§6.3, step 15.4 "Channels"): Copilot github-copilot, Claude Code
+//     anthropic-api, pi the API of the turn's model vendor (by model family,
+//     whatever pi calls its provider); a model of no known vendor, or of a
+//     vendor with no API channel, unknown.
 //   - cache writes (step 15.6 notes): a recorded 1-hour split is used; else
 //     Claude Code's writes are 1-hour, the others' standard; Copilot's unknown
 //     writes are inside uncached input, so a version charging writes as input
@@ -529,7 +531,27 @@ export function claudeCodeTurns(text: string, file: string): ReadTurns {
 
 // ---------------------------------------------------------------- pi reader
 
-const PI_CHANNELS: Readonly<Record<string, string>> = { anthropic: "anthropic-api", openai: "openai-api", google: "google-api" };
+// Plan step 15.4, "Channels": pi calls the model vendor's own API, so its
+// channel is that vendor's, whatever pi names its provider (a custom provider
+// can serve any vendor's model). The vendor is the model family, the id's
+// first hyphen segment after any `vendor/` prefix; the families are those the
+// bundled vendor profiles use, one vendor each. A vendor with no API channel
+// (Microsoft's `mai`) or an unknown family has none: unknown, never 0.
+const FAMILY_API_CHANNELS: ReadonlyMap<string, string> = new Map([
+  ["claude", "anthropic-api"],
+  ["gpt", "openai-api"],
+  ["gemini", "google-api"],
+  ["grok", "xai-api"],
+  ["kimi", "moonshot-api"],
+]);
+
+export function vendorApiChannelOf(model: string | null): string | null {
+  if (model === null) return null;
+  const words = model.trim().toLowerCase().split(" ").filter((word) => word !== "").join("-");
+  const id = words.slice(words.lastIndexOf("/") + 1);
+  const dash = id.indexOf("-");
+  return FAMILY_API_CHANNELS.get(dash > 0 ? id.slice(0, dash) : id) ?? null;
+}
 
 export function piTurns(text: string, file: string): ReadTurns {
   const lines = parseJsonl(text);
@@ -568,7 +590,7 @@ export function piTurns(text: string, file: string): ReadTurns {
       const cost = usage && isRecord(usage.cost) ? num(usage.cost.total) : undefined;
       reported = reported === null || cost === undefined || cost < 0 ? null : reported + cost;
     }
-    const provider = str(last?.provider);
+    const model = last ? str(last.model) ?? "unknown" : null;
     turns.push({
       provider: "pi-agent",
       session: file,
@@ -576,8 +598,8 @@ export function piTurns(text: string, file: string): ReadTurns {
       at: str(current.prompt.timestamp) ?? str(header?.timestamp),
       folder: str(header?.cwd),
       recordedRepository: null,
-      channel: provider !== null ? PI_CHANNELS[provider] ?? null : null,
-      parts: [{ model: last ? str(last.model) ?? "unknown" : null, requests: assistants.length, tokens }],
+      channel: vendorApiChannelOf(model),
+      parts: [{ model, requests: assistants.length, tokens }],
       billed: undefined,
       reported,
     });

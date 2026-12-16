@@ -29,6 +29,7 @@ import {
   projectOf,
   redactKey,
   repositoryKeyOf,
+  vendorApiChannelOf,
   versionAt,
   type BookVersion,
   type OracleTurn,
@@ -353,6 +354,47 @@ describe("piTurns (pi's own cost as reported, its provider as the channel)", () 
     expect(turns).toHaveLength(2);
     expect(turns[0]).toMatchObject({ folder: "/pi", reported: 0.75, channel: "anthropic-api", parts: [{ requests: 2, tokens: { uncached: 2, cacheRead: 6, cacheWrite: 4, output: 4 } }] });
     expect(turns[1]).toMatchObject({ reported: null, channel: null, parts: [{ model: "local:x" }] });
+  });
+
+  it("takes the channel from the model's vendor, whatever pi's provider is called", () => {
+    const custom = [
+      line({ type: "session", id: "h", timestamp: "2026-10-01T00:00:00Z", cwd: "/pi" }),
+      line({ type: "message", id: "u1", parentId: null, timestamp: "2026-10-01T00:00:01Z", message: { role: "user", content: "one" } }),
+      line({ type: "message", id: "a1", parentId: "u1", message: { role: "assistant", provider: "my-proxy", model: "claude-sonnet-5-5", usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 } } }),
+      line({ type: "message", id: "u2", parentId: "a1", timestamp: "2026-10-01T00:00:02Z", message: { role: "user", content: "two" } }),
+      line({ type: "message", id: "a2", parentId: "u2", message: { role: "assistant", provider: "openai", model: "claude-opus-5-5", usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 } } }),
+      line({ type: "message", id: "u3", parentId: "a2", timestamp: "2026-10-01T00:00:03Z", message: { role: "user", content: "three" } }),
+      line({ type: "message", id: "a3", parentId: "u3", message: { role: "assistant", provider: "my-proxy", model: "qwen-local", usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 } } }),
+    ].join("\n");
+    expect(piTurns(custom, "g.jsonl").turns.map((t) => t.channel)).toEqual(["anthropic-api", "anthropic-api", null]);
+  });
+});
+
+describe("vendorApiChannelOf (plan: pi and mitmproxy use the model vendor's API channel)", () => {
+  it("names each vendor's API channel by the model's family", () => {
+    expect(vendorApiChannelOf("claude-opus-5-5")).toBe("anthropic-api");
+    expect(vendorApiChannelOf("claude-sonnet-5-5-20261001")).toBe("anthropic-api");
+    expect(vendorApiChannelOf("gpt-6-sol")).toBe("openai-api");
+    expect(vendorApiChannelOf("gemini-4-neon")).toBe("google-api");
+    expect(vendorApiChannelOf("grok-4.7")).toBe("xai-api");
+    expect(vendorApiChannelOf("kimi-k3")).toBe("moonshot-api");
+  });
+
+  it("reads a vendor prefix, upper case, a display-style name and a bracket suffix", () => {
+    expect(vendorApiChannelOf("anthropic/claude-haiku-5.5")).toBe("anthropic-api");
+    expect(vendorApiChannelOf("GPT-6-Luna")).toBe("openai-api");
+    expect(vendorApiChannelOf("Claude Sonnet 5.5")).toBe("anthropic-api");
+    expect(vendorApiChannelOf("claude-opus-5-5[1m]")).toBe("anthropic-api");
+  });
+
+  it("gives no channel for an unrecognized model, a vendor without an API channel, or no model", () => {
+    expect(vendorApiChannelOf("qwen-local")).toBeNull();
+    expect(vendorApiChannelOf("local:x")).toBeNull();
+    expect(vendorApiChannelOf("mai-code-2")).toBeNull();
+    expect(vendorApiChannelOf("unknown")).toBeNull();
+    expect(vendorApiChannelOf("<synthetic>")).toBeNull();
+    expect(vendorApiChannelOf("")).toBeNull();
+    expect(vendorApiChannelOf(null)).toBeNull();
   });
 });
 
