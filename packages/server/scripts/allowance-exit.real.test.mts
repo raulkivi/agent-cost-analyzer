@@ -28,9 +28,9 @@
 // The Copilot CLI's event logs are read in place (the product reads only a
 // titled session's first prompt from them); a log written in the last 15
 // minutes is left out of the cross-check, which compares session.db's bill
-// (the running total when it exceeds the turns' sum) with the CLI's closing
-// total: the last shutdown or usage-checkpoint total, else the usage records'
-// sum (owner's decision 12, 2026-12-16).
+// (its turns plus what the running total holds over the turns up to its own)
+// with the CLI's closing total: the last shutdown or usage-checkpoint total,
+// else the usage records' sum (owner's decision 12, 2026-12-16).
 //
 // Checked for each reset day, in the current period and the two previous full
 // periods (D11): the state, the coverage, `used` within 0.01 AI Credits of the
@@ -525,7 +525,7 @@ const textOf = (value: unknown): string => JSON.stringify(value);
     expect(sessions.length, "no Copilot session on this machine").toBeGreaterThan(0);
   });
 
-  it("the Copilot CLI's closing total equals session.db's bill (the running total when it exceeds the turns) for each Agent Host session", () => {
+  it("the Copilot CLI's closing total equals session.db's bill (the turns plus the running total's excess) for each Agent Host session", () => {
     const c = host.logCheck;
     const sources: readonly ClosingSource[] = ["shutdown", "checkpoint", "records"];
     const bySource = sources.map((source) => `${source} ${c.agree[source]} agree, ${c.differ.filter((d) => d.source === source).length} differ`).join("; ");

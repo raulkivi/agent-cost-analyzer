@@ -16,9 +16,10 @@
 // Rules, from the plan (§4.4, §4.5), not from the code:
 //   - billed only: Copilot's own AI Credits (copilotUsageNanoAiu in the debug
 //     logs, copilotUsage.totalNanoAiu in session.db and events.jsonl) / 1e9;
-//     nothing estimated; an Agent Host session's bill is its last valid
-//     running total (copilotUsage.sessionTotalNanoAiu) when that exceeds the
-//     sum of its turns, else the sum (owner's decisions 2026-12-16);
+//     nothing estimated; an Agent Host session's bill is the sum of its turns
+//     plus max(0, R - the sum of turns 0..k), R being the last valid running
+//     total (copilotUsage.sessionTotalNanoAiu), on turn k (owner's decisions
+//     2026-12-16);
 //   - whole-session known (constraint 6, https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/monthly-allowance.md D7): one turn
 //     or request without billed credits makes the session unknown, never a
 //     partial sum; a classic session's turns are its store rows plus any
@@ -28,7 +29,7 @@
 //     without a readable start counts in no period;
 //   - the period: from the reset day of this month, or of the last month
 //     before the reset day, to the same day a month later.
-import { agentHostRunningTotal, agentHostTurns, alignLogTurns, isTurnRow, type AgentHostStoreTurn } from "./cost-by-project-oracle.mjs";
+import { agentHostBillNano, agentHostTurns, alignLogTurns, isTurnRow, type AgentHostStoreTurn } from "./cost-by-project-oracle.mjs";
 import type { RawLine } from "./savings-oracle.mjs";
 import { classifySubagentFileName, parseJsonlLines, summarizeSession } from "./subagent-spend-lib.mjs";
 
@@ -50,7 +51,7 @@ export interface OracleSession {
   harness: Harness;
   startMs: number | null; // null: no readable start, so in no period
   billed: number | null; // AI Credits; null: unknown, never 0
-  // Agent Host: the AI Credits billed between turns (running total - sum of turns); absent: none.
+  // Agent Host: the AI Credits billed between turns (R - the turns up to R's); absent: none.
   betweenTurns?: number;
   unknownBecause: UnknownReason | null;
 }
@@ -163,11 +164,10 @@ export function agentHostSession(input: AgentHostInput): OracleSession | null {
   const { turns } = agentHostTurns({ session: { id: input.id, startedAt: startMs === null ? "" : new Date(startMs).toISOString(), folder: null }, storeTurns: input.storeTurns, events: null });
   const own = turns.filter(isTurnRow);
   if (own.some((t) => typeof t.billed !== "number")) return { ...base, billed: null, unknownBecause: "turn-without-credits" };
-  // The V4 oracle adds the between-turns row only when the running total exceeds the
-  // turns' sum (compared in nanoAiu): the bill is then that total, divided once.
-  const between = turns.find((t) => !isTurnRow(t));
-  if (between) return { ...base, billed: agentHostRunningTotal(input.storeTurns)! / NANO_PER_AI_CREDIT, betweenTurns: between.billed as number, unknownBecause: null };
-  return { ...base, billed: own.reduce((sum, t) => sum + (t.billed as number), 0), unknownBecause: null };
+  // Summed in nanoAiu and divided once, so the bill matches the store's figures exactly.
+  const bill = agentHostBillNano(input.storeTurns)!;
+  const billed = bill.billedNano / NANO_PER_AI_CREDIT;
+  return bill.betweenNano === null ? { ...base, billed, unknownBecause: null } : { ...base, billed, betweenTurns: bill.betweenNano / NANO_PER_AI_CREDIT, unknownBecause: null };
 }
 
 // The Copilot CLI's own record of the same spend (owner's decision 12, 2026-12-16).

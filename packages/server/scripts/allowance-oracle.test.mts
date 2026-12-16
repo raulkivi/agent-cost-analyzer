@@ -188,35 +188,39 @@ describe("agentHostSession (session.db's turn_usage, read raw)", () => {
   });
 });
 
-// Owner's decisions 2026-12-16: the bill is the last valid running total when it exceeds the
-// sum of the turns (background runs between turns), else the sum; compared in integer nanoAiu.
+// Owner's decisions 2026-12-16 (refined): R is the last valid running total in row order, on
+// turn k; the amount between turns is max(0, R - sum of turns 0..k); the bill is the sum of all
+// turns plus that amount. Compared in integer nanoAiu.
 describe("agentHostSession: the store's running total (sessionTotalNanoAiu)", () => {
   const billOf = (...storeTurns: ReturnType<typeof storeTurn>[]) => agentHostSession({ id: "h1", startTimeMs: START, storeTurns });
+  const known = (billed: number) => ({ id: "h1", harness: "agent-host", startMs: START, billed, unknownBecause: null });
 
-  it("bills the running total when it exceeds the sum of the turns, and names the difference", () => {
-    expect(billOf(storeTurn("t1", 1e9), storeTurn("t2", 2e9, 5e9))).toEqual({ id: "h1", harness: "agent-host", startMs: START, billed: 5, betweenTurns: 2, unknownBecause: null });
+  it("on the last turn: bills the running total when it exceeds the sum of the turns, and names the difference", () => {
+    expect(billOf(storeTurn("t1", 1e9), storeTurn("t2", 2e9, 5e9))).toEqual({ ...known(5), betweenTurns: 2 });
   });
 
-  it("bills the sum when the running total is below it, equal to it or missing", () => {
-    for (const running of [2_999_999_000, 3e9, undefined]) {
-      const session = billOf(storeTurn("t1", 1e9), storeTurn("t2", 2e9, running));
-      expect(session, String(running)).toEqual({ id: "h1", harness: "agent-host", startMs: START, billed: 3, unknownBecause: null });
-    }
+  it("on the last turn: bills the sum when the running total is below it, equal to it or missing", () => {
+    for (const running of [2_999_999_000, 3e9, undefined]) expect(billOf(storeTurn("t1", 1e9), storeTurn("t2", 2e9, running)), String(running)).toEqual(known(3));
   });
 
   it("counts a difference of one nanoAiu", () => {
     expect(billOf(storeTurn("t1", 1e9), storeTurn("t2", 2e9, 3_000_000_001))).toMatchObject({ billed: 3_000_000_001 / 1e9, betweenTurns: 1e-9 });
   });
 
+  it("on an earlier turn: compares it with the turns up to that one and adds the later turns", () => {
+    expect(billOf(storeTurn("t1", 1e9, 5e9), storeTurn("t2", 2e9))).toEqual({ ...known(7), betweenTurns: 4 });
+    expect(billOf(storeTurn("t1", 1e9, 999_999_999), storeTurn("t2", 2e9))).toEqual(known(3));
+    expect(billOf(storeTurn("t1", 1e9, 1e9), storeTurn("t2", 2e9))).toEqual(known(3));
+  });
+
   it("takes the last valid running total in row order, not the largest", () => {
-    expect(billOf(storeTurn("t1", 1e9, 5e9), storeTurn("t2", 2e9))).toMatchObject({ billed: 5 });
-    expect(billOf(storeTurn("t1", 1e9, 6e9), storeTurn("t2", 2e9, 4e9))).toMatchObject({ billed: 4 });
+    expect(billOf(storeTurn("t1", 1e9, 6e9), storeTurn("t2", 2e9, 4e9))).toEqual({ ...known(4), betweenTurns: 1 });
   });
 
   it("ignores a negative, non-number or non-finite running total and falls back to the last valid earlier one", () => {
-    for (const bad of [-1, "5000000000", Infinity, null]) {
-      expect(billOf(storeTurn("t1", 1e9), storeTurn("t2", 2e9, bad)), String(bad)).toEqual({ id: "h1", harness: "agent-host", startMs: START, billed: 3, unknownBecause: null });
-      expect(billOf(storeTurn("t1", 1e9, 4e9), storeTurn("t2", 2e9, bad)), String(bad)).toMatchObject({ billed: 4, betweenTurns: 1 });
+    for (const bad of [-1, "x", "5000000000", Infinity, null]) {
+      expect(billOf(storeTurn("t1", 1e9), storeTurn("t2", 2e9, bad)), String(bad)).toEqual(known(3));
+      expect(billOf(storeTurn("t1", 1e9, 1.5e9), storeTurn("t2", 2e9, bad)), String(bad)).toEqual({ ...known(3.5), betweenTurns: 0.5 });
     }
   });
 

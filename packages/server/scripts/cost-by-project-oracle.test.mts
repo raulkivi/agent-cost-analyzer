@@ -11,6 +11,7 @@ import {
   BETWEEN_TURNS_MODEL,
   addTurn,
   agentHostCatalogIdOf,
+  agentHostBillNano,
   agentHostCatalogSessions,
   agentHostRunningTotal,
   agentHostTurns,
@@ -508,9 +509,10 @@ describe("agentHostTurns (VS Code's Agent Host: session.db turns, the CLI's even
   });
 });
 
-// Owner's decisions 2026-12-16: the store's running total (sessionTotalNanoAiu) bills a session
-// when it exceeds the sum of the turns; the difference is one "between turns" row per session.
-describe("agentHostRunningTotal and the between-turns row", () => {
+// Owner's decisions 2026-12-16 (refined): R is the last valid running total (sessionTotalNanoAiu)
+// in row order, on turn k; max(0, R - sum of turns 0..k) was spent between turns, one row per
+// session; the bill is the sum of all turns plus that amount.
+describe("agentHostRunningTotal, agentHostBillNano and the between-turns row", () => {
   const session = { id: "h", startedAt: "2026-10-01T00:00:00.000Z", folder: "/w" };
   // running: undefined leaves it out; Infinity writes the JSON literal 1e999 (non-finite once parsed).
   const row = (id: string, nano: number | null, running?: unknown, eventId: string | null = null) => {
@@ -524,19 +526,36 @@ describe("agentHostRunningTotal and the between-turns row", () => {
   ];
   const turnsOf = (storeTurns: ReturnType<typeof row>[], withEvents = true) => agentHostTurns({ session, storeTurns, events: withEvents ? events : null }).turns;
 
-  it("is the last valid running total in row order, in nanoAiu, not the largest", () => {
-    expect(agentHostRunningTotal([row("a", 1e9, 6e9), row("b", 2e9, 4e9)])).toBe(4e9);
-    expect(agentHostRunningTotal([row("a", 1e9, 5e9), row("b", 2e9)])).toBe(5e9);
+  it("is the last valid running total in row order, in nanoAiu, with its turn; not the largest", () => {
+    expect(agentHostRunningTotal([row("a", 1e9, 6e9), row("b", 2e9, 4e9)])).toEqual({ nanoAiu: 4e9, turnIndex: 1 });
+    expect(agentHostRunningTotal([row("a", 1e9, 5e9), row("b", 2e9)])).toEqual({ nanoAiu: 5e9, turnIndex: 0 });
     expect(agentHostRunningTotal([row("a", 1e9), row("b", 2e9)])).toBeNull();
     expect(agentHostRunningTotal([])).toBeNull();
     expect(agentHostRunningTotal([{ id: "a", event_id: null, usage: null }, { id: "b", event_id: null, usage: "not json" }])).toBeNull();
   });
 
   it("ignores a negative, non-number or non-finite running total", () => {
-    for (const bad of [-1, "5000000000", Infinity, null]) {
+    for (const bad of [-1, "x", "5000000000", Infinity, null]) {
       expect(agentHostRunningTotal([row("a", 1e9), row("b", 2e9, bad)]), String(bad)).toBeNull();
-      expect(agentHostRunningTotal([row("a", 1e9, 4e9), row("b", 2e9, bad)]), String(bad)).toBe(4e9);
+      expect(agentHostRunningTotal([row("a", 1e9, 4e9), row("b", 2e9, bad)]), String(bad)).toEqual({ nanoAiu: 4e9, turnIndex: 0 });
     }
+  });
+
+  it("bills the turns plus what the running total holds over the turns up to its own (nanoAiu)", () => {
+    // On the last turn.
+    expect(agentHostBillNano([row("a", 1e9), row("b", 2e9, 5e9)])).toEqual({ billedNano: 5e9, betweenNano: 2e9 });
+    expect(agentHostBillNano([row("a", 1e9), row("b", 2e9, 3_000_000_001)])).toEqual({ billedNano: 3_000_000_001, betweenNano: 1 });
+    for (const running of [2_999_999_000, 3e9, undefined]) expect(agentHostBillNano([row("a", 1e9), row("b", 2e9, running)]), String(running)).toEqual({ billedNano: 3e9, betweenNano: null });
+    // On an earlier turn: compared with the turns up to it; the later turns are added.
+    expect(agentHostBillNano([row("a", 1e9, 5e9), row("b", 2e9)])).toEqual({ billedNano: 7e9, betweenNano: 4e9 });
+    for (const bad of [-1, "x", Infinity]) expect(agentHostBillNano([row("a", 1e9, 1.5e9), row("b", 2e9, bad)]), String(bad)).toEqual({ billedNano: 3.5e9, betweenNano: 0.5e9 });
+    expect(agentHostBillNano([row("a", 1e9, 1e9), row("b", 2e9)])).toEqual({ billedNano: 3e9, betweenNano: null });
+    expect(agentHostBillNano([row("a", 1e9, 999_999_999), row("b", 2e9)])).toEqual({ billedNano: 3e9, betweenNano: null });
+  });
+
+  it("has no bill with zero turns or a turn without billed AI Credits", () => {
+    expect(agentHostBillNano([])).toBeNull();
+    expect(agentHostBillNano([row("a", null), row("b", 2e9, 1e10)])).toBeNull();
   });
 
   it("adds one between-turns row for the difference, dated at the last turn, with no tokens and the placeholder model", () => {
@@ -569,8 +588,10 @@ describe("agentHostRunningTotal and the between-turns row", () => {
     for (const running of [2_999_999_000, 3e9, undefined, -1, "5000000000", Infinity]) expect(turnsOf([row("a", 1e9), row("b", 2e9, running)]), String(running)).toHaveLength(2);
   });
 
-  it("uses an earlier turn's running total when the last one's isn't valid", () => {
-    expect(turnsOf([row("a", 1e9, 4e9), row("b", 2e9, -1)])[2]).toMatchObject({ billed: 1, betweenTurns: true });
+  it("uses an earlier turn's running total when the last one's isn't valid, against the turns up to it, still dated at the last turn", () => {
+    expect(turnsOf([row("a", 1e9, 4e9, "u1"), row("b", 2e9, -1, "u2")])[2]).toMatchObject({ billed: 3, betweenTurns: true, at: "2026-10-02T10:00:00Z" });
+    expect(turnsOf([row("a", 1e9, 1.5e9), row("b", 2e9, "x")])[2]).toMatchObject({ billed: 0.5, betweenTurns: true });
+    expect(turnsOf([row("a", 1e9, 1e9), row("b", 2e9)])).toHaveLength(2);
   });
 
   it("adds no row when a turn's cost is unknown (all or nothing)", () => {

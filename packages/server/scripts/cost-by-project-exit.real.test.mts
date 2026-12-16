@@ -668,7 +668,7 @@ const SESSION_TITLE_AT = /\.provenance\.sessions\.\d+\.title$/;
     const between = hostRows.filter((a) => !isTurnRow(a.turn));
     const credits = (rows: Attributed[]) => rows.reduce((s, a) => s + (a.turn.billed ?? 0), 0);
     say(`Copilot Agent Host: ${counts.agentHost.sessions} sessions, ${counts.agentHost.turns} turns, ${round(credits(hostTurns))} AI Credits on ${hostTurns.filter((a) => typeof a.turn.billed === "number").length} turns (${agentHostRaw.live} stores or logs written in the last 15 minutes)`);
-    say(`  between turns (the running total over the turns' sum, one row per session, no turn): ${between.length} sessions, ${round(credits(between))} AI Credits`);
+    say(`  between turns (the running total over the turns up to its own, one row per session, no turn): ${between.length} sessions, ${round(credits(between))} AI Credits`);
     const keys = new Set(attributed.map((a) => a.key).filter((key) => key !== null));
     say(`oracle: ${keys.size} repository keys (${attributed.filter((a) => a.key === null).length} unattributed turns); projects: A ${projects[0]!.members.length} repositories, B ${projects[1]!.members.length} (ids ${projects.flatMap((p) => p.members.map((m) => tag(m.repository))).join(", ")})`);
     expect(counts.claude.turns + counts.copilot.turns + counts.pi.turns, "no turn in the window").toBeGreaterThan(0);

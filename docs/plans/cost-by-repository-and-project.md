@@ -2233,11 +2233,13 @@ of `claude-subagent-runs-oracle.mts`). It reads:
   an agent's) in the Copilot CLI's `~/.copilot/session-state/<sdk id>/events.jsonl`;
   billed `copilotUsage.totalNanoAiu` / 1e9; cache writes known only when the
   turn's usage records sum to its totals and each reports them; when every turn
-  is billed and the last valid running total (`copilotUsage.sessionTotalNanoAiu`,
-  a finite number >= 0, in row order) exceeds the turns' sum in nanoAiu, one
-  more row per session holds the difference, spent between turns: counted in
-  money totals, left out of turn counts, coverage, `explain_cost_change` and
-  the statement's coverage (owner's decisions, 2026-12-16);
+  is billed, let k be the last turn (row order) with a valid running total R
+  (`copilotUsage.sessionTotalNanoAiu`, a finite number >= 0): max(0, R - the
+  sum of turns 0..k), in nanoAiu, was spent between turns, and the session's
+  bill is the sum of all its turns plus that amount. A positive amount is one
+  more row per session, dated at the last turn: counted in money totals, left
+  out of turn counts, coverage, `explain_cost_change` and the statement's
+  coverage (owner's decisions, 2026-12-16);
 - figures: billed `copilotUsageNanoAiu` / 1e9; reported pi `cost.total`; priced
   tokens × the list version in force on the turn's channel at its time, from the
   price-book JSON (Claude Code writes at the 1-hour rate unless split, Copilot's

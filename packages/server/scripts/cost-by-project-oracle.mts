@@ -27,9 +27,9 @@
 //     the Copilot CLI event log's user.message with the row's event id, its
 //     cache writes from that turn's usage records when they add up to the
 //     totals. When every turn is billed and the last valid running total
-//     (sessionTotalNanoAiu) exceeds their sum, the difference is one more
-//     row, between turns: counted in money, never as a turn (owner's
-//     decisions 2026-12-16).
+//     (sessionTotalNanoAiu, on turn k) exceeds the sum of turns 0..k, the
+//     difference is one more row, between turns: counted in money, never as
+//     a turn (owner's decisions 2026-12-16).
 //   - Claude Code subagent runs (C15, plan https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/claude-code-subagents.md): a turn
 //     also holds the runs its Agent calls started, each a part on its own model
 //     (claude-subagent-runs-oracle.mts has the placement, fork-copy and unknown
@@ -809,22 +809,28 @@ function hostUsage(text: string | null): HostUsage | null {
   return { totals, model: str(parsed.model) ?? (entries[0] ? str(entries[0].model) : null), nano: nanoOf(usage.totalNanoAiu), running: nanoOf(usage.sessionTotalNanoAiu) };
 }
 
-// The last valid running total in row order (not the largest), in nanoAiu; null: none.
-export function agentHostRunningTotal(storeTurns: readonly AgentHostStoreTurn[]): number | null {
-  let running: number | null = null;
-  for (const row of storeTurns) running = hostUsage(row.usage)?.running ?? running;
-  return running;
+// The last valid running total in row order (not the largest), in nanoAiu, and the
+// index of the turn that carries it; null: none.
+export function agentHostRunningTotal(storeTurns: readonly AgentHostStoreTurn[]): { nanoAiu: number; turnIndex: number } | null {
+  let last: { nanoAiu: number; turnIndex: number } | null = null;
+  storeTurns.forEach((row, turnIndex) => {
+    const running = hostUsage(row.usage)?.running ?? null;
+    if (running !== null) last = { nanoAiu: running, turnIndex };
+  });
+  return last;
 }
 
-// Background subagent runs keep spending between turns: the running total then exceeds the
-// sum of the turns, and the difference belongs to no turn. Compared in nanoAiu; any unknown
-// turn leaves nothing to compare (all or nothing).
-function betweenTurnsNano(storeTurns: readonly AgentHostStoreTurn[]): number | null {
+// Background subagent runs keep spending between turns, so a running total R on turn k can
+// exceed the turns 0..k: max(0, R - their sum) belongs to no turn. The bill is every turn
+// plus that amount, in nanoAiu. null: no turn, or one without billed AI Credits (all or
+// nothing); betweenNano null: nothing between turns.
+export function agentHostBillNano(storeTurns: readonly AgentHostStoreTurn[]): { billedNano: number; betweenNano: number | null } | null {
   const nanos = storeTurns.map((row) => hostUsage(row.usage)?.nano ?? null);
   if (nanos.length === 0 || nanos.some((n) => n === null)) return null;
+  const sumOf = (rows: readonly (number | null)[]) => rows.reduce<number>((s, n) => s + n!, 0);
   const running = agentHostRunningTotal(storeTurns);
-  const sum = nanos.reduce<number>((s, n) => s + n!, 0);
-  return running !== null && running > sum ? running - sum : null;
+  const over = running === null ? 0 : running.nanoAiu - sumOf(nanos.slice(0, running.turnIndex + 1));
+  return { billedNano: sumOf(nanos) + Math.max(0, over), betweenNano: over > 0 ? over : null };
 }
 
 const count = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null);
@@ -887,7 +893,7 @@ export function agentHostTurns(input: { session: AgentHostSession; storeTurns: r
       reported: undefined,
     };
   });
-  const between = betweenTurnsNano(input.storeTurns);
+  const between = agentHostBillNano(input.storeTurns)?.betweenNano ?? null;
   if (between !== null) {
     turns.push({
       provider: "vscode",
