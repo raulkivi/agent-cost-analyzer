@@ -18,6 +18,7 @@ const exportsMap = pkg.exports ?? {};
 const REQUIRED: string[] = [
   "./lib/ai-credits-usd",
   "./lib/format-ai-credits",
+  "./lib/between-turns-text",
   "./lib/cost/cost-format",
   "./ui/Tag",
   "./ui/StatTile",

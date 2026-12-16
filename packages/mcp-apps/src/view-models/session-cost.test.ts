@@ -284,3 +284,17 @@ describe("toSessionCostViewModel without AI Credits", () => {
     expect(tiles).not.toHaveProperty("pricedCost");
   });
 });
+
+describe("toSessionCostViewModel between-turns note", () => {
+  const reason = "Background subagent runs kept working between turns; the session's running total counts their AI Credits, but no turn does.";
+
+  it("carries the amount and the data's reason when the session spent AI Credits between turns", () => {
+    const vm = toSessionCostViewModel(sessionCost({ betweenTurns: { aiCredits: 2, reason } }));
+    expect(vm.betweenTurnsNote).toBe(`2.00 AI Credits between turns. ${reason}`);
+  });
+
+  it("has no note, and no 0, when the field is absent", () => {
+    const vm = toSessionCostViewModel(sessionCost());
+    expect(vm.betweenTurnsNote).toBeUndefined();
+  });
+});
