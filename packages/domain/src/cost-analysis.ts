@@ -249,7 +249,8 @@ export function bucketsBetween(from: string, to: string, bucket: CostBucket): Bu
 // amount at 1 AI Credit = $0.01 (the caller states the conversion).
 export function costInCurrency(total: CostTotal, currency: CostCurrencyChoice): CostTotal {
   if (currency === "native") return total;
-  return { ...total, amounts: total.usd === null ? [] : [{ currency: "USD", amount: total.usd, knownTurns: total.knownTurns }] };
+  const between = total.betweenTurnsSessions !== undefined ? { betweenTurnsSessions: total.betweenTurnsSessions } : {};
+  return { ...total, amounts: total.usd === null ? [] : [{ currency: "USD", amount: total.usd, knownTurns: total.knownTurns, ...between }] };
 }
 
 const CURRENCIES: readonly Currency[] = ["AI_CREDITS", "USD"];
@@ -258,12 +259,22 @@ export function addCostTotals(a: CostTotal, b: CostTotal): CostTotal {
   const amounts = CURRENCIES.flatMap((currency): CostAmount[] => {
     const parts = [...a.amounts, ...b.amounts].filter((amount) => amount.currency === currency);
     if (parts.length === 0) return [];
-    return [{ currency, amount: parts.reduce((sum, part) => sum + part.amount, 0), knownTurns: parts.reduce((sum, part) => sum + part.knownTurns, 0) }];
+    const between = parts.reduce((sum, part) => sum + (part.betweenTurnsSessions ?? 0), 0);
+    return [
+      {
+        currency,
+        amount: parts.reduce((sum, part) => sum + part.amount, 0),
+        knownTurns: parts.reduce((sum, part) => sum + part.knownTurns, 0),
+        ...(between > 0 ? { betweenTurnsSessions: between } : {}),
+      },
+    ];
   });
   const userPriceVersionIds = unionSorted([...(a.userPriceVersionIds ?? []), ...(b.userPriceVersionIds ?? [])]);
+  const betweenTurnsSessions = (a.betweenTurnsSessions ?? 0) + (b.betweenTurnsSessions ?? 0);
   return {
     turns: a.turns + b.turns,
     knownTurns: a.knownTurns + b.knownTurns,
+    ...(betweenTurnsSessions > 0 ? { betweenTurnsSessions } : {}),
     amounts,
     usd: a.usd === null && b.usd === null ? null : (a.usd ?? 0) + (b.usd ?? 0),
     estimated: a.estimated || b.estimated,

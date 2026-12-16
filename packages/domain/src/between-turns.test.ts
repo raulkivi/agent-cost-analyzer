@@ -9,6 +9,8 @@ import {
   modelDisplayName,
 } from "./between-turns.js";
 import { costBasisTotals, sumCostFigures, type TurnCostFigures } from "./cost-figure.js";
+import { addCostTotals, costInCurrency } from "./cost-analysis.js";
+import { costTotalSchema } from "./cost-figure.js";
 import { costRollupSchema, sessionCostSchema } from "./cost.js";
 import { insightTurnRowSchema } from "./insights.js";
 import { sessionSchema } from "./session.js";
@@ -146,16 +148,49 @@ describe("money between turns in cost totals", () => {
 
   it("sumCostFigures adds uncounted figures to the amounts, not to the turns", () => {
     const total = sumCostFigures([billed(1), billed(2)], [billed(2)]);
-    expect(total.amounts).toEqual([{ currency: "AI_CREDITS", amount: 5, knownTurns: 2 }]);
+    expect(total.amounts).toEqual([{ currency: "AI_CREDITS", amount: 5, knownTurns: 2, betweenTurnsSessions: 1 }]);
     expect(total.usd).toBeCloseTo(0.05, 12);
     expect(total.turns).toBe(2);
     expect(total.knownTurns).toBe(2);
+  });
+
+  it("sumCostFigures names how many between-turns amounts a total holds, in the total and in each amount", () => {
+    const total = sumCostFigures([billed(1), billed(2)], [billed(2)]);
+    expect(total.betweenTurnsSessions).toBe(1);
+    expect(total.amounts[0]!.betweenTurnsSessions).toBe(1);
+    expect(sumCostFigures([billed(1)]).betweenTurnsSessions).toBeUndefined();
+    expect(sumCostFigures([billed(1)]).amounts[0]!.betweenTurnsSessions).toBeUndefined();
+  });
+
+  it("a total that holds only a between-turns amount says so: no turn, an amount, and its between-turns count", () => {
+    const total = costTotalSchema.parse(sumCostFigures([], [billed(2)]));
+    expect(total).toEqual({
+      turns: 0,
+      knownTurns: 0,
+      betweenTurnsSessions: 1,
+      amounts: [{ currency: "AI_CREDITS", amount: 2, knownTurns: 0, betweenTurnsSessions: 1 }],
+      usd: 0.02,
+      estimated: false,
+      apiEquivalentTurns: 0,
+    });
+  });
+
+  it("addCostTotals and costInCurrency carry the between-turns count", () => {
+    const a = sumCostFigures([billed(1)], [billed(2)]);
+    const b = sumCostFigures([billed(3)], [billed(4)]);
+    const sum = addCostTotals(a, b);
+    expect(sum.betweenTurnsSessions).toBe(2);
+    expect(sum.amounts).toEqual([{ currency: "AI_CREDITS", amount: 10, knownTurns: 2, betweenTurnsSessions: 2 }]);
+    expect(addCostTotals(sumCostFigures([billed(1)]), sumCostFigures([billed(1)])).betweenTurnsSessions).toBeUndefined();
+    const usd = costInCurrency(a, "usd");
+    expect(usd.amounts).toEqual([{ currency: "USD", amount: 0.03, knownTurns: 1, betweenTurnsSessions: 1 }]);
   });
 
   it("sumCostFigures leaves an unknown uncounted figure out and never counts it", () => {
     const total = sumCostFigures([billed(1)], [unknown]);
     expect(total.amounts).toEqual([{ currency: "AI_CREDITS", amount: 1, knownTurns: 1 }]);
     expect(total.turns).toBe(1);
+    expect(total.betweenTurnsSessions).toBeUndefined();
   });
 
   it("costBasisTotals adds the between-turns figures to preferred and billed only, with turn coverage", () => {

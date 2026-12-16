@@ -174,6 +174,10 @@ export const costAmountSchema = z.object({
   currency: currencySchema,
   amount: z.number().nonnegative(),
   knownTurns: z.number().int().nonnegative(),
+  // How many sessions' spend between turns (Agent Host) the amount holds:
+  // money in no turn, so an amount can be over 0 known turns only when this
+  // is set. Absent: none.
+  betweenTurnsSessions: z.number().int().positive().optional(),
 });
 
 // A total over turns, MeasureTotal-style: what is known, how many turns it
@@ -182,6 +186,10 @@ export const costTotalSchema = z
   .object({
     turns: z.number().int().nonnegative(),
     knownTurns: z.number().int().nonnegative(),
+    // How many sessions' spend between turns the amounts hold, beside the
+    // turns (they never count it); absent: none. A total of only such spend
+    // has turns 0, knownTurns 0 and an amount.
+    betweenTurnsSessions: z.number().int().positive().optional(),
     // One entry per currency present, AI Credits first.
     amounts: z.array(costAmountSchema),
     // Every known amount in USD at 1 AI Credit = $0.01; null when none is known.
@@ -224,10 +232,13 @@ export function sumCostFigures(figures: readonly CostFigure[], uncounted: readon
   let estimated = false;
   let apiEquivalentTurns = 0;
   const userVersions: string[] = [];
+  let betweenTurnsSessions = 0;
   for (const figure of uncounted) {
     if (!figure.known) continue;
+    betweenTurnsSessions += 1;
     const entry = byCurrency.get(figure.currency) ?? { currency: figure.currency, amount: 0, knownTurns: 0 };
     entry.amount += figure.amount;
+    entry.betweenTurnsSessions = (entry.betweenTurnsSessions ?? 0) + 1;
     byCurrency.set(figure.currency, entry);
     usd = (usd ?? 0) + toUsd(figure)!;
   }
@@ -247,6 +258,7 @@ export function sumCostFigures(figures: readonly CostFigure[], uncounted: readon
   return {
     turns: figures.length,
     knownTurns,
+    ...(betweenTurnsSessions > 0 ? { betweenTurnsSessions } : {}),
     amounts: CURRENCY_ORDER.flatMap((currency) => {
       const entry = byCurrency.get(currency);
       return entry ? [entry] : [];
