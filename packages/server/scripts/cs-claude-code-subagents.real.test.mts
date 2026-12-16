@@ -615,8 +615,10 @@ const textOfUser = (line: RawLine): string => {
       const expected = moved.touched.get(repo.key);
       if (expected === undefined) {
         // One frozen input: the series' session count is the list's, per repository.
+        // A cost series counts sessions by their turns, so a listed session with no
+        // turn (a log with no user message) is in the list and in no series.
         strictBySessions += 1;
-        const members = rows.filter((r) => sessionRepo.get(r.id) === repo.key);
+        const members = rows.filter((r) => sessionRepo.get(r.id) === repo.key && r.oracle.turns.length > 0);
         listedMembers += members.length;
         if (series.sessions !== members.length) {
           sessionListsDiffer += 1;
