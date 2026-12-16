@@ -5,6 +5,7 @@ import {
   BETWEEN_TURNS_MODEL_ID,
   BETWEEN_TURNS_MODEL_NAME,
   betweenTurnsSpendSchema,
+  holdsBetweenTurns,
   isTurnRow,
   modelDisplayName,
 } from "./between-turns.js";
@@ -63,6 +64,15 @@ describe("isTurnRow", () => {
     expect(isTurnRow({})).toBe(true);
     expect(isTurnRow({ betweenTurns: undefined })).toBe(true);
     expect(isTurnRow({ betweenTurns: true })).toBe(false);
+  });
+});
+
+describe("holdsBetweenTurns", () => {
+  it("is true only for a total or coverage that holds a session's spend between turns", () => {
+    expect(holdsBetweenTurns({ betweenTurnsSessions: 1 })).toBe(true);
+    expect(holdsBetweenTurns({})).toBe(false);
+    expect(holdsBetweenTurns({ betweenTurnsSessions: undefined })).toBe(false);
+    expect(holdsBetweenTurns({ betweenTurnsSessions: 0 })).toBe(false);
   });
 });
 

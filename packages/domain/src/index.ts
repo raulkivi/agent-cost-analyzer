@@ -139,6 +139,7 @@ export {
   BETWEEN_TURNS_MODEL_ID,
   BETWEEN_TURNS_MODEL_NAME,
   betweenTurnsSpendSchema,
+  holdsBetweenTurns,
   isTurnRow,
   modelDisplayName,
   type BetweenTurnsSpend,

@@ -33,3 +33,10 @@ export function modelDisplayName(model: string): string {
 export function isTurnRow(row: { betweenTurns?: boolean }): boolean {
   return row.betweenTurns !== true;
 }
+
+// A cost total (or its coverage) of no turn can still hold a known amount:
+// a session's spend between turns. Charts draw such a total at its amount,
+// never as an idle 0.
+export function holdsBetweenTurns(total: { betweenTurnsSessions?: number | undefined }): boolean {
+  return (total.betweenTurnsSessions ?? 0) > 0;
+}

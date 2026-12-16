@@ -3,6 +3,7 @@
 import { bars, columnsOverTime, fromCoverage, type BarsModel, type ColumnsOverTimeModel } from "@agent-cost-analyzer/charts-core";
 import {
   costFigureFor,
+  holdsBetweenTurns,
   isFailedStatus,
   isTurnRow,
   splitByModel,
@@ -241,7 +242,7 @@ export function costTotalFor(rows: readonly InsightTurnRow[], basis: CostBasisCh
 
 // Each currency in its own unit, never added together: "0.50 AI Credits + $0.70".
 export function formatCostTotal(total: CostTotal): string {
-  if (total.knownTurns === 0) return "—";
+  if (total.knownTurns === 0 && !holdsBetweenTurns(total)) return "—";
   return total.amounts
     .map((amount) => (amount.currency === "AI_CREDITS" ? `${amount.amount.toFixed(2)} AI Credits` : formatUsd(amount.amount)))
     .join(" + ");

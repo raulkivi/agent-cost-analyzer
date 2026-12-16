@@ -17,7 +17,14 @@ export const UNKNOWN_COST_REASON = "no known cost for these turns";
 // unknown, never 0; one with some known is a lower bound.
 export function pointDatum(point: ChartPoint): Datum {
   const coverage = { known: point.knownTurns, total: point.turns };
-  if (point.turns === 0) return known(0, { coverage: { known: 0, total: 0 } });
+  const sessions = point.betweenTurnsSessions ?? 0;
+  if (point.turns === 0 && sessions === 0) return known(0, { coverage: { known: 0, total: 0 } });
+  // Spend between turns is a known amount even where no turn is known: each
+  // session's counts as one known item beside the turns.
+  if (sessions > 0 && point.value !== null) {
+    const withSessions = { known: point.knownTurns + sessions, total: point.turns + sessions };
+    return point.knownTurns < point.turns ? partial(point.value, { coverage: withSessions }) : known(point.value, { coverage });
+  }
   if (point.value === null || point.knownTurns === 0) return unknown(UNKNOWN_COST_REASON, { coverage: { known: 0, total: point.turns } });
   return point.knownTurns < point.turns ? partial(point.value, { coverage }) : known(point.value, { coverage });
 }

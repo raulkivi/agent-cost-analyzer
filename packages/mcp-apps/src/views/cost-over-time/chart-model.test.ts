@@ -45,6 +45,23 @@ describe("buildChart bars", () => {
   });
 });
 
+// Spend between turns (owner's decisions, 2026-12-16): a week of no turn
+// that holds a session's spend between turns has a known amount.
+describe("buildChart with spend between turns", () => {
+  const betweenOnly = { ...costTotal(2, 0, 0), betweenTurnsSessions: 1, amounts: [{ currency: "AI_CREDITS" as const, amount: 2, knownTurns: 0, betweenTurnsSessions: 1 }] };
+  const vm = vmOf([week("2026-08-03", "2026-08-09", "2026-W32", betweenOnly), week("2026-08-10", "2026-08-16", "2026-W33", costTotal(null, 0, 0))]);
+  const chart = buildChart(vm.chart.points, "AI_CREDITS", vm.markers);
+
+  it("draws the amount as a known bar, not '0 turns'", () => {
+    expect(chart.bars[0]).toMatchObject({ state: "known", value: 2 });
+    expect(chart.bars[0]?.title).toBe("Aug 3: 2.00 AI Credits");
+  });
+
+  it("keeps an idle week as '0 turns'", () => {
+    expect(chart.bars[1]).toMatchObject({ state: "empty", value: null });
+  });
+});
+
 describe("buildChart currency", () => {
   const mixed = { ...costTotal(10, 5, 5), amounts: [{ currency: "AI_CREDITS" as const, amount: 10, knownTurns: 5 }, { currency: "USD" as const, amount: 4, knownTurns: 5 }] };
   const usdOnly = usdTotal(3, 4, 4);
