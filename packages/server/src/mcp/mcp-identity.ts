@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
+import { BETWEEN_TURNS_MODEL_ID } from "@agent-cost-analyzer/domain";
+
 // What differs between the products that serve the MCP tools
 // (vscode-extension.md step 10.9): the server's name, title and description
 // and the texts that name log sources. Tool names, schemas and prompts are the same for every
@@ -40,6 +42,16 @@ export const COST_BASIS_INSTRUCTIONS = [
 // for both products.
 export const REPLAY_INSTRUCTIONS =
   "Replay on another model: replay_session (one model, per turn) and compare_models_for_session (several, totals) run a session's own request trace through another model's caching rules and prices. Their figures are Simulated, assuming the same conversation and token counts: say \"would have cost about\". Check selfCheck (the replay on the session's own model against its log) and coverage (turns not replayed, with reasons; in a VS Code Copilot Chat session, coverage.helperRequests counts the helper agents' requests it leaves out, such as the todo list and the conversation summary, whose cost stays in the measured figures) before relying on them.";
+
+// Owner's decisions, 2026-12-16: an Agent Host session is billed at its
+// running total, which can hold AI Credits no turn does. withBilling: the
+// server also serves estimate_cost and get_statement.
+export function betweenTurnsInstructions(withBilling: boolean): string {
+  const billing = withBilling
+    ? " get_statement bills it on its own line; estimate_cost leaves it out and says how much (`betweenTurnsLeftOut`)."
+    : "";
+  return `Spend between turns: in a VS Code Agent Host session, background subagent runs can keep working after a turn ends. The session is billed at its running total, so its cost and every money total include AI Credits that no turn holds: get_session_cost and get_cost_rollup name them in \`betweenTurns\`, by-model figures show them on the model "${BETWEEN_TURNS_MODEL_ID}" (Between turns), and a cost total with them has \`betweenTurnsSessions\`. Turn counts, turn coverage, token figures and rankings of turns leave them out.${billing} Replay leaves them out too: coverage.betweenTurns names them.`;
+}
 
 // Step 10.19 and C15 CS12: Copilot Chat and Claude Code subagent runs. One
 // paragraph names both products where they behave alike; a server that can't
@@ -87,6 +99,7 @@ export const STANDALONE_MCP_IDENTITY: McpIdentity = {
     COST_BASIS_INSTRUCTIONS,
     REPLAY_INSTRUCTIONS,
     subagentInstructions(true),
+    betweenTurnsInstructions(true),
     "For \"how much of my monthly allowance is left?\" use get_monthly_allowance.",
     "Billing: get_statement reads a project's statement for a period; statements are issued only in the app, never by a tool. estimate_cost gives the cost of planned work as a p50–p90 range at today's prices, never one number; with `model`, on that model, simulated by replaying the project's sessions.",
   ].join("\n\n"),

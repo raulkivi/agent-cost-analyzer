@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import type { AppSettingsStore } from "../data-sources/log-providers/app-settings.js";
-import { COST_BASIS_INSTRUCTIONS, REPLAY_INSTRUCTIONS, subagentInstructions, type McpIdentity } from "../mcp/mcp-identity.js";
+import { betweenTurnsInstructions, COST_BASIS_INSTRUCTIONS, REPLAY_INSTRUCTIONS, subagentInstructions, type McpIdentity } from "../mcp/mcp-identity.js";
 import { EXTENSION_TOOL_GROUPS, type McpServerDeps } from "../mcp/mcp-server.js";
 import { loadVendorProfiles } from "../data-sources/vendor-profiles/loader.js";
 import { createCopilotAttribution } from "./create-copilot-attribution.js";
@@ -45,6 +45,7 @@ export const COPILOT_MCP_IDENTITY: McpIdentity = {
     COST_BASIS_INSTRUCTIONS,
     REPLAY_INSTRUCTIONS,
     subagentInstructions(false),
+    betweenTurnsInstructions(false),
   ].join("\n\n"),
   logSourcesDescription: "VS Code GitHub Copilot Chat",
   providerArgDescription: 'Log provider id; only "vscode" (VS Code GitHub Copilot Chat) exists here, so this can be left out (see list_log_providers).',
