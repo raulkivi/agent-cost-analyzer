@@ -1150,6 +1150,11 @@ rule). All additions are optional, so older data still parses:
   sessions, reason }` names what an estimate leaves out. A replay's
   `coverage.betweenTurns { aiCredits, reason }` (and a comparison's
   `betweenTurns`) names what the replay leaves out.
+- `holdsBetweenTurns(total)` is true when `betweenTurnsSessions > 0`. The
+  web Dashboard's measures and charts and the MCP App views apply
+  `isTurnRow` and `holdsBetweenTurns` the same way: such a total is drawn
+  at its amount, never as an idle 0. A model group's label for the
+  placeholder is "Between turns" (`modelDisplayName`); its key stays the id.
 
 ![5. Spend between turns](diagrams/5-agent-host-between-turns-spend.drawio.svg)
 
