@@ -62,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The replay chart's direct labels, Measured and Simulated, now have a halo in the page's color, so Simulated stays legible when the hatched band of an unknown turn lies behind it.
 
 ### Fixed
+- Reading a log with very long lines is much faster. A record of many megabytes, such as a logged API request in a recent Claude Code session, made the reader copy the unfinished line again with every chunk it read; on a large log folder the cost tools could take over a minute and time out in an MCP client. The line is now joined once.
 - A Claude Code session with a subagent run whose transcript is missing no longer loses the figures and priced cost of its first turn; only the turn that started the run is unknown.
 - The Savings report's unused-tools row now lists a session that loaded the tools but made no model request in its coverage line ("This session made no model request, so its tools cost nothing."). Before, such a session was left out without a word, so the row's session count could differ from what the logs show.
 - The tool-call audit lists a subagent run that keeps going across turns once, with all its tool calls. A Copilot CLI background run that was still working when the next message arrived had one row per turn, each with part of its calls, and counted more than once in the number of runs (the app's Tool audit, `get_session_audit` and `get_audit_rollup`).
