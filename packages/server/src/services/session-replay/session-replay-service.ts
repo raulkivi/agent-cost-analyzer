@@ -310,10 +310,13 @@ function withLeftOut(
   trace: RequestTrace,
 ): ReplayCoverage {
   const subagentRuns = subagentRunsOutside(loaded);
+  // Owner's decision 10 (2026-12-16): the spend between turns is named, never replayed.
+  const between = loaded.session.betweenTurnsSpend;
   return {
     ...coverage,
     ...(subagentRuns === undefined ? {} : { subagentRuns }),
     ...(trace.helperRequests === undefined ? {} : { helperRequests: trace.helperRequests }),
+    ...(between === undefined ? {} : { betweenTurns: { aiCredits: between.aiCredits, reason: between.reason } }),
   };
 }
 
@@ -410,6 +413,7 @@ export class SessionReplayService implements SessionReplayQueries {
         measured: reference.totals.measured,
         ...(reference.coverage.subagentRuns === undefined ? {} : { subagentRuns: reference.coverage.subagentRuns }),
         ...(reference.coverage.helperRequests === undefined ? {} : { helperRequests: reference.coverage.helperRequests }),
+        ...(reference.coverage.betweenTurns === undefined ? {} : { betweenTurns: reference.coverage.betweenTurns }),
         entries: replays.map((replay) => {
           const isOwn = replay.model === ownModelId;
           return {

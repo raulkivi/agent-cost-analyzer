@@ -517,6 +517,7 @@ export {
   replayPricingSchema,
   replayTurnSchema,
   replayTotalSchema,
+  replayBetweenTurnsSchema,
   replayCoverageSchema,
   replaySubagentRunsSchema,
   replaySelfCheckSchema,
