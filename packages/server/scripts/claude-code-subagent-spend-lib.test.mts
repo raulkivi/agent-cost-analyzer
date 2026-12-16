@@ -375,6 +375,24 @@ describe("priced cost", () => {
     expect(pricedLines(unknownRun, tables({ tiers: [rates] }))).toMatchObject({ known: false });
   });
 
+  it("an unknown run placed on a turn leaves the other turns' totals known; a run that fits no turn makes the first turn unknown", () => {
+    const first = turn(null, 0, [{ id: "m1" }]);
+    const second = turn(first.last, 5, [{ id: "m2", blocks: [agentCall("c1")] }]);
+    const done = result(second.last, 6, "c1");
+    const lines = [...first.lines, ...second.lines, done];
+
+    const placed = oracleSession(input(lines, [{ agentId: "aaa", meta: { toolUseId: "c1" }, transcript: { status: "missing" } }]));
+    expect(placed.unknownKinds).toEqual(["missing"]);
+    expect(placed.turns[0]!.total.output).toBe(placed.turns[0]!.own.output);
+    expect(placed.turns[0]!.total.output).not.toBeNull();
+    expect(placed.turns[1]!.total.output).toBeNull();
+
+    // No call names it and it has no timestamp to place it by: it belongs to no turn.
+    const unplaced = oracleSession(input(first.lines, [run("zzz")]));
+    expect(unplaced.unknownKinds).toEqual(["unmatched"]);
+    expect(unplaced.turns[0]!.total.output).toBeNull();
+  });
+
   it("can't price a turn with no request: the log records no model for it", () => {
     const only = user(null, 0);
     expect(pricedLines(oracleSession(input([only])), tables({ tiers: [rates] }))).toMatchObject({ known: false });
