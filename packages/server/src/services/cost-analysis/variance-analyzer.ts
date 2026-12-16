@@ -3,6 +3,7 @@
 import {
   AI_CREDIT_CONVERSION_NOTE,
   documentedPriceChanges,
+  isTurnRow,
   splitByModel,
   unionSorted,
   USD_PER_AI_CREDIT,
@@ -197,7 +198,9 @@ function priceChangesOf(items: readonly Explained[], versions: readonly PriceBoo
 
 export function buildCostVariance(cube: CostCube, query: CostVarianceQuery, priceVersions: readonly PriceBookEntry[]): CostVariance {
   const grouping = groupingFor(query.groupBy, cube);
-  const selected = cube.rows.filter((row) => grouping.matches(row, query.id));
+  // Priced figures only: spend between turns has none, so it is no
+  // unexplained turn either.
+  const selected = cube.rows.filter((row) => isTurnRow(row) && grouping.matches(row, query.id));
   const explained: Explained[] = [];
   const unexplained: Record<Period, { turnKey: string; reason: string }[]> = { A: [], B: [] };
   for (const [period, range] of [["A", query.periodA], ["B", query.periodB]] as const) {

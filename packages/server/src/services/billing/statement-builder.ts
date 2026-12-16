@@ -4,6 +4,7 @@ import {
   AI_CREDIT_CONVERSION_NOTE,
   localDate,
   costFigureFor,
+  isTurnRow,
   preferredCostFigure,
   splitByModel,
   STATEMENT_VERSION,
@@ -73,7 +74,8 @@ function sumTokens(rows: readonly CostCubeRow[], type: (typeof TOKEN_TYPES)[numb
 }
 
 const sessionCount = (rows: readonly CostCubeRow[]) => new Set(rows.map((row) => row.sessionKey)).size;
-const turnCount = (rows: readonly CostCubeRow[]) => new Set(rows.map((row) => row.turnKey)).size;
+// Spend between turns (Agent Host) is billed on its own line but is no turn.
+const turnCount = (rows: readonly CostCubeRow[]) => new Set(rows.filter(isTurnRow).map((row) => row.turnKey)).size;
 
 // Step 10.19 (classic subagents plan §4.5): a turn with a known cost is
 // billed per model it used, each part at the turn's own basis, so a
@@ -113,6 +115,7 @@ function toLine(key: string, acc: LineAccumulator): StatementLine {
     amount: round(acc.amount),
     apiEquivalent: acc.figure.apiEquivalent === true,
     ...(priced && userPricedLine(acc.figure) ? { userPriced: true as const } : {}),
+    ...(acc.rows.every((row) => !isTurnRow(row)) ? { betweenTurns: true as const } : {}),
   };
 }
 
@@ -207,7 +210,7 @@ export function buildStatement(cube: CostCube, inputs: StatementInputs): Stateme
     fixedLines,
     totals,
     ...(userCurrency ? { userCurrency } : {}),
-    coverage: { turns: rows.length, knownTurns: rows.length - unknownReasons.size },
+    coverage: { turns: turnCount(rows), knownTurns: turnCount(rows.filter((row) => !unknownReasons.has(row))) },
     provenance: {
       appVersion: inputs.appVersion,
       priceBookHash: inputs.priceBookHash,

@@ -73,6 +73,13 @@ export const costEstimateSchema = z
     // The user-added price versions behind the figures it used (1.0 V2,
     // threat-model 5.10); omitted when none.
     userPriceVersionIds: z.array(z.string().min(1)).min(1).optional(),
+    // AI Credits spent between turns (Agent Host) in the window: billed but
+    // with no priced figure, so the estimate leaves them out and says how
+    // much. Absent: none.
+    betweenTurnsLeftOut: z
+      .object({ aiCredits: z.number().positive(), sessions: count.min(1), reason: z.string().min(1) })
+      .strict()
+      .optional(),
   })
   .superRefine((estimate, ctx) => {
     if ((estimate.range === null) !== (estimate.refusal !== undefined) || (estimate.range === null) !== (estimate.unitCost === null)) {
