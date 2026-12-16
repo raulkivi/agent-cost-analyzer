@@ -497,6 +497,11 @@ export class SessionCostView {
     return this.content.getByRole("img", { name: /per turn/ });
   }
 
+  // Agent Host: the AI Credits the total holds that no turn does, with the reason.
+  betweenTurnsNote(): Locator {
+    return this.content.getByText(/AI Credits between turns\./);
+  }
+
   topTurns(): Locator {
     return this.content.getByRole("table", { name: /^Top turns by/ });
   }
