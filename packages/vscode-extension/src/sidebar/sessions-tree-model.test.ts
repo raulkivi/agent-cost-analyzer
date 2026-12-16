@@ -206,6 +206,43 @@ describe("buildSessionsTree", () => {
       expect(today?.children[0]?.tooltip).toContain("INCL. 1.25 AI CREDITS FROM 2 SUBAGENT RUNS");
     });
 
+    it("adds the amount between turns and the data's reason to the tooltip, not to the description", () => {
+      const [today] = buildSessionsTree(
+        [
+          session({
+            id: "a",
+            startedAt: "2026-10-24T09:00:00Z",
+            costAiCredits: { known: true, value: 5 },
+            betweenTurnsSpend: { aiCredits: 2, sessionTotalAiCredits: 5, reason: "Background runs kept working." },
+          }),
+        ],
+        NOW,
+        "UTC",
+      );
+
+      expect(today?.children[0]?.description).toBe("5.00");
+      expect(today?.children[0]?.tooltip).toMatch(/\n5\.00 AI Credits\nincl\. 2\.00 AI Credits between turns\nBackground runs kept working\.$/);
+    });
+
+    it("translates the between-turns line but not the reason, which is data", () => {
+      const [today] = buildSessionsTree(
+        [session({ id: "a", startedAt: "2026-10-24T09:00:00Z", betweenTurnsSpend: { aiCredits: 2, sessionTotalAiCredits: 5, reason: "Reason as data." } })],
+        NOW,
+        "UTC",
+        T,
+      );
+
+      expect(today?.children[0]?.tooltip).toContain("INCL. 2.00 AI CREDITS BETWEEN TURNS");
+      expect(today?.children[0]?.tooltip).toContain("Reason as data.");
+    });
+
+    it("has no between-turns line, and no 0, when the session has none", () => {
+      const [today] = buildSessionsTree([session({ id: "a", startedAt: "2026-10-24T09:00:00Z" })], NOW, "UTC", T);
+
+      expect(today?.children[0]?.tooltip).not.toContain("between turns");
+      expect(today?.children[0]?.tooltip).not.toContain("0.00");
+    });
+
     it("sums only the known costs in a group and counts the unknown ones", () => {
       const [today] = buildSessionsTree(
         [

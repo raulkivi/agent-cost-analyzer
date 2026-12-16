@@ -59,3 +59,24 @@ describe("sessionKpis", () => {
     expect(sessionKpis([turnWith({})]).toolCalls).toEqual({ value: "0" });
   });
 });
+
+describe("sessionKpis with spend between turns", () => {
+  const spend = { aiCredits: 2, sessionTotalAiCredits: 5, reason: "Background subagent runs kept working between turns; the session's running total counts their AI Credits, but no turn does." };
+
+  it("adds the amount between turns to the turns' sum, so the tile shows the session total", () => {
+    const kpis = sessionKpis([turnWith({ costAiCredits: known(1) }), turnWith({ costAiCredits: known(2) })], spend);
+
+    expect(kpis.aiCredits).toEqual({ value: "5.00", note: "incl. 2.00 between turns" });
+    expect(kpis.turns).toEqual({ value: "2" });
+  });
+
+  it("is the plain sum, with no note and no 0, when nothing was spent between turns", () => {
+    expect(sessionKpis([turnWith({ costAiCredits: known(1) })]).aiCredits).toEqual({ value: "1.00" });
+  });
+
+  it("stays unknown when a turn's cost is unknown", () => {
+    const kpis = sessionKpis([turnWith({ costAiCredits: known(1) }), turnWith({ costAiCredits: unknown })], spend);
+
+    expect(kpis.aiCredits).toEqual({ value: "unknown", note: "1 of 2 turns known" });
+  });
+});

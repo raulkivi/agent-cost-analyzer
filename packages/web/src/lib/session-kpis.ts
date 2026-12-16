@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { Turn } from "@agent-cost-analyzer/domain";
+import type { BetweenTurnsSpend, Turn } from "@agent-cost-analyzer/domain";
+import { betweenTurnsAmountText } from "@agent-cost-analyzer/ui-kit/lib/between-turns-text";
 import { isFailedStatus } from "@agent-cost-analyzer/domain";
 
 // One KPI tile's text: the value, plus a coverage note when only some turns
@@ -27,12 +28,17 @@ function withNote(value: string, note: string | undefined): Kpi {
 }
 
 // The narrow layout's 2×2 KPIs for one session (mock-up board 4).
-export function sessionKpis(turns: Turn[]): SessionKpis {
+// Agent Host: the total is the turns' sum plus the spend between turns, which
+// no turn holds; the note says how much of the total that is.
+export function sessionKpis(turns: Turn[], betweenTurnsSpend?: Pick<BetweenTurnsSpend, "aiCredits">): SessionKpis {
   const costs = turns.flatMap((turn) => (turn.usage.costAiCredits.known ? [turn.usage.costAiCredits.value] : []));
   // A total is only a total when every turn's cost is in it.
   const aiCredits =
     turns.length > 0 && costs.length === turns.length
-      ? { value: costs.reduce((sum, cost) => sum + cost, 0).toFixed(2) }
+      ? withNote(
+          (costs.reduce((sum, cost) => sum + cost, 0) + (betweenTurnsSpend?.aiCredits ?? 0)).toFixed(2),
+          betweenTurnsSpend ? `incl. ${betweenTurnsAmountText(betweenTurnsSpend.aiCredits)} between turns` : undefined,
+        )
       : withNote("unknown", coverage(costs.length, turns.length));
 
   let reads = 0;
