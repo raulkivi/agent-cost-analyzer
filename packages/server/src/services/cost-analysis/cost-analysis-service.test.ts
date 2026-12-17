@@ -40,7 +40,7 @@ describe("CostAnalysisService", () => {
   it("reads the cube for the series' range and pricing mode, and marks price changes from the price book", async () => {
     const { service, requests } = setup();
     const series = await service.getTimeSeries({ ...view, pricing: "today", bucket: "month", since: "2026-10-01", until: "2026-10-31", providerId: "vscode", limit: 20 });
-    expect(requests).toEqual([{ range: { providerId: "vscode", limit: 20, since: "2026-10-01", until: "2026-10-31" }, pricing: "today" }]);
+    expect(requests).toEqual([{ range: { providerId: "vscode", limit: 20, until: "2026-10-31" }, pricing: "today" }]);
     expect(series.priceChanges.map((marker) => marker.toVersionId)).toEqual([version.id]);
   });
 
@@ -57,10 +57,10 @@ describe("CostAnalysisService", () => {
     expect(await service.getProjectCost({ ...view, bucket: "month", projectId: "nope" })).toBeNull();
   });
 
-  it("reads one cube from the start of the comparison period to the end of the period", async () => {
+  it("reads one cube of the sessions started by the end of the period, and keeps the turns dated from the start of the comparison period", async () => {
     const { service, requests } = setup();
     const comparison = await service.compare({ ...view, groupBy: "project", ids: ["portal", "app"], since: "2026-10-01", until: "2026-10-31", comparePeriod: "previous" });
-    expect(requests[0]!.range).toEqual({ since: "2026-08-31", until: "2026-10-31" });
+    expect(requests[0]!.range).toEqual({ until: "2026-10-31" });
     expect(comparison.rows.map((row) => row.label)).toEqual(["Customer portal", "App"]);
   });
 
@@ -86,7 +86,7 @@ describe("DatasetCostCubeSource", () => {
   });
 
   // Step 15.10 (plan §8.4, §10.1.1): explain_cost_change and get_price_changes.
-  it("explains a change from one cube, as of use, covering both periods, and names the price changes between them", async () => {
+  it("explains a change from one cube, as of use, up to the later period's end with no lower bound on session start, and names the price changes between them", async () => {
     const { service, requests } = setup();
     const variance = await service.explainChange({
       groupBy: "project",
@@ -96,7 +96,7 @@ describe("DatasetCostCubeSource", () => {
       currency: "native",
       providerId: "vscode",
     });
-    expect(requests).toEqual([{ range: { providerId: "vscode", since: "2026-08-01", until: "2026-10-31" }, pricing: "as-of-use" }]);
+    expect(requests).toEqual([{ range: { providerId: "vscode", until: "2026-10-31" }, pricing: "as-of-use" }]);
     expect(variance).toMatchObject({ id: "portal", label: "Customer portal", basis: "priced" });
   });
 
@@ -105,7 +105,7 @@ describe("DatasetCostCubeSource", () => {
       Array.from({ length: 20 }, () => cubeRow({ date, channel: "github-copilot", model: "claude-sonnet-5.5", cost: costs({ billed: billed(12), priced: priced(10, "gh", "AI_CREDITS") }) }));
     const { service, requests } = setup(cubeOf([...copilot("2026-10-13"), ...copilot("2026-10-20")]));
     const list = await service.getPriceChanges({ since: "2026-10-01", until: "2026-10-31" });
-    expect(requests).toEqual([{ range: { since: "2026-10-01", until: "2026-10-31" }, pricing: "as-of-use" }]);
+    expect(requests).toEqual([{ range: { until: "2026-10-31" }, pricing: "as-of-use" }]);
     expect(list.changes.map((change) => [change.kind, change.date])).toEqual([
       ["documented", "2026-10-07"],
       ["observed", "2026-10-12"],

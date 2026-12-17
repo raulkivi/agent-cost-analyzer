@@ -74,6 +74,11 @@ export function inDateRange(rows: readonly CostCubeRow[], since?: string, until?
   return rows.filter((row) => (since === undefined || row.date >= since) && (until === undefined || row.date <= until));
 }
 
+// The cube with only the rows dated inside [since, until].
+export function restrictToDates(cube: CostCube, since?: string, until?: string): CostCube {
+  return { ...cube, rows: inDateRange(cube.rows, since, until) };
+}
+
 export interface GroupKey {
   key: string | null;
   reason?: string;
