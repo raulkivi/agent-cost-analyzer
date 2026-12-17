@@ -1581,7 +1581,9 @@ box (select one first; the tab says so otherwise):
 
 The Project tab reads `GET /api/cost/project` and `GET /api/cost/variance`;
 the MCP tools `explain_cost_change` and `get_price_changes` give the same
-answers.
+answers. A period counts every turn dated in it, even from a session
+that started before the period; this holds for all the cost tools by
+repository and project.
 
 **Billing** bills one project for a month. Pick the **Project** and the
 **Period** (the last month that has ended is chosen first); months are

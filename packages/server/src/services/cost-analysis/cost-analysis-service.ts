@@ -16,6 +16,7 @@ import type { DatasetOptions } from "../insights/insights-service.js";
 import type { SessionRangeFilter } from "../tool-audit/audit-query-service.js";
 import { buildCostComparison } from "./comparison-builder.js";
 import { buildCostCube, type CostCube } from "./cost-cube.js";
+import { restrictToDates } from "./cube-aggregation.js";
 import { PriceChangeDetector } from "../pricing/price-change-detector.js";
 import type { CostCompareRequest, CostSeriesRequest, CostVarianceRequest, PriceChangesRequest } from "./cost-query-params.js";
 import { buildProjectCost } from "./project-cost-builder.js";
@@ -29,9 +30,9 @@ import { buildCostVariance } from "./variance-analyzer.js";
 // dataset the Dashboard uses, priced in the asked mode) and hands it to the
 // pure builders, so HTTP, MCP and the Dashboard read the same numbers.
 //
-// Sessions are selected by their start, like every other tool (`since`/
-// `until`, `provider`, `limit` per provider); turns are then bucketed and
-// filtered by their own UTC date.
+// Sessions are selected by their start (`until`, `provider`, `limit` per
+// provider); turns are then bucketed and filtered by their own UTC date. The
+// cost analyses read with no lower bound on the session start (`periodCube`).
 
 // The cube for a range of sessions, priced in a mode (DIP).
 export interface CostCubeSource {
@@ -104,7 +105,7 @@ export class CostAnalysisService implements CostAnalysisQueries {
   constructor(private readonly deps: CostAnalysisDeps) {}
 
   async getTimeSeries(request: CostSeriesRequest): Promise<CostSeries> {
-    const cube = await this.cube(request, request.since, request.until);
+    const cube = await this.periodCube(request, request.since, request.until);
     return buildCostSeries(cube, withoutSelection(request), this.versions());
   }
 
@@ -116,14 +117,14 @@ export class CostAnalysisService implements CostAnalysisQueries {
   async getProjectCost(request: ProjectCostRequest): Promise<ProjectCost | null> {
     const projectName = this.deps.projects?.projectName(request.projectId);
     if (projectName === undefined) return null;
-    const cube = await this.cube(request, request.since, request.until);
+    const cube = await this.periodCube(request, request.since, request.until);
     const { projectId, topSessions, ...view } = request;
     return buildProjectCost(cube, { ...withoutSelection(view), projectId, projectName, ...(topSessions !== undefined ? { topSessions } : {}) }, this.versions());
   }
 
   async compare(request: CostCompareRequest): Promise<CostComparison> {
     const previous = comparisonPeriod(request.since, request.until, request.comparePeriod);
-    const cube = await this.cube(request, previous.since, request.until);
+    const cube = await this.periodCube(request, previous.since, request.until);
     return buildCostComparison(cube, withoutSelection(request));
   }
 
@@ -132,7 +133,7 @@ export class CostAnalysisService implements CostAnalysisQueries {
   async explainChange(request: CostVarianceRequest): Promise<CostVariance> {
     const since = request.periodA.since < request.periodB.since ? request.periodA.since : request.periodB.since;
     const until = request.periodA.until > request.periodB.until ? request.periodA.until : request.periodB.until;
-    const cube = await this.cube({ ...request, pricing: "as-of-use" }, since, until);
+    const cube = await this.periodCube({ ...request, pricing: "as-of-use" }, since, until);
     return buildCostVariance(cube, { groupBy: request.groupBy, id: request.id, periodA: request.periodA, periodB: request.periodB, currency: request.currency }, this.versions());
   }
 
@@ -140,7 +141,7 @@ export class CostAnalysisService implements CostAnalysisQueries {
   // turns in the range (as of use), so their providers are listed.
   async getPriceChanges(request: PriceChangesRequest): Promise<PriceChangeList> {
     const filter = { since: request.since, until: request.until, channel: request.channel, model: request.model, kind: request.kind };
-    const cube = request.kind === "documented" ? undefined : await this.cube({ ...request, pricing: "as-of-use" }, request.since, request.until);
+    const cube = request.kind === "documented" ? undefined : await this.periodCube({ ...request, pricing: "as-of-use" }, request.since, request.until);
     return {
       generatedAt: cube?.generatedAt ?? (this.deps.now ?? (() => new Date()))().toISOString(),
       ...(request.since ? { since: request.since } : {}),
@@ -149,6 +150,15 @@ export class CostAnalysisService implements CostAnalysisQueries {
       // Step 10.19: per cost line's model, so a subagent run's gap is its own model's.
       changes: new PriceChangeDetector().list({ versions: this.versions(), turns: (cube?.rows ?? []).flatMap(splitByModel) }, filter),
     };
+  }
+
+  // A period holds every turn dated in it, whatever the start date of its
+  // session: sessions are read with no lower bound on their start (`until`
+  // still bounds it, and `limit` keeps the most recent per provider started by
+  // then), and the rows are cut to the period by their own date. Price-change
+  // markers and documented-price lookups keep using the period itself.
+  private async periodCube(request: { providerId?: string; limit?: number; pricing: PricingMode }, since?: string, until?: string): Promise<CostCube> {
+    return restrictToDates(await this.cube(request, undefined, until), since, until);
   }
 
   private async cube(request: { providerId?: string; limit?: number; pricing: PricingMode }, since?: string, until?: string): Promise<CostCube> {

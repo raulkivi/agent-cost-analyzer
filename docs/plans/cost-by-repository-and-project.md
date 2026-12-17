@@ -603,7 +603,7 @@ Credit = $0.01 and says so in `conversion`.
 | `get_repository_cost` | 15.7 | `repository` (key from `list_repositories`), `since?`, `until?`, `bucket?` (`day`/`week`/`month`, default `month`), `basis?` (`preferred`/`billed`/`reported`/`priced`), `pricing?` (`as-of-use`/`today`), `currency?`, `provider?`, `limit?` (sessions per provider, as in `get_cost_rollup`) | `CostSeries`: totals with coverage by basis; one point per bucket with coverage; breakdown by vendor and model; price-change markers in the range. As built it is exactly `GET /api/cost/timeseries?groupBy=repository&ids=<repository>` |
 | `get_project_cost` | 15.7 | `projectId`, the same options as above, `topSessions?` (default 10, max 50) | `ProjectCost`: as `CostSeries`, plus a breakdown by repository member, by vendor → model and by token type, and the most expensive sessions |
 | `compare_costs` | 15.7 | `groupBy` (`repository`/`project`), `ids` (2 to 20), `since`, `until`, `comparePeriod?` (`previous`/`last-year`, default `previous`), `pricing?`, `currency?`; as built also `basis?`, `provider?`, `limit?` | `CostComparison`: the §8.2 measures per id (total, change, per session, per active day, share, cache-hit ratio, output share, coverage) |
-| `explain_cost_change` | 15.10 | `groupBy`, `id`, `periodA`, `periodB` (each `YYYY-MM` or a `since`/`until` pair), `currency?` | `CostVariance`: usage, price and mix effects per model and in total, which add up exactly to the change, with the price versions behind the price effect |
+| `explain_cost_change` | 15.10 | `groupBy`, `id`, `periodA`, `periodB` (each `YYYY-MM` or a `since`/`until` pair), `currency?` | `CostVariance`: usage, price and mix effects per model and in total, which add up exactly to the change, with the price versions behind the price effect. |
 | `get_price_changes` | 15.10 | `since?`, `until?`, `channel?`, `model?`, `kind?` (`documented`/`observed`, default both) | `PriceChangeList`: each change's model, channel, date, old and new unit prices per token type, percentage, and either its source (documented) or its evidence with confidence `inferred` (observed) |
 | `get_statement` | 15.11 | `projectId`, `period` (`YYYY-MM` or a range), `includeLines?` (default true) | `Statement`: the frozen statement if one is issued, with the diff against a re-run, else the draft; lines, unknown-cost lines with reasons, totals per currency, markup, fixed lines, provenance. It never issues one: issuing writes a file and stays a UI action |
 | `estimate_cost` | 15.12 | `projectId` (or `repository`), `activeDays` or `sessions`, `historyWeeks?` (4 or 12, default 12) | `CostEstimate`: a p50–p90 range at today's prices, the unit costs and history window used, labelled `"estimate"`. Never a single number |
@@ -1610,11 +1610,13 @@ and `end`), `costInCurrency`, `addCostTotals`, `comparisonPeriod`, and
   (input + output) tokens over turns whose tokens are known. Per session
   and per turn divide by every turn and session in the selection, known
   or not; the coverage beside them says how much is known.
-- **Selection.** Sessions are read as every tool reads them (start in
-  `since`..`until`, `provider`, `limit` per provider); turns are then
-  bucketed and filtered by their own UTC date (D6). A session started
-  before `since` is not read, so its later turns are missing; compare reads
-  from the start of the comparison period.
+- **Selection.** Sessions are read with no lower bound on their start
+  (started by `until`, `provider`, `limit` per provider: the most recent
+  ones); turns are then bucketed and filtered by their own UTC date (D6).
+  A period holds every turn dated in it, whatever the start date of its
+  session. This applies to the series, project, repository, compare
+  (both periods), variance, observed price changes and estimate. The
+  price-change markers use the requested range.
 - **"Today's prices"** (§6.2): `TurnPricing.snapshot(mode)` and
   `InsightsService.getDataset(filter, { pricing })` price a dataset in
   either mode, so `pricing=today` re-prices every turn at the newest

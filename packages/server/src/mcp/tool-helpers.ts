@@ -116,8 +116,8 @@ export const currencyArg = costCurrencyArg
   .optional()
   .describe('"native" (default): each figure in its own unit (AI Credits or USD), totals per currency. "usd": everything in USD at 1 AI Credit = $0.01, the only conversion used.');
 
-export const costSinceArg = costDateArg.optional().describe('First day, inclusive: "YYYY-MM-DD" (UTC). Sessions started earlier are not read.');
-export const costUntilArg = costDateArg.optional().describe('Last day, inclusive: "YYYY-MM-DD" (UTC).');
+export const costSinceArg = costDateArg.optional().describe('First day, inclusive: "YYYY-MM-DD" (UTC). Turns dated earlier are not counted, even from a session that started before it.');
+export const costUntilArg = costDateArg.optional().describe('Last day, inclusive: "YYYY-MM-DD" (UTC). Sessions that started later are not read.');
 
 export const comparePeriodArg = comparePeriodSchema
   .optional()

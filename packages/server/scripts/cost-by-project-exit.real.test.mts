@@ -99,6 +99,7 @@ import {
 import { buildClaudeCodeView, copyKeepingTime, createViewDir } from "./claude-code-view.mjs";
 import { compareLogs, statLogs, type LogStat } from "./log-write-check.mjs";
 import { parseJsonl } from "./savings-oracle.mjs";
+import { mostRecentStartedBy, turnsDatedIn, type StartedSession } from "./period-sessions-lib.mjs";
 
 const REAL_DATA = process.env.REAL_DATA === "1";
 const HOME = homedir();
@@ -320,7 +321,8 @@ interface Attributed {
   month: string | null;
 }
 
-const inWindow = (start: string | null) => start !== null && start.slice(0, 10) >= SINCE && start.slice(0, 10) <= UNTIL;
+// The period rule (period-sessions-lib.mts): sessions started by UNTIL, no lower bound; turns kept by their own date.
+const inWindow = (turn: { at: string | null }) => turnsDatedIn([turn], SINCE, UNTIL).length > 0;
 
 // ---- read-only fingerprint ----------------------------------------------------
 
@@ -554,41 +556,49 @@ const SESSION_TITLE_AT = /\.provenance\.sessions\.\d+\.title$/;
     before = fingerprint(contentFiles, [ownerSettingsDir]);
     logsBefore = statLogs(stableFiles);
 
-    // ---- the oracle: every turn of every session started in the window ----
+    // ---- the oracle: every turn dated in the window, of the most recent LIMIT sessions per provider started by UNTIL ----
     // An Agent Host session's between-turns row is attributed as its turns are, but is no turn.
-    const add = (turns: OracleTurn[], start: string | null, counter: { sessions: number; turns: number }) => {
-      if (!inWindow(start)) return;
-      counter.sessions += 1;
-      for (const turn of turns) {
-        if (isTurnRow(turn)) counter.turns += 1;
-        attributed.push({ turn, key: repositoryKeyOf(turn.folder, turn.recordedRepository), month: turn.at ? monthOf(turn.at) : null });
-      }
-    };
+    // The Copilot Chat classic store and the Agent Host are one provider ("vscode") with one limit.
+    interface Candidate {
+      turns: OracleTurn[];
+      counter: { sessions: number; turns: number };
+    }
+    const candidates: StartedSession<Candidate>[] = [];
+    const offer = (provider: string, turns: OracleTurn[], start: string | null, counter: Candidate["counter"]) => candidates.push({ provider, start, item: { turns, counter } });
     for (const file of claudeView.files) {
       const read = claudeCodeTurns(readFileSync(file, "utf-8"), file);
       prompts.push(...read.prompts);
-      add(read.turns, read.start, counts.claude);
+      offer("claude-code", read.turns, read.start, counts.claude);
     }
     for (const file of piView.files) {
       const text = readFileSync(file, "utf-8");
       if (piLeafCount(text) > 1) piForkedFiles += 1;
       const read = piTurns(text, file);
       prompts.push(...read.prompts);
-      add(read.turns, read.start, counts.pi);
+      offer("pi-agent", read.turns, read.start, counts.pi);
     }
     for (const raw of copilotRaw.sessions) {
       const read = copilotTurnsOf(raw);
       prompts.push(...read.prompts);
-      if (raw.inScope) add(read.turns, raw.session.created_at, counts.copilot);
-      else if (inWindow(raw.session.created_at)) {
-        otherAgents.sessions += 1;
-        otherAgents.turns += read.turns.length;
-        otherAgents.credits += read.turns.reduce((s, t) => s + (t.billed ?? 0), 0);
+      if (raw.inScope) offer("vscode", read.turns, raw.session.created_at, counts.copilot);
+      else if (raw.session.created_at !== null && raw.session.created_at.slice(0, 10) <= UNTIL) {
+        const dated = read.turns.filter(inWindow);
+        if (dated.length > 0) otherAgents.sessions += 1;
+        otherAgents.turns += dated.length;
+        otherAgents.credits += dated.reduce((s, t) => s + (t.billed ?? 0), 0);
       }
     }
     for (const read of agentHostRaw.sessions) {
       prompts.push(...read.prompts);
-      add(read.turns, read.start, counts.agentHost);
+      offer("vscode", read.turns, read.start, counts.agentHost);
+    }
+    for (const { item } of mostRecentStartedBy(candidates, UNTIL, LIMIT)) {
+      const dated = item.turns.filter(inWindow);
+      if (dated.length > 0) item.counter.sessions += 1;
+      for (const turn of dated) {
+        if (isTurnRow(turn)) item.counter.turns += 1;
+        attributed.push({ turn, key: repositoryKeyOf(turn.folder, turn.recordedRepository), month: turn.at ? monthOf(turn.at) : null });
+      }
     }
 
     // ---- two projects over the four busiest repositories (not pi-only) ----
@@ -658,7 +668,7 @@ const SESSION_TITLE_AT = /\.provenance\.sessions\.\d+\.title$/;
   });
 
   it("reports the machine, the window and what each side reads", () => {
-    say(`window: sessions started ${SINCE}..${UNTIL} (UTC), at most ${LIMIT} per provider; months are UTC`);
+    say(`window: turns dated ${SINCE}..${UNTIL} (UTC) in the ${LIMIT} most recent sessions per provider started by ${UNTIL}; months are UTC`);
     say(`Claude Code: ${counts.claude.sessions} sessions, ${counts.claude.turns} turns (${claudeView.live} live files left out)`);
     say(`pi: ${counts.pi.sessions} files, ${counts.pi.turns} turns (${piView.live} live files left out; ${piForkedFiles} files with forks)`);
     say(`Copilot Chat (classic store): ${counts.copilot.sessions} sessions, ${counts.copilot.turns} turns (${copilotRaw.live} debug-log files written in the last 15 minutes)`);

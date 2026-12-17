@@ -38,7 +38,7 @@ export function registerPricingTools(server: McpServer, priceBook: PriceBookRead
       title: "Get price changes",
       description:
         "Use to see when a model's price changed. Two kinds, kept apart: documented (a boundary between two price-book versions: date, old and new USD per 1M tokens per token type, percentage, and the cited sources) and observed (GitHub Copilot only: billed AI Credits more than 5% above or below the price book for the same turns, the same way, 2 ISO weeks in a row with at least 20 such turns each; confidence \"inferred\", with the weeks as evidence: a prompt to check the price book, not a price). " +
-        "Oldest first. Observed changes read the sessions of every available provider (or one, with `provider`); documented ones read only the price book.",
+        "Oldest first. Observed changes read the turns dated in the range, of every available provider (or one, with `provider`), whatever the start date of their session; documented ones read only the price book.",
       inputSchema: z.object({
         since: costDateArg.optional().describe('Changes from this day, inclusive: "YYYY-MM-DD" (UTC).'),
         until: costDateArg.optional().describe('Changes up to this day, inclusive: "YYYY-MM-DD" (UTC).'),

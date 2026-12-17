@@ -7,6 +7,7 @@ import { FIXTURE_VENDOR_PROFILES_DIR } from "../../test-support/vendor-profiles-
 import { ReplayModelResolver } from "../session-replay/replay-model-resolver.js";
 import { REPLAY_ASSUMPTIONS, type ReplayRequest, type ReplayResult, type SessionReplayQueries } from "../session-replay/session-replay-service.js";
 import { costs, cubeOf, cubeRow, priced } from "../../test-support/cost-cube-fakes.js";
+import { sessionStartCubeSource, turnIn } from "../../test-support/session-start-cube-source.js";
 import type { SessionRangeFilter } from "../tool-audit/audit-query-service.js";
 import { EstimateService, MAX_ESTIMATE_REPLAY_SESSIONS, parseEstimateQuery } from "./estimate-service.js";
 
@@ -45,8 +46,19 @@ describe("EstimateService", () => {
   it("reads the window's sessions at today's prices and names the project", async () => {
     const { service, requests } = setup();
     const estimate = await service.estimate({ projectId: "app", unit: "activeDays", planned: 20, weeks: 12, providerId: "vscode" });
-    expect(requests).toEqual([{ range: { providerId: "vscode", since: "2026-08-15", until: "2026-11-06" }, pricing: "today" }]);
+    expect(requests).toEqual([{ range: { providerId: "vscode", until: "2026-11-06" }, pricing: "today" }]);
     expect(estimate).toMatchObject({ target: { groupBy: "project", id: "app", name: "App" }, range: { p50: 600, p90: 920 } });
+  });
+
+  // A period holds every turn dated in it, whatever its session's start.
+  it("counts turns in the window from a session that started before it, but no turn before the window or after today", async () => {
+    // Today is 2026-11-06 and a 12-week window starts 2026-08-15.
+    const dates = ["2026-08-14", "2026-08-15", "2026-08-16", "2026-08-17", "2026-08-18", "2026-08-19", "2026-11-06", "2026-11-07"];
+    const { source, requests } = sessionStartCubeSource([...dates.map((date) => turnIn("old", "2026-07-01", date)), turnIn("late", "2026-11-07", "2026-11-07")]);
+    const service = new EstimateService({ cubes: source, projects: { projectName: () => "App" }, now: () => new Date("2026-11-06T12:00:00.000Z") });
+    const estimate = await service.estimate({ projectId: "app", unit: "activeDays", planned: 1, weeks: 12 });
+    expect(requests).toEqual([{ until: "2026-11-06" }]);
+    expect(estimate).toMatchObject({ window: { since: "2026-08-15", until: "2026-11-06" }, history: { units: 6, turns: 6 } });
   });
 
   it("names a local repository by its folder only, and gives null for an unknown project", async () => {
