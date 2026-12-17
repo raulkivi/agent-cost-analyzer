@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { pathToFileURL } from "node:url";
-import { writeAgentHostCatalog, writeAgentSessionDb, type AgentHostTableRows } from "./agent-host-user-data-dir.js";
+import { addAgentHostCatalogRows, writeAgentHostCatalog, writeAgentSessionDb, type AgentHostTableRows } from "./agent-host-user-data-dir.js";
 
 // One synthetic VS Code Agent Host session whose session.db records a
 // running total (sessionTotalNanoAiu) per turn, so tests can give it spend
@@ -84,5 +84,12 @@ function sessionRows({ turns, model = "gpt-6-luna" }: GapSessionOptions): AgentH
 // The catalog (agent-host.db) listing only this session, and its session.db.
 export function writeAgentHostGapSession(userDataDir: string, options: GapSessionOptions): void {
   writeAgentHostCatalog(userDataDir, catalogRows(options));
+  writeAgentSessionDb(userDataDir, GAP_SESSION_ID, sessionRows(options));
+}
+
+// The same session added to a catalog that already lists others (the UI
+// automation's shared fixture), so their rows stay.
+export function addAgentHostGapSession(userDataDir: string, options: GapSessionOptions): void {
+  addAgentHostCatalogRows(userDataDir, catalogRows(options));
   writeAgentSessionDb(userDataDir, GAP_SESSION_ID, sessionRows(options));
 }

@@ -39,20 +39,24 @@ function sqlValue(value: unknown): string | number | null {
   return JSON.stringify(value);
 }
 
+function insertRows(db: DatabaseSync, rows: AgentHostTableRows): void {
+  for (const [table, tableRows] of Object.entries(rows)) {
+    for (const row of tableRows) {
+      const columns = Object.keys(row);
+      db.prepare(
+        `INSERT INTO "${table}" (${columns.map((c) => `"${c}"`).join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
+      ).run(...columns.map((column) => sqlValue(row[column])));
+    }
+  }
+}
+
 function buildDb(dbPath: string, schemaFile: string, rows: AgentHostTableRows): void {
   mkdirSync(path.dirname(dbPath), { recursive: true });
   const db = new DatabaseSync(dbPath);
   try {
     db.exec("PRAGMA foreign_keys = OFF;");
     db.exec(readFileSync(path.join(FIXTURES_DIR, schemaFile), "utf8"));
-    for (const [table, tableRows] of Object.entries(rows)) {
-      for (const row of tableRows) {
-        const columns = Object.keys(row);
-        db.prepare(
-          `INSERT INTO "${table}" (${columns.map((c) => `"${c}"`).join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
-        ).run(...columns.map((column) => sqlValue(row[column])));
-      }
-    }
+    insertRows(db, rows);
   } finally {
     db.close();
   }
@@ -66,6 +70,17 @@ export function writeAgentHostCatalog(
   const dbPath = agentHostDbPath(userDataDir);
   buildDb(dbPath, "agent-host.schema.sql", rows);
   return dbPath;
+}
+
+// Adds rows to the catalog that writeAgentHostCatalog already built, for
+// fixtures that put one more session beside the shared ones.
+export function addAgentHostCatalogRows(userDataDir: string, rows: AgentHostTableRows): void {
+  const db = new DatabaseSync(agentHostDbPath(userDataDir));
+  try {
+    insertRows(db, rows);
+  } finally {
+    db.close();
+  }
 }
 
 // <userData>/agentSessionData/<sessionId>/session.db with the session

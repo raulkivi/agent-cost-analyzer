@@ -1,6 +1,6 @@
 # VS Code UI automation of the manual checks
 
-**Last changed:** 2026-12-15 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-16 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Status: **merged to `main` (#117, #121, #127; later specs #139, #157,
 #172); T15 and Q2 closed by the owner's decision D4, 2026-11-11: the job is required and runs in the release workflow (step 10.17 G1, #202)**; §6 records
@@ -352,6 +352,7 @@ dependencies that never ship.
 | 1.10 | `layout-theme.e2e.ts` | Light theme changes the body class and `--vscode-editor-background`; `editor.fontSize` reaches the webview as a variable that nothing uses (Q4, decided 2026-11-04: the panel follows the workbench font; the spec pins it) |
 | 1.11 | `panel.e2e.ts` | `ai-credits-analyzer-doc` scheme, a typed key leaves it clean, copy puts the prompt on the clipboard (the clipboard works under xvfb) |
 | 1.13 | `views.e2e.ts` | Learn scenario, another, then a session; plus the Sessions count guard (F5) |
+| Between turns | `subagent-credits.e2e.ts` | Main launch: the Sessions tooltip of an Agent Host session whose background subagent runs spent AI Credits between turns has the line "incl. 2.00 AI Credits between turns" and the reason text; a session without such spend has neither. Seeded by `betweenTurnsSession` in `ui-fixture.mts` (the web e2e fixture's session, dated 60 days back so no other spec's figures move; checked by `ui-fixture-between-turns.test.ts`) |
 | 13.8 | `learn-vendors.e2e.ts` | Phase 13 step 13.8 (#139): Learn scenario 15 simulated on Anthropic, OpenAI and xAI models; each turn's cache outcome matches [learn-rule-register.md](../learn-rule-register.md) (image turns a partial hit on Anthropic, "unknown" on the others). **Manual:** that the wording and layout read well |
 | Phase 14 (R1) | `r1-replay.e2e.ts` | Phase 14 step 14.7, main launch: the Agent Host usage-records session replayed on two models (strip total and one Simulated group each), Compare models with both and one measured model, and the replay through the probe and judge in Dark Modern, Light Modern and High Contrast |
 | 1.14 (S9) | `s9-group-by-repository.e2e.ts` | Phase 15 step 15.14: its own `s9` launch with `workspacePath` on a seeded git folder (`scripts/ui-automation/s9-fixture.mts`): Group by repository's rows, the status bar's text and accessible name against `S9_EXPECTED` (checked by `s9-fixture.test.ts`), and the Cost over time tab through the probe and judge in Dark Modern, Light Modern and High Contrast |
