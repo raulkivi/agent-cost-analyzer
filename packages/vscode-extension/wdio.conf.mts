@@ -62,7 +62,7 @@ function seeded<T>(envName: string, create: () => T): T {
 // One instant for every fixture, so the monthly allowance specs' sessions
 // (and their billing period, derived from the run date) agree.
 const RUN_NOW = new Date();
-const fixture = seeded(UI_FIXTURE_ENV, () => createUiFixture(rootDir, { now: RUN_NOW }));
+const fixture = seeded(UI_FIXTURE_ENV, () => createUiFixture(rootDir, { now: RUN_NOW, betweenTurnsSession: true }));
 const firstRunFixture = seeded(FIRST_RUN_FIXTURE_ENV, () => createFirstRunFixture(path.join(rootDir, "first-run")));
 const copilotFixture = seeded(COPILOT_FIXTURE_ENV, () => createUiFixture(path.join(rootDir, "copilot"), { sessionCount: 3, now: RUN_NOW }));
 const uninstallFixture = seeded(UNINSTALL_FIXTURE_ENV, () => {
