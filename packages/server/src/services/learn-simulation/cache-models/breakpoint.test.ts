@@ -100,7 +100,19 @@ describe("BreakpointCacheModel", () => {
       prompt: prompt(1000, 500, 500),
       atMinute: 13.5,
     });
-    expect(expired).toMatchObject({ cacheRead: 0, outcome: "miss" });
+    expect(expired).toMatchObject({
+      cacheRead: 0,
+      outcome: "miss",
+      expired: true,
+    });
+  });
+
+  it("S6: a miss with nothing cached before is not an expiry", () => {
+    const m = model();
+    m.request({ prompt: prompt(300, 200, 100), atMinute: 0 });
+    const r = m.request({ prompt: prompt(300, 200, 900), atMinute: 1 });
+    expect(r.outcome).toBe("miss");
+    expect(r.expired).toBeUndefined();
   });
 
   it("S4: without refreshOnHit a hit does not extend the TTL", () => {

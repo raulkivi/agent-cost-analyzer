@@ -274,9 +274,21 @@ describe("simulateScenario", () => {
   });
 
   describe("Google (Gemini 4 prompt order)", () => {
+    // Turn 2 adds more than Gemini 4's 2,050-token trailing window, so the
+    // whole of turn 1 is readable and only the invalidation limits the read.
+    const longTurn = {
+      newContent: {
+        userTokens: 200,
+        toolResultTokens: 2500,
+        reasoningTokens: 0,
+        outputTokens: 100,
+      },
+    };
     const runGoogle = (events: ScriptEvent[]) =>
       simulateScenario(
-        script([step(1), step(2, events)], { harnesses: ["vscode-local"] }),
+        script([step(1), step(2, events, longTurn)], {
+          harnesses: ["vscode-local"],
+        }),
         {
           profile: profile("google"),
           modelId: "gemini-4-carbon",
@@ -303,6 +315,82 @@ describe("simulateScenario", () => {
         cacheOutcome: "partial",
         invalidatedFrom: "system",
       });
+    });
+  });
+
+  // A best-effort vendor with Gemini 4's documented minimum and trailing
+  // window (S17), on xAI's prices so only the caching kind differs.
+  describe("best-effort minimum and trailing window", () => {
+    const windowed: VendorProfile = {
+      ...xai,
+      caching: {
+        kind: "best-effort",
+        note: "n",
+        minCacheableTokens: 4096,
+        trailingRecomputeTokens: 2050,
+      },
+    };
+    const runOn = (p: VendorProfile, s: ScenarioScript) =>
+      simulateScenario(s, {
+        profile: p,
+        modelId: "grok-4.7",
+        harness: "claude-code",
+      });
+
+    it("S17: a short follow-up reads the previous prompt less the window", () => {
+      // Turn 1: 4,500. Turn 2: 4,500 + 100 output + 500 new = 5,100.
+      const t2 = runOn(windowed, script([step(1), step(2)])).turns[1]!;
+      expect(known(t2.usage.cacheRead)).toBe(2450);
+      expect(known(t2.usage.uncachedInput)).toBe(2650);
+      expect(known(t2.usage.cacheWrite)).toBe(0);
+      expect(t2.simulation?.cacheOutcome).toBe("hit");
+    });
+
+    it("S17: a turn below the minimum is a miss, not a cache expiry", () => {
+      const small = script([step(1), step(2)], {
+        staticPrefix: { toolsTokens: 1000, systemTokens: 1000 },
+      });
+      const t2 = runOn(windowed, small).turns[1]!;
+      expect(known(t2.usage.cacheRead)).toBe(0);
+      expect(known(t2.usage.uncachedInput)).toBe(3100);
+      expect(t2.simulation?.cacheOutcome).toBe("miss");
+      expect(t2.triggeredEvent).toBeUndefined();
+      expect(t2.simulation?.note).toBe(
+        "On Grok 4.7: cache miss, the 3,100-token prompt is below the 4,096-token caching minimum.",
+      );
+    });
+
+    it("S17: the first turn above the minimum after short ones is a miss, not an expiry", () => {
+      const s = script(
+        [
+          step(1),
+          step(2, [], {
+            newContent: {
+              userTokens: 200,
+              toolResultTokens: 3000,
+              reasoningTokens: 0,
+              outputTokens: 100,
+            },
+          }),
+        ],
+        { staticPrefix: { toolsTokens: 1000, systemTokens: 1000 } },
+      );
+      const t2 = runOn(windowed, s).turns[1]!;
+      expect(t2.simulation?.cacheOutcome).toBe("miss");
+      expect(t2.triggeredEvent).toBeUndefined();
+    });
+
+    it("S17: an idle lapse is still a cache expiry", () => {
+      const s = script([step(1), step(2, [], { idleMinutesBefore: 6 })]);
+      const t2 = runOn(windowed, s).turns[1]!;
+      expect(known(t2.usage.cacheRead)).toBe(0);
+      expect(t2.triggeredEvent).toBe("cache-expiry");
+    });
+
+    it("S17: without the fields (xAI) the same turn reads the whole previous prompt", () => {
+      const t2 = runOn(xai, script([step(1), step(2)])).turns[1]!;
+      expect(known(t2.usage.cacheRead)).toBe(4500);
+      expect(known(t2.usage.uncachedInput)).toBe(600);
     });
   });
 

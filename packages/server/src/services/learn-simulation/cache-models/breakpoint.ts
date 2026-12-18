@@ -34,6 +34,7 @@ export class BreakpointCacheModel implements CacheModel {
       this.entry !== undefined && req.atMinute <= this.entry.expiresAt
         ? this.entry
         : undefined;
+    const expired = this.entry !== undefined && previous === undefined;
     const validPrefix = validPrefixTokens(req);
     const read = Math.min(previous?.tokens ?? 0, validPrefix, cacheable);
     const written = cacheable - read;
@@ -60,6 +61,7 @@ export class BreakpointCacheModel implements CacheModel {
       extendedCacheWrite: extended ? written : 0,
       uncachedInput: total - cacheable,
       outcome: outcomeOf(read, previous?.tokens ?? 0),
+      ...(expired ? { expired: true as const } : {}),
     };
   }
 

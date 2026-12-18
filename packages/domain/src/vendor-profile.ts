@@ -52,7 +52,15 @@ export const cachingKindSchema = z.discriminatedUnion("kind", [
     minCacheableTokens: tokens,
     incrementTokens: tokens.optional(),
   }),
-  z.object({ kind: z.literal("best-effort"), note: z.string() }),
+  // A best-effort vendor guarantees no lifetime, but may still document a
+  // minimum prompt length and a trailing window every request recomputes at
+  // the standard input rate (S17). Absent means not documented: none applied.
+  z.object({
+    kind: z.literal("best-effort"),
+    note: z.string(),
+    minCacheableTokens: tokens.optional(),
+    trailingRecomputeTokens: tokens.optional(),
+  }),
   z.object({ kind: z.literal("unknown"), reason: z.string().min(1) }),
 ]);
 

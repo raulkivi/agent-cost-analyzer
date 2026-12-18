@@ -318,6 +318,38 @@ describe("bundled vendor profiles (step 13.2)", () => {
     }
   });
 
+  // Google's Gemini 4 caching guide: a 4,096-token minimum and a trailing
+  // 2,050-token window every request recomputes (S17).
+  it("carries Gemini 4's documented caching minimum and trailing window for Google", () => {
+    const google = profiles.find((p) => p.vendorId === "google")!;
+    expect(google.caching).toMatchObject({
+      kind: "best-effort",
+      minCacheableTokens: 4096,
+      trailingRecomputeTokens: 2050,
+    });
+    // No Google model overrides the vendor's caching kind.
+    expect(google.models.every((m) => m.cachingKind === undefined)).toBe(true);
+    const cited = (sourceId: string, figure: string) => {
+      const source = google.sources.find((s) => s.id === sourceId);
+      expect(source?.quote, sourceId).toContain(figure);
+      const assumption = google.assumptions.find((a) =>
+        a.sourceIds?.includes(sourceId),
+      );
+      expect(assumption?.confidence, sourceId).toBe("documented");
+      expect(assumption?.text, sourceId).toContain(figure);
+    };
+    cited("google-caching-min-tokens", "4,096");
+    cited("google-caching-multi-turn", "2,050");
+  });
+
+  // xAI documents neither, so its best-effort caching keeps no minimum and
+  // no window.
+  it("gives xAI no caching minimum and no trailing window", () => {
+    const xai = profiles.find((p) => p.vendorId === "xai")!;
+    expect(xai.caching).not.toHaveProperty("minCacheableTokens");
+    expect(xai.caching).not.toHaveProperty("trailingRecomputeTokens");
+  });
+
   it("falls back to Claude Sonnet 5.5 for Anthropic (D3)", () => {
     const anthropic = profiles.find((p) => p.vendorId === "anthropic");
     expect(anthropic?.defaultModelId).toBe("claude-sonnet-5.5");

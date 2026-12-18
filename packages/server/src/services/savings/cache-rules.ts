@@ -27,11 +27,13 @@ export function cacheRulesOf(caching: CachingKind, subject: string): CacheRules 
         lifetime: "fixed" in ttl ? { minMinutes: ttl.fixed, maxMinutes: ttl.fixed } : { minMinutes: ttl.min, maxMinutes: ttl.max },
       };
     }
-    case "best-effort":
+    case "best-effort": {
+      const undocumented = caching.minCacheableTokens === undefined ? "no cache lifetime or minimum cacheable length is" : "no cache lifetime is";
       return {
         known: false,
-        reason: `${subject} caches on a best-effort basis: no cache lifetime or minimum cacheable length is documented, so its cache breaks can't be classified.`,
+        reason: `${subject} caches on a best-effort basis: ${undocumented} documented, so its cache breaks can't be classified.`,
       };
+    }
     case "unknown":
       return { known: false, reason: `${subject} documents no caching rules (${caching.reason}), so its cache breaks can't be classified.` };
   }
