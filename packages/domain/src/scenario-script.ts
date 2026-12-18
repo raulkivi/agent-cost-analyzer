@@ -13,6 +13,10 @@ export const scriptEventSchema = z.discriminatedUnion("type", [
     toRole: z.enum(["primary", "cheaper"]),
   }),
   z.object({ type: z.literal("tools-changed"), deltaTokens: z.number().int() }),
+  // Tool search defers the new definitions: the tools layer and the cache stay
+  // as they were, so the event has no size. The definitions cost tokens only
+  // when the model loads them, which the script models as tool-result tokens.
+  z.object({ type: z.literal("tools-deferred") }),
   z.object({
     type: z.literal("system-changed"),
     deltaTokens: z.number().int(),

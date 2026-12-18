@@ -42,7 +42,7 @@ describe("loadScenarioScripts", () => {
     expect(() => loadScenarioScripts(dir)).toThrow(/duplicate/i);
   });
 
-  it("loads the 18 bundled scripts", () => {
-    expect(loadScenarioScripts()).toHaveLength(18);
+  it("loads the 19 bundled scripts", () => {
+    expect(loadScenarioScripts()).toHaveLength(19);
   });
 });

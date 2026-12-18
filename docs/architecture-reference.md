@@ -1,6 +1,6 @@
 # Architecture: Agent Cost Analyzer and AI Credits Analyzer
 
-**Last changed:** 2026-12-16 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-18 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 This is the detailed architecture reference; [architecture.md](architecture.md) is the short overview.
 
@@ -1699,6 +1699,14 @@ serving the bundled fixtures, which are authored directly in the domain
 shape (§5) to seed realistic `Turn`/`TurnUsage`/`explanation` data for
 teaching, per vision §3.1.
 
+A script step's `events` are the changes the simulator applies to the
+prompt: `model-switch`, `tools-changed`, `tools-deferred`, `system-changed`,
+`image-added`, `image-removed`, `thinking-changed`, `compaction`, `clear`,
+`rewind`, `fork` and `extended-ttl`. `tools-deferred` is a tool change under
+Claude Code's tool search: it carries no size, leaves the tools layer and the
+cache as they were, and only sets the "tool change" trigger tag on the turn.
+Scenario 19 (`mcp-tool-search`) is the counterpart of scenario 5.
+
 #### 6.1.1 Vendor-aware simulation
 
 ![6.1.1 Learn simulation](diagrams/6-1-learn-simulation.drawio.svg)
@@ -1712,7 +1720,7 @@ a new strategy only when its caching kind is new.
 | Unit | Package | Responsibility |
 |---|---|---|
 | `scenario-script.ts`, `vendor-profile.ts`, `simulation.ts`, `vendor-comparison.ts` | `domain` | zod schemas: `ScenarioScript`, `VendorProfile` (prices, cache rules, sources), `Turn.simulation`, `VendorComparison` |
-| `fixtures/learn-scripts/` | `server` | the 18 scenarios as vendor-neutral scripts |
+| `fixtures/learn-scripts/` | `server` | the 19 scenarios as vendor-neutral scripts |
 | `fixtures/vendor-profiles/` | `server` | one file per vendor: prices, cache rules, assumptions, sources |
 | `services/learn-simulation/prompt-builder.ts` | `server` | builds each request as tools → system → messages segments (S1) |
 | `services/learn-simulation/cache-models/*` | `server` | `Breakpoint`, `AutomaticPrefix`, `BestEffort` and `Unknown` strategies, chosen by `createCacheModel` |

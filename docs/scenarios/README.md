@@ -2,7 +2,7 @@
 
 **Last changed:** 2026-12-18 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
-An index of the worked-example docs behind Learn mode's 18 scenarios. Each doc
+An index of the worked-example docs behind Learn mode's 19 scenarios. Each doc
 is extracted from a section of
 [agentic-coding-explained.md](../agentic-coding-explained.md) and expands it
 into a concrete, turn-by-turn example.
@@ -43,8 +43,9 @@ other vendors' models.
 | 16 | [Toggling Extended Thinking Mid-Session](16-reasoning-budget-toggle.md) | Flipping the reasoning/thinking-budget setting mid-task invalidates the cache the same way an image attachment does, for the same underlying reason. |
 | 17 | [Forking Twice — A Nested Branch from Within a Branch](17-session-forking-multi-branch.md) | Extends Scenario 8: a forked branch can itself fork again, making its own fork point a shared trunk for the next branch. |
 | 18 | [A Subagent Running a Cheaper Model](18-subagent-cheaper-model.md) | Extends Scenario 2: a subagent doing narrow, well-scoped work on a cheaper model than its parent, and the AI Credits saved by that split. |
+| 19 | [MCP Server Connects Mid-Session with Tool Search](19-mcp-tool-search.md) | Claude Code only: with tool search on (the default), a server that connects mid-session keeps the cache, where Scenario 5's upfront-loaded tools miss it. |
 
-For all 18 scenarios combined into a single document (every table and
+For all 19 scenarios combined into a single document (every table and
 chart, one after another), see
 [all-scenarios.md](all-scenarios.md).
 

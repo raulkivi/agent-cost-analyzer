@@ -116,6 +116,18 @@ describe("simulateScenario", () => {
     expect(t2.simulation?.cacheOutcome).toBe("miss");
   });
 
+  it("deferred tools keep the cache: a hit, tool-change tag, tools layer unchanged", () => {
+    const [, t2, t3] = run(
+      script([step(1), step(2), step(3, [{ type: "tools-deferred" }])]),
+    ).turns;
+    expect(known(t3!.usage.cacheRead)).toBe(
+      known(t2!.usage.cacheRead) + known(t2!.usage.cacheWrite),
+    );
+    expect(t3!.simulation?.cacheOutcome).toBe("hit");
+    expect(t3!.simulation?.invalidatedFrom).toBeUndefined();
+    expect(t3!.triggeredEvent).toBe("tool-change");
+  });
+
   it("S12: switching to the cheaper sibling starts an empty cache at its price", () => {
     const session = run(
       script([step(1), step(2, [{ type: "model-switch", toRole: "cheaper" }])]),

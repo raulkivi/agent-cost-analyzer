@@ -1,6 +1,6 @@
 # Agent Cost Analyzer: setup and data sources
 
-**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-18 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 How to install and run the standalone Agent Cost Analyzer app, where it
 finds each provider's logs, which Copilot Chat settings to turn on, and a
@@ -282,7 +282,7 @@ The app has two modes that share the same layout — a turns table, an
 explanation/detail panel, and a timeline scrubber to step through a
 session turn by turn:
 
-- **Learn mode** — pick one of the 18 bundled scenarios (cache basics, a
+- **Learn mode** — pick one of the 19 bundled scenarios (cache basics, a
   subagent's own session, context compaction, a model switch mid-session,
   an MCP tool change mid-session, `/clear`, `/rewind`, session forking,
   cache TTL expiry, an instructions-file edit, a silent `.instructions.md`

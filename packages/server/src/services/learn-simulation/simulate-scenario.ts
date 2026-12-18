@@ -48,6 +48,7 @@ const UNKNOWN_REASON = (vendor: string): string =>
 const TRIGGER: Partial<Record<ScriptEvent["type"], TriggeredEvent>> = {
   "model-switch": "model-switch",
   "tools-changed": "tool-change",
+  "tools-deferred": "tool-change",
   "system-changed": "instructions-change",
   "image-added": "image-change",
   "image-removed": "image-change",

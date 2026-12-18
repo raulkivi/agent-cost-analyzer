@@ -69,7 +69,8 @@ export class InvalidationPolicy {
         continue;
       }
       const change = PROFILE_CHANGE[event.type];
-      if (change === undefined) continue; // e.g. extended-ttl: no cache effect
+      // No profile rule, no cache effect: extended-ttl, tools-deferred.
+      if (change === undefined) continue;
 
       result.causes.push(change);
       const rule = this.profile.invalidation.find((r) => r.change === change);

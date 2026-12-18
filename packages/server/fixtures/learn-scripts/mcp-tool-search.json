@@ -1,0 +1,98 @@
+{
+  "id": "mcp-tool-search",
+  "title": "MCP Tool Change with Tool Search (Claude Code)",
+  "category": "Tool change",
+  "harnesses": [
+    "claude-code"
+  ],
+  "sessionKind": "main",
+  "staticPrefix": {
+    "toolsTokens": 1200,
+    "systemTokens": 1800
+  },
+  "steps": [
+    {
+      "index": 1,
+      "userMessage": "Let's plan out the caching layer for the API.",
+      "assistantResponse": "Sure, exploring the code to plan it out.",
+      "toolCalls": [],
+      "explanation": "Normal first turn: writes the static prefix, including the tool list as it stands at this first request, plus this turn's own content.",
+      "newContent": {
+        "userTokens": 500,
+        "toolResultTokens": 0,
+        "reasoningTokens": 150,
+        "outputTokens": 150
+      },
+      "events": []
+    },
+    {
+      "index": 2,
+      "userMessage": "Sounds good, go ahead.",
+      "assistantResponse": "Continuing with the plan.",
+      "toolCalls": [],
+      "explanation": "Normal turn that reuses and extends the cache.",
+      "newContent": {
+        "userTokens": 200,
+        "toolResultTokens": 100,
+        "reasoningTokens": 120,
+        "outputTokens": 180
+      },
+      "events": []
+    },
+    {
+      "index": 3,
+      "userMessage": "I just connected a new MCP server — use its tools from now on.",
+      "assistantResponse": "Understood, I'll look up the new server's tools when I need them.",
+      "toolCalls": [],
+      "explanation": "Tool search is on, so the server's tools arrive as deferred definitions and the tool list from the first request stays as it was. Nothing before the new message changes, so the whole cache is read. The MCP Tool Change scenario shows the same change when tools load upfront.",
+      "newContent": {
+        "userTokens": 150,
+        "toolResultTokens": 0,
+        "reasoningTokens": 200,
+        "outputTokens": 220
+      },
+      "events": [
+        {
+          "type": "tools-deferred"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "userMessage": "Use the new tool to fetch the latest schema.",
+      "assistantResponse": "Finding the new tool, then fetching the latest schema with it.",
+      "toolCalls": [
+        {
+          "name": "ToolSearch",
+          "argsSummary": "load the definition of the newly connected MCP server's schema tool"
+        },
+        {
+          "name": "newMcpTool.fetchSchema",
+          "argsSummary": "fetch latest API schema via the newly enabled MCP tool"
+        }
+      ],
+      "explanation": "Claude loads the new definitions on demand, which adds tokens to this turn as tool results, and then calls the tool. Only this new content is written to the cache; the rest of the prompt is still read.",
+      "newContent": {
+        "userTokens": 110,
+        "toolResultTokens": 700,
+        "reasoningTokens": 130,
+        "outputTokens": 160
+      },
+      "events": []
+    },
+    {
+      "index": 5,
+      "userMessage": "Great, that's all for now.",
+      "assistantResponse": "Sounds good, let me know if you need anything else.",
+      "toolCalls": [],
+      "explanation": "The cache continues building normally. The loaded definitions are now part of the conversation, so no further disruption follows.",
+      "newContent": {
+        "userTokens": 70,
+        "toolResultTokens": 0,
+        "reasoningTokens": 70,
+        "outputTokens": 100
+      },
+      "events": []
+    }
+  ]
+}

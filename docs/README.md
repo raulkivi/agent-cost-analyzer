@@ -1,6 +1,6 @@
 # Developer documentation
 
-**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-18 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 For people building or changing Agent Cost Analyzer and the AI Credits
 Analyzer extension. Users: start at the [root README](../README.md).
@@ -77,7 +77,7 @@ Completed plans were removed from `docs/plans/` on 2026-11-22. Links to them poi
   document on sessions, turns, tool calls, prompt caching, and token
   accounting; the source material Learn mode's scenarios are seeded from.
 - [Learn-mode scenarios](scenarios/README.md) — indexed worked examples
-  for all 18 bundled scenarios, each with a per-turn token/cache table and,
+  for all 19 bundled scenarios, each with a per-turn token/cache table and,
   where useful, a sequence diagram or bar chart.
 - [Learn scenarios fact-check](learn-scenarios-fact-check.md) — every
   scenario claim checked against Anthropic, OpenAI, Google, xAI, GitHub and
