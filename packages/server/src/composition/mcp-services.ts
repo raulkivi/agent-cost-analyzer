@@ -11,7 +11,7 @@ import { createInsightsService } from "./create-insights-service.js";
 import type { TurnPricing } from "../services/pricing/turn-cost-figures.js";
 import type { PriceVersionSource } from "../services/cost-analysis/cost-analysis-service.js";
 import { createCostAnalysis } from "./create-cost-analysis.js";
-import { DatasetCostCubeSource } from "../services/cost-analysis/cost-analysis-service.js";
+import { costCubeSourceOf } from "../services/cost-analysis/cost-analysis-service.js";
 import { StatementService, type StatementServiceDeps } from "../services/billing/statement-service.js";
 import { EstimateService } from "../services/billing/estimate-service.js";
 import type { StatementStore } from "../services/billing/statement-store.js";
@@ -101,7 +101,7 @@ export function createMcpServices(
     ...(attribution && statements
       ? {
           statements: new StatementService({
-            cubes: new DatasetCostCubeSource(insights),
+            cubes: costCubeSourceOf(insights),
             store: statements.store,
             projects: statements.projects,
             priceBookHash: statements.priceBookHash,
@@ -111,7 +111,7 @@ export function createMcpServices(
           }),
           // Step 15.12: estimates come with statements (the billing group).
           estimates: new EstimateService({
-            cubes: new DatasetCostCubeSource(insights),
+            cubes: costCubeSourceOf(insights),
             projects: { projectName: (id) => attribution.queries.listProjects().projects.find((project) => project.id === id)?.name },
             ...(sessionReplay && replay ? { replay: { sessions: sessionReplay, models: new ReplayModelResolver(replay.profiles) } } : {}),
             ...(now ? { now } : {}),

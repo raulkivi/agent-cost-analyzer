@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import type { InsightProviderStatus, InsightsDataset, PricingMode } from "@agent-cost-analyzer/domain";
-import type { LogProvider } from "../../data-sources/log-providers/log-provider.js";
+import { readCostSessionFrom, type LogProvider } from "../../data-sources/log-providers/log-provider.js";
 import { UnknownLogProviderIdError } from "../../data-sources/log-providers/registry.js";
 import { DEFAULT_ROLLUP_SESSION_LIMIT, inRange, MAX_ROLLUP_SESSION_LIMIT, type SessionRangeFilter } from "../tool-audit/audit-query-service.js";
 import type { FindingDetector } from "./finding-detector.js";
@@ -21,9 +21,17 @@ export interface DatasetAttribution {
   snapshot(): RowAttributor & Pick<AttributionSnapshot, "projectName" | "vendorLabel">;
 }
 
+// Session cache §13: "cost" is the dataset the cost answers read (cost cube,
+// cost rollup): each provider's cost session where it has one, no tool-call
+// rows and no findings (both empty). Sessions, turns, their cost figures and
+// the labels equal the full dataset's; a turn row's toolCallCount may be
+// unknown. The Dashboard and the findings read "full".
+export type DatasetProjection = "full" | "cost";
+
 // Step 15.7: how the dataset's priced figures are priced (plan §6.2).
 export interface DatasetOptions {
   pricing?: PricingMode;
+  projection?: DatasetProjection;
 }
 
 interface ProviderLoad {
@@ -64,18 +72,19 @@ export class InsightsService {
   async getDataset(filter: SessionRangeFilter, options: DatasetOptions = {}): Promise<InsightsDataset> {
     const selected = this.selectProviders(filter.providerId);
     const limit = Math.min(filter.limit ?? DEFAULT_ROLLUP_SESSION_LIMIT, MAX_ROLLUP_SESSION_LIMIT);
-    const loads = await Promise.all(selected.map((provider) => this.load(provider, filter, limit)));
+    const full = (options.projection ?? "full") === "full";
+    const loads = await Promise.all(selected.map((provider) => this.load(provider, filter, limit, full)));
     const sources = loads.flatMap((load) => (load.sessions ? [load.sessions] : []));
     const snapshot = this.attribution?.snapshot();
     const pricing = options.pricing ?? "as-of-use";
-    const rows = buildInsightRows(sources, snapshot, this.pricer?.snapshot(pricing));
+    const rows = buildInsightRows(sources, snapshot, this.pricer?.snapshot(pricing), { toolCalls: full });
     return {
       generatedAt: this.now().toISOString(),
       ...(filter.since ? { since: filter.since } : {}),
       ...(filter.until ? { until: filter.until } : {}),
       providers: loads.map((load) => load.status),
       ...rows,
-      findings: this.detectors.flatMap((detector) => detector.detect({ sources, rows, pricing })),
+      findings: full ? this.detectors.flatMap((detector) => detector.detect({ sources, rows, pricing })) : [],
       ...(snapshot ? labelsOf(rows, snapshot) : {}),
     };
   }
@@ -92,7 +101,7 @@ export class InsightsService {
     return match;
   }
 
-  private async load(provider: LogProvider, filter: SessionRangeFilter, limit: number): Promise<ProviderLoad> {
+  private async load(provider: LogProvider, filter: SessionRangeFilter, limit: number, full: boolean): Promise<ProviderLoad> {
     const base = { id: provider.id, label: provider.label, sessionCount: 0, truncated: false };
     const availability = await provider.checkAvailability();
     if (!availability.available) {
@@ -112,7 +121,7 @@ export class InsightsService {
       // Sequential on purpose (as in the audit rollup): each readSession can
       // parse a large log file.
       for (const summary of matching.slice(0, limit)) {
-        const session = await provider.readSession(summary.id);
+        const session = full ? await provider.readSession(summary.id) : await readCostSessionFrom(provider, summary.id);
         if (session) {
           sessions.push(session);
         }

@@ -7,8 +7,12 @@ import type { Session } from "@agent-cost-analyzer/domain";
 // on this interface only; the composition roots pick the implementation, so
 // routers and services never know a cache exists.
 
-/** The summary tier serves the Sessions list; the detail tier serves `readSession`. */
-export type SessionTier = "summary" | "detail";
+/**
+ * The summary tier serves the Sessions list; the detail tier serves
+ * `readSession`. A cost read (session-cache.md §13) holds only what cost
+ * answers need: a detail value may serve it, never the other way round.
+ */
+export type SessionTier = "summary" | "cost" | "detail";
 
 export interface SessionFileRef {
   /** The session file. It is the cache key. */
@@ -32,6 +36,13 @@ export interface SessionBuild {
   readonly sessions: readonly Session[];
   /** False when the build read files outside its declared dependencies: it is returned, never kept. */
   readonly keepable: boolean;
+  /**
+   * A summary build only (session-cache.md §13): the cost sessions it made on
+   * the way, from the same parse. A cache keeps them in the cost tier, under
+   * the same stamps, as if a cost read had built them; the summary tier never
+   * holds them.
+   */
+  readonly cost?: readonly Session[];
 }
 
 export interface SessionCache {

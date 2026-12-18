@@ -11,7 +11,15 @@ import {
   type TurnInspectorDetail,
   type TurnUsage,
 } from "@agent-cost-analyzer/domain";
-import type { CacheBreakTrace, CacheBreakTraceReader, LogProvider, LogProviderAvailability, RequestTraceReader } from "../log-providers/log-provider.js";
+import type {
+  CacheBreakTrace,
+  CacheBreakTraceReader,
+  CostSessionReader,
+  LogProvider,
+  LogProviderAvailability,
+  RequestTraceReader,
+} from "../log-providers/log-provider.js";
+import { costSessionOf } from "../log-providers/cost-session.js";
 import { listClaudeCodeSessionFiles } from "../../platform/claude-code-paths/resolve-claude-code-projects-dir.js";
 import { readClaudeCodeSessionFile, type ClaudeCodeRawEntry } from "./claude-code-jsonl-reader.js";
 import { findForkPointIds, resolveActiveLeafUuid, walkBranch } from "./session-tree.js";
@@ -27,7 +35,7 @@ import { indexToolResults } from "./tool-result-index.js";
 import { buildTurnInspectorDetail } from "./turn-inspector-builder.js";
 import { computeClaudeCodeFileHash, indexClaudeCodeSessionIds } from "./session-id.js";
 import { claudeCodeSessionDependencies } from "./session-dependencies.js";
-import { NoSessionCache, type SessionBuild, type SessionCache, type SessionFileRef } from "../log-providers/session-cache/session-cache.js";
+import { NoSessionCache, type SessionBuild, type SessionCache, type SessionFileRef, type SessionTier } from "../log-providers/session-cache/session-cache.js";
 import { resolveClaudeCodeTitle } from "./title-resolver.js";
 import { resolveSessionWorkspace, resolveTurnStartedAt, resolveTurnWorkspace } from "./workspace-resolver.js";
 import { ClaudeCodeRunTranscriptCache } from "./claude-code-run-cache.js";
@@ -134,6 +142,14 @@ function triggeredEventFor(group: ClaudeCodeTurnGroup, forkPointIds: Set<string>
   return groupTurnRequestRounds(group.entries).some((round) => compactedRequestIds.has(round.messageId)) ? "compaction" : undefined;
 }
 
+// Session cache §13: the cost read builds what cost answers need (usage with
+// the subagent runs folded in, times, workspace, model); the detail read adds
+// the text, the tool calls, the subagent runs' tool calls and the inventory.
+type BuildFlavor = Exclude<SessionTier, "summary">;
+
+// A list entry: the session without its turns or anything only the detail has.
+const summaryOf = (session: Session): Session => costSessionOf({ ...session, turns: [] });
+
 // Earliest timestamp among the branch's own entries (constraint: only the
 // entries actually on the active branch, not sibling forks).
 function resolveStartedAt(branch: ClaudeCodeRawEntry[]): string | undefined {
@@ -150,7 +166,7 @@ function resolveStartedAt(branch: ClaudeCodeRawEntry[]): string | undefined {
 // names the authoritative active branch (session-tree.ts's
 // resolveActiveLeafUuid), so there's no need to guess/expose every fork as
 // its own session.
-export class ClaudeCodeLogProvider implements LogProvider, RequestTraceReader, CacheBreakTraceReader {
+export class ClaudeCodeLogProvider implements LogProvider, RequestTraceReader, CacheBreakTraceReader, CostSessionReader {
   readonly id = PROVIDER_ID;
   readonly label = "Claude Code CLI";
 
@@ -182,22 +198,23 @@ export class ClaudeCodeLogProvider implements LogProvider, RequestTraceReader, C
     return { available: true };
   }
 
-  // The list and the detail both come through here, so the subagent runs
-  // counted in a session's totals are the same in both.
-  // `withSubagentAudit` is the detail read only (CS14): the list never opens a
-  // transcript for its tool calls.
+  // The list, the cost read and the detail all come through here, so the
+  // subagent runs counted in a session's totals are the same in all three.
+  // The subagent audit is the detail read only (CS14): the list and the cost
+  // read never open a transcript for its tool calls.
   private async buildSession(
     filePath: string,
     entries: ClaudeCodeRawEntry[],
     sessionFilePaths: () => readonly string[],
-    withSubagentAudit: boolean,
+    flavor: BuildFlavor,
   ): Promise<Session> {
+    const detail = flavor === "detail";
     const activeLeafUuid = resolveActiveLeafUuid(entries);
     const branch = activeLeafUuid ? walkBranch(entries, activeLeafUuid) : [];
     const forkPointIds = findForkPointIds(entries);
     const groups = groupBranchEntriesByUserMessage(branch);
     const compactedRequestIds = findCompactedRequestIds(groups);
-    const resultIndex = indexToolResults(entries);
+    const resultIndex = detail ? indexToolResults(entries) : undefined;
     const workspace = resolveSessionWorkspace(branch);
 
     const { usages, notesByTurn, sessionUnknownReasons, attribution, runs } = await foldClaudeCodeSubagentUsage(
@@ -221,9 +238,9 @@ export class ClaudeCodeLogProvider implements LogProvider, RequestTraceReader, C
         index,
         ...(startedAt ? { startedAt } : {}),
         ...(turnWorkspace ? { workspace: turnWorkspace } : {}),
-        userMessage: extractUserMessageText(group.userMessageEntry),
-        assistantResponse: extractAssistantResponseText(group),
-        toolCalls: extractToolCalls(group, resultIndex),
+        userMessage: detail ? extractUserMessageText(group.userMessageEntry) : "",
+        assistantResponse: detail ? extractAssistantResponseText(group) : "",
+        toolCalls: resultIndex ? extractToolCalls(group, resultIndex) : [],
         usage,
         explanation: [buildTurnExplanation(usage), ...(notesByTurn.get(index) ?? [])].join(" "),
         ...(triggeredEvent ? { triggeredEvent } : {}),
@@ -231,19 +248,21 @@ export class ClaudeCodeLogProvider implements LogProvider, RequestTraceReader, C
     });
 
     const subagentSpend = claudeCodeSubagentSpend(usages, sessionUnknownReasons);
-    const turns = withSubagentAudit ? await this.withSubagentToolCalls(mainTurns, { filePath, attribution, runs }) : mainTurns;
+    const turns = detail ? await this.withSubagentToolCalls(mainTurns, { filePath, attribution, runs }) : mainTurns;
     const knownUsageTurns = turns.filter((turn) => turn.usage.output.known);
     // The model of the last turn that made a request: a turn with none (a
     // local command, or only a "<synthetic>" line) has model "unknown".
     const modelTurns = knownUsageTurns.filter((turn) => (turn.usage.roundsCount ?? 0) > 0);
     const model = modelTurns.at(-1)?.usage.model ?? "unknown";
     const startedAt = resolveStartedAt(branch);
-    const toolInventory = buildClaudeCodeToolInventory(
-      entries,
-      mainTurns.map((turn) => turn.toolCalls.map((call) => call.name)),
-    );
+    const toolInventory = detail
+      ? buildClaudeCodeToolInventory(
+          entries,
+          mainTurns.map((turn) => turn.toolCalls.map((call) => call.name)),
+        )
+      : undefined;
 
-    return {
+    const session: Session = {
       id: computeClaudeCodeFileHash(filePath),
       mode: "analyze",
       providerId: PROVIDER_ID,
@@ -258,6 +277,7 @@ export class ClaudeCodeLogProvider implements LogProvider, RequestTraceReader, C
       workspace,
       ...(toolInventory ? { toolInventory } : {}),
     };
+    return detail ? session : costSessionOf(session);
   }
 
   // CS14: the runs' calls follow the main agent's in each turn that started them.
@@ -291,14 +311,14 @@ export class ClaudeCodeLogProvider implements LogProvider, RequestTraceReader, C
   // The sibling list is asked for only by plan D7, which reads other
   // sessions' subagent folders: files the cache does not stamp for this one,
   // so such a build is returned but not kept (session-cache.md §2.3).
-  private async buildFromFile(filePath: string, siblings: () => readonly string[], withSubagentAudit: boolean): Promise<SessionBuild> {
+  private async buildFromFile(filePath: string, siblings: () => readonly string[], flavor: BuildFlavor): Promise<SessionBuild> {
     let keepable = true;
     const siblingSessionFilePaths = (): readonly string[] => {
       keepable = false;
       return siblings();
     };
     const { entries } = await readClaudeCodeSessionFile(filePath);
-    const session = await this.buildSession(filePath, entries, siblingSessionFilePaths, withSubagentAudit);
+    const session = await this.buildSession(filePath, entries, siblingSessionFilePaths, flavor);
     return { sessions: [session], keepable };
   }
 
@@ -313,9 +333,11 @@ export class ClaudeCodeLogProvider implements LogProvider, RequestTraceReader, C
     const perFile = await Promise.all(
       filePaths.map((filePath) =>
         this.sessionCache.read("summary", this.fileRef(filePath), async () => {
-          const build = await this.buildFromFile(filePath, () => filePaths, false);
-          // The inventory is detail (Analyze), not part of a session summary.
-          return { ...build, sessions: build.sessions.map((session) => ({ ...session, turns: [], toolInventory: undefined })) };
+          // Session cache §13: a summary is the cost session without its
+          // turns; the cache keeps the cost sessions too, so the cost reads
+          // after a listing build nothing.
+          const build = await this.buildFromFile(filePath, () => filePaths, "cost");
+          return { sessions: build.sessions.map(summaryOf), keepable: build.keepable, cost: build.sessions };
         }),
       ),
     );
@@ -336,22 +358,33 @@ export class ClaudeCodeLogProvider implements LogProvider, RequestTraceReader, C
   // changed since, costs one scan of the listing (stat and hash, no parse),
   // which also refreshes the index; still unknown is null.
   async readSession(sessionId: string): Promise<Session | null> {
+    return this.readById(sessionId, "detail");
+  }
+
+  // Session cache §13: the cost fields of readSession, without the audit.
+  async readCostSession(sessionId: string): Promise<Session | null> {
+    return this.readById(sessionId, "cost");
+  }
+
+  private async readById(sessionId: string, flavor: BuildFlavor): Promise<Session | null> {
     const indexed = this.sessionCache.pathOfId(sessionId);
     if (indexed !== undefined) {
-      const found = await this.readDetail(indexed, sessionId);
+      const found = await this.readFromFile(indexed, sessionId, flavor);
       if (found !== null) return found;
     }
     const filePath = this.scanForSessionFile(sessionId);
-    return filePath === undefined ? null : this.readDetail(filePath, sessionId);
+    return filePath === undefined ? null : this.readFromFile(filePath, sessionId, flavor);
   }
 
-  private async readDetail(filePath: string, sessionId: string): Promise<Session | null> {
-    const sessions = await this.sessionCache.read("detail", this.fileRef(filePath), () =>
-      this.buildFromFile(filePath, () => this.listSessionFilePaths(), true),
+  private async readFromFile(filePath: string, sessionId: string, flavor: BuildFlavor): Promise<Session | null> {
+    const sessions = await this.sessionCache.read(flavor, this.fileRef(filePath), () =>
+      this.buildFromFile(filePath, () => this.listSessionFilePaths(), flavor),
     );
     // The id embeds the file's mtime: a session edited since its id was
     // handed out is a different session now.
-    return sessions?.find((session) => session.id === sessionId) ?? null;
+    const found = sessions?.find((session) => session.id === sessionId) ?? null;
+    // A cost read the cache served from a held detail session gets the cost shape too.
+    return found !== null && flavor === "cost" ? costSessionOf(found) : found;
   }
 
   private scanForSessionFile(sessionId: string): string | undefined {

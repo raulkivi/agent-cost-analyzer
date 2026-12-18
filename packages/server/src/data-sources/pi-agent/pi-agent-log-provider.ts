@@ -13,7 +13,8 @@ import {
   type TurnInspectorDetail,
   type TurnUsage,
 } from "@agent-cost-analyzer/domain";
-import type { LogProvider, LogProviderAvailability } from "../log-providers/log-provider.js";
+import type { CostSessionReader, LogProvider, LogProviderAvailability } from "../log-providers/log-provider.js";
+import { costSessionOf } from "../log-providers/cost-session.js";
 import type { SystemPromptTextLookup, SystemPromptTextReader } from "../log-providers/system-prompt-text-reader.js";
 import { listPiAgentSessionFiles } from "../../platform/pi-agent-paths/resolve-pi-agent-sessions-dir.js";
 import { assistantMessageOf, messageOf } from "./pi-message.js";
@@ -38,7 +39,7 @@ import { readSystemPromptSidecarIndex, type SidecarIndex } from "./system-prompt
 import { describeTurnUsage } from "../../services/turn-usage-sentence.js";
 import { stampToken } from "../log-providers/session-cache/file-stamp.js";
 import { statFileStamp } from "../log-providers/session-cache/file-session-cache.js";
-import { NoSessionCache, type SessionBuild, type SessionCache, type SessionFileRef } from "../log-providers/session-cache/session-cache.js";
+import { NoSessionCache, type SessionBuild, type SessionCache, type SessionFileRef, type SessionTier } from "../log-providers/session-cache/session-cache.js";
 
 // Phase 16 SR2: pi persists each declared tool's description and parameters in
 // the session file, and a tool removed mid-session keeps its last one (V27).
@@ -149,7 +150,7 @@ function resolveTitle(
 // (constraint 12 forbids changing that contract), one Session is produced
 // per leaf branch — the same "one file -> N sessions" precedent already set
 // by the mitmproxy provider's idle-gap split.
-export class PiAgentLogProvider implements LogProvider, SystemPromptTextReader {
+export class PiAgentLogProvider implements LogProvider, SystemPromptTextReader, CostSessionReader {
   readonly id = PROVIDER_ID;
   readonly label = "pi coding agent";
 
@@ -307,7 +308,13 @@ export class PiAgentLogProvider implements LogProvider, SystemPromptTextReader {
       filePaths.map((filePath) =>
         this.sessionCache.read("summary", this.fileRef(filePath), async () => {
           const build = await this.buildFile(filePath, sidecarIndex);
-          return { ...build, sessions: build.sessions.map((session) => ({ ...session, turns: [] })) };
+          // Session cache §13: the listing builds the full sessions anyway, so
+          // the cache keeps their cost shape for the cost reads after it.
+          return {
+            ...build,
+            sessions: build.sessions.map((session) => ({ ...session, turns: [] })),
+            cost: build.sessions.map(costSessionOf),
+          };
         }),
       ),
     );
@@ -380,20 +387,35 @@ export class PiAgentLogProvider implements LogProvider, SystemPromptTextReader {
   // never hands out (a plain file hash for a forked file, or a branch id for
   // an unforked one) is resolved from the file as before the cache.
   async readSession(sessionId: string): Promise<Session | null> {
+    return this.readById(sessionId, "detail");
+  }
+
+  // Session cache §13: the cost fields of readSession, without the tool
+  // calls, the text, the system prompt and the tool inventory. A cost build
+  // is the full build in cost shape: after a listing it is never needed.
+  async readCostSession(sessionId: string): Promise<Session | null> {
+    const session = await this.readById(sessionId, "cost");
+    return session === null ? null : costSessionOf(session);
+  }
+
+  private async readById(sessionId: string, tier: Exclude<SessionTier, "summary">): Promise<Session | null> {
     const fileHash = piFileHashOfSessionId(sessionId);
     const indexed = this.sessionCache.pathOfId(fileHash);
     if (indexed !== undefined) {
-      const found = await this.findInFile(indexed, sessionId);
+      const found = await this.findInFile(indexed, sessionId, tier);
       if (found !== null) return found;
     }
     const filePath = this.scanForSessionFile(fileHash);
     if (filePath === undefined) return null;
-    return (await this.findInFile(filePath, sessionId)) ?? this.readBranchSession(filePath, sessionId);
+    return (await this.findInFile(filePath, sessionId, tier)) ?? this.readBranchSession(filePath, sessionId);
   }
 
-  private async findInFile(filePath: string, sessionId: string): Promise<Session | null> {
+  private async findInFile(filePath: string, sessionId: string, tier: Exclude<SessionTier, "summary">): Promise<Session | null> {
     const sidecarIndex = this.sidecarIndexLoader();
-    const sessions = await this.sessionCache.read("detail", this.fileRef(filePath), () => this.buildFile(filePath, sidecarIndex));
+    const sessions = await this.sessionCache.read(tier, this.fileRef(filePath), async () => {
+      const build = await this.buildFile(filePath, sidecarIndex);
+      return tier === "cost" ? { ...build, sessions: build.sessions.map(costSessionOf) } : build;
+    });
     // The id embeds the file's mtime: a session edited since its id was
     // handed out is a different session now.
     return sessions?.find((session) => session.id === sessionId) ?? null;

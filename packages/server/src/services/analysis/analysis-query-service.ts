@@ -12,6 +12,7 @@ import { buildTurnRoundUsageView } from "../session-view/turn-round-usage-view.j
 import type { ProviderLookup, SessionRangeFilter } from "../tool-audit/audit-query-service.js";
 import { NOT_ATTRIBUTED, type RowAttributor } from "../insights/insights-dataset-builder.js";
 import type { TurnPricing } from "../pricing/turn-cost-figures.js";
+import type { DatasetOptions } from "../insights/insights-service.js";
 import { redactRepositoryKey } from "../cost-attribution/repository-key-privacy.js";
 
 // Phase 9.12 (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/mcp-tools-v2.md §5): cost, findings and turn
@@ -19,7 +20,7 @@ import { redactRepositoryKey } from "../cost-attribution/repository-key-privacy.
 // ports (DIP): one provider at a time for a session, and the dashboard's
 // cross-provider dataset for rollups and findings.
 export interface InsightsSource {
-  getDataset(filter: SessionRangeFilter): Promise<InsightsDataset>;
+  getDataset(filter: SessionRangeFilter, options?: DatasetOptions): Promise<InsightsDataset>;
 }
 
 // Step 15.6: one session's attribution and pricing, as the dataset does
@@ -72,7 +73,8 @@ export class AnalysisQueryService {
   }
 
   async getCostRollup(range: SessionRangeFilter, options: CostRollupOptions = {}): Promise<CostRollup> {
-    const rollup = buildCostRollup(await this.insights.getDataset(range), options, { now: this.now() });
+    // Session cache §13: the rollup reads only cost fields.
+    const rollup = buildCostRollup(await this.insights.getDataset(range, { projection: "cost" }), options, { now: this.now() });
     const byRepository = rollup.byRepository.map((group) =>
       group.key === null ? group : { ...group, key: redactRepositoryKey(group.key), label: redactRepositoryKey(group.label) },
     );
