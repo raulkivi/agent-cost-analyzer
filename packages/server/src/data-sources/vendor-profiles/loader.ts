@@ -74,6 +74,11 @@ function findReferenceProblem(profile: VendorProfile): string | undefined {
   if (!modelIds.has(profile.defaultModelId)) {
     return `defaultModelId "${profile.defaultModelId}" is not among the models`;
   }
+  // A vendor's default is what a picker starts on, so it must stay offered.
+  const defaultModel = profile.models.find((model) => model.modelId === profile.defaultModelId);
+  if (defaultModel?.retirements?.some((entry) => entry.channel === PROFILE_PRICE_CHANNEL)) {
+    return `defaultModelId "${profile.defaultModelId}" is retired on ${PROFILE_PRICE_CHANNEL}`;
+  }
   for (const model of profile.models) {
     if (
       model.cheaperSiblingId !== undefined &&
@@ -87,6 +92,12 @@ function findReferenceProblem(profile: VendorProfile): string | undefined {
     const missing = unknownSource(model.sourceIds);
     if (missing !== undefined) {
       return `model "${model.modelId}" cites unknown source "${missing}"`;
+    }
+    for (const retirement of model.retirements ?? []) {
+      const ghost = unknownSource(retirement.sourceIds);
+      if (ghost !== undefined) {
+        return `model "${model.modelId}" retirement on "${retirement.channel}" cites unknown source "${ghost}"`;
+      }
     }
   }
   for (const rule of profile.invalidation) {

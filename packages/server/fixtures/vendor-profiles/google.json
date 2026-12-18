@@ -4,7 +4,7 @@
   "defaultModelId": "gemini-4-carbon",
   "caching": {
     "kind": "best-effort",
-    "note": "Implicit prefix caching, on by default for Gemini 2.5 and newer; Gemini 4 models support implicit caching only. Copilot uses Google's Durable Caching, a storage tier of implicit caching. Google keeps cache entries for up to 24 hours in memory, and Gemini 4 may keep evicted prefixes in durable storage for up to 12 hours. These are best-effort limits: entries can be evicted sooner, and no hit window is guaranteed. GitHub holds cached data for up to 24 hours. Gemini 4 Carbon, Gemini 4 Hydrogen and Gemini 4 Neon cache prompts of at least 4,096 input tokens. Every Gemini 4 request recomputes its last 2,050 tokens at the standard input rate. Copilot lists no cache-write charge.",
+    "note": "Implicit prefix caching, on by default for Gemini 2.5 and newer; Gemini 4 models support implicit caching only. Copilot uses Google's Durable Caching, a storage tier of implicit caching. Google keeps cache entries for up to 24 hours in memory, and Gemini 4 may keep evicted prefixes in durable storage for up to 12 hours. These are best-effort limits: entries can be evicted sooner, and no hit window is guaranteed. GitHub holds cached data for up to 24 hours. Gemini 4 Carbon, Gemini 4 Argon, Gemini 4 Hydrogen, Gemini 4 Neon and Gemini 3.8 Flash cache prompts of at least 4,096 input tokens. Every Gemini 4 request recomputes its last 2,050 tokens at the standard input rate. Copilot lists no cache-write charge.",
     "minCacheableTokens": 4096,
     "trailingRecomputeTokens": 2050
   },
@@ -59,6 +59,48 @@
     }
   ],
   "models": [
+    {
+      "modelId": "gemini-3.8-flash",
+      "displayName": "Gemini 3.8 Flash",
+      "vendorId": "google",
+      "releaseStatus": "GA",
+      "cachingKind": {
+        "kind": "best-effort",
+        "note": "Gemini 3.8 Flash caches prompts of at least 4,096 input tokens (Gemini API figure). The trailing window that Gemini 4 recomputes is documented for Gemini 4 and newer, so none is applied here.",
+        "minCacheableTokens": 4096
+      },
+      "retirements": [
+        {
+          "channel": "github-copilot",
+          "retiredOn": "2026-12-14",
+          "sourceIds": ["gh-retirement-gemini-3.8-flash"]
+        }
+      ],
+      "sourceIds": [
+        "gh-pricing-table",
+        "gh-models-pricing-gemini-flash-promo",
+        "google-caching-min-tokens"
+      ]
+    },
+    {
+      "modelId": "gemini-4-argon",
+      "displayName": "Gemini 4 Argon",
+      "vendorId": "google",
+      "releaseStatus": "GA",
+      "cheaperSiblingId": "gemini-3.8-flash",
+      "retirements": [
+        {
+          "channel": "github-copilot",
+          "retiredOn": "2026-12-14",
+          "sourceIds": ["gh-retirement-gemini-4-argon"]
+        }
+      ],
+      "sourceIds": [
+        "gh-pricing-table",
+        "gh-models-pricing-argon-promo",
+        "google-caching-min-tokens"
+      ]
+    },
     {
       "modelId": "gemini-4-carbon",
       "displayName": "Gemini 4 Carbon",
@@ -120,7 +162,7 @@
       "sourceIds": ["gh-model-hosting-gemini-caching", "google-caching-order"]
     },
     {
-      "text": "Gemini 4 Carbon, Gemini 4 Hydrogen and Gemini 4 Neon cache only prompts of at least 4,096 input tokens (Gemini API figure). The simulation reads nothing from the cache for a shorter prompt.",
+      "text": "Gemini 4 Carbon, Gemini 4 Argon, Gemini 4 Hydrogen, Gemini 4 Neon and Gemini 3.8 Flash cache only prompts of at least 4,096 input tokens (Gemini API figure). The simulation reads nothing from the cache for a shorter prompt.",
       "confidence": "documented",
       "sourceIds": ["google-caching-min-tokens"]
     },
@@ -275,6 +317,34 @@
       "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention",
       "quote": "It's deleted no later than 24 hours after it's written, and is often evicted sooner.",
       "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "gh-retirement-gemini-3.8-flash",
+      "title": "GitHub Docs: Copilot model deprecation history at 318de94 (Gemini 3.8 Flash)",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/model-deprecation-history.yml",
+      "quote": "name: 'Gemini 3.8 Flash'; retirement_date: '2026-12-14'; suggested_alternative: 'Gemini 4 Hydrogen'",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "gh-retirement-gemini-4-argon",
+      "title": "GitHub Docs: Copilot model deprecation history at 318de94 (Gemini 4 Argon)",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/model-deprecation-history.yml",
+      "quote": "name: 'Gemini 4 Argon'; retirement_date: '2026-12-14'; suggested_alternative: 'Gemini 4 Carbon'",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "gh-models-pricing-gemini-flash-promo",
+      "title": "GitHub Docs: Models and pricing for GitHub Copilot (Gemini 3.8 Flash promotion)",
+      "url": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing",
+      "quote": "Gemini 3.8 Flash is available at the promotional pricing of $0.75 per 1M input tokens, $0.075 per 1M cached input tokens, and $3.75 per 1M output tokens through December 31, 2026.",
+      "checkedAt": "2026-11-05"
+    },
+    {
+      "id": "gh-models-pricing-argon-promo",
+      "title": "GitHub Docs: Models and pricing for GitHub Copilot (Gemini 4 Argon promotion)",
+      "url": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing",
+      "quote": "Gemini 4 Argon is available at the promotional pricing of $2.00 per 1M input tokens, $0.10 per 1M cached input tokens, and $10.00 per 1M output tokens until December 1, 2026.",
+      "checkedAt": "2026-11-05"
     }
   ]
 }

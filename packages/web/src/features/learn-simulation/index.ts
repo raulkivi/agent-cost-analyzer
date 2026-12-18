@@ -7,6 +7,7 @@
 // after), and one component per place of the session turns feature that the
 // shell fills with them: the bar above the turns, the Vendors tab, the turn's
 // vendor differences, and the sources below the table.
+export { learnProfilesOf } from "./learn-simulation-model.js";
 export { useSimulationModel, type SimulationModel, type SimulationModelOptions } from "./use-simulation-model.js";
 export { useVendorComparison, type VendorComparison, type VendorComparisonOptions } from "./use-vendor-comparison.js";
 export { SimulationBar } from "./SimulationBar.js";

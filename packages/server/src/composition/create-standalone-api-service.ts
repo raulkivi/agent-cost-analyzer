@@ -84,12 +84,13 @@ export function createStandaloneApiService(options: StandaloneApiServiceOptions 
 
   const pricer = createTurnPricer(priceBook, now);
   const insights = createInsightsService(registry, attribution.dataset, pricer, now);
-  const sessionReplay = createSessionReplay({ providers: registry, profiles: vendorProfiles, priceBook, pricer, attribution: attribution.dataset });
+  const sessionReplay = createSessionReplay({ providers: registry, profiles: vendorProfiles, priceBook, pricer, attribution: attribution.dataset, ...(now ? { now } : {}) });
 
   const learnSimulation = new LearnSimulationService(
     loadScenarioScripts(learnScriptsDir),
     vendorProfiles,
     "claude-code",
+    now,
   );
 
   return new ApiService({

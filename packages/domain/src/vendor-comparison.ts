@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { z } from "zod";
+import { channelIdSchema } from "./channels.js";
+import { isoCalendarDateSchema } from "./iso-date.js";
 import { cacheOutcomeSchema } from "./simulation.js";
 import { tokenCountSchema } from "./token-count.js";
 import { assumptionSchema, sourceSchema } from "./vendor-profile.js";
@@ -14,6 +16,10 @@ export const vendorModelSummarySchema = z
     simulated: z.boolean(),
     // Why a model is listed but disabled; the picker shows it verbatim.
     reason: z.string().optional(),
+    // The retirements already in effect at the server's date, so a picker can
+    // stop offering the model on a channel (the profile's own list also holds
+    // future ones). A past session on the model still replays.
+    retirements: z.array(z.object({ channel: channelIdSchema, retiredOn: isoCalendarDateSchema })).optional(),
   })
   .refine((model) => model.simulated || (model.reason?.length ?? 0) > 0, {
     message: "a model that is not simulated needs a reason",

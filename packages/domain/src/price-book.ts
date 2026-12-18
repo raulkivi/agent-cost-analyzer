@@ -1,23 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { z } from "zod";
+import { isoCalendarDateSchema } from "./iso-date.js";
 import { priceTierSchema, sourceSchema, type PriceTier } from "./vendor-profile.js";
+
+// Kept here for the importers that already take it from the price book.
+export { isoCalendarDateSchema };
 
 // Phase 15 step 15.5 (docs/plans/cost-by-repository-and-project.md §6): one
 // model's prices on one channel over a time range. The tiers are Phase 13's
 // PriceTier unchanged, so they are USD per 1M tokens; Copilot's AI Credits
 // follow from them at 1 AI Credit = $0.01 (plan §5).
-
-function isCalendarDate(value: string): boolean {
-  const time = Date.parse(`${value}T00:00:00Z`);
-  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value;
-}
-
-// An ISO calendar date (UTC), e.g. "2026-10-26".
-export const isoCalendarDateSchema = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected an ISO date (YYYY-MM-DD)")
-  .refine(isCalendarDate, "Not a calendar date");
 
 export const priceVersionKindSchema = z.enum(["list", "promo", "contract"]);
 

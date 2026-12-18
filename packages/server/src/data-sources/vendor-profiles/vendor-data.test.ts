@@ -136,6 +136,9 @@ const allModels: { profile: VendorProfile; model: ModelPrice }[] =
     profile.models.map((model) => ({ profile, model })),
   );
 
+const isRetiredOnCopilot = (model: ModelPrice): boolean =>
+  model.retirements?.some((entry) => entry.channel === "github-copilot") ?? false;
+
 function byDisplayName(name: string) {
   return allModels.find(({ model }) => model.displayName === name);
 }
@@ -165,8 +168,14 @@ describe("bundled vendor profiles (step 13.2)", () => {
     }
   });
 
-  it("lists no model the snapshot lacks", () => {
-    expect(allModels.map(({ model }) => model.displayName).sort()).toEqual(
+  it("lists no model the snapshot lacks unless GitHub retired it from Copilot", () => {
+    const inTable = new Set(table.map((model) => model.displayName));
+    const extra = allModels.filter(({ model }) => !inTable.has(model.displayName));
+    for (const { model } of extra) {
+      expect(model.retirements?.map((entry) => entry.channel), model.modelId).toContain("github-copilot");
+    }
+    const tableOnly = allModels.filter(({ model }) => inTable.has(model.displayName));
+    expect(tableOnly.map(({ model }) => model.displayName).sort()).toEqual(
       table.map((model) => model.displayName).sort(),
     );
   });
@@ -327,8 +336,9 @@ describe("bundled vendor profiles (step 13.2)", () => {
       minCacheableTokens: 4096,
       trailingRecomputeTokens: 2050,
     });
-    // No Google model overrides the vendor's caching kind.
-    expect(google.models.every((m) => m.cachingKind === undefined)).toBe(true);
+    // Only Gemini 3.8 Flash (retired) overrides it: the trailing window is
+    // documented for Gemini 4 and newer, and that model predates Gemini 4.
+    expect(google.models.filter((m) => m.cachingKind !== undefined).map((m) => m.modelId)).toEqual(["gemini-3.8-flash"]);
     const cited = (sourceId: string, figure: string) => {
       const source = google.sources.find((s) => s.id === sourceId);
       expect(source?.quote, sourceId).toContain(figure);
@@ -353,6 +363,14 @@ describe("bundled vendor profiles (step 13.2)", () => {
   it("falls back to Claude Sonnet 5.5 for Anthropic (D3)", () => {
     const anthropic = profiles.find((p) => p.vendorId === "anthropic");
     expect(anthropic?.defaultModelId).toBe("claude-sonnet-5.5");
+  });
+
+  it("never lets a model still offered on Copilot point at a sibling Copilot retired", () => {
+    for (const { profile, model } of allModels) {
+      const sibling = profile.models.find((candidate) => candidate.modelId === model.cheaperSiblingId);
+      if (sibling === undefined || !isRetiredOnCopilot(sibling)) continue;
+      expect(isRetiredOnCopilot(model), `${model.modelId} -> ${sibling.modelId}`).toBe(true);
+    }
   });
 
   it("points every cheaper sibling at a cheaper model of the same vendor", () => {
@@ -505,5 +523,95 @@ describe("vendor behaviors recorded but not simulated (re-check 2026-12-18)", ()
     expect(compaction?.sourceIds).toContain(
       "claude-code-compaction-system-prompt",
     );
+  });
+});
+
+// GitHub's model-deprecation-history.yml at 318de94 (read 2026-12-18) dates
+// each retirement from Copilot. The Anthropic, OpenAI, Google and xAI APIs
+// still serve these models, so no other channel carries a retirement.
+describe("models GitHub retired from Copilot", () => {
+  const retired: Record<string, { name: string; date: string }> = {
+    "claude-fable-5": { name: "Claude Fable 5", date: "2026-12-14" },
+    "claude-haiku-4.5": { name: "Claude Haiku 4.5", date: "2026-12-14" },
+    "gemini-3.8-flash": { name: "Gemini 3.8 Flash", date: "2026-12-14" },
+    "gemini-4-argon": { name: "Gemini 4 Argon", date: "2026-12-14" },
+    "grok-4.6": { name: "Grok 4.6", date: "2026-12-14" },
+    "claude-opus-4.8-fast": { name: "Claude Opus 4.8 (fast mode) (preview)", date: "2026-11-30" },
+    "claude-opus-4.8": { name: "Claude Opus 4.8", date: "2026-11-16" },
+    "claude-opus-5": { name: "Claude Opus 5", date: "2026-11-16" },
+    "gpt-5.6-terra": { name: "GPT-5.6 Terra", date: "2026-11-16" },
+    "claude-sonnet-4.6": { name: "Claude Sonnet 4.6", date: "2026-09-01" },
+    "claude-sonnet-4": { name: "Claude Sonnet 4", date: "2026-05-01" },
+  };
+
+  it("lists each one, retired on its date on the Copilot channel only", () => {
+    for (const [modelId, expected] of Object.entries(retired)) {
+      const found = findVendorModel(profiles, modelId);
+      expect(found, modelId).toBeDefined();
+      expect(found?.model.displayName).toBe(expected.name);
+      expect(found?.model.retirements?.map(({ channel, retiredOn }) => [channel, retiredOn]), modelId).toEqual([
+        ["github-copilot", expected.date],
+      ]);
+    }
+  });
+
+  it("marks no other model as retired", () => {
+    const marked = allModels.filter(({ model }) => (model.retirements?.length ?? 0) > 0).map(({ model }) => model.modelId);
+    expect(marked.sort()).toEqual(Object.keys(retired).sort());
+  });
+
+  it("quotes GitHub's retirement entry in a source of the model's own profile", () => {
+    for (const [modelId, expected] of Object.entries(retired)) {
+      const { profile, model } = findVendorModel(profiles, modelId)!;
+      const [yamlId] = model.retirements![0].sourceIds;
+      const source = profile.sources.find((candidate) => candidate.id === yamlId);
+      expect(source?.url, modelId).toContain("model-deprecation-history.yml");
+      expect(source?.quote, modelId).toContain(`name: '${expected.name}'`);
+      expect(source?.quote, modelId).toContain(`retirement_date: '${expected.date}'`);
+    }
+  });
+
+  it("quotes GitHub's annual-plan condition for the three models it applies to", () => {
+    for (const modelId of ["claude-haiku-4.5", "claude-opus-4.8", "claude-sonnet-4.6"]) {
+      const { profile, model } = findVendorModel(profiles, modelId)!;
+      const retirement = model.retirements![0];
+      expect(retirement.note, modelId).toBeDefined();
+      const source = profile.sources.find((candidate) => candidate.id === retirement.sourceIds[1]);
+      expect(source?.url, modelId).toContain("supported-models#model-retirement-history");
+      expect(source?.quote, modelId).toContain(`${model.displayName} was retired on`);
+      expect(source?.quote, modelId).toContain("remains available to individual Copilot subscribers on annual");
+    }
+  });
+
+  it("notes the condition on no other model", () => {
+    const withNote = allModels.filter(({ model }) => model.retirements?.some((entry) => entry.note !== undefined));
+    expect(withNote.map(({ model }) => model.modelId).sort()).toEqual(["claude-haiku-4.5", "claude-opus-4.8", "claude-sonnet-4.6"]);
+  });
+
+  it("keeps each vendor's default model on offer", () => {
+    for (const profile of profiles) {
+      const model = profile.models.find((candidate) => candidate.modelId === profile.defaultModelId);
+      expect(model?.retirements, profile.vendorId).toBeUndefined();
+    }
+  });
+
+  it("keeps the caching rules the models had before they were removed", () => {
+    expect(findVendorModel(profiles, "claude-opus-4.8-fast")?.model.cachingKind).toMatchObject({
+      kind: "breakpoints",
+      defaultTtlMinutes: 5,
+      minCacheableTokens: 1024,
+    });
+    expect(findVendorModel(profiles, "gpt-5.6-terra")?.model.cachingKind).toMatchObject({
+      kind: "automatic-prefix",
+      minCacheableTokens: 1024,
+    });
+    expect(findVendorModel(profiles, "gemini-3.8-flash")?.model.cachingKind).toMatchObject({
+      kind: "best-effort",
+      minCacheableTokens: 4096,
+    });
+    expect(findVendorModel(profiles, "gemini-3.8-flash")?.model.cachingKind).not.toHaveProperty("trailingRecomputeTokens");
+    expect(findVendorModel(profiles, "gemini-4-argon")?.model.cachingKind).toBeUndefined();
+    expect(findVendorModel(profiles, "claude-fable-5")?.model.cheaperSiblingId).toBe("claude-opus-5.5");
+    expect(findVendorModel(profiles, "claude-opus-5")?.model.cheaperSiblingId).toBe("claude-sonnet-5");
   });
 });

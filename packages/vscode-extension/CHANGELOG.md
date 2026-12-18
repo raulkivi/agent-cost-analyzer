@@ -11,12 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- A model its vendor retired now stays in the vendor profile with a retirement date per channel, so sessions that ran on it (for example Claude Fable 5, retired from Copilot on 2026-12-14) can be replayed again.
+
 ### Changed
+- Learn's "Simulate on" picker and Vendors tab, and the replay "Replay on" and "Add model" lists, no longer offer models GitHub retired from Copilot. A Claude Code session can still be replayed on them where the vendor's own API serves them.
 - The Anthropic, OpenAI and Gemini API price books now price Claude Fable 5.2 and Claude Mythos 5.2 (from 2026-11-09; their fast mode from 2026-11-09 for Fable and 2026-12-18 for Mythos), Gemini 4 Carbon (from 2026-11-10), Neon (2026-11-18) and Hydrogen (2026-11-12), and GPT-6.2 Astra and GPT-6.2 Sol (from 2026-11-17) and GPT-6.3 Astra (from 2026-12-11), their release dates. `gpt-5.5-pro`, `gpt-5.4-pro` and `gpt-5.2-pro` are priced from 2026-12-18; OpenAI publishes no cached-input price for them, so cached tokens cost the full input price. GPT-5.6 Sol has its list price from 2026-12-01, after its promotion. They end Claude Opus 4.8 fast mode on 2026-11-30, GPT-5, GPT-5 mini, GPT-5 nano and o3 on 2026-12-11, GPT-4o, GPT-4o mini, GPT-4.1 and GPT-4.1 mini on 2027-01-14, and GPT-5.1, GPT-5.3 Codex and GPT-5.4 nano on 2027-04-01, the vendors' shutdown dates: turns before then keep their price, and later turns on these models have an unknown price.
 - Learn scenario 13's explanations now say the 1-hour cache is the Claude Code subscription default (5 minutes for API-key use and subagents) and show what it costs and saves; its turns and figures are unchanged.
 - Learn mode's vendor assumptions now state four documented behaviors the simulation doesn't model, with their sources: OpenAI's top-level instructions and `configuration_update` effort changes on newer GPT models, Anthropic's thinking-block preservation per model, and Claude Code rebuilding the project context (CLAUDE.md, memory) after compaction. Scenario 3 notes the Claude Code difference. The Anthropic effort assumption now names the models Anthropic lists. No simulated figure changes.
 
 ### Fixed
+- Past sessions on models GitHub removed from Copilot (Claude Fable 5, Claude Opus 5, Gemini 3.8 Flash, Gemini 4 Argon, Grok 4.6 and others) are no longer "not replayable".
 - Detail sessions of VS Code Copilot Chat now stay in the session cache: the cache weighs a session by the memory it holds rather than by the size of its log files, so opening a session again no longer rebuilds it.
 - Learn scenario texts now match their tables. Scenario 14 starts on the cheaper model and switches to the more capable one at turn 3, as its text says (it switched to the cheaper one before); its figures change. Other explanations were corrected where they contradicted the table: scenario 1 no longer mentions image tokens, scenarios 4, 5 and 14 no longer call a cache miss "uncached" input, scenario 5 no longer says its spike is smaller than a model switch's, scenario 10 says the tool definitions are still read, scenario 11 says its turn carries the instructions-change tag, scenario 12 compares running totals at the same turn, and scenario 16 says a thinking toggle misses the conversation cache.
 

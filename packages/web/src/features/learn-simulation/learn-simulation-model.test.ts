@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
 import { profiles } from "../../test-support/learn-simulation-expectations.js";
-import { comparisonModelIds, resolveSimulationModel, simulatedModelIdsOf, simulationProfileOf } from "./learn-simulation-model.js";
+import { comparisonModelIds, learnProfilesOf, resolveSimulationModel, simulatedModelIdsOf, simulationProfileOf } from "./learn-simulation-model.js";
 
 describe("simulatedModelIdsOf", () => {
   it("lists the models a profile simulates, not the ones it only lists", () => {
@@ -45,5 +45,28 @@ describe("comparisonModelIds", () => {
 
   it("is each vendor's simulated default model, then the added ones", () => {
     expect(comparisonModelIds(profiles, ["claude-opus-5.5"])).toEqual(["claude-sonnet-5.5", "gpt-6.1-sol", "claude-opus-5.5"]);
+  });
+});
+
+describe("learnProfilesOf", () => {
+  const retired = { channel: "github-copilot", retiredOn: "2026-12-14" };
+  const withRetired = [
+    { ...profiles[0]!, models: [...profiles[0]!.models, { modelId: "claude-fable-5", displayName: "Claude Fable 5", simulated: true, retirements: [retired] }] },
+    profiles[1]!,
+  ];
+
+  it("leaves out the models Copilot retired, so no picker, panel or comparison offers them", () => {
+    expect([...simulatedModelIdsOf(learnProfilesOf(withRetired))]).toEqual(["claude-sonnet-5.5", "claude-opus-5.5", "gpt-6.1-sol"]);
+    expect(comparisonModelIds(learnProfilesOf(withRetired), [])).toEqual(comparisonModelIds(profiles, []));
+  });
+
+  it("keeps a model retired only on another channel", () => {
+    const apiOnly = [{ ...withRetired[0]!, models: withRetired[0]!.models.map((m) => (m.retirements ? { ...m, retirements: [{ ...retired, channel: "anthropic-api" }] } : m)) }];
+    expect(simulatedModelIdsOf(learnProfilesOf(apiOnly)).has("claude-fable-5")).toBe(true);
+  });
+
+  it("makes a stored pick of a retired model fall back to the default (D3)", () => {
+    const learn = learnProfilesOf(withRetired);
+    expect(resolveSimulationModel({ enabled: true, profiles: learn, picked: "claude-fable-5", sessions: [{ model: "gpt-6.1-sol" }] })).toBe("gpt-6.1-sol");
   });
 });

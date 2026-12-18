@@ -282,7 +282,7 @@ CLIs with `execFile`, never a shell.
 | `services/monthly-allowance/`, `data-sources/log-providers/file-allowance-settings-store.ts`, `composition/create-monthly-allowance.ts` | MA13 ([monthly-allowance-standalone.md](https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/monthly-allowance-standalone.md) §4.4–§4.6, standalone only): `MonthlyAllowanceService` (`get`, `save`) reads the VS Code provider's sessions whatever provider is active (D5), applies the domain's `computeMonthlyAllowance` to the allowance in settings and answers a `MonthlyAllowanceAnswer`: state (`not-set`, `no-source`, `no-sessions`, `unknown`, `known`), period in the machine's zone, figures, by-harness split and the VS Code variant label (a fixed string, never a path). It depends on the `CopilotSessionSource` and `AllowanceSettingsStore` ports (DIP). `FileAllowanceSettingsStore` keeps the allowance under `monthlyAllowance` in `settings.json`; `createMonthlyAllowance` wires both entry points, so the header and `get_monthly_allowance` agree. `mcp/allowance-tools.ts`, `mcp/allowance-tool-output.ts`: the `allowance` tool group, `get_monthly_allowance` (read-only, no arguments), whose text is the domain's wording and carries numbers, day keys and the zone only |
 | Request traces (`RequestTraceReader`) | Phase 14 ([plans/analyze-session-replay.md](plans/analyze-session-replay.md) §4.1, step 14.2): an optional `LogProvider` capability (`canReadRequestTrace`, ISP) that reads a session's main chain as a numbers-only `RequestTrace`, one record per LLM request. `ClaudeCodeLogProvider` and `VscodeLogProvider` implement it (classic store first, then Agent Host through `CopilotSessionSource.readRequestTrace`); pi and mitmproxy don't yet (D1). One pure builder per provider, each reusing its provider's own turn building: `buildClaudeCodeRequestTrace` (`data-sources/claude-code/request-trace-builder.ts`), `buildLocalRequestTrace` (`data-sources/jsonl/local-request-trace.ts`) and `buildAgentHostRequestTrace` (`services/session-enricher/agent-host-request-trace.ts`) |
 | `services/session-replay/request-trace-scripter.ts` | Phase 14 step 14.3: `scriptFromRequestTrace` (and the injectable `RequestTraceScripter`) turns a trace into a `ScenarioScript` with compaction, clear, model-switch and `extended-ttl` events (pure). It replaced 13.5a's `scriptFromCapture`; calibration replays its captures through it |
-| `services/session-replay/replay-model-resolver.ts` | Phase 14 step 14.4: `ReplayModelResolver` maps a log's model id (a date suffix, `[1m]`, `copilot/`) to a vendor profile's model through Phase 15's `candidateModelIds`; no near match is guessed, and a model whose caching is undocumented is refused |
+| `services/session-replay/replay-model-resolver.ts` | Phase 14 step 14.4: `ReplayModelResolver` maps a log's model id (a date suffix, `[1m]`, `copilot/`) to a vendor profile's model through Phase 15's `candidateModelIds`; no near match is guessed, and a model whose caching is undocumented is refused. `resolve` finds a session's own model, retired or not; `resolveTarget` also refuses a model retired on the replay's price channel (see "Retired models", §6.1.1) |
 | `services/session-replay/replay-pricer.ts` | Phase 14 step 14.4, D2: `replayChannel` picks the price channel (a Copilot session stays on Copilot; any other goes to the target vendor's API) and `ReplayPricer` prices each simulated request through Phase 15's `CostPricer` at list prices, as of the request's date. `convertCost` converts only at 1 AI Credit = $0.01 |
 | `services/session-replay/replay-aligner.ts` | Phase 14 step 14.4: `alignReplay` sums simulated requests into the session's turns, with paired totals and coverage (pure) |
 | `services/session-replay/replay-self-check.ts` | Phase 14 step 14.4 (G4, D8): `replaySelfCheck`, calibration's own check of a replay on the session's own model against its log |
@@ -1719,7 +1719,7 @@ a new strategy only when its caching kind is new.
 
 | Unit | Package | Responsibility |
 |---|---|---|
-| `scenario-script.ts`, `vendor-profile.ts`, `simulation.ts`, `vendor-comparison.ts` | `domain` | zod schemas: `ScenarioScript`, `VendorProfile` (prices, cache rules, sources), `Turn.simulation`, `VendorComparison` |
+| `scenario-script.ts`, `vendor-profile.ts`, `simulation.ts`, `vendor-comparison.ts` | `domain` | zod schemas: `ScenarioScript`, `VendorProfile` (prices, cache rules, retirements, sources), `Turn.simulation`, `VendorComparison` |
 | `fixtures/learn-scripts/` | `server` | the 19 scenarios as vendor-neutral scripts |
 | `fixtures/vendor-profiles/` | `server` | one file per vendor: prices, cache rules, assumptions, sources |
 | `services/learn-simulation/prompt-builder.ts` | `server` | builds each request as tools → system → messages segments (S1) |
@@ -1747,6 +1747,41 @@ guide:
   fewer than 2,050 tokens to the previous one, it reads the previous request
   without that request's last 2,050 tokens; otherwise it reads the whole
   previous request.
+
+**Retired models.** A model a vendor stopped offering stays in its profile,
+so a past session on it can still be replayed. `ModelPrice.retirements` is
+optional and holds one entry per channel (the price book's channel ids):
+`channel`, `retiredOn` (ISO date, inclusive), an optional `note` for a
+condition the vendor attaches (GitHub's annual plans keep three Claude
+models) and `sourceIds` (at least one, each resolving in the profile, quoting
+the vendor's retirement entry). Retirement is per channel: GitHub retired
+Claude Fable 5 from Copilot on 2026-12-14 while the Anthropic API still serves
+it, so only `github-copilot` carries it. `modelRetirementOn(model, channel,
+today)` is the one rule for "retired by today on this channel"; the date is
+passed in, never read from the clock. Rules:
+
+- The loader refuses a retirement that cites an unknown source, and a vendor
+  default model that is retired on Copilot (a picker starts on it).
+- A model not retired on Copilot never names a Copilot-retired
+  `cheaperSiblingId` (a data test), so no new simulation or savings chain
+  starts from a live model and lands on a retired one.
+- Learn prices every model from GitHub's Copilot table, so
+  `LearnSimulationService` (its clock injected) refuses a Copilot-retired model
+  in `getScenario`, reports it as not simulated in `compareScenario`, and
+  lists it in `listVendorProfiles` with the retirements already in effect
+  (`VendorModelSummary.retirements`). The web app leaves those models out of
+  Learn's picker, Vendors tab and "How vendors differ" card
+  (`learnProfilesOf`).
+- Session replay: `ReplayModelResolver.resolveTarget` refuses a model retired
+  on the replay's price channel (the session's channel, or the one `pricing`
+  forces), except the session's own models; `SessionReplayService` takes the
+  date from its injected `now`. The session's own model, the self-check and
+  the "as logged" side always resolve, for turns before or after the
+  retirement: the log proves the model ran. A turn after the retirement is
+  priced only if the price book still has a version for its date, and is
+  otherwise unknown with the reason, never zero. The web replay picker and
+  Compare models list drop a model retired on the session's channel (Copilot
+  for a VS Code session), keeping the session's own.
 
 A request applies the rules in this order: expiry of the assumed lifetime,
 the minimum, the trailing window, then invalidation (the read is cut at the
@@ -2953,6 +2988,7 @@ Per provider:
 - A VS Code build that fails is not kept; the list then summarizes that session from its rows, after the cache, as before.
 
 - Both tiers are least recently used out; a value heavier than the whole budget is returned and not kept.
+- A detail entry weighs the heap its built sessions hold, estimated from their shape by `estimateRetainedBytes` (`retained-size.ts`): object and array headers, one slot per property or element, two bytes per string character. On real Claude Code logs it came within 2% of the measured heap. Never the source bytes: with subagent transcripts they overstated the largest real Claude Code folder about 25 times, and VS Code's shared `agent-traces.db` would count once per session, so no VS Code detail fitted.
 - The extension's budget is 500 detail entries and 128 MiB.
 - Priced figures, insight rows, findings, turn detail and traces are not cached.
 - Not cached in VS Code: Agent Host sessions, a classic session with no `main.jsonl` (built from its rows alone), and the system prompt text. The extension's MCP server (`create-copilot-mcp-services.ts`) runs without a cache.
@@ -2988,7 +3024,6 @@ sequenceDiagram
         SC->>FS: stat the file, subagents/ and its entries
         FS--&gt;>SC: size, mtime, ctime
         alt version matches a kept entry
-- A detail entry weighs the heap its built sessions hold, estimated from their shape by `estimateRetainedBytes` (`retained-size.ts`): object and array headers, one slot per property or element, two bytes per string character. On real Claude Code logs it came within 2% of the measured heap. Never the source bytes: with subagent transcripts they overstated the largest real Claude Code folder about 25 times, and VS Code's shared `agent-traces.db` would count once per session, so no VS Code detail fitted.
             SC--&gt;>CC: hit: cached Session[]
         else changed, or never kept
             SC->>CC: build(), one per file and version
@@ -3240,7 +3275,11 @@ the end-to-end view.
   Measured figures convert only at 1 AI Credit = $0.01.
 - **Models.** A model must resolve to a vendor profile's model with
   documented caching (`ReplayModelResolver`); no near match is guessed. Any
-  unresolved model refuses a whole comparison.
+  unresolved model refuses a whole comparison. A model
+  retired on the replay's price channel by today is refused too, unless it is
+  one of the session's own models (retired models, §6.1.1); the session's own
+  retired model replays and self-checks for turns on either side of its
+  retirement.
 - **Limits** (threat-model.md §4). A model id is at most 100 characters; a
   comparison has 1 to 10 models, the session's own included; a trace over
   20,000 requests (`MAX_REPLAY_REQUESTS`) is not replayed.

@@ -315,6 +315,8 @@ export {
   invalidationRuleSchema,
   priceTierSchema,
   modelPriceSchema,
+  modelRetirementSchema,
+  modelRetirementOn,
   assumptionSchema,
   vendorProfileSchema,
   type Layer,
@@ -326,6 +328,7 @@ export {
   type InvalidationRule,
   type PriceTier,
   type ModelPrice,
+  type ModelRetirement,
   type Assumption,
   type VendorProfile,
 } from "./vendor-profile.js";

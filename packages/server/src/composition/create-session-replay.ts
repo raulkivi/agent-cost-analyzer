@@ -20,6 +20,8 @@ export interface SessionReplayOptions {
   priceBook: PriceBook;
   pricer: TurnPricing;
   attribution?: SessionCostSources["attribution"];
+  // Today, for the cut-off of a retired replay target; absent, the real clock.
+  now?: () => Date;
 }
 
 export function createSessionReplay(options: SessionReplayOptions): SessionReplayService {
@@ -33,5 +35,6 @@ export function createSessionReplay(options: SessionReplayOptions): SessionRepla
       },
     },
     costs: { pricer: options.pricer, ...(options.attribution ? { attribution: options.attribution } : {}) },
+    ...(options.now ? { now: options.now } : {}),
   });
 }

@@ -52,6 +52,35 @@
   ],
   "models": [
     {
+      "modelId": "gpt-5.6-terra",
+      "displayName": "GPT-5.6 Terra",
+      "vendorId": "openai",
+      "releaseStatus": "GA",
+      "cachingKind": {
+        "kind": "automatic-prefix",
+        "ttlMinutes": {
+          "fixed": 30
+        },
+        "writeCharged": true,
+        "minCacheableTokens": 1024
+      },
+      "cheaperSiblingId": "gpt-5.6-luna",
+      "retirements": [
+        {
+          "channel": "github-copilot",
+          "retiredOn": "2026-11-16",
+          "sourceIds": ["gh-retirement-gpt-5.6-terra"]
+        }
+      ],
+      "sourceIds": [
+        "gh-pricing-table",
+        "gh-models-pricing-openai",
+        "openai-pc-min-new",
+        "openai-pc-retention-table",
+        "openai-pc-write"
+      ]
+    },
+    {
       "modelId": "gpt-5.3-codex",
       "displayName": "GPT-5.3-Codex",
       "vendorId": "openai",
@@ -82,7 +111,9 @@
       "releaseStatus": "GA",
       "cachingKind": {
         "kind": "automatic-prefix",
-        "ttlMinutes": { "fixed": 30 },
+        "ttlMinutes": {
+          "fixed": 30
+        },
         "writeCharged": true,
         "minCacheableTokens": 1024
       },
@@ -102,7 +133,9 @@
       "releaseStatus": "GA",
       "cachingKind": {
         "kind": "automatic-prefix",
-        "ttlMinutes": { "fixed": 30 },
+        "ttlMinutes": {
+          "fixed": 30
+        },
         "writeCharged": true,
         "minCacheableTokens": 1024
       },
@@ -122,7 +155,9 @@
       "releaseStatus": "GA",
       "cachingKind": {
         "kind": "automatic-prefix",
-        "ttlMinutes": { "fixed": 30 },
+        "ttlMinutes": {
+          "fixed": 30
+        },
         "writeCharged": true,
         "minCacheableTokens": 1024
       },
@@ -142,7 +177,9 @@
       "releaseStatus": "GA",
       "cachingKind": {
         "kind": "automatic-prefix",
-        "ttlMinutes": { "fixed": 30 },
+        "ttlMinutes": {
+          "fixed": 30
+        },
         "writeCharged": true,
         "minCacheableTokens": 1024
       },
@@ -161,7 +198,9 @@
       "releaseStatus": "GA",
       "cachingKind": {
         "kind": "automatic-prefix",
-        "ttlMinutes": { "fixed": 30 },
+        "ttlMinutes": {
+          "fixed": 30
+        },
         "writeCharged": true,
         "minCacheableTokens": 1024
       },
@@ -181,7 +220,9 @@
       "releaseStatus": "GA",
       "cachingKind": {
         "kind": "automatic-prefix",
-        "ttlMinutes": { "fixed": 30 },
+        "ttlMinutes": {
+          "fixed": 30
+        },
         "writeCharged": true,
         "minCacheableTokens": 1024
       },
@@ -202,7 +243,9 @@
       "releaseStatus": "GA",
       "cachingKind": {
         "kind": "automatic-prefix",
-        "ttlMinutes": { "fixed": 30 },
+        "ttlMinutes": {
+          "fixed": 30
+        },
         "writeCharged": true,
         "minCacheableTokens": 1024
       },
@@ -223,7 +266,9 @@
       "releaseStatus": "GA",
       "cachingKind": {
         "kind": "automatic-prefix",
-        "ttlMinutes": { "fixed": 30 },
+        "ttlMinutes": {
+          "fixed": 30
+        },
         "writeCharged": true,
         "minCacheableTokens": 1024
       },
@@ -244,7 +289,9 @@
       "releaseStatus": "GA",
       "cachingKind": {
         "kind": "automatic-prefix",
-        "ttlMinutes": { "fixed": 30 },
+        "ttlMinutes": {
+          "fixed": 30
+        },
         "writeCharged": true,
         "minCacheableTokens": 1024
       },
@@ -265,7 +312,9 @@
       "releaseStatus": "GA",
       "cachingKind": {
         "kind": "automatic-prefix",
-        "ttlMinutes": { "fixed": 30 },
+        "ttlMinutes": {
+          "fixed": 30
+        },
         "writeCharged": true,
         "minCacheableTokens": 1024
       },
@@ -531,6 +580,13 @@
       "title": "OpenAI: Reasoning models",
       "url": "https://developers.openai.com/api/docs/guides/reasoning",
       "quote": "While reasoning tokens are not visible via the API, they still occupy space in the model’s context window and are billed as output tokens.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "gh-retirement-gpt-5.6-terra",
+      "title": "GitHub Docs: Copilot model deprecation history at 318de94 (GPT-5.6 Terra)",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/model-deprecation-history.yml",
+      "quote": "name: 'GPT-5.6 Terra'; retirement_date: '2026-11-16'; suggested_alternative: 'Latest GPT Terra model'",
       "checkedAt": "2026-12-18"
     }
   ]

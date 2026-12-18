@@ -64,6 +64,72 @@
   ],
   "models": [
     {
+      "modelId": "claude-fable-5",
+      "displayName": "Claude Fable 5",
+      "vendorId": "anthropic",
+      "releaseStatus": "GA",
+      "cheaperSiblingId": "claude-opus-5.5",
+      "retirements": [
+        {
+          "channel": "github-copilot",
+          "retiredOn": "2026-12-14",
+          "sourceIds": ["gh-retirement-claude-fable-5"]
+        }
+      ],
+      "sourceIds": [
+        "gh-pricing-table",
+        "gh-models-pricing-anthropic",
+        "anthropic-pc-pricing-1h",
+        "anthropic-pc-limitations-512"
+      ]
+    },
+    {
+      "modelId": "claude-opus-5",
+      "displayName": "Claude Opus 5",
+      "vendorId": "anthropic",
+      "releaseStatus": "GA",
+      "cheaperSiblingId": "claude-sonnet-5",
+      "retirements": [
+        {
+          "channel": "github-copilot",
+          "retiredOn": "2026-11-16",
+          "sourceIds": ["gh-retirement-claude-opus-5"]
+        }
+      ],
+      "sourceIds": [
+        "gh-pricing-table",
+        "gh-models-pricing-anthropic",
+        "anthropic-pc-pricing-1h",
+        "anthropic-pc-limitations-512"
+      ]
+    },
+    {
+      "modelId": "claude-opus-4.8-fast",
+      "displayName": "Claude Opus 4.8 (fast mode) (preview)",
+      "vendorId": "anthropic",
+      "releaseStatus": "GA",
+      "cachingKind": {
+        "kind": "breakpoints",
+        "defaultTtlMinutes": 5,
+        "refreshOnHit": true,
+        "minCacheableTokens": 1024,
+        "layers": ["tools", "system", "messages"]
+      },
+      "cheaperSiblingId": "claude-opus-4.8",
+      "retirements": [
+        {
+          "channel": "github-copilot",
+          "retiredOn": "2026-11-30",
+          "sourceIds": ["gh-retirement-claude-opus-4.8-fast"]
+        }
+      ],
+      "sourceIds": [
+        "gh-pricing-table",
+        "gh-models-pricing-anthropic",
+        "anthropic-pc-limitations-1024"
+      ]
+    },
+    {
       "modelId": "claude-haiku-4.5",
       "displayName": "Claude Haiku 4.5",
       "vendorId": "anthropic",
@@ -77,6 +143,17 @@
         "layers": ["tools", "system", "messages"]
       },
       "cheaperSiblingId": "claude-haiku-5.5",
+      "retirements": [
+        {
+          "channel": "github-copilot",
+          "retiredOn": "2026-12-14",
+          "note": "Annual Copilot Pro and Pro+ plans keep it; monthly plans don't.",
+          "sourceIds": [
+            "gh-retirement-claude-haiku-4.5",
+            "gh-retirement-claude-haiku-4.5-annual"
+          ]
+        }
+      ],
       "sourceIds": [
         "gh-pricing-table",
         "gh-models-pricing-anthropic",
@@ -111,6 +188,13 @@
         "layers": ["tools", "system", "messages"]
       },
       "cheaperSiblingId": "claude-haiku-4.5",
+      "retirements": [
+        {
+          "channel": "github-copilot",
+          "retiredOn": "2026-05-01",
+          "sourceIds": ["gh-retirement-claude-sonnet-4"]
+        }
+      ],
       "sourceIds": [
         "gh-pricing-table",
         "gh-models-pricing-anthropic",
@@ -132,6 +216,17 @@
         "layers": ["tools", "system", "messages"]
       },
       "cheaperSiblingId": "claude-haiku-4.5",
+      "retirements": [
+        {
+          "channel": "github-copilot",
+          "retiredOn": "2026-09-01",
+          "note": "Annual Copilot Pro and Pro+ plans keep it; monthly plans don't.",
+          "sourceIds": [
+            "gh-retirement-claude-sonnet-4.6",
+            "gh-retirement-claude-sonnet-4.6-annual"
+          ]
+        }
+      ],
       "sourceIds": [
         "gh-pricing-table",
         "gh-models-pricing-anthropic",
@@ -153,6 +248,17 @@
         "layers": ["tools", "system", "messages"]
       },
       "cheaperSiblingId": "claude-sonnet-4.6",
+      "retirements": [
+        {
+          "channel": "github-copilot",
+          "retiredOn": "2026-11-16",
+          "note": "Annual plans keep it; monthly plans don't.",
+          "sourceIds": [
+            "gh-retirement-claude-opus-4.8",
+            "gh-retirement-claude-opus-4.8-annual"
+          ]
+        }
+      ],
       "sourceIds": [
         "gh-pricing-table",
         "gh-models-pricing-anthropic",
@@ -571,6 +677,76 @@
       "title": "Claude Code: Prompt caching, compacting the conversation (system prompt)",
       "url": "https://code.claude.com/docs/en/prompt-caching#compacting-the-conversation",
       "quote": "System prompt: when the conversation's prompt is current, the next request reads this layer from the cache. If that prompt is out of date, such as after you resume the conversation, Claude Code switches to the current prompt and the next request rebuilds this layer's cache once.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "gh-retirement-claude-fable-5",
+      "title": "GitHub Docs: Copilot model deprecation history at 318de94 (Claude Fable 5)",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/model-deprecation-history.yml",
+      "quote": "name: 'Claude Fable 5'; retirement_date: '2026-12-14'; suggested_alternative: 'Latest Claude Fable model'",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "gh-retirement-claude-opus-5",
+      "title": "GitHub Docs: Copilot model deprecation history at 318de94 (Claude Opus 5)",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/model-deprecation-history.yml",
+      "quote": "name: 'Claude Opus 5'; retirement_date: '2026-11-16'; suggested_alternative: 'Latest Claude Opus model'",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "gh-retirement-claude-opus-4.8-fast",
+      "title": "GitHub Docs: Copilot model deprecation history at 318de94 (Claude Opus 4.8 (fast mode) (preview))",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/model-deprecation-history.yml",
+      "quote": "name: 'Claude Opus 4.8 (fast mode) (preview)'; retirement_date: '2026-11-30'; suggested_alternative: 'Latest Claude Opus model'",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "gh-retirement-claude-haiku-4.5",
+      "title": "GitHub Docs: Copilot model deprecation history at 318de94 (Claude Haiku 4.5)",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/model-deprecation-history.yml",
+      "quote": "name: 'Claude Haiku 4.5'; retirement_date: '2026-12-14'; suggested_alternative: 'Latest Claude Haiku model'",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "gh-retirement-claude-haiku-4.5-annual",
+      "title": "GitHub Docs: Supported models, model retirement history (Claude Haiku 4.5 footnote)",
+      "url": "https://docs.github.com/en/copilot/reference/ai-models/supported-models#model-retirement-history",
+      "quote": "Claude Haiku 4.5 was retired on December 14, 2026, but remains available to individual Copilot subscribers on annual Copilot Pro and Copilot Pro+ plans. It is not available to subscribers on monthly plans.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "gh-retirement-claude-opus-4.8",
+      "title": "GitHub Docs: Copilot model deprecation history at 318de94 (Claude Opus 4.8)",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/model-deprecation-history.yml",
+      "quote": "name: 'Claude Opus 4.8'; retirement_date: '2026-11-16'; suggested_alternative: 'Latest Claude Opus model'",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "gh-retirement-claude-opus-4.8-annual",
+      "title": "GitHub Docs: Supported models, model retirement history (Claude Opus 4.8 footnote)",
+      "url": "https://docs.github.com/en/copilot/reference/ai-models/supported-models#model-retirement-history",
+      "quote": "Claude Opus 4.8 was retired on November 16, 2026, but remains available to individual Copilot subscribers on annual plans. It is not available to subscribers on monthly plans.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "gh-retirement-claude-sonnet-4.6",
+      "title": "GitHub Docs: Copilot model deprecation history at 318de94 (Claude Sonnet 4.6)",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/model-deprecation-history.yml",
+      "quote": "name: 'Claude Sonnet 4.6'; retirement_date: '2026-09-01'; suggested_alternative: 'Latest Claude Sonnet model'",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "gh-retirement-claude-sonnet-4.6-annual",
+      "title": "GitHub Docs: Supported models, model retirement history (Claude Sonnet 4.6 footnote)",
+      "url": "https://docs.github.com/en/copilot/reference/ai-models/supported-models#model-retirement-history",
+      "quote": "Claude Sonnet 4.6 was retired on September 1, 2026, but remains available to individual Copilot subscribers on annual Copilot Pro and Copilot Pro+ plans. It is not available to subscribers on monthly plans.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "gh-retirement-claude-sonnet-4",
+      "title": "GitHub Docs: Copilot model deprecation history at 318de94 (Claude Sonnet 4)",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/model-deprecation-history.yml",
+      "quote": "name: 'Claude Sonnet 4'; retirement_date: '2026-05-01'; suggested_alternative: 'Latest Claude Sonnet model'",
       "checkedAt": "2026-12-18"
     }
   ]

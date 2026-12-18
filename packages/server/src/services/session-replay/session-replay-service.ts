@@ -120,6 +120,9 @@ export interface SessionReplayDeps {
   costs: SessionCostSources;
   // The Learn simulator; tests pass a fake.
   simulate?: ScenarioSimulator;
+  // Today, for a retired model's cut-off as a replay target. Composition
+  // roots pass their own clock; the default is the system's.
+  now?: () => Date;
 }
 
 // D1: pi and mitmproxy don't read traces yet.
@@ -329,23 +332,39 @@ function assumptionsFor(trace: RequestTrace): ReplayAssumption[] {
 export class SessionReplayService implements SessionReplayQueries {
   private readonly resolver: ReplayModelResolver;
   private readonly simulate: ScenarioSimulator;
+  private readonly now: () => Date;
 
   constructor(private readonly deps: SessionReplayDeps) {
     this.resolver = new ReplayModelResolver(deps.profiles);
     this.simulate = deps.simulate ?? simulateScenario;
+    this.now = deps.now ?? (() => new Date());
+  }
+
+  // The model a replay is asked to run on. The session's own models always
+  // resolve, retired or not (a past session on a retired model replays);
+  // any other model must still be offered on the channel the replay is
+  // priced in, from today's date on.
+  private targetOn(
+    loaded: Loaded,
+    recordedModelId: string,
+    pricing: ReplayPricingRequest,
+  ): ReplayModelResolution {
+    const resolved = this.resolver.resolve(recordedModelId);
+    if (!resolved.known) return resolved;
+    const channel = replayChannel(pricing, loaded.sessionChannel, resolved.vendorId);
+    if (!channel.known) return resolved;
+    const today = this.now().toISOString().slice(0, 10);
+    return this.resolver.resolveTarget(recordedModelId, channel.channel, today, loaded.measuredModels);
   }
 
   async replay(request: ReplayRequest): Promise<ReplayResult<SessionReplay>> {
     const loaded = await this.load(request.sessionId, request.providerId);
     if (loaded.status !== "ok") return loaded;
-    const target = this.resolver.resolve(request.model);
+    const pricing = request.pricing ?? "session-channel";
+    const target = this.targetOn(loaded.value, request.model, pricing);
     if (!target.known)
       return { status: "unknown-model", reason: target.reason };
-    return this.replayOn(
-      loaded.value,
-      target,
-      request.pricing ?? "session-channel",
-    );
+    return this.replayOn(loaded.value, target, pricing);
   }
 
   async compare(
@@ -365,9 +384,10 @@ export class SessionReplayService implements SessionReplayQueries {
     // for a reason, and leaving it out silently would hide it. The
     // session's own model is added first when it resolves; when it
     // doesn't, it is left out (its replay has no profile to run on).
+    const pricing = request.pricing ?? "session-channel";
     const targets: KnownModel[] = [];
     for (const model of asked) {
-      const target = this.resolver.resolve(model);
+      const target = this.targetOn(value, model, pricing);
       if (!target.known)
         return { status: "unknown-model", reason: target.reason };
       targets.push(target);
@@ -387,7 +407,6 @@ export class SessionReplayService implements SessionReplayQueries {
       throw new TooManyComparedModelsError(models.size);
     }
 
-    const pricing = request.pricing ?? "session-channel";
     const replays: SessionReplay[] = [];
     for (const model of models.values()) {
       const replay = this.replayOn(value, model, pricing);

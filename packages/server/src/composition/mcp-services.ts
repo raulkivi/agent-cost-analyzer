@@ -71,7 +71,7 @@ export function createMcpServices(
   const insights = createInsightsService(registry, attribution?.dataset, pricer, now);
   const sessionReplay =
     replay && pricer
-      ? createSessionReplay({ providers: registry, profiles: replay.profiles, priceBook: replay.priceBook, pricer, ...(attribution ? { attribution: attribution.dataset } : {}) })
+      ? createSessionReplay({ providers: registry, profiles: replay.profiles, priceBook: replay.priceBook, pricer, ...(attribution ? { attribution: attribution.dataset } : {}), ...(now ? { now } : {}) })
       : undefined;
   // Phase 16 SR19: the savings report as the Savings tab has it (the same
   // wiring, createSavingsReport); it needs the price book, attribution and replays.

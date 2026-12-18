@@ -52,6 +52,37 @@ describe("ReplayModelResolver", () => {
     });
   });
 
+  it("resolves a model GitHub retired from Copilot as the session's own, so a past session still replays", () => {
+    expect(resolver.resolve("claude-fable-5")).toMatchObject({ known: true, vendorId: "anthropic", modelId: "claude-fable-5" });
+    expect(resolver.resolve("claude-fable-5[1m]")).toMatchObject({ known: true, modelId: "claude-fable-5" });
+    expect(resolver.resolve("copilot/Gemini-3.8-Flash")).toMatchObject({ known: true, vendorId: "google", modelId: "gemini-3.8-flash" });
+    expect(resolver.resolve("grok-4.6")).toMatchObject({ known: true, vendorId: "xai" });
+  });
+
+  describe("as a replay target", () => {
+    it("refuses a model from the day it was retired on the channel, naming the date", () => {
+      const resolved = resolver.resolveTarget("claude-fable-5", "github-copilot", "2026-12-14");
+      expect(resolved.known).toBe(false);
+      if (!resolved.known) expect(resolved.reason).toBe("Claude Fable 5 was retired from GitHub Copilot on 2026-12-14, so a session can't be replayed on it there.");
+    });
+
+    it("offers it the day before, and on a channel that never retired it", () => {
+      expect(resolver.resolveTarget("claude-fable-5", "github-copilot", "2026-12-13")).toMatchObject({ known: true, modelId: "claude-fable-5" });
+      expect(resolver.resolveTarget("claude-fable-5", "anthropic-api", "2027-06-01")).toMatchObject({ known: true, modelId: "claude-fable-5" });
+    });
+
+    it("offers a model that has no retirement, and still refuses an unknown id with the usual reason", () => {
+      expect(resolver.resolveTarget("claude-opus-5-5", "github-copilot", "2027-06-01")).toMatchObject({ known: true, modelId: "claude-opus-5.5" });
+      const unknown = resolver.resolveTarget("claude-opus-9-9", "github-copilot", "2027-06-01");
+      expect(unknown.known).toBe(false);
+    });
+
+    it("lets the session's own models through, retired or not", () => {
+      expect(resolver.resolveTarget("claude-fable-5", "github-copilot", "2027-06-01", ["claude-fable-5"])).toMatchObject({ known: true, modelId: "claude-fable-5" });
+      expect(resolver.resolveTarget("claude-fable-5", "github-copilot", "2027-06-01", ["claude-fable-5-20261001"])).toMatchObject({ known: true });
+    });
+  });
+
   it("guesses no near match: an unlisted id is unknown with a reason naming it", () => {
     const resolved = resolver.resolve("claude-opus-9-9");
     expect(resolved.known).toBe(false);
