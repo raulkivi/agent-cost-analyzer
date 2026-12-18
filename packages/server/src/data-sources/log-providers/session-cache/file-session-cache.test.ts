@@ -596,3 +596,196 @@ describe("NoSessionCache", () => {
     expect(cache.pathOfId("id")).toBeUndefined();
   });
 });
+
+// Session cache §13: a cost read holds only what cost answers need. It shares
+// the detail tier's budget and slot per file: a detail value serves a cost
+// read, a cost value never serves a detail read, and a detail build replaces it.
+describe("FileSessionCache cost tier", () => {
+  it("keeps a cost build and serves the next cost read from it", async () => {
+    const files = new FakeFiles().set("/a.jsonl", stampOf(10));
+    const cache = cacheOver(files);
+    const cost = new CountingBuild("cost");
+
+    await cache.read("cost", fileRef("/a.jsonl"), cost.build);
+    const read = await cache.read("cost", fileRef("/a.jsonl"), cost.build);
+
+    expect(idsOf(read)).toEqual(["cost#1"]);
+    expect(cost.calls).toBe(1);
+    expect([cache.stats().details.entries, cache.stats().costs.entries]).toEqual([0, 1]);
+  });
+
+  it("never serves a cost value to a detail read; the detail build replaces it", async () => {
+    const files = new FakeFiles().set("/a.jsonl", stampOf(10));
+    const cache = cacheOver(files);
+    const cost = new CountingBuild("cost");
+    const detail = new CountingBuild("detail");
+
+    await cache.read("cost", fileRef("/a.jsonl"), cost.build);
+    const read = await cache.read("detail", fileRef("/a.jsonl"), detail.build);
+    const again = await cache.read("detail", fileRef("/a.jsonl"), detail.build);
+
+    expect(idsOf(read)).toEqual(["detail#1"]);
+    expect(idsOf(again)).toEqual(["detail#1"]);
+    expect(detail.calls).toBe(1);
+    expect([cache.stats().details.entries, cache.stats().costs.entries]).toEqual([1, 0]);
+  });
+
+  it("serves a cost read from a held detail value without building", async () => {
+    const files = new FakeFiles().set("/a.jsonl", stampOf(10));
+    const cache = cacheOver(files);
+    const cost = new CountingBuild("cost");
+    const detail = new CountingBuild("detail");
+
+    await cache.read("detail", fileRef("/a.jsonl"), detail.build);
+    const read = await cache.read("cost", fileRef("/a.jsonl"), cost.build);
+    const full = await cache.read("detail", fileRef("/a.jsonl"), detail.build);
+
+    expect(idsOf(read)).toEqual(["detail#1"]);
+    expect(idsOf(full)).toEqual(["detail#1"]);
+    expect([cost.calls, detail.calls]).toEqual([0, 1]);
+  });
+
+  it("shares a detail build in flight with a cost read of the same file", async () => {
+    const files = new FakeFiles().set("/a.jsonl", stampOf(10));
+    const cache = cacheOver(files);
+    const pending = deferred<SessionBuild>();
+    const cost = new CountingBuild("cost");
+
+    const full = cache.read("detail", fileRef("/a.jsonl"), () => pending.promise);
+    const read = cache.read("cost", fileRef("/a.jsonl"), cost.build);
+    pending.resolve({ sessions: [sessionOf("detail")], keepable: true });
+
+    expect(idsOf(await read)).toEqual(["detail"]);
+    expect(idsOf(await full)).toEqual(["detail"]);
+    expect(cost.calls).toBe(0);
+    expect([cache.stats().details.entries, cache.stats().costs.entries]).toEqual([1, 0]);
+  });
+
+  it("builds again for a cost read once the file changes, even over a detail value", async () => {
+    const files = new FakeFiles().set("/a.jsonl", stampOf(10));
+    const cache = cacheOver(files);
+    const cost = new CountingBuild("cost");
+
+    await cache.read("detail", fileRef("/a.jsonl"), new CountingBuild("detail").build);
+    files.set("/a.jsonl", stampOf(11));
+    const read = await cache.read("cost", fileRef("/a.jsonl"), cost.build);
+
+    expect(idsOf(read)).toEqual(["cost#1"]);
+  });
+
+  it("weighs a cost entry like a detail entry, against the same budget", async () => {
+    const files = new FakeFiles().set("/a.jsonl", stampOf(10)).set("/b.jsonl", stampOf(10)).set("/c.jsonl", stampOf(10));
+    const weights: Record<string, number> = { "detail#1": 4, "cost#1": 5 };
+    const cache = cacheOver(files, {
+      budget: { summaries: BUDGET.summaries, details: { maxEntries: 10, maxWeight: 10 } },
+      weighDetail: (sessions) => weights[sessions[0]!.id.replace(/^[ab]-/, "")] ?? 0,
+    });
+
+    await cache.read("detail", fileRef("/a.jsonl"), new CountingBuild("a-detail").build);
+    await cache.read("cost", fileRef("/b.jsonl"), new CountingBuild("b-cost").build);
+    expect(cache.stats()).toMatchObject({ details: { entries: 1, weight: 4 }, costs: { entries: 1, weight: 5 } });
+
+    // A third entry of weight 5 leaves room for only one of the two before it.
+    await cache.read("cost", fileRef("/c.jsonl"), new CountingBuild("b-cost").build);
+    expect(cache.stats()).toMatchObject({ details: { entries: 0, weight: 0 }, costs: { entries: 2, weight: 10 } });
+  });
+
+  it("drops a cost entry with the detail entries when the listing no longer finds its file", async () => {
+    const files = new FakeFiles().set("/a.jsonl", stampOf(10));
+    const cache = cacheOver(files);
+
+    await cache.read("cost", fileRef("/a.jsonl"), new CountingBuild("cost").build);
+    cache.completeListing([], new Map());
+
+    expect(cache.stats().costs.entries).toBe(0);
+  });
+});
+
+describe("NoSessionCache cost reads", () => {
+  it("builds on every cost read", async () => {
+    const cache: SessionCache = new NoSessionCache();
+    const cost = new CountingBuild("cost");
+
+    await cache.read("cost", fileRef("/a.jsonl"), cost.build);
+    await cache.read("cost", fileRef("/a.jsonl"), cost.build);
+
+    expect(cost.calls).toBe(2);
+  });
+});
+
+// Session cache §13: a listing parses every file once; a provider whose
+// summary is its cost session without the turns hands the cost sessions over
+// with the summary, so the cost reads after a listing build nothing.
+describe("FileSessionCache cost sessions from a summary build", () => {
+  const withCost = (id: string, keepable = true) => {
+    let calls = 0;
+    return {
+      calls: () => calls,
+      build: async (): Promise<SessionBuild> => {
+        calls += 1;
+        return { sessions: [sessionOf(`${id}-summary`)], keepable, cost: [sessionOf(`${id}-cost`)] };
+      },
+    };
+  };
+
+  it("keeps the cost sessions in the cost tier and serves the next cost read from them", async () => {
+    const files = new FakeFiles().set("/a.jsonl", stampOf(10));
+    const cache = cacheOver(files);
+    const summary = withCost("a");
+    const cost = new CountingBuild("cost");
+
+    const listed = await cache.read("summary", fileRef("/a.jsonl"), summary.build);
+    const read = await cache.read("cost", fileRef("/a.jsonl"), cost.build);
+
+    expect(idsOf(listed)).toEqual(["a-summary"]);
+    expect(idsOf(read)).toEqual(["a-cost"]);
+    expect([summary.calls(), cost.calls]).toEqual([1, 0]);
+    expect(cache.stats()).toMatchObject({ summaries: { entries: 1, weight: 1 }, details: { entries: 0 }, costs: { entries: 1 } });
+  });
+
+  it("never serves the cost sessions to a detail read", async () => {
+    const files = new FakeFiles().set("/a.jsonl", stampOf(10));
+    const cache = cacheOver(files);
+    const detail = new CountingBuild("detail");
+
+    await cache.read("summary", fileRef("/a.jsonl"), withCost("a").build);
+    const read = await cache.read("detail", fileRef("/a.jsonl"), detail.build);
+
+    expect(idsOf(read)).toEqual(["detail#1"]);
+  });
+
+  it("keeps a held detail value rather than the cost sessions", async () => {
+    const files = new FakeFiles().set("/a.jsonl", stampOf(10));
+    const cache = cacheOver(files);
+    const detail = new CountingBuild("detail");
+
+    await cache.read("detail", fileRef("/a.jsonl"), detail.build);
+    await cache.read("summary", fileRef("/a.jsonl"), withCost("a").build);
+    const full = await cache.read("detail", fileRef("/a.jsonl"), detail.build);
+
+    expect(idsOf(full)).toEqual(["detail#1"]);
+    expect(detail.calls).toBe(1);
+    expect(cache.stats().costs.entries).toBe(0);
+  });
+
+  it("keeps no cost sessions from a build that is not kept", async () => {
+    const files = new FakeFiles().set("/a.jsonl", stampOf(10)).set("/b.jsonl", stampOf(10, NOW - 1));
+    const cache = cacheOver(files);
+
+    await cache.read("summary", fileRef("/a.jsonl"), withCost("a", false).build);
+    await cache.read("summary", fileRef("/b.jsonl"), withCost("b").build);
+
+    expect(cache.stats()).toMatchObject({ summaries: { entries: 0 }, costs: { entries: 0 } });
+  });
+
+  it("returns only the summary sessions", async () => {
+    const files = new FakeFiles().set("/a.jsonl", stampOf(10));
+    const cache = cacheOver(files);
+
+    const first = await cache.read("summary", fileRef("/a.jsonl"), withCost("a").build);
+    const second = await cache.read("summary", fileRef("/a.jsonl"), withCost("a").build);
+
+    expect(idsOf(first)).toEqual(["a-summary"]);
+    expect(idsOf(second)).toEqual(["a-summary"]);
+  });
+});

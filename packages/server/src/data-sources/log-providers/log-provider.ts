@@ -77,3 +77,22 @@ export interface CacheBreakTraceReader {
 export function canReadCacheBreakTrace(provider: LogProvider): provider is LogProvider & CacheBreakTraceReader {
   return typeof (provider as Partial<CacheBreakTraceReader>).readCacheBreakTrace === "function";
 }
+
+// Session cache §13: a session for cost answers only (cost-session.ts): the
+// cost fields equal the full read's, the tool-call audit and text are left
+// out. A separate optional capability (ISP): a provider whose full read costs
+// no more than this one never implements it, and readCostSessionFrom falls
+// back to its full read.
+export interface CostSessionReader {
+  // Null exactly when readSession would be null.
+  readCostSession(sessionId: string): Promise<Session | null>;
+}
+
+export function canReadCostSession(provider: LogProvider): provider is LogProvider & CostSessionReader {
+  return typeof (provider as Partial<CostSessionReader>).readCostSession === "function";
+}
+
+/** The provider's cost read, else its full read: either answers every cost question alike. */
+export function readCostSessionFrom(provider: LogProvider, sessionId: string): Promise<Session | null> {
+  return canReadCostSession(provider) ? provider.readCostSession(sessionId) : provider.readSession(sessionId);
+}

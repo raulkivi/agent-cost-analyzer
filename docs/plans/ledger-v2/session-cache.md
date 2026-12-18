@@ -146,6 +146,7 @@ One standalone page load on the dashboard, as the web app issues it:
 | --- | --- | --- | --- | --- | --- |
 | Summary (S) | File path | `readonly Session[]` from that file, list flavor (`turns: []`, no `toolInventory`) | `listSessions` | `listSessions`, the id index | Entries (§4) |
 | Detail (D) | File path | `readonly Session[]` from that file, detail flavor, as `readSession` returns it before pricing | `readSession`; also `listSessions` where the provider's list build equals its detail build before stripping (pi, mitmproxy, Claude Code sessions with no subagent runs) | `readSession` | Entries and estimated heap (§4) |
+| Cost (C, §13) | File path, sharing D's slot and budget | `readonly Session[]` in cost shape (`costSessionOf`): no tool calls, text, subagent audit, system prompt or inventory | `listSessions` (Claude Code, pi), `readCostSession` | `readCostSession`; a D value of the same stamps serves it too | D's entries and estimated heap |
 | Id index | Session id | File path | Each full listing | `readSession` | One map per provider, rebuilt per listing |
 
 - `readSession(id)` looks the id up in the index, stats that one file and its dependencies, and reads D.
@@ -899,3 +900,54 @@ The probe (`get_project_cost` through an in-memory MCP client, every provider, r
 - The cold call stays close to the limit: the Claude Code list (about 26 s) and its detail builds (about 26 s) run one after the other. A cost-only read path and cached cost rows were not approved and are not part of this change.
 
 Tests: `retained-size.test.ts`, `file-session-cache.test.ts` (the weigher, a dependency larger than the budget, rounding, NaN and a throw), `session-cache-budgets.test.ts`, `claude-code-run-cache.test.ts` (one listing of 2,352 files and 252,039 lines, no self-eviction past the bound, earlier listings first, a changed file), `claude-code-log-provider-subagents.test.ts` (`startListing` once per listing), `subagent-transcript-reader.test.ts` and `claude-code-jsonl-reader.test.ts` (`leadingRecordType`).
+
+## 13. A cost-only read (2026-12-18)
+
+After §12 a cold all-sessions cost request (`get_project_cost`, `get_repository_cost`, `get_cost_rollup`, the cost API, statements, estimates) took about 54 s against the MCP client's 60 s limit.
+The Claude Code listing (about 26 s) parsed and built every file, then dropped the turns; the detail reads after it (about 26 s) parsed and built every file again, with the tool-call audit.
+The cost answers read none of the audit. The owner approved a read that builds only what they need.
+
+### 13.1 What a cost answer reads
+
+The cost cube (`buildCostCube`) and the cost rollup (`buildCostRollup`) read the Insights dataset's session and turn rows.
+Through attribution and pricing those read, per session: id, provider, title, model, start, workspace, capture, turn count, AI Credits, subagent and between-turns spend; per turn: index, usage (the subagent runs folded in), start, workspace and triggered event.
+They read no tool-call row, no finding, no prompt or response text, no subagent audit field (`subagentRunsRead`, `subagentRunsByTime`, `subagentRunGaps`), no system prompt and no tool inventory.
+
+### 13.2 What changed
+
+| Part | Change | Files |
+| --- | --- | --- |
+| Cost shape | `costSessionOf` keeps every field above, empties the tool calls and text, marks each turn `toolCallsUnavailableReason` and `textUnavailableReason` (unknown, never empty), and drops the subagent audit, system prompt and inventory. Pure and idempotent | `log-providers/cost-session.ts` |
+| Capability | `CostSessionReader.readCostSession(id)`, optional (ISP); `readCostSessionFrom` falls back to `readSession` for a provider without it (VS Code, mitmproxy) | `log-providers/log-provider.ts` |
+| Claude Code | One build with a flavor: `cost` skips the tool-result index, tool calls, text, inventory and subagent audit, then ends in `costSessionOf`; `detail` is the build as before. A summary is the cost session without its turns | `claude-code/claude-code-log-provider.ts` |
+| pi | The listing already builds the full sessions; it hands their cost shape to the cache. `readCostSession` builds the full session in cost shape only on a miss | `pi-agent/pi-agent-log-provider.ts` |
+| Cache | Tier `cost` (C). A summary build may return `cost`: the cost sessions from the same parse, kept in C under the summary's stamps when the summary may be kept and no D value of those stamps is held or loading. A C read takes the D value held or loading for the same stamps (`LruSessionStore.find`), else loads under the version plus `\|cost`; a D read never matches that version, so a D build replaces a C entry. C shares D's slot per file, its budget and its sweep; `stats()` counts `details` and `costs` apart (`LruSessionStore.tally`) | `session-cache/file-session-cache.ts`, `lru-session-store.ts`, `session-cache.ts` |
+| Dataset | `getDataset(filter, { projection: "cost" })` reads `readCostSessionFrom`, builds no tool-call rows and runs no finding detector (`toolCalls` and `findings` empty). `costCubeSourceOf` and `getCostRollup` ask for it; the Dashboard (`GET /api/insights`) and `list_findings` keep the full dataset | `insights/insights-service.ts`, `insights-dataset-builder.ts`, `cost-analysis/cost-analysis-service.ts`, `analysis/analysis-query-service.ts`, `composition/*` |
+
+- One source of truth: a provider's cost build and the projection of its full read both end in `costSessionOf`. `cost-session-read.equivalence.test.ts` checks, for every Claude Code and pi fixture session with the cache on and off, that the cost read's cost fields equal the full read's and that the cost read equals `costSessionOf` of the full read; and, over the same fixtures plus a provider without a cost read, that the cost cube rows, the cost rollup and the session rows from the cost projection equal those from the full dataset, priced as of use and at today's prices.
+- A cost row's `toolCallCount` is unknown (null) in the cost projection. No cost answer reads it.
+- Rejected: a separate C store with its own budget (it would raise the bound per provider, and a file could hold a C and a D value at once); a cost read nested inside the summary build (each file counted as two builds, and a summary served from a D value would need the projection); a second, cost-only parser (two parsers drift); worker threads for the parse (§13.4).
+
+### 13.3 Measured
+
+The probe of §12.3, `get_project_cost` cold then warm in one process, before on a copy of the previous commit, after twice. Only timings and counts were taken from the logs.
+
+| Call | Before | After |
+| --- | ---: | ---: |
+| Cold | 55.1 s | 23.6 s, 23.6 s |
+| Warm (second call) | 3.4 s | 1.1 s, 1.2 s |
+| Claude Code detail or cost reads, cold (406 sessions) | 27.0 s | 0.1 to 0.2 s (404 to 406 served from the listing) |
+| Claude Code D and C weight after the call | 276 MiB (405 detail entries) | 17 MiB (407 cost entries) |
+| pi D and C weight | 18 MiB (464 detail entries) | 2 MiB (464 cost entries) |
+| Heap used after the call | 0.58 GiB | 0.30 GiB |
+
+- Outputs are unchanged: every existing test and golden passed without change.
+- A Dashboard call after a cost call builds the detail sessions as before, and they replace the cost entries; a cost call after a Dashboard call reads the detail entries.
+
+### 13.4 What remains of the cold call
+
+The cold call is now about 24 s of single-thread work, mostly the Claude Code listing (about 20 s of parse and build) overlapping the VS Code listing (about 15 s) and VS Code's detail reads (about 8 s), which have no cost read yet.
+
+- A VS Code cost read: its detail build reads `agent-traces.db` and the debug logs for the tool calls, which cost answers do not need.
+- Worker threads for the Claude Code parse: files are independent, and `JSON.parse` of about 2 GiB of JSONL dominates. Sessions would cross the thread boundary by structured clone; not trivial, not done.
+- On-disk cost rows stay out of scope (§4).

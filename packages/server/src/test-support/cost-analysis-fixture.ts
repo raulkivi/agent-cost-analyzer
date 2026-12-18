@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { DatasetCostCubeSource } from "../services/cost-analysis/cost-analysis-service.js";
+import { costCubeSourceOf } from "../services/cost-analysis/cost-analysis-service.js";
 import { priceBookHashOf, StatementService } from "../services/billing/statement-service.js";
 import { InMemoryStatementStore } from "./in-memory-statement-store.js";
 import { EstimateService } from "../services/billing/estimate-service.js";
@@ -249,7 +249,7 @@ export function composeCostFixture({ home = FIXTURE_HOME, portalApiRemote, proje
   const costAnalysis = createCostAnalysis(insights, priceBook, projectDirectoryOf(catalog));
   // Step 15.11: statements over the same dataset, in UTC at the fixed clock.
   const statements = new StatementService({
-    cubes: new DatasetCostCubeSource(insights),
+    cubes: costCubeSourceOf(insights),
     store: new InMemoryStatementStore(),
     projects: catalog,
     priceBookHash: () => priceBookHashOf(priceBook.list({}).versions),
@@ -264,7 +264,7 @@ export function composeCostFixture({ home = FIXTURE_HOME, portalApiRemote, proje
   // route (ApiService.getSavingsReport) and get_savings_report share it.
   const savingsReport = createSavingsReport({ providers: { listProviders: () => providers }, profiles, priceBook, pricer, attribution: attributor, replay: sessionReplay, now: () => FIXTURE_NOW });
   const estimates = new EstimateService({
-    cubes: new DatasetCostCubeSource(insights),
+    cubes: costCubeSourceOf(insights),
     projects: projectDirectoryOf(catalog),
     now: () => FIXTURE_NOW,
     replay: { sessions: sessionReplay, models: new ReplayModelResolver(profiles) },

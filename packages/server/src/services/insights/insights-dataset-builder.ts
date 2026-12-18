@@ -240,13 +240,20 @@ function toolCallRow(turnKey: string, call: ToolCallRecord, callIndex: number): 
   };
 }
 
+// Session cache §13: the cost projection builds no tool-call rows.
+export interface InsightRowsOptions {
+  toolCalls?: boolean;
+}
+
 // Step 15.6: each turn row carries its billed, reported and priced
 // figures; each session row their per-basis totals with coverage.
 export function buildInsightRows(
   sources: ProviderSessions[],
   attributor: RowAttributor = UNCONFIGURED,
   pricer: TurnPricer = UNPRICED,
+  options: InsightRowsOptions = {},
 ): InsightRows {
+  const withToolCalls = options.toolCalls ?? true;
   const rows: InsightRows = { sessions: [], turns: [], toolCalls: [] };
   for (const source of sources) {
     for (const session of source.sessions) {
@@ -263,7 +270,7 @@ export function buildInsightRows(
         turnCosts.push(cost);
         const lines = costLinesFor(source, session, turn, attributor, attribution, pricer);
         rows.turns.push(turnRow(sessionKey, session, turn, unknownCalls, attribution, cost, lines));
-        turn.toolCalls.forEach((call, callIndex) => rows.toolCalls.push(toolCallRow(turnKey, call, callIndex)));
+        if (withToolCalls) turn.toolCalls.forEach((call, callIndex) => rows.toolCalls.push(toolCallRow(turnKey, call, callIndex)));
       }
       // All-or-nothing: an unknown session cost never meets an amount between turns.
       const between = session.costAiCredits.known ? session.betweenTurnsSpend : undefined;

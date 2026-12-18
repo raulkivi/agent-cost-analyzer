@@ -113,6 +113,34 @@ export class LruSessionStore<V> {
     return entry === undefined ? undefined : entry.value;
   }
 
+  // The value held or being loaded for exactly this version, without loading
+  // anything or dropping an entry of another version (unlike get and load).
+  // A held entry becomes the most recent.
+  find(key: string, version: string): Promise<V> | undefined {
+    assertKey(key);
+    assertVersion(version);
+    const entry = this.#entries.get(key);
+    if (entry !== undefined && entry.version === version) {
+      this.#entries.delete(key);
+      this.#entries.set(key, entry);
+      return Promise.resolve(entry.value);
+    }
+    const registered = this.#inFlight.get(key);
+    return registered !== undefined && registered.version === version && registered.promise !== null ? registered.promise : undefined;
+  }
+
+  // The number and total weight of the entries whose version matches.
+  tally(matches: (version: string) => boolean): { entries: number; weight: number } {
+    let entries = 0;
+    let weight = 0;
+    for (const entry of this.#entries.values()) {
+      if (!matches(entry.version)) continue;
+      entries += 1;
+      weight += entry.weight;
+    }
+    return { entries, weight };
+  }
+
   set(key: string, version: string, value: V, weight: number): boolean {
     assertKey(key);
     assertVersion(version);

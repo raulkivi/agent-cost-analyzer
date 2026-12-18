@@ -263,7 +263,7 @@ CLIs with `execFile`, never a shell.
 |---|---|
 | `data-sources/sqlite` | Read-only queries against the local Copilot Chat session store (`sessions`, `turns`, `checkpoints`, `session_files`, `session_refs`) per vision §4/18.1 |
 | `data-sources/jsonl` | Streams a session's `main.jsonl`, extracts request/response spans, and pulls out token/cache usage from each event's `attrs` — defensively, per §7 below. `turn-inspector-reader.ts` (Phase 9.5) is a second, on-demand, bounded read of the same file for one turn's wide-content `attrs` (§6.2.4) |
-| `data-sources/log-providers/session-cache` | Ledger v2 task 6.2b (§6.2.7): the `SessionCache` port and `FileSessionCache`, which keeps built sessions per log file (a summary tier and a detail tier) and an id index, valid while the size, mtime and ctime of the file and its declared dependencies are unchanged. Bounded by entries and, in the detail tier, by the estimated heap of the built sessions (`retained-size.ts`), in memory only. `NoSessionCache` is the off switch (`AGENT_COST_ANALYZER_SESSION_CACHE=off`). The Claude Code, pi, mitmproxy and VS Code classic providers use it |
+| `data-sources/log-providers/session-cache` | Ledger v2 task 6.2b (§6.2.7): the `SessionCache` port and `FileSessionCache`, which keeps built sessions per log file (a summary tier, and a detail tier whose slot per file also holds the cost-only sessions of §6.2.7) and an id index, valid while the size, mtime and ctime of the file and its declared dependencies are unchanged. Bounded by entries and, in the detail tier, by the estimated heap of the built sessions (`retained-size.ts`), in memory only. `NoSessionCache` is the off switch (`AGENT_COST_ANALYZER_SESSION_CACHE=off`). The Claude Code, pi, mitmproxy and VS Code classic providers use it |
 | `data-sources/log-providers` | Owns the `LogProvider` registry, exposes provider descriptors, persists the active provider in app-owned local settings, and presents one provider-neutral session-reading interface to the API/services layer. `build-content-parts.ts` (Phase 9.5) is a provider-neutral placeholder-detection helper shared by both concrete providers' `readTurnDetail` (§6.2.4) |
 | `data-sources/log-providers/vscode` | Adapts the existing SQLite and `main.jsonl` readers into the `LogProvider` interface; VS Code-specific paths, settings, and event extraction stay here. Also owns the optional `agent-traces.db` cache-write/reasoning enrichment (Phase 8.5) — folded in here, not a separate provider id or a direct `app.ts` path (decided 2026-08-10, see `implementation-plan.md` Phase 9) — and `turn-inspector-builder.ts` (Phase 9.5), which turns one turn's isolated envelopes into a `TurnInspectorDetail` (§6.2.4) |
 | `data-sources/log-providers/mitmproxy` | Reads local mitmproxy capture files and dispatches each intercepted LLM request/response to the vendor decoder that recognizes its SDK/protocol shape |
@@ -1288,8 +1288,10 @@ the cost cube (`buildCostCube`: one row per dated Insights turn row, joined
 to its session), the pure builders `buildCostSeries`,
 `buildCostComparison` and `buildProjectCost`, the shared query schemas
 (`cost-query-params.ts`, used by HTTP and MCP) and `CostAnalysisService`
-over a `CostCubeSource` port (`DatasetCostCubeSource` reads the Insights
-dataset, priced in the asked mode through `TurnPricing.snapshot(mode)`),
+over a `CostCubeSource` port (`costCubeSourceOf` reads the cost projection
+of the Insights dataset, priced in the asked mode through
+`TurnPricing.snapshot(mode)`; the projection is described in step 5 of the
+cost data flow and §6.2.7),
 an optional `PriceVersionSource` (the price book) and an optional
 `ProjectDirectory` (the projects file). Repository keys in its output are
 always redacted to folder names for `local:`/`path:` keys. The MCP tools
@@ -1833,7 +1835,7 @@ flowchart LR
     ClaudeLogs["Claude Code session JSONL<br>+ subagents/ folder"]
   end
 
-  SessionCache[("Session cache (in memory, one per provider)<br>summary + detail tiers, id index")]
+  SessionCache[("Session cache (in memory, one per provider)<br>summary, cost and detail tiers, id index")]
 
   subgraph Providers["Log-provider boundary"]
     VscodeProvider["VS Code provider"]
@@ -2985,6 +2987,7 @@ Per provider:
 - The mitmproxy idle gap and decoder ids reach the version through the file reference's `variant`, so a provider with another gap or decoder set never gets these sessions, even from a shared cache.
 - Each file holds one version per tier: switching between two gaps builds again, never serves the other gap's sessions.
 - VS Code's store queries run on every call; their rows reach the version through the file reference's `variant`, so a renamed session or a new turn row builds again with no file changed.
+| Cost | The cost shape (`costSessionOf`): the detail flavor without tool calls, text, subagent audit, system prompt or inventory, each turn marking them unknown. It shares the detail tier's slot per file and its budget | A Claude Code or pi listing (the summary build hands its cost sessions over, `SessionBuild.cost`), `readCostSession` | Counted in the detail bound |
 - A VS Code build that fails is not kept; the list then summarizes that session from its rows, after the cache, as before.
 
 - Both tiers are least recently used out; a value heavier than the whole budget is returned and not kept.
@@ -3006,6 +3009,7 @@ Freshness:
 
 Off switch: `AGENT_COST_ANALYZER_SESSION_CACHE=off` in the environment of the standalone app, its MCP server or the VS Code extension host, or the composition option `sessionCache: false`, which wins over the variable.
 Any value other than `on`, `off`, `1`, `0`, `true`, `false` or empty stops startup with an error.
+- A cost read (`CostSessionReader`, optional: VS Code and mitmproxy fall back to `readSession`) takes the file's detail value when one of the same version is held or loading, else the cost value. A detail read never takes a cost value (its version ends in `|cost`), and a detail build replaces it. A Claude Code cost build skips the tool-result index, tool calls, text, inventory and subagent audit; a pi cost build is its full build in cost shape. Both end in `costSessionOf`, which `cost-session-read.equivalence.test.ts` checks against the full read on every fixture session.
 
 ![6.2.7 Session cache read path](diagrams/6-2-7-session-cache-read-path.drawio.svg)
 
@@ -3171,7 +3175,12 @@ this is the end-to-end view.
 5. **The dataset.** `InsightsService` flattens every provider's sessions into
    the Insights rows with those fields (step 15.4, 15.6). The cost cube
    (`services/cost-analysis/`) aggregates the rows by bucket, group, vendor,
-   model and token type.
+   model and token type. The cost answers (cube, cost rollup, statements,
+   estimates) read the dataset's cost projection (`projection: "cost"`):
+   each provider's `readCostSession` where it has one (Claude Code, pi),
+   else `readSession`, no tool-call rows and no findings. Its session and
+   turn rows equal the full dataset's except `toolCallCount`, which is
+   unknown; the Dashboard and the findings read the full dataset.
 6. **Analyses.** Pure builders over the cube: cost over time and compare
    (step 15.7), project cost, variance and price-change markers (15.10),
    statements (15.11, frozen copies kept in the settings folder, with an

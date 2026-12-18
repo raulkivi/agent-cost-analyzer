@@ -24,7 +24,7 @@ export type StampReader = (path: string) => FileStamp | null;
 export interface SessionCacheBudget {
   /** The summary tier: one entry per listed file, each of weight 1. */
   readonly summaries: LruSessionStoreOptions;
-  /** The detail tier: weight is the estimated heap bytes of the built sessions (`weighDetail`). */
+  /** The detail tier, which also holds cost values: weight is the estimated heap bytes of the built sessions (`weighDetail`). */
   readonly details: LruSessionStoreOptions;
 }
 
@@ -75,6 +75,9 @@ type Prepared =
   | { readonly kind: "versioned"; readonly version: string; readonly settled: boolean };
 
 const UNCACHEABLE: Prepared = { kind: "uncacheable" };
+// A version never ends in a word: its last part is a file stamp (file-stamp.ts).
+const COST_VERSION_SUFFIX = "|cost";
+const isCostVersion = (version: string): boolean => version.endsWith(COST_VERSION_SUFFIX);
 const ZERO_STAMP: FileStamp = { size: 0, mtimeMs: 0, ctimeMs: 0 };
 
 export class FileSessionCache implements SessionCache {
@@ -113,10 +116,18 @@ export class FileSessionCache implements SessionCache {
     if (prepared.kind === "uncacheable") return (await this.#build(build)).sessions;
 
     const store = tier === "summary" ? this.#summaries : this.#details;
+    // Session cache §13: a file's cost and detail values share one slot of the
+    // detail tier. A cost read takes the detail value held or being built for
+    // the same version; a detail read never takes a cost value (another version).
+    const held = tier === "cost" ? store.find(file.path, prepared.version) : undefined;
+    if (held !== undefined) return (await held).sessions;
+    const version = tier === "cost" ? `${prepared.version}${COST_VERSION_SUFFIX}` : prepared.version;
+    if (version.length > MAX_VERSION_LENGTH) return (await this.#build(build)).sessions;
+    const loader = tier === "summary" ? () => this.#buildSummary(file.path, prepared, build) : () => this.#build(build);
     const result = await store.load(
       file.path,
-      prepared.version,
-      () => this.#build(build),
+      version,
+      loader,
       // An invalid weight is the store's documented "do not keep" (spec §9.6),
       // decided inside the store's own continuation so no other caller can
       // see the value in between.
@@ -138,10 +149,12 @@ export class FileSessionCache implements SessionCache {
     return this.#idIndex.get(sessionId);
   }
 
-  stats(): { summaries: SessionCacheTierStats; details: SessionCacheTierStats } {
+  // Detail and cost values share the detail tier's budget; each is counted apart.
+  stats(): { summaries: SessionCacheTierStats; details: SessionCacheTierStats; costs: SessionCacheTierStats } {
     return {
       summaries: { entries: this.#summaries.size, weight: this.#summaries.totalWeight },
-      details: { entries: this.#details.size, weight: this.#details.totalWeight },
+      details: this.#details.tally((version) => !isCostVersion(version)),
+      costs: this.#details.tally(isCostVersion),
     };
   }
 
@@ -181,6 +194,21 @@ export class FileSessionCache implements SessionCache {
     if (tier === "summary") return 1;
     const weight = this.#weighDetail(value.sessions);
     return Number.isNaN(weight) ? weight : Math.min(Math.max(Math.ceil(weight), 1), MAX_WEIGHT_LIMIT);
+  }
+
+  // A summary build's cost sessions go to the cost tier when the summary may be
+  // kept, unless the file's detail value for the same stamps is held or being
+  // built: it serves cost reads too. The summary tier keeps the summaries only.
+  async #buildSummary(path: string, prepared: { version: string; settled: boolean }, build: () => Promise<SessionBuild>): Promise<SessionBuild> {
+    const value = await this.#build(build);
+    if (value.cost === undefined) return value;
+    const version = `${prepared.version}${COST_VERSION_SUFFIX}`;
+    if (value.keepable && prepared.settled && version.length <= MAX_VERSION_LENGTH && this.#details.find(path, prepared.version) === undefined) {
+      const cost: SessionBuild = { sessions: value.cost, keepable: true };
+      const weight = this.#weightOf("cost", cost);
+      if (!Number.isNaN(weight)) this.#details.set(path, version, cost, weight);
+    }
+    return { sessions: value.sessions, keepable: value.keepable };
   }
 
   async #build(build: () => Promise<SessionBuild>): Promise<SessionBuild> {

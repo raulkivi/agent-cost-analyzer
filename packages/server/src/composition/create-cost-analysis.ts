@@ -3,7 +3,7 @@
 import type { ProjectsState } from "@agent-cost-analyzer/domain";
 import {
   CostAnalysisService,
-  DatasetCostCubeSource,
+  costCubeSourceOf,
   type DatasetReader,
   type PriceVersionSource,
   type ProjectDirectory,
@@ -19,7 +19,7 @@ export function projectDirectoryOf(catalog: { load(): Pick<ProjectsState, "file"
 
 export function createCostAnalysis(insights: DatasetReader, priceVersions?: PriceVersionSource, projects?: ProjectDirectory, now?: () => Date): CostAnalysisService {
   return new CostAnalysisService({
-    cubes: new DatasetCostCubeSource(insights),
+    cubes: costCubeSourceOf(insights),
     ...(priceVersions ? { priceVersions } : {}),
     ...(projects ? { projects } : {}),
     ...(now ? { now } : {}),

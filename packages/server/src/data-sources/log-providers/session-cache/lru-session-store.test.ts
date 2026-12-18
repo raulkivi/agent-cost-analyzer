@@ -629,3 +629,59 @@ describe("LruSessionStore load", () => {
     expect(store.keys()).toEqual(["a"]);
   });
 });
+// Session cache §13: a cost read may be served by the full value held for the
+// same file, so the store can be asked what it holds without loading, or
+// dropping what it holds for another version.
+describe("LruSessionStore find", () => {
+  it("LS45 find returns the held value for the version and makes it most recent", async () => {
+    const store = makeStore(2, 10);
+    const held = { tag: "held" };
+    store.set("a", "v1", held, 1);
+    store.set("b", "v1", {}, 1);
+    await expect(store.find("a", "v1")).resolves.toBe(held);
+    store.set("c", "v1", {}, 1);
+    expect(store.keys()).toEqual(["a", "c"]);
+  });
+
+  it("LS46 find for another version returns undefined and keeps the entry", () => {
+    const store = makeStore(10, 10);
+    const held = { tag: "held" };
+    store.set("a", "v1", held, 3);
+    expect(store.find("a", "v2")).toBeUndefined();
+    expect(store.find("missing", "v1")).toBeUndefined();
+    expect(store.get("a", "v1")).toBe(held);
+    expect(store.totalWeight).toBe(3);
+  });
+
+  it("LS47 find shares a pending load of the same version, never another version's", async () => {
+    const store = makeStore(10, 10);
+    const gate = deferred<object>();
+    const value = { tag: "loaded" };
+    const pending = store.load("a", "v1", (): Promise<object> => gate.promise, weigh, true);
+    expect(store.find("a", "v2")).toBeUndefined();
+    const found = store.find("a", "v1");
+    expect(found).toBeDefined();
+    gate.resolve(value);
+    await expect(found).resolves.toBe(value);
+    await pending;
+    expect(store.get("a", "v1")).toBe(value);
+  });
+
+  it("LS48 find rejects an invalid key or version", () => {
+    const store = makeStore(10, 10);
+    expectError(() => store.find("", "v1"), RangeError, KEY_MESSAGE);
+    expectError(() => store.find("a", ""), RangeError, VERSION_MESSAGE);
+  });
+});
+
+describe("LruSessionStore tally", () => {
+  it("LS49 tally counts the entries and weight whose version matches", () => {
+    const store = makeStore(10, 100);
+    store.set("a", "v1|cost", {}, 3);
+    store.set("b", "v1", {}, 5);
+    store.set("c", "v2|cost", {}, 7);
+    expect(store.tally((version) => version.endsWith("|cost"))).toEqual({ entries: 2, weight: 10 });
+    expect(store.tally(() => false)).toEqual({ entries: 0, weight: 0 });
+    expect(store.tally(() => true)).toEqual({ entries: store.size, weight: store.totalWeight });
+  });
+});

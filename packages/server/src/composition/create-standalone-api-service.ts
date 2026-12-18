@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import type { ProductProfile } from "@agent-cost-analyzer/domain";
-import { DatasetCostCubeSource } from "../services/cost-analysis/cost-analysis-service.js";
+import { costCubeSourceOf } from "../services/cost-analysis/cost-analysis-service.js";
 import { FileStatementStore } from "../data-sources/statements/file-statement-store.js";
 import { priceBookHashOf, StatementService } from "../services/billing/statement-service.js";
 import { EstimateService } from "../services/billing/estimate-service.js";
@@ -104,10 +104,10 @@ export function createStandaloneApiService(options: StandaloneApiServiceOptions 
     // Step 15.7: cost over time and compare, over the same dataset.
     costAnalysis: createCostAnalysis(insights, priceBook, projectDirectoryOf(attribution.catalog), now),
     // Step 15.12: estimates over the same dataset, at today's prices.
-    estimates: new EstimateService({ cubes: new DatasetCostCubeSource(insights), projects: projectDirectoryOf(attribution.catalog), ...(now ? { now } : {}) }),
+    estimates: new EstimateService({ cubes: costCubeSourceOf(insights), projects: projectDirectoryOf(attribution.catalog), ...(now ? { now } : {}) }),
     // Step 15.11: statements over the same dataset, kept beside projects.json.
     statements: new StatementService({
-      cubes: new DatasetCostCubeSource(insights),
+      cubes: costCubeSourceOf(insights),
       store: new FileStatementStore(resolvedAppSettingsDir),
       projects: attribution.catalog,
       priceBookHash: () => priceBookHashOf(priceBook.list({}).versions),

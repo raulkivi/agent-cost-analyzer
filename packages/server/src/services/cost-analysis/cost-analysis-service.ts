@@ -84,6 +84,17 @@ export class DatasetCostCubeSource implements CostCubeSource {
   }
 }
 
+// Session cache §13: the dataset's cost projection (no tool-call audit, no
+// findings), which holds every field the cube reads.
+export function costProjectionOf(insights: DatasetReader): DatasetReader {
+  return { getDataset: (filter, options) => insights.getDataset(filter, { ...options, projection: "cost" }) };
+}
+
+/** The cube source every cost answer uses: cost tools, cost API, statements, estimates. */
+export function costCubeSourceOf(insights: DatasetReader): CostCubeSource {
+  return new DatasetCostCubeSource(costProjectionOf(insights));
+}
+
 function rangeOf(request: { providerId?: string; limit?: number }, since?: string, until?: string): SessionRangeFilter {
   return {
     ...(request.providerId !== undefined ? { providerId: request.providerId } : {}),
