@@ -191,7 +191,8 @@
         "gh-models-pricing-openai",
         "openai-pc-min-new",
         "openai-pc-retention-table",
-        "openai-pc-write"
+        "openai-pc-write",
+        "openai-pc-cache-read-rate"
       ]
     },
     {
@@ -211,7 +212,8 @@
         "gh-models-pricing-openai",
         "openai-pc-min-new",
         "openai-pc-retention-table",
-        "openai-pc-write"
+        "openai-pc-write",
+        "openai-pc-cache-read-rate"
       ]
     },
     {
@@ -231,7 +233,8 @@
         "gh-models-pricing-openai",
         "openai-pc-min-new",
         "openai-pc-retention-table",
-        "openai-pc-write"
+        "openai-pc-write",
+        "openai-pc-cache-read-rate"
       ]
     },
     {
@@ -251,7 +254,8 @@
         "gh-models-pricing-openai",
         "openai-pc-min-new",
         "openai-pc-retention-table",
-        "openai-pc-write"
+        "openai-pc-write",
+        "openai-pc-cache-read-rate"
       ]
     },
     {
@@ -271,7 +275,8 @@
         "gh-models-pricing-openai",
         "openai-pc-min-new",
         "openai-pc-retention-table",
-        "openai-pc-write"
+        "openai-pc-write",
+        "openai-pc-cache-read-rate"
       ]
     }
   ],
@@ -299,9 +304,25 @@
       ]
     },
     {
-      "text": "Changing reasoning effort can change model-side reasoning instructions, and so the prefix. OpenAI doesn't say from which point, so the rule is unknown.",
+      "text": "Changing the request-level reasoning effort can change model-side reasoning instructions, and so the prefix; OpenAI says it can rewrite the hidden system instructions but not from which point. On supported GPT-6 and later models, a `configuration_update` input item changes effort and keeps the earlier prefix; OpenAI doesn't list which models are supported.",
       "confidence": "documented",
-      "sourceIds": ["openai-pc-effort"]
+      "sourceIds": ["openai-pc-effort", "openai-pc-configuration-update"]
+    },
+    {
+      "text": "Whether Copilot changes effort with the request-level setting or with a `configuration_update` item isn't documented, so the effort rule stays unknown.",
+      "confidence": "unknown"
+    },
+    {
+      "text": "On GPT-6.2 Astra, GPT-6.2 Sol and GPT-6.3 Astra (models starting with GPT-6.2), top-level `instructions` are appended after the input, so changing them between turns keeps the earlier prefix; those instruction tokens are billed at the uncached input rate on every request. Instructions in a developer message at the start of the input are cached, and changing them changes the prefix from there.",
+      "confidence": "documented",
+      "sourceIds": [
+        "openai-pc-instructions-after-input",
+        "openai-pc-instructions-uncached"
+      ]
+    },
+    {
+      "text": "Whether Copilot sends its instructions as top-level `instructions` or as a developer message isn't documented. The simulation caches the system layer and invalidates from it when it changes, as for a developer message, on every model.",
+      "confidence": "unknown"
     },
     {
       "text": "Reasoning tokens are billed as output tokens.",
@@ -322,6 +343,11 @@
       "text": "GitHub doesn't say which tokens count toward a tier threshold or whether the long-context tier prices the whole request. For its own API, OpenAI counts cached input toward the 272,000-token threshold, and above it prices all input and output tokens of the request at the Long rates. The simulation applies OpenAI's rule to Copilot and prices the whole request by its total input tokens.",
       "confidence": "inferred",
       "sourceIds": ["openai-pricing-long-context"]
+    },
+    {
+      "text": "Cache reads cost 0.1x the uncached input rate on GPT-5.6 and later, and 0.05x on GPT-6.3 Astra, GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Sol and GPT-6.1 Terra. The simulation prices reads at GitHub's cached-input price, which carries the same ratios.",
+      "confidence": "documented",
+      "sourceIds": ["openai-pc-cache-read-rate", "gh-pricing-table"]
     }
   ],
   "sources": [
@@ -463,6 +489,34 @@
       "title": "OpenAI: Prompt caching (reasoning effort changes)",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "Can change model-side reasoning instructions.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-pc-configuration-update",
+      "title": "OpenAI: Prompt caching (change reasoning effort without rewriting the prefix)",
+      "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
+      "quote": "On supported GPT-6 and later models, append a `configuration_update` input item to change reasoning effort during a conversation while preserving the earlier cached prefix. Keep the top-level `reasoning.effort` at its original value as changing that setting can rewrite instructions in the hidden system instructions.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-pc-instructions-after-input",
+      "title": "OpenAI: Prompt caching (top-level instructions, GPT-6.2 and later)",
+      "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
+      "quote": "Models starting with GPT-6.2, including Astra and Sol, append these instructions after `input`, beyond eligible cache breakpoints. You can change them between turns while keeping the earlier prefix eligible for cache reuse.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-pc-instructions-uncached",
+      "title": "OpenAI: Prompt caching (top-level instructions billing)",
+      "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
+      "quote": "OpenAI bills those instruction tokens at the uncached input-token rate on every request, even if you repeat identical instructions. To make reusable instructions eligible for caching, put them in a `developer` message at the beginning of `input`.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-pc-cache-read-rate",
+      "title": "OpenAI: Prompt caching (cache-read charge)",
+      "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
+      "quote": "Cache reads cost 0.1× the ordinary input rate on most of these models and 0.05× on GPT-6.3 Astra, GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Sol, and GPT-6.1 Terra, regardless of the selected lifetime.",
       "checkedAt": "2026-12-18"
     },
     {

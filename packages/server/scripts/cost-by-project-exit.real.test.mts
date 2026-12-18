@@ -98,6 +98,7 @@ import {
 } from "./cost-by-project-oracle.mjs";
 import { buildClaudeCodeView, copyKeepingTime, createViewDir } from "./claude-code-view.mjs";
 import { compareLogs, statLogs, type LogStat } from "./log-write-check.mjs";
+import { changedPaths, formatChanges, redactChanges, type Fingerprint } from "./settings-fingerprint.mjs";
 import { parseJsonl } from "./savings-oracle.mjs";
 import { mostRecentStartedBy, turnsDatedIn, type StartedSession } from "./period-sessions-lib.mjs";
 
@@ -346,14 +347,14 @@ function listFiles(dir: string): string[] {
 }
 
 // The settings files and the app's config dir by content (a check never writes them).
-function fingerprint(contentFiles: string[], configDirs: string[]): string {
-  const lines: string[] = [];
-  for (const file of contentFiles) lines.push(`${file}|${existsSync(file) ? sha256(readFileSync(file)) : "absent"}`);
+function fingerprint(contentFiles: string[], configDirs: string[]): Fingerprint {
+  const out = new Map<string, string>();
+  for (const file of contentFiles) out.set(file, existsSync(file) ? sha256(readFileSync(file)) : "absent");
   for (const dir of configDirs) {
-    lines.push(`${dir}|${isDir(dir) ? "present" : "absent"}`);
-    for (const file of listFiles(dir)) lines.push(`${file}|${sha256(readFileSync(file))}`);
+    out.set(dir, isDir(dir) ? "present" : "absent");
+    for (const file of listFiles(dir)) out.set(file, sha256(readFileSync(file)));
   }
-  return lines.join("\n");
+  return out;
 }
 
 // ---- comparing a product total with an oracle cell --------------------------
@@ -442,7 +443,7 @@ const SESSION_TITLE_AT = /\.provenance\.sessions\.\d+\.title$/;
   let tmpRoot = "";
   let viewRoot = "";
   let settingsDir = "";
-  let before = "";
+  let before: Fingerprint = new Map();
   let stableFiles: string[] = [];
   let logsBefore = new Map<string, LogStat>();
   let claudeView: View;
@@ -964,9 +965,10 @@ const SESSION_TITLE_AT = /\.provenance\.sessions\.\d+\.title$/;
     // was written by its own session (log-write-check.mts); a vanished log, or a change
     // with an older write time, would be a write by this check. Settings never change.
     const logs = compareLogs(logsBefore, statLogs(stableFiles), startedAt);
-    const settingsChanged = fingerprint(contentFiles, [ownerSettingsDir]) !== before;
-    say(`read-only: ${logsBefore.size} session logs by size and mtime: ${logs.unchanged} unchanged, ${logs.writtenDuringRun} written by their own session during the run, ${logs.violations.length} changed or vanished without such a write time; the app's settings folder by content ${settingsChanged ? "CHANGED" : "unchanged"}: ${logs.violations.length === 0 && !settingsChanged ? "PASS" : "FAIL"}`);
+    const settingsChanges = redactChanges(changedPaths(before, fingerprint(contentFiles, [ownerSettingsDir])));
+    const settings = settingsChanges.length === 0 ? "unchanged" : `CHANGED: ${formatChanges(settingsChanges)}`;
+    say(`read-only: ${logsBefore.size} session logs by size and mtime: ${logs.unchanged} unchanged, ${logs.writtenDuringRun} written by their own session during the run, ${logs.violations.length} changed or vanished without such a write time; settings by content ${settings}: ${logs.violations.length === 0 && settingsChanges.length === 0 ? "PASS" : "FAIL"}`);
     expect(logs.violations).toEqual([]);
-    expect(settingsChanged, "the app's settings folder changed").toBe(false);
+    expect(settingsChanges, `settings changed: ${formatChanges(settingsChanges)}`).toEqual([]);
   });
 });
