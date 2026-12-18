@@ -1,6 +1,6 @@
 # Changelog
 
-**Last changed:** 2026-12-16 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-18 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 All notable changes to AI Credits Analyzer, the VS Code extension, are
 documented in this file. The standalone app, Agent Cost Analyzer, has its
@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Changed
+- GitHub Copilot prices follow the table GitHub publishes (checked 2026-12-18): GPT-6.3 Astra (from 2026-12-12) and Kimi K3.1 Pro (from 2026-12-15) are priced. Claude Fable 5, Gemini 3.8 Flash, Gemini 4 Argon and Grok 4.6 were retired on 2026-12-14: turns before then keep their price, and later turns on them have an unknown price. The Google vendor profile's default model is now Gemini 4 Carbon, and Gemini 4 Hydrogen has no cheaper sibling.
+- Learn mode simulates Gemini's cache rules that Google now documents for Gemini 4: a tool change or a reasoning toggle misses the whole cache, and an instructions edit keeps the tool definitions cached. These turns showed "unknown" before. The caching notes and assumptions for Google, Anthropic, xAI and OpenAI follow the vendors' current docs (checked 2026-12-18).
 
 ## [1.2.0] - 2026-12-15
 

@@ -1,5 +1,7 @@
 # Scenario 18: A Subagent Running a Cheaper Model
 
+**Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
+
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#7-how-subagents-work-and-how-they-reduce-ai-credits-spend), Section 7.
 
 Section 7 of the main doc notes that "subagents can also run with a
@@ -44,6 +46,11 @@ xychart-beta
     bar "Output text" [110, 90, 160]
 ```
 <!-- scenarios:generated:end -->
+
+**Caveats:**
+
+- [VS Code: subagents](https://code.visualstudio.com/docs/agents/run/subagents) (checked 2026-12-18): Copilot delegates with its own `task` tool. `runSubagent` belongs to the Local harness, which is deprecated. The mechanism shown here is the same in both.
+- [VS Code: select the model for a subagent](https://code.visualstudio.com/docs/agents/run/subagents#select-the-model-for-a-subagent) (checked 2026-12-18): the cost-tier check on a subagent's model is a rule of the Local harness. A cheaper model, as in this scenario, passes it.
 
 **Sources** (checked 2026-11-03):
 

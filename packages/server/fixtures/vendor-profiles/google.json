@@ -1,23 +1,26 @@
 {
   "vendorId": "google",
   "displayName": "Google",
-  "defaultModelId": "gemini-4-argon",
+  "defaultModelId": "gemini-4-carbon",
   "caching": {
     "kind": "best-effort",
-    "note": "Implicit prefix caching, on by default for Gemini 2.5 and newer; Copilot uses Google's Durable Caching, a storage tier of implicit caching. No cache lifetime is documented: GitHub holds cached data for up to 24 hours, and Google deletes it no later than 24 hours after it's written, often sooner, which bounds retention but promises no hit window. Gemini 4 Carbon, Gemini 4 Argon, Gemini 4 Hydrogen and Gemini 3.8 Flash cache prompts of at least 4,096 input tokens. Copilot lists no cache-write charge."
+    "note": "Implicit prefix caching, on by default for Gemini 2.5 and newer; Gemini 4 models support implicit caching only. Copilot uses Google's Durable Caching, a storage tier of implicit caching. Google keeps cache entries for up to 24 hours in memory, and Gemini 4 may keep evicted prefixes in durable storage for up to 12 hours. These are best-effort limits: entries can be evicted sooner, and no hit window is guaranteed. GitHub holds cached data for up to 24 hours. Gemini 4 Carbon, Gemini 4 Hydrogen and Gemini 4 Neon cache prompts of at least 4,096 input tokens. Copilot lists no cache-write charge."
   },
   "invalidation": [
     {
       "change": "tools-changed",
-      "invalidatesFrom": "unknown",
-      "confidence": "unknown",
-      "sourceIds": []
+      "invalidatesFrom": "tools",
+      "confidence": "documented",
+      "sourceIds": ["google-caching-order", "google-caching-invalidators-tools"]
     },
     {
       "change": "system-changed",
-      "invalidatesFrom": "unknown",
-      "confidence": "unknown",
-      "sourceIds": []
+      "invalidatesFrom": "system",
+      "confidence": "documented",
+      "sourceIds": [
+        "google-caching-order",
+        "google-caching-invalidators-system"
+      ]
     },
     {
       "change": "image-added",
@@ -33,9 +36,12 @@
     },
     {
       "change": "thinking-changed",
-      "invalidatesFrom": "unknown",
-      "confidence": "unknown",
-      "sourceIds": []
+      "invalidatesFrom": "tools",
+      "confidence": "documented",
+      "sourceIds": [
+        "google-caching-thinking-first",
+        "google-caching-invalidators-thinking"
+      ]
     },
     {
       "change": "model-switch",
@@ -51,29 +57,6 @@
     }
   ],
   "models": [
-    {
-      "modelId": "gemini-3.8-flash",
-      "displayName": "Gemini 3.8 Flash",
-      "vendorId": "google",
-      "releaseStatus": "GA",
-      "sourceIds": [
-        "gh-pricing-table",
-        "gh-models-pricing-gemini-flash-promo",
-        "google-caching-min-tokens"
-      ]
-    },
-    {
-      "modelId": "gemini-4-argon",
-      "displayName": "Gemini 4 Argon",
-      "vendorId": "google",
-      "releaseStatus": "GA",
-      "cheaperSiblingId": "gemini-3.8-flash",
-      "sourceIds": [
-        "gh-pricing-table",
-        "gh-models-pricing-argon-promo",
-        "google-caching-min-tokens"
-      ]
-    },
     {
       "modelId": "gemini-4-carbon",
       "displayName": "Gemini 4 Carbon",
@@ -91,7 +74,6 @@
       "displayName": "Gemini 4 Hydrogen",
       "vendorId": "google",
       "releaseStatus": "GA",
-      "cheaperSiblingId": "gemini-3.8-flash",
       "sourceIds": ["gh-pricing-table", "google-caching-min-tokens"]
     },
     {
@@ -105,7 +87,16 @@
   ],
   "assumptions": [
     {
-      "text": "Google documents no cache lifetime for implicit caching. The simulation's cache lifetime is assumed.",
+      "text": "Google keeps implicit cache entries for up to 24 hours in memory. Gemini 4 may keep prefixes evicted from memory in durable storage for up to 12 hours. Both are best-effort: entries can be evicted sooner, and Google guarantees no retention window.",
+      "confidence": "documented",
+      "sourceIds": [
+        "google-caching-lifetime",
+        "google-caching-durable",
+        "google-caching-no-guarantee"
+      ]
+    },
+    {
+      "text": "Google guarantees no cache lifetime, so the simulation's cache lifetime is assumed.",
       "confidence": "unknown"
     },
     {
@@ -113,51 +104,47 @@
       "confidence": "unknown"
     },
     {
-      "text": "Google documents no tools/system/messages order and no invalidation rules; it only advises putting large, common content at the beginning. The simulation assumes tools → system → messages.",
-      "confidence": "unknown"
+      "text": "Gemini 4 orders a request as model configuration (thinking_level first), tools, system_instruction, then the conversation. A tools change invalidates the system instruction and the whole conversation. A system_instruction change invalidates the conversation and keeps the tools cached. A thinking_level change invalidates the whole prompt.",
+      "confidence": "documented",
+      "sourceIds": [
+        "google-caching-thinking-first",
+        "google-caching-order",
+        "google-caching-invalidators-thinking"
+      ]
     },
     {
-      "text": "Gemini 4 Carbon, Gemini 4 Argon, Gemini 4 Hydrogen and Gemini 3.8 Flash cache only prompts of at least 4,096 input tokens (Gemini API figure).",
+      "text": "Google documents this order for the Gemini API. GitHub says Copilot uses Google's Durable Caching on Google Cloud but doesn't say how Copilot's Gemini requests are ordered. The simulation applies the Gemini API order to Copilot and treats turning reasoning on or off as a thinking_level change.",
+      "confidence": "inferred",
+      "sourceIds": ["gh-model-hosting-gemini-caching", "google-caching-order"]
+    },
+    {
+      "text": "Gemini 4 Carbon, Gemini 4 Hydrogen and Gemini 4 Neon cache only prompts of at least 4,096 input tokens (Gemini API figure).",
       "confidence": "documented",
       "sourceIds": ["google-caching-min-tokens"]
     },
     {
-      "text": "On Gemini 4 and newer, the previous request is cached in full only if the new request adds at least 2,050 tokens; otherwise the last 2,050 tokens of the previous request are re-processed at the standard input rate.",
+      "text": "On Gemini 4, every request reprocesses its last 2,050 tokens at the standard input rate. The previous request is cached in full only if the new turn adds at least 2,050 tokens.",
       "confidence": "documented",
       "sourceIds": ["google-caching-multi-turn"]
     },
     {
-      "text": "Copilot's Gemini 3.8 Flash price is promotional through December 31, 2026. The promotions on Gemini 4 Argon and Gemini 4 Carbon ended on December 1, 2026. From December 1, 2026 both are priced at $4.00 input, $0.20 cached input and $20.00 output per 1M tokens (github/docs d5bfb21). promoEndsAt keeps the promotion end dates as GitHub states them. The post-promo Copilot price is unknown for Gemini 3.8 Flash.",
+      "text": "From January 12, 2027, the Gemini API charges cache writes on all Gemini 4 models at 1.25x the base input rate, with a default minimum cache lifetime of 5 minutes. A request can opt out of cache writes. GitHub's table lists no Gemini cache-write price, so what Copilot will charge isn't documented.",
       "confidence": "documented",
-      "sourceIds": [
-        "gh-models-pricing-gemini-flash-promo",
-        "gh-models-pricing-argon-promo",
-        "gh-models-pricing-carbon-promo",
-        "gh-pricing-table"
-      ]
+      "sourceIds": ["google-caching-2027-writes", "gh-pricing-table"]
+    },
+    {
+      "text": "The promotion on Gemini 4 Carbon ended on December 1, 2026. From December 1, 2026 it's priced at $4.00 input, $0.20 cached input and $20.00 output per 1M tokens (github/docs d5bfb21). promoEndsAt keeps the promotion end date as GitHub states it.",
+      "confidence": "documented",
+      "sourceIds": ["gh-models-pricing-carbon-promo", "gh-pricing-table"]
     }
   ],
   "sources": [
     {
       "id": "gh-pricing-table",
       "title": "GitHub Copilot price table (github/docs models-and-pricing.yml)",
-      "url": "https://github.com/github/docs/blob/d5bfb215fa90a4e177c2e7f84f59dd2b9e4ceb55/data/tables/copilot/models-and-pricing.yml",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/models-and-pricing.yml",
       "quote": "provider: google",
-      "checkedAt": "2026-12-12"
-    },
-    {
-      "id": "gh-models-pricing-gemini-flash-promo",
-      "title": "GitHub Docs: Models and pricing for GitHub Copilot (Gemini 3.8 Flash promotion)",
-      "url": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing",
-      "quote": "Gemini 3.8 Flash is available at the promotional pricing of $0.75 per 1M input tokens, $0.075 per 1M cached input tokens, and $3.75 per 1M output tokens through December 31, 2026.",
-      "checkedAt": "2026-11-05"
-    },
-    {
-      "id": "gh-models-pricing-argon-promo",
-      "title": "GitHub Docs: Models and pricing for GitHub Copilot (Gemini 4 Argon promotion)",
-      "url": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing",
-      "quote": "Gemini 4 Argon is available at the promotional pricing of $2.00 per 1M input tokens, $0.10 per 1M cached input tokens, and $10.00 per 1M output tokens until December 1, 2026.",
-      "checkedAt": "2026-11-05"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "gh-models-pricing-carbon-promo",
@@ -171,42 +158,98 @@
       "title": "GitHub Docs: Hosting of models for GitHub Copilot (Gemini models)",
       "url": "https://docs.github.com/en/copilot/reference/ai-models/model-hosting",
       "quote": "To provide better service quality and reduce latency, GitHub uses Google's Durable Caching. Cached data is encrypted and held for up to 24 hours.",
-      "checkedAt": "2026-11-05"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "google-caching-implicit",
       "title": "Google AI: Context caching",
-      "url": "https://aistudio.google.com/docs/caching",
-      "quote": "Implicit caching is enabled by default for all Gemini 2.5 and newer models.",
-      "checkedAt": "2026-11-04"
+      "url": "https://aistudio.google.com/docs/caching#implicit-caching",
+      "quote": "Implicit caching is enabled by default on all Gemini 2.5 and newer models.",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "google-caching-explicit-unsupported",
-      "title": "Google AI: Context caching (explicit caching)",
+      "title": "Google AI: Context caching (Gemini 4: implicit caching only)",
       "url": "https://aistudio.google.com/docs/caching",
-      "quote": "Explicit caching (manually creating and managing cache objects) is not supported in the Interactions API, or for Gemini 4 Argon and onward.",
-      "checkedAt": "2026-11-04"
+      "quote": "All Gemini 4 models support implicit caching only.",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "google-caching-min-tokens",
-      "title": "Google AI: Context caching (minimum input tokens)",
-      "url": "https://aistudio.google.com/docs/caching",
-      "quote": "The following table lists the minimum input token count for each model",
-      "checkedAt": "2026-11-04"
+      "title": "Google AI: Context caching, limitations (minimum input tokens)",
+      "url": "https://aistudio.google.com/docs/caching#limitations",
+      "quote": "Requests need at least 4,096 input tokens on Gemini 4 and Gemini 3 models, or 2,048 tokens on Gemini 2.5 models.",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "google-caching-multi-turn",
-      "title": "Google AI: Context caching (multi-turn, Gemini 4 and newer)",
-      "url": "https://aistudio.google.com/docs/caching",
-      "quote": "Gemini caches the full previous request only if the new request adds at least 2,050 tokens. Model output, thought, and function results all count toward this total. For smaller additions, Gemini re-processes the last 2,050 tokens of the previous request at the standard input rate.",
-      "checkedAt": "2026-11-04"
+      "title": "Google AI: Context caching (how Gemini 4 caches follow-up turns)",
+      "url": "https://aistudio.google.com/docs/caching#multi-turn-delta-rule",
+      "quote": "On Gemini 4, every request recomputes a trailing 2,050-token window at the standard input rate. Gemini caches the full previous request only when the new turn adds at least 2,050 tokens.",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "google-caching-order",
-      "title": "Google AI: Context caching (prompt structure)",
+      "title": "Google AI: Context caching (how Gemini 4 orders your prompt)",
+      "url": "https://aistudio.google.com/docs/caching#prompt-order",
+      "quote": "Because `tools` serialize before `system_instruction`, adding, removing, or reordering non-deferred tools invalidates both `system_instruction` and the entire conversation history. Changing `system_instruction` invalidates the conversation history below it, leaving the tool prefix intact.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "google-caching-thinking-first",
+      "title": "Google AI: Context caching (how Gemini 4 orders your prompt: model configuration)",
+      "url": "https://aistudio.google.com/docs/caching#prompt-order",
+      "quote": "Model configuration and built-in server tools. Your `thinking_level` setting comes first.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "google-caching-invalidators-thinking",
+      "title": "Google AI: Context caching, what breaks your cache (thinking_level)",
+      "url": "https://aistudio.google.com/docs/caching#cache-invalidators",
+      "quote": "Changing `thinking_level` mid-session | 100% of the prompt prefix",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "google-caching-invalidators-tools",
+      "title": "Google AI: Context caching, what breaks your cache (tools)",
+      "url": "https://aistudio.google.com/docs/caching#cache-invalidators",
+      "quote": "Mutating or reordering non-deferred `tools` | Tools, `system_instruction`, and all turns",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "google-caching-invalidators-system",
+      "title": "Google AI: Context caching, what breaks your cache (system_instruction)",
+      "url": "https://aistudio.google.com/docs/caching#cache-invalidators",
+      "quote": "Putting timestamps, UUIDs, or session IDs in `system_instruction` | `system_instruction` and all turns",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "google-caching-lifetime",
+      "title": "Google AI: Context caching (implicit cache lifetime)",
+      "url": "https://aistudio.google.com/docs/caching#implicit-caching",
+      "quote": "Implicit cache entries remain isolated to your project, with a best-effort time to live (TTL) of up to 24 hours in memory (RAM).",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "google-caching-durable",
+      "title": "Google AI: Context caching (durable storage, Gemini 4)",
+      "url": "https://aistudio.google.com/docs/caching#implicit-caching",
+      "quote": "To increase cache hit rates, Gemini 4 models may store evicted prefixes in encrypted durable storage (SSD) for up to 12 hours.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "google-caching-no-guarantee",
+      "title": "Google AI: Context caching (no guaranteed retention)",
+      "url": "https://aistudio.google.com/docs/caching#implicit-caching",
+      "quote": "Implicit caching is opportunistic and offers no guaranteed retention window or cost savings.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "google-caching-2027-writes",
+      "title": "Google AI: Context caching (Gemini 4 cache writes from January 12, 2027)",
       "url": "https://aistudio.google.com/docs/caching",
-      "quote": "Try putting large and common contents at the beginning of your prompt",
-      "checkedAt": "2026-11-04"
+      "quote": "Starting January 12, 2027, cache writes on all Gemini 4 models cost 1.25x your service tier's base input rate. In exchange, prompt caching becomes more predictable with a default minimum 5-minute TTL for the 95% read discount (0.05x). You can opt out of cache writes ahead of time.",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "google-zdr-durable",

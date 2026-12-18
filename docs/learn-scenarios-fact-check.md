@@ -1,6 +1,10 @@
 # Learn scenarios: fact-check against external sources
 
-Checked: 2026-11-03. Scope: the 18 Learn-mode scenarios: the fixtures in
+**Last changed:** 2026-12-18 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
+Checked: 2026-11-03; re-checked 2026-12-18 (see
+[Re-check 2026-12-18](#re-check-2026-12-18)). Scope: the 18 Learn-mode
+scenarios: the fixtures in
 [`packages/server/fixtures/learn-scenarios/`](../packages/server/fixtures/learn-scenarios/),
 their docs in [`docs/scenarios/`](scenarios/README.md), and the sections of
 [agentic-coding-explained.md](agentic-coding-explained.md) they are taken
@@ -15,13 +19,14 @@ marked **Proposed** and wait for the owner's decision (see
 ## Contents
 
 1. [Method and source limits](#method-and-source-limits)
-2. [Findings at a glance](#findings-at-a-glance)
-3. [Fixed in this change](#fixed-in-this-change)
-4. [Proposed re-models](#proposed-re-models)
-5. [Per-scenario verdicts](#per-scenario-verdicts)
-6. [Claim register](#claim-register)
-7. [Gaps: what the scenarios don't cover](#gaps-what-the-scenarios-dont-cover)
-8. [Source list](#source-list)
+2. [Re-check 2026-12-18](#re-check-2026-12-18)
+3. [Findings at a glance](#findings-at-a-glance)
+4. [Fixed in this change](#fixed-in-this-change)
+5. [Proposed re-models](#proposed-re-models)
+6. [Per-scenario verdicts](#per-scenario-verdicts)
+7. [Claim register](#claim-register)
+8. [Gaps: what the scenarios don't cover](#gaps-what-the-scenarios-dont-cover)
+9. [Source list](#source-list)
 
 ## Method and source limits
 
@@ -47,6 +52,40 @@ marked **Proposed** and wait for the owner's decision (see
 VS Code moved its Copilot docs from `/docs/copilot/...` to `/docs/agents/...`
 and `/docs/agent-customization/...`. Older links in this repo may point at
 the old paths.
+
+## Re-check 2026-12-18
+
+Every quote the vendor profiles cite
+([`packages/server/fixtures/vendor-profiles/`](../packages/server/fixtures/vendor-profiles/))
+and the client-doc quotes in the [claim register](#claim-register) were
+compared with the live vendor pages, and the profiles' prices with GitHub's
+Copilot price table (`npm run vendor-prices:diff`). The profiles, the price
+book and the generated scenario tables were updated in the same change. The
+sections below this one keep their 2026-11-03 wording.
+
+| ID | Vendor | Change since 2026-11 | Effect on the app |
+|---|---|---|---|
+| C-01 | GitHub Copilot | Claude Fable 5, Gemini 3.8 Flash, Gemini 4 Argon and Grok 4.6 retired on 2026-12-14. GPT-6.3 Astra and Kimi K3.1 Pro added. No price changed on the remaining models ([price table](https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/models-and-pricing.yml)) | Models removed from and added to the profiles; price history of the retired models ends 2026-12-14. Google's default model is now Gemini 4 Carbon |
+| C-02 | Google | The [caching page](https://aistudio.google.com/docs/caching) now documents Gemini 4's prompt order (model configuration with `thinking_level` first, then tools, `system_instruction`, history) and what each change invalidates. It also gives a lifetime: best effort, up to 24 hours in memory and up to 12 hours in durable storage | Google's tool, system and thinking rules are no longer unknown (scenarios 5, 10, 11 and 16 on Gemini). The documented source is the Gemini API; Copilot's serving path stays undocumented |
+| C-03 | Google | Announced for 2027-01-12: Gemini 4 cache writes at 1.25x base input, a default minimum 5-minute TTL, and a per-request opt-out | Recorded as an assumption. GitHub's table lists no Gemini cache-write price yet; re-check after that date |
+| C-04 | Anthropic | Changing effort "can invalidate" message blocks (was "always invalidates"). The models whose tool and system caches an effort change can also invalidate are now named: Opus 5, Sonnet 5, Fable 5, Mythos 5 and earlier. Per-message effort keeps the cache ([thinking and prompt caching](https://platform.claude.com/docs/en/build-with-claude/thinking#thinking-and-prompt-caching)) | Assumption and quotes updated; the rule (from messages, model-specific) is unchanged. N-02 still holds for thinking mode and budget |
+| C-05 | Anthropic | Minimum cacheable length lists reworded; new 2,048-token tier (Opus 4.7, Mythos Preview) | Quotes refreshed. No value changed for a profile model |
+| C-06 | Claude Code | Changing effort keeps the cache on "Fable 5.1 and later", Opus 5.5, Sonnet 5.5 and Haiku 5.5; the v2.1.260 caveat was removed ([changing effort level](https://code.claude.com/docs/en/prompt-caching#changing-effort-level)) | Assumption updated (Fable 5.2 included) |
+| C-07 | xAI | An edit to an earlier message breaks the cache "from that message onward; everything before it is still served from cache". Reasoning continuity is now the Responses API's encrypted `reasoning` items, not `reasoning_content`. `prompt_cache_key` is recommended alongside `x-grok-conv-id` ([what breaks caching](https://docs.x.ai/developers/advanced-api-usage/prompt-caching/multi-turn)) | Assumptions and quotes updated; rules stay unknown |
+| C-08 | OpenAI | The [pricing page](https://developers.openai.com/api/docs/pricing) now says the Long tier starts above 272,000 input tokens "including cached input" and applies "to all input and output tokens in that request" | Matches what the simulation already assumed for Copilot; GitHub still doesn't state it |
+| C-09 | VS Code | The Local harness (`runSubagent`) is deprecated; Copilot uses its `task` tool. The [language models](https://code.visualstudio.com/docs/agents/concepts/language-models) page now says that switching models, editing shared instructions, or adding and removing MCP tools mid-session can cause a cache miss | Confirms scenarios 4, 5 and 10 from a first-party source; N-04 still holds |
+
+Unchanged and still verbatim in the sources: Anthropic's 5-minute default
+lifetime with free refresh, the 1.25x and 2x write prices, the
+tools → system → messages order, the image and `tool_choice` rows, per-model
+caches and the usage-field sum; Claude Code's TTL choice and its `/clear`,
+`/compact`, rewind, fork and model-switch behavior; OpenAI's 30-minute and
+12-hour lifetimes and write prices; GitHub's 1 AI Credit = $0.01.
+
+VS Code docs were read from the `microsoft/vscode-docs` source and GitHub
+docs from the `github/docs` source, as in the first check. Gap 7 below
+(promotional prices) is closed: both Gemini promotions ended with the
+models' retirement or on 2026-12-01.
 
 ## Findings at a glance
 

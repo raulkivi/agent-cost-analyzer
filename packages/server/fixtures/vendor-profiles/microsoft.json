@@ -89,9 +89,9 @@
     {
       "id": "gh-pricing-table",
       "title": "GitHub Copilot price table (github/docs models-and-pricing.yml)",
-      "url": "https://github.com/github/docs/blob/d5bfb215fa90a4e177c2e7f84f59dd2b9e4ceb55/data/tables/copilot/models-and-pricing.yml",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/models-and-pricing.yml",
       "quote": "provider: microsoft",
-      "checkedAt": "2026-12-12"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "gh-models-pricing-mai-promo",
@@ -102,17 +102,17 @@
     },
     {
       "id": "gh-model-hosting-mai",
-      "title": "GitHub Docs: Hosting of models for GitHub Copilot (MAI Code 1.1 Flash)",
+      "title": "GitHub Docs: Hosting of models for GitHub Copilot (MAI Code models)",
       "url": "https://docs.github.com/en/copilot/reference/ai-models/model-hosting",
-      "quote": "MAI Code 1.1 Flash is a first-party Microsoft model hosted on Azure in GitHub's tenant.",
-      "checkedAt": "2026-11-05"
+      "quote": "These models are first-party Microsoft models hosted on Azure in GitHub's tenant.",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "gh-model-hosting-mai-foundry",
-      "title": "GitHub Docs: Hosting of models for GitHub Copilot (MAI Code 1.1 Flash on Azure AI Foundry)",
+      "title": "GitHub Docs: Hosting of models for GitHub Copilot (MAI Code models on Azure AI Foundry)",
       "url": "https://docs.github.com/en/copilot/reference/ai-models/model-hosting",
-      "quote": "When cloud hosted, MAI Code 1.1 Flash is served on Microsoft Azure AI Foundry within GitHub's tenant",
-      "checkedAt": "2026-11-05"
+      "quote": "When cloud hosted, these models are served on Microsoft Azure AI Foundry within GitHub's tenant",
+      "checkedAt": "2026-12-18"
     }
   ]
 }

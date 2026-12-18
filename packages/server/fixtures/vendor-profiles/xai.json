@@ -4,7 +4,7 @@
   "defaultModelId": "grok-4.7",
   "caching": {
     "kind": "best-effort",
-    "note": "Automatic prefix caching that isn't guaranteed: entries can be evicted at any time, and requests may be routed to different servers. Messages at the start of the request that match exactly are served from cache, tool call results included. xAI documents no cache lifetime, no minimum cacheable length and no cache-write charge, and GitHub's table has no cache-write column for xAI."
+    "note": "Automatic prefix caching that isn't guaranteed: entries can be evicted at any time, and requests may be routed to different servers. xAI recommends setting prompt_cache_key or the x-grok-conv-id header to route requests to the same server. Messages at the start of the request that match exactly are served from cache, tool call results included. A change to an earlier message breaks the cache from that message onward. xAI documents no cache lifetime, no minimum cacheable length and no cache-write charge, and GitHub's table has no cache-write column for xAI."
   },
   "invalidation": [
     {
@@ -59,13 +59,6 @@
       "sourceIds": ["gh-pricing-table", "gh-model-hosting-xai"]
     },
     {
-      "modelId": "grok-4.6",
-      "displayName": "Grok 4.6",
-      "vendorId": "xai",
-      "releaseStatus": "GA",
-      "sourceIds": ["gh-pricing-table", "gh-model-hosting-xai"]
-    },
-    {
       "modelId": "grok-4.7",
       "displayName": "Grok 4.7",
       "vendorId": "xai",
@@ -79,7 +72,7 @@
       "confidence": "unknown"
     },
     {
-      "text": "Whether Copilot sends x-grok-conv-id or another routing hint, which xAI recommends to maximize cache hits, isn't documented.",
+      "text": "Whether Copilot sets prompt_cache_key, the x-grok-conv-id header or another routing hint, which xAI recommends to maximize cache hits, isn't documented.",
       "confidence": "unknown"
     },
     {
@@ -87,14 +80,18 @@
       "confidence": "unknown"
     },
     {
-      "text": "Any edit, removal or reordering of earlier messages breaks the cache; only appended messages keep it.",
+      "text": "A change to an earlier message breaks the cache from that message onward. The messages before it are still served from cache. Only appending new messages keeps the whole conversation cached.",
       "confidence": "documented",
       "sourceIds": ["xai-caching-earlier-messages"]
     },
     {
-      "text": "On reasoning models, leaving out reasoning_content from previous responses causes cache misses.",
+      "text": "On reasoning models, a request that loses a turn's reasoning matches the cache only up to that turn. On the Responses API, the reasoning is kept by sending back the reasoning items with include: [\"reasoning.encrypted_content\"] set, or by chaining requests with previous_response_id.",
       "confidence": "documented",
-      "sourceIds": ["xai-caching-reasoning"]
+      "sourceIds": [
+        "xai-caching-reasoning",
+        "xai-caching-reasoning-items",
+        "xai-caching-reasoning-stateful"
+      ]
     },
     {
       "text": "Copilot bills GitHub's tiers (rule register owner decision 5): the default tier up to and including 200K input tokens, the long-context tier above it. xAI's own boundary puts exactly 200k in the long tier, and xAI bills all tokens in such a request, cached ones included, at the long-context rates.",
@@ -116,7 +113,7 @@
       "sourceIds": ["xai-models-pricing", "gh-pricing-table"]
     },
     {
-      "text": "Grok 4.5, 4.6 and 4.7 have identical Copilot prices, so xAI has no cheaper model and two-model scenarios are skipped for it (rule register owner decision 2).",
+      "text": "Grok 4.5 and 4.7 have identical Copilot prices, so xAI has no cheaper model and two-model scenarios are skipped for it (rule register owner decision 2).",
       "confidence": "documented",
       "sourceIds": ["gh-pricing-table"]
     }
@@ -125,9 +122,9 @@
     {
       "id": "gh-pricing-table",
       "title": "GitHub Copilot price table (github/docs models-and-pricing.yml)",
-      "url": "https://github.com/github/docs/blob/cc0c29a040c251c48ed65198f108a484c33406fa/data/tables/copilot/models-and-pricing.yml",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/models-and-pricing.yml",
       "quote": "threshold: Input token threshold for pricing tier (OpenAI, Google, and xAI; Anthropic only for models with more than one pricing tier).",
-      "checkedAt": "2026-11-05"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "gh-model-hosting-xai",
@@ -140,15 +137,15 @@
       "id": "xai-caching-automatic",
       "title": "xAI: Prompt caching",
       "url": "https://docs.x.ai/developers/advanced-api-usage/prompt-caching",
-      "quote": "The xAI API performs prompt caching automatically.",
-      "checkedAt": "2026-11-04"
+      "quote": "The Grok API performs prompt caching automatically. However, we recommend setting `prompt_cache_key` (or the `x-grok-conv-id` HTTP header) to maximize your cache hit rate.",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "xai-caching-prefix",
       "title": "xAI: Prompt caching (prefix)",
       "url": "https://docs.x.ai/developers/advanced-api-usage/prompt-caching",
-      "quote": "When consecutive requests share the same starting messages, the xAI API automatically caches them. On the next request, messages at the beginning that match exactly are served from cache:",
-      "checkedAt": "2026-11-04"
+      "quote": "When consecutive requests share the same starting messages, the Grok API automatically caches them. On the next request, messages at the beginning that match exactly are served from cache:",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "xai-caching-not-guaranteed",
@@ -161,8 +158,8 @@
       "id": "xai-caching-eviction",
       "title": "xAI: Prompt caching, best practices (cache lifetime)",
       "url": "https://docs.x.ai/developers/advanced-api-usage/prompt-caching/best-practices",
-      "quote": "Cache entries can be evicted at any time due to server load or restarts. Use `x-grok-conv-id` to maximize retention by routing to the same server.",
-      "checkedAt": "2026-11-04"
+      "quote": "Cache entries can be evicted at any time due to server load or restarts. Set `prompt_cache_key` (or `x-grok-conv-id`) to maximize retention by routing to the same server.",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "xai-caching-tool-results",
@@ -180,17 +177,31 @@
     },
     {
       "id": "xai-caching-earlier-messages",
-      "title": "xAI: Prompt caching, multi-turn",
+      "title": "xAI: Prompt caching, what breaks caching",
       "url": "https://docs.x.ai/developers/advanced-api-usage/prompt-caching/multi-turn",
-      "quote": "Any change to earlier messages breaks the cache. Only append new messages at the end.",
-      "checkedAt": "2026-11-04"
+      "quote": "A change to an earlier message breaks the cache from that message onward; everything before it is still served from cache. To keep the whole conversation cached, only append new messages at the end.",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "xai-caching-reasoning",
-      "title": "xAI: Prompt caching, multi-turn (reasoning models)",
+      "title": "xAI: Prompt caching, what breaks caching (reasoning models)",
       "url": "https://docs.x.ai/developers/advanced-api-usage/prompt-caching/multi-turn",
-      "quote": "For reasoning models, you **must** include `reasoning_content` from previous responses; omitting it is the top cause of cache misses.",
-      "checkedAt": "2026-11-04"
+      "quote": "When a follow-up request loses a turn's reasoning, the cache can match only up to that turn.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "xai-caching-reasoning-items",
+      "title": "xAI: Prompt caching, what breaks caching (sending back reasoning items)",
+      "url": "https://docs.x.ai/developers/advanced-api-usage/prompt-caching/multi-turn",
+      "quote": "Append every item of each response's `output` array, including the `reasoning` items, unchanged to the next request's `input`, and set `include: [\"reasoning.encrypted_content\"]` on every request.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "xai-caching-reasoning-stateful",
+      "title": "xAI: Prompt caching, what breaks caching (stateful responses)",
+      "url": "https://docs.x.ai/developers/advanced-api-usage/prompt-caching/multi-turn",
+      "quote": "Use `previous_response_id` to automatically continue the conversation.",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "xai-models-pricing",

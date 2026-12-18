@@ -94,6 +94,24 @@ describe("InvalidationPolicy", () => {
     );
   });
 
+  it("Google: a thinking_level change misses the whole prefix", () => {
+    const result = policyFor("google").evaluate([
+      { type: "thinking-changed", enabled: true },
+    ]);
+    expect(result).toMatchObject({
+      invalidatedFrom: "tools",
+      unknown: false,
+      confidence: "documented",
+    });
+  });
+
+  it("Google: a system change keeps the tools layer, a tools change does not", () => {
+    const policy = policyFor("google");
+    expect(policy.evaluate([system]).invalidatedFrom).toBe("system");
+    expect(policy.evaluate([tools]).invalidatedFrom).toBe("tools");
+    expect(policy.evaluate([system]).unknown).toBe(false);
+  });
+
   it("xAI: unknown rules surface as unknown, never as 'nothing' or a layer", () => {
     const result = policyFor("xai").evaluate([tools]);
     expect(result.unknown).toBe(true);

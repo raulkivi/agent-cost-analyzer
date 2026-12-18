@@ -1,6 +1,6 @@
 # Agentic Coding in VS Code GitHub Copilot
 
-**Last changed:** 2026-11-14 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-18 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 This document explains the core concepts behind agentic coding sessions in VS Code
 GitHub Copilot: sessions, turns, tool calls, caching, and token accounting.
@@ -1037,7 +1037,7 @@ on the model generation:
 
 | Provider (example models available in Copilot) | Default cache lifetime | Longer-TTL option | Notes |
 |---|---|---|---|
-| **Anthropic** (Claude Opus/Sonnet/Haiku families) | **5 minutes**, refreshed for free on every cache hit | 1-hour TTL available, at ~2x the normal cache-write price | The clock starts at the **request** that reads/writes the entry, not the end of its response — a slow 4-minute response leaves only ~1 minute before the next call must land to keep the hit |
+| **Anthropic** (Claude Opus/Sonnet/Haiku families) | **5 minutes**, refreshed for free on every cache hit | 1-hour TTL available; its cache write costs 2x base input (the 5-minute write costs 1.25x) | The clock starts at the **request** that reads/writes the entry, not the end of its response — a slow 4-minute response leaves only ~1 minute before the next call must land to keep the hit |
 | **OpenAI** (GPT-5.x / GPT-6 families) | Automatic caching for prompts of 1,024+ tokens. With `in_memory` retention, entries typically stay **5-10 minutes after last use, up to ~1 hour**. Organizations without zero data retention default to **24-hour** retention on models that support it (ZDR organizations default to `in_memory`) | GPT-5.6+ use `prompt_cache_options` (implicit by default, or explicit breakpoints) with a **30-minute default** TTL and an optional 12-hour TTL. These models also **charge for cache writes** (1.25x input at 30 minutes, 2.5x at 12 hours); earlier OpenAI models don't | Lifetime depends on model and retention mode; `in_memory` is the short case |
 | **Google** (Gemini 3.x/4) | **Implicit caching**, no guaranteed TTL; explicit context caching default TTL is **unknown** (not stated in Google's docs) | Explicit caching with any TTL | Google's guidance is to send similar-prefix requests "in a short amount of time". For Copilot, GitHub says it uses Google's Durable Caching, "held for up to 24 hours" |
 | **xAI (Grok)** | Documented, but no fixed TTL: entries "can be evicted at any time due to server load or restarts" | Routing hints (`x-grok-conv-id` / `prompt_cache_key`) improve retention | Treat as best-effort |
@@ -1062,8 +1062,8 @@ or 24 hours (newer OpenAI models, Copilot's Gemini caching), so a 5-minute
 pause is a real risk for some models in Copilot but not all of them.
 
 > Extracted as a standalone doc: [scenarios/13-cache-ttl-1-hour-breakpoint.md](scenarios/13-cache-ttl-1-hour-breakpoint.md)
-> — the same 10-turn smoke-break arc as Section 17.2, but paying Anthropic's ~2x
-> cache-write premium for the 1-hour breakpoint so the break no longer causes a miss.
+> — the same 10-turn smoke-break arc as Section 17.2, but paying Anthropic's 1-hour
+> cache-write price (2x base input) for the 1-hour breakpoint so the break no longer causes a miss.
 
 ### 17.2 10-turn example: a 5+ minute smoke break between turns 7 and 8
 

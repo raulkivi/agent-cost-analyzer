@@ -1,5 +1,7 @@
 # Scenario 16: Toggling Extended Thinking Mid-Session
 
+**Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
+
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#173-what-to-avoid-behaviors-and-technologies-that-invalidate-the-cache), Section 17.3.
 
 Alongside images, Section 17.3 of the main doc lists "reasoning
@@ -46,6 +48,12 @@ xychart-beta
     bar "Output text" [150, 180, 250, 220, 120]
 ```
 <!-- scenarios:generated:end -->
+
+**Caveats:**
+
+- [Anthropic: thinking and prompt caching](https://platform.claude.com/docs/en/build-with-claude/thinking#thinking-and-prompt-caching) (checked 2026-12-18): a change of thinking mode or budget always misses the message cache. A change of effort can miss it. On Opus 5, Sonnet 5, Fable 5, Mythos 5 and earlier models, an effort change can also miss the tool and system caches. An effort change sent as a per-message system message keeps the cache.
+- [Claude Code: changing effort level](https://code.claude.com/docs/en/prompt-caching#changing-effort-level) (checked 2026-12-18): with an API key or a Claude subscription, Claude Code keeps the cache when you change effort on Fable 5.1 and later, Opus 5.5, Sonnet 5.5 and Haiku 5.5. On other models, and on Amazon Bedrock, Google Cloud's Agent Platform or a Claude apps gateway, the next request misses the whole cache.
+- [Google: context caching, how Gemini 4 orders your prompt](https://aistudio.google.com/docs/caching#prompt-order) (checked 2026-12-18): Gemini 4 renders `thinking_level` first, so changing it misses the whole prefix, tools and system instruction included.
 
 **Sources** (checked 2026-11-03):
 

@@ -1,5 +1,7 @@
 # Scenario 12: Exploring Inline vs. Isolating in a Subagent
 
+**Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
+
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#9-worked-example-a-multi-turn-session-showing-every-token-type), Section 9 (subagent note), and [Section 7](../agentic-coding-explained.md#7-how-subagents-work-and-how-they-reduce-ai-credits-spend).
 
 [Scenario 1](01-cache-basics-8-turn-session.md) and [Scenario 2](02-subagent-own-session.md)
@@ -47,6 +49,11 @@ xychart-beta
     bar "Output text" [250, 180, 280, 300, 90]
 ```
 <!-- scenarios:generated:end -->
+
+**Caveats:**
+
+- [VS Code: subagents](https://code.visualstudio.com/docs/agents/run/subagents) (checked 2026-12-18): Copilot delegates with its own `task` tool. `runSubagent` belongs to the Local harness, which is deprecated. The mechanism shown here is the same in both.
+- [VS Code: subagents, when to delegate](https://code.visualstudio.com/docs/agents/run/subagents) (checked 2026-12-18): a subagent makes its own model requests, so a smaller parent context does not always mean lower total cost.
 
 **Sources** (checked 2026-11-03):
 

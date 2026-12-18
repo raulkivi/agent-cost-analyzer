@@ -1,5 +1,7 @@
 # Learn-mode scenarios
 
+**Last changed:** 2026-12-18 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+
 An index of the worked-example docs behind Learn mode's 18 scenarios. Each doc
 is extracted from a section of
 [agentic-coding-explained.md](../agentic-coding-explained.md) and expands it
@@ -35,7 +37,7 @@ other vendors' models.
 | 10 | [Editing Custom Instructions Mid-Session](10-instructions-edit.md) | Editing `copilot-instructions.md`/`AGENTS.md` mid-session breaks the cache from the system prompt onward — the instructions sit right after the tool definitions, at the front of the prefix. |
 | 11 | [A New File Type Silently Changes the Prompt](11-silent-instructions-pullin.md) | A path-scoped `.instructions.md` file (`applyTo` glob) silently entering or leaving the prompt as different files get touched turn to turn. |
 | 12 | [Exploring Inline vs. Isolating in a Subagent](12-inline-exploration-bloat.md) | Contrasts Scenario 1/2's isolated-subagent exploration against doing the same investigation inline in the parent session — the token/AI Credits cost of bloating the parent's own cache. |
-| 13 | [Cache TTL — Surviving a Break with the 1-Hour Breakpoint](13-cache-ttl-1-hour-breakpoint.md) | Replays Scenario 9's exact idle gap, but with the optional 1-hour TTL breakpoint (at ~2x normal cache-write price) instead of the default 5-minute one. |
+| 13 | [Cache TTL — Surviving a Break with the 1-Hour Breakpoint](13-cache-ttl-1-hour-breakpoint.md) | Replays Scenario 9's exact idle gap, but with the optional 1-hour TTL breakpoint (its write costs 2x base input on Anthropic models) instead of the default 5-minute one. |
 | 14 | [Cascading Triggers — A Model Switch Followed by a Cache-Expiry](14-cascading-model-switch-then-ttl-lapse.md) | What happens when two invalidation triggers stack — a model switch (Scenario 4) followed a few turns later by that new model's own TTL lapsing. |
 | 15 | [An Image Attachment Invalidates the Cache](15-image-attachment-invalidation.md) | An image appearing in the conversation invalidates the cache purely by changing the request shape, independent of any explicit setup change. |
 | 16 | [Toggling Extended Thinking Mid-Session](16-reasoning-budget-toggle.md) | Flipping the reasoning/thinking-budget setting mid-task invalidates the cache the same way an image attachment does, for the same underlying reason. |

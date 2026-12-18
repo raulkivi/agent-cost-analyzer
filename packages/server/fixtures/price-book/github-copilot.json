@@ -4,9 +4,9 @@
     {
       "id": "gh-pricing-table",
       "title": "GitHub Copilot price table (github/docs models-and-pricing.yml)",
-      "url": "https://github.com/github/docs/blob/d5bfb215fa90a4e177c2e7f84f59dd2b9e4ceb55/data/tables/copilot/models-and-pricing.yml",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/models-and-pricing.yml",
       "quote": "This file defines per-token pricing for AI models available in GitHub Copilot.",
-      "checkedAt": "2026-12-12"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-pricing-1h",
@@ -518,6 +518,34 @@
       "url": "https://github.com/github/docs/commit/d5bfb215fa90a4e177c2e7f84f59dd2b9e4ceb55",
       "quote": "Update Gemini 4 Argon and Carbon pricing for December 1 (#64906)",
       "checkedAt": "2026-12-12"
+    },
+    {
+      "id": "gh-pricing-table-318de94-removals",
+      "title": "GitHub Docs: December 14, 2026 Copilot model deprecations (2026-12-15)",
+      "url": "https://github.com/github/docs/commit/318de94582321d845340d57a051d4dd809ac4968",
+      "quote": "December 14, 2026 Copilot model deprecations (#65099)",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "gh-pricing-table-318de94-retirement-dates",
+      "title": "GitHub Docs: Copilot model deprecation history at 318de94 (retirement dates 2026-12-14; entry lines joined by '; ')",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/model-deprecation-history.yml",
+      "quote": "name: 'Gemini 4 Argon'; retirement_date: '2026-12-14'; suggested_alternative: 'Gemini 4 Carbon'",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "gh-pricing-table-273bec9-gpt-6.3-astra",
+      "title": "GitHub Copilot price table at github/docs 273bec9 (2026-12-12): GPT-6.3 Astra",
+      "url": "https://github.com/github/docs/blob/273bec9bb0a06a26f061b597710c8a8efc640cd4/data/tables/copilot/models-and-pricing.yml",
+      "quote": "model: GPT-6.3 Astra; threshold: ≤ 272K; input: $8.00; cached_input: $0.40; cache_write: $10.00; output: $40.00 / threshold: > 272K; input: $16.00; cached_input: $0.80; cache_write: $20.00; output: $60.00",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "gh-pricing-table-87c6179-kimi-k3.1-pro",
+      "title": "GitHub Copilot price table at github/docs 87c6179 (2026-12-15): Kimi K3.1 Pro",
+      "url": "https://github.com/github/docs/blob/87c61798eb7cdf036223daa7101da992b51006d5/data/tables/copilot/models-and-pricing.yml",
+      "quote": "model: Kimi K3.1 Pro; input: $2.00; cached_input: $0.20; output: $10.00",
+      "checkedAt": "2026-12-18"
     }
   ],
   "versions": [
@@ -800,6 +828,7 @@
       "modelId": "claude-fable-5",
       "currency": "USD",
       "effectiveFrom": "2026-10-01",
+      "effectiveTo": "2026-12-14",
       "tiers": [
         {
           "inputUsdPerM": 10.0,
@@ -812,11 +841,12 @@
       "kind": "list",
       "sourceIds": [
         "gh-pricing-table-7f63f3a-claude-fable-5",
-        "gh-pricing-table",
+        "gh-pricing-table-318de94-removals",
+        "gh-pricing-table-318de94-retirement-dates",
         "gh-models-pricing-anthropic",
         "anthropic-pc-pricing-1h"
       ],
-      "note": "In force on 2026-10-01: the github/docs price table at 7f63f3a (2026-09-29), unchanged until 9c7da1a (2026-10-02), lists it. Unchanged through cc0c29a (2026-10-26), the last commit to the table as of 2026-11-05. extendedCacheWriteUsdPerM (1-hour cache write) is 2x the input price, from Anthropic's prompt-caching docs; GitHub's table has no 1-hour column."
+      "note": "In force on 2026-10-01: the github/docs price table at 7f63f3a (2026-09-29), unchanged until 9c7da1a (2026-10-02), lists it. Unchanged through cc0c29a (2026-10-26), the last commit to the table as of 2026-11-05. extendedCacheWriteUsdPerM (1-hour cache write) is 2x the input price, from Anthropic's prompt-caching docs; GitHub's table has no 1-hour column. GitHub retired it on 2026-12-14 (commit 318de94, 2026-12-15); no price is known from that day."
     },
     {
       "id": "github-copilot:claude-fable-5.1:2026-10-01",
@@ -848,7 +878,7 @@
       "modelId": "gemini-3.8-flash",
       "currency": "USD",
       "effectiveFrom": "2026-10-01",
-      "effectiveTo": "2027-01-01",
+      "effectiveTo": "2026-12-14",
       "tiers": [
         {
           "inputUsdPerM": 0.75,
@@ -861,11 +891,12 @@
       "promoEndsAt": "2026-12-31",
       "sourceIds": [
         "gh-pricing-table-7f63f3a-gemini-3.8-flash",
-        "gh-pricing-table",
+        "gh-pricing-table-318de94-removals",
+        "gh-pricing-table-318de94-retirement-dates",
         "gh-models-pricing-page-7f63f3a-gemini-flash-promo",
         "gh-models-pricing-gemini-flash-promo"
       ],
-      "note": "In force on 2026-10-01: the github/docs price table at 7f63f3a (2026-09-29), unchanged until 9c7da1a (2026-10-02), lists it. Unchanged through cc0c29a (2026-10-26), the last commit to the table as of 2026-11-05. Promotional price; GitHub states the promotion's end as 2026-12-31 and has not published the price after it."
+      "note": "In force on 2026-10-01: the github/docs price table at 7f63f3a (2026-09-29), unchanged until 9c7da1a (2026-10-02), lists it. Unchanged through cc0c29a (2026-10-26), the last commit to the table as of 2026-11-05. Promotional price; GitHub states the promotion's end as 2026-12-31 and has not published the price after it. GitHub retired it on 2026-12-14 (commit 318de94, 2026-12-15), before the promotion's stated end (2026-12-31); no price is known from that day."
     },
     {
       "id": "github-copilot:gemini-4-argon:2026-10-13",
@@ -1245,6 +1276,7 @@
       "modelId": "grok-4.6",
       "currency": "USD",
       "effectiveFrom": "2026-10-01",
+      "effectiveTo": "2026-12-14",
       "tiers": [
         {
           "maxInputTokens": 200000,
@@ -1263,9 +1295,10 @@
       "kind": "list",
       "sourceIds": [
         "gh-pricing-table-7f63f3a-grok-4.6",
-        "gh-pricing-table"
+        "gh-pricing-table-318de94-removals",
+        "gh-pricing-table-318de94-retirement-dates"
       ],
-      "note": "In force on 2026-10-01: the github/docs price table at 7f63f3a (2026-09-29), unchanged until 9c7da1a (2026-10-02), lists it. Unchanged through cc0c29a (2026-10-26), the last commit to the table as of 2026-11-05."
+      "note": "In force on 2026-10-01: the github/docs price table at 7f63f3a (2026-09-29), unchanged until 9c7da1a (2026-10-02), lists it. Unchanged through cc0c29a (2026-10-26), the last commit to the table as of 2026-11-05. GitHub retired it on 2026-12-14 (commit 318de94, 2026-12-15); no price is known from that day."
     },
     {
       "id": "github-copilot:grok-4.7:2026-10-01",
@@ -1668,12 +1701,14 @@
       "modelId": "gemini-4-argon",
       "currency": "USD",
       "effectiveFrom": "2026-12-01",
+      "effectiveTo": "2026-12-14",
       "tiers": [
         { "inputUsdPerM": 4, "cachedInputUsdPerM": 0.2, "cacheWriteUsdPerM": null, "outputUsdPerM": 20 }
       ],
       "kind": "list",
-      "sourceIds": ["gh-pricing-table-d5bfb21-gemini-4-argon", "gh-pricing-table", "gh-pricing-page-d5bfb21-gemini-promo-end"],
-      "note": "The promotion ended on 2026-12-01 (GitHub's footnote: until December 1, 2026). The github/docs price table lists the new price from d5bfb21 (2026-12-02), the first commit to the table after the promotion's end; the table gives no earlier date, so the book uses the documented promotion end, 2026-12-01."
+      "sourceIds": ["gh-pricing-table-d5bfb21-gemini-4-argon", "gh-pricing-table-318de94-removals",
+        "gh-pricing-table-318de94-retirement-dates", "gh-pricing-page-d5bfb21-gemini-promo-end"],
+      "note": "The promotion ended on 2026-12-01 (GitHub's footnote: until December 1, 2026). The github/docs price table lists the new price from d5bfb21 (2026-12-02), the first commit to the table after the promotion's end; the table gives no earlier date, so the book uses the documented promotion end, 2026-12-01. GitHub retired it on 2026-12-14 (commit 318de94, 2026-12-15); no price is known from that day."
     },
     {
       "id": "github-copilot:gemini-4-carbon:2026-12-01",
@@ -1687,6 +1722,33 @@
       "kind": "list",
       "sourceIds": ["gh-pricing-table-d5bfb21-gemini-4-carbon", "gh-pricing-table", "gh-pricing-page-d5bfb21-gemini-promo-end"],
       "note": "The promotion ended on 2026-12-01 (GitHub's footnote: until December 1, 2026). The github/docs price table lists the new price from d5bfb21 (2026-12-02), the first commit to the table after the promotion's end; the table gives no earlier date, so the book uses the documented promotion end, 2026-12-01."
+    },
+    {
+      "id": "github-copilot:gpt-6.3-astra:2026-12-12",
+      "channel": "github-copilot",
+      "modelId": "gpt-6.3-astra",
+      "currency": "USD",
+      "effectiveFrom": "2026-12-12",
+      "tiers": [
+        { "maxInputTokens": 272000, "inputUsdPerM": 8, "cachedInputUsdPerM": 0.4, "cacheWriteUsdPerM": 10, "outputUsdPerM": 40 },
+        { "inputUsdPerM": 16, "cachedInputUsdPerM": 0.8, "cacheWriteUsdPerM": 20, "outputUsdPerM": 60 }
+      ],
+      "kind": "list",
+      "sourceIds": ["gh-pricing-table-273bec9-gpt-6.3-astra", "gh-pricing-table"],
+      "note": "Added to the github/docs price table in 273bec9 (2026-12-12). Same prices as GPT-6.2 Astra."
+    },
+    {
+      "id": "github-copilot:kimi-k3.1-pro:2026-12-15",
+      "channel": "github-copilot",
+      "modelId": "kimi-k3.1-pro",
+      "currency": "USD",
+      "effectiveFrom": "2026-12-15",
+      "tiers": [
+        { "inputUsdPerM": 2, "cachedInputUsdPerM": 0.2, "cacheWriteUsdPerM": null, "outputUsdPerM": 10 }
+      ],
+      "kind": "list",
+      "sourceIds": ["gh-pricing-table-87c6179-kimi-k3.1-pro", "gh-pricing-table"],
+      "note": "Added to the github/docs price table in 87c6179 (2026-12-15)."
     }
   ]
 }

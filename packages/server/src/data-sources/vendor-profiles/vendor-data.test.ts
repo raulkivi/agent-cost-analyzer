@@ -294,6 +294,30 @@ describe("bundled vendor profiles (step 13.2)", () => {
     }
   });
 
+  // Google documents Gemini 4's prompt order: configuration (thinking_level
+  // first), then tools, then system_instruction, then the conversation.
+  it("follows Gemini 4's documented prompt order for Google", () => {
+    const google = profiles.find((p) => p.vendorId === "google");
+    const ruleFor = (change: string) =>
+      google?.invalidation.find((rule) => rule.change === change);
+    for (const [change, layer] of [
+      ["tools-changed", "tools"],
+      ["system-changed", "system"],
+      ["thinking-changed", "tools"],
+    ] as const) {
+      expect(ruleFor(change)?.invalidatesFrom, change).toBe(layer);
+      expect(ruleFor(change)?.confidence, change).toBe("documented");
+    }
+    for (const change of [
+      "image-added",
+      "image-removed",
+      "model-switch",
+      "tool-choice-changed",
+    ]) {
+      expect(ruleFor(change)?.invalidatesFrom, change).toBe("unknown");
+    }
+  });
+
   it("falls back to Claude Sonnet 5.5 for Anthropic (D3)", () => {
     const anthropic = profiles.find((p) => p.vendorId === "anthropic");
     expect(anthropic?.defaultModelId).toBe("claude-sonnet-5.5");

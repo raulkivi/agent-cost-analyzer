@@ -1,10 +1,13 @@
 # Scenario 13: Cache TTL — Surviving a Break with the 1-Hour Breakpoint
 
+**Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
+
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#171-how-long-does-the-cache-live-and-is-it-the-same-for-every-model), Section 17.1.
 
 Anthropic's default cache lifetime is **5 minutes**, refreshed for free on
 every cache hit — but a **1-hour TTL** is available as an explicit
-breakpoint, at roughly **2x** the normal cache-write price. This scenario
+breakpoint, whose cache write costs **2x** base input, more than the
+5-minute write. This scenario
 replays [Scenario 9](09-cache-ttl-smoke-break.md)'s exact 10-turn arc and the
 same 5+ minute smoke break between turns 7 and 8 — but this session pays the
 1-hour-breakpoint premium on every cache write instead of the default rate.

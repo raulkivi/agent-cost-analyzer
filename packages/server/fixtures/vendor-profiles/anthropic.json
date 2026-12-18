@@ -208,19 +208,6 @@
       ]
     },
     {
-      "modelId": "claude-fable-5",
-      "displayName": "Claude Fable 5",
-      "vendorId": "anthropic",
-      "releaseStatus": "GA",
-      "cheaperSiblingId": "claude-opus-5.5",
-      "sourceIds": [
-        "gh-pricing-table",
-        "gh-models-pricing-anthropic",
-        "anthropic-pc-pricing-1h",
-        "anthropic-pc-limitations-512"
-      ]
-    },
-    {
       "modelId": "claude-fable-5.1",
       "displayName": "Claude Fable 5.1",
       "vendorId": "anthropic",
@@ -244,7 +231,7 @@
         "gh-models-pricing-anthropic",
         "anthropic-pc-pricing-1h",
         "anthropic-pc-pricing-fable-5.2",
-        "anthropic-pc-limitations-512-fable-5.2"
+        "anthropic-pc-limitations-512"
       ]
     }
   ],
@@ -266,16 +253,18 @@
       ]
     },
     {
-      "text": "Thinking and effort changes also invalidate the tools and system caches on models that render the configuration ahead of them. Anthropic doesn't list those models, so the rule is marked model-specific and its per-model extent is unknown.",
+      "text": "A thinking mode or budget change also invalidates the tools and system caches on models that render the configuration ahead of them. Anthropic doesn't list those models. The simulation invalidates from the messages for thinking and effort changes and marks the rule model-specific.",
       "confidence": "unknown"
     },
     {
-      "text": "On Claude Fable 5.2, Fable 5.1, Fable 5, Opus 5.5, Opus 4.8, Opus 5, Sonnet 5.5 and Haiku 5.5, a system instruction added partway through a conversation keeps the system and message caches. This isn't available on Claude Sonnet 5.",
+      "text": "An effort change can invalidate the message cache on any model. On Claude Sonnet 5 and earlier models that support effort, it can invalidate the tools and system caches too.",
       "confidence": "documented",
-      "sourceIds": [
-        "anthropic-pc-mid-conversation-system",
-        "anthropic-pc-mid-conversation-system-fable-5.2"
-      ]
+      "sourceIds": ["anthropic-thinking-caching", "anthropic-pc-effort"]
+    },
+    {
+      "text": "On Claude Fable 5.2, Fable 5.1, Opus 5.5, Opus 4.8, Sonnet 5.5 and Haiku 5.5, a system instruction added partway through a conversation keeps the system and message caches. This isn't available on Claude Sonnet 5. Anthropic doesn't list Claude Haiku 4.5, Sonnet 4.6 or Sonnet 4.",
+      "confidence": "documented",
+      "sourceIds": ["anthropic-pc-mid-conversation-system"]
     },
     {
       "text": "Whether Copilot adds instructions as mid-conversation system messages isn't documented. The simulation applies the top-level system rule.",
@@ -287,13 +276,9 @@
       "sourceIds": ["claude-code-ttl", "claude-code-subagent-ttl"]
     },
     {
-      "text": "Claude Code harness only (rule register owner decision 7): changing effort keeps the cache on Opus 5.5, Sonnet 5.5, Haiku 5.5 and Fable 5.1 with an API key or a Claude subscription (Fable 5.1 from v2.1.260), but not on Amazon Bedrock, Google Cloud's Agent Platform, a Claude apps gateway, with CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS set or under an organization HIPAA configuration. The VS Code and Copilot harnesses follow the API rule.",
+      "text": "Claude Code harness only (rule register owner decision 7): changing effort keeps the cache on Fable 5.1 and later (Fable 5.2 included), Opus 5.5, Sonnet 5.5 and Haiku 5.5 with an API key or a Claude subscription, but not on Amazon Bedrock, Google Cloud's Agent Platform, a Claude apps gateway, with CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS set or under an organization HIPAA configuration. The VS Code and Copilot harnesses follow the API rule.",
       "confidence": "documented",
-      "sourceIds": [
-        "claude-code-effort",
-        "claude-code-effort-exceptions",
-        "claude-code-effort-fable"
-      ]
+      "sourceIds": ["claude-code-effort", "claude-code-effort-exceptions"]
     },
     {
       "text": "On Claude Haiku 5.5 the long-context tier applies to prompts over 100,000 tokens, and cache reads and writes count toward the prompt length.",
@@ -319,9 +304,9 @@
     {
       "id": "gh-pricing-table",
       "title": "GitHub Copilot price table (github/docs models-and-pricing.yml)",
-      "url": "https://github.com/github/docs/blob/cc0c29a040c251c48ed65198f108a484c33406fa/data/tables/copilot/models-and-pricing.yml",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/models-and-pricing.yml",
       "quote": "Applies to Anthropic models and to GPT-5.6 and later OpenAI model families. Use \"Not applicable\" for models that have no cache write cost.",
-      "checkedAt": "2026-11-05"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "gh-models-pricing-anthropic",
@@ -376,22 +361,22 @@
       "id": "anthropic-pc-limitations-512",
       "title": "Anthropic: Prompt caching, cache limitations (512 tokens)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#cache-limitations",
-      "quote": "512 tokens for Claude Fable 5.1, Claude Mythos 5.1, Claude Opus 5.5, Claude Opus 5, Claude Sonnet 5.5, Claude Fable 5, Claude Mythos 5, and Claude Haiku 5.5",
-      "checkedAt": "2026-11-04"
+      "quote": "512 tokens for Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Opus 5.5, Claude Opus 5, Claude Sonnet 5.5, Claude Fable 5, Claude Mythos 5, and Claude Haiku 5.5",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-limitations-1024",
       "title": "Anthropic: Prompt caching, cache limitations (1,024 tokens)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#cache-limitations",
-      "quote": "1,024 tokens for Claude Opus 4.8, Claude Sonnet 5, Claude Sonnet 4.6, Claude Sonnet 4.5 (deprecated), Claude Opus 4.1 (retired, except on Claude Models on Google Cloud (Google managed) and Bedrock), Claude Opus 4 (retired, except on Claude Models on Google Cloud (Google managed)), and Claude Sonnet 4 (retired, except on Claude Models on Google Cloud (Google managed) and Bedrock)",
-      "checkedAt": "2026-11-04"
+      "quote": "1,024 tokens for Claude Opus 4.8, Claude Sonnet 5, Claude Sonnet 4.6, Claude Opus 4.1, Claude Opus 4, and Claude Sonnet 4",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-limitations-4096",
       "title": "Anthropic: Prompt caching, cache limitations (4,096 tokens)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#cache-limitations",
-      "quote": "4,096 tokens for Claude Haiku 4.5",
-      "checkedAt": "2026-11-04"
+      "quote": "4,096 tokens for Claude Opus 4.6, Claude Opus 4.5 (deprecated on Anthropic-operated platforms), and Claude Haiku 4.5",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-below-minimum",
@@ -460,8 +445,8 @@
       "id": "anthropic-pc-effort",
       "title": "Anthropic: Prompt caching, what invalidates the cache (effort)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#what-invalidates-the-cache",
-      "quote": "Changing the `output_config.effort` value always invalidates message blocks, with the same model-specific effect on tool and system caches as thinking parameters.",
-      "checkedAt": "2026-11-04"
+      "quote": "Changing the `output_config.effort` value can invalidate message blocks, and on some models tool and system caches too (see Thinking and prompt caching). Setting effort explicitly to the model’s default is equivalent to omitting it and does not invalidate. On models that support per-message effort, an effort change carried in a `role: \"system\"` message inside `messages` leaves the cached prefix intact.",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-speed",
@@ -471,13 +456,6 @@
       "checkedAt": "2026-11-04"
     },
     {
-      "id": "anthropic-pc-limitations-512-fable-5.2",
-      "title": "Anthropic: Prompt caching, cache limitations (512 tokens, Claude Fable 5.2)",
-      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#cache-limitations",
-      "quote": "512 tokens for Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Opus 5.5, Claude Opus 5, Claude Sonnet 5.5, Claude Fable 5, Claude Mythos 5, and Claude Haiku 5.5",
-      "checkedAt": "2026-11-16"
-    },
-    {
       "id": "anthropic-pc-pricing-fable-5.2",
       "title": "Anthropic: Prompt caching, pricing table (Claude Fable 5.2)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pricing",
@@ -485,25 +463,18 @@
       "checkedAt": "2026-11-16"
     },
     {
-      "id": "anthropic-pc-mid-conversation-system-fable-5.2",
-      "title": "Anthropic: Prompt caching (mid-conversation system instructions, Claude Fable 5.2)",
-      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
-      "quote": "On Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, Claude Mythos 5, Claude Opus 5.5, Claude Opus 5, Claude Opus 4.8, Claude Sonnet 5.5, and Claude Haiku 5.5, you can add a new system instruction partway through a conversation without invalidating the system or message caches.",
-      "checkedAt": "2026-11-16"
-    },
-    {
       "id": "anthropic-pc-mid-conversation-system",
       "title": "Anthropic: Prompt caching (mid-conversation system instructions)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
-      "quote": "On Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, Claude Mythos 5, Claude Opus 5.5, Claude Opus 4.8, Claude Opus 5, Claude Sonnet 5.5, and Claude Haiku 5.5, you can add a new system instruction partway through a conversation without invalidating the system or message caches.",
-      "checkedAt": "2026-11-04"
+      "quote": "On Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, Claude Mythos 5, Claude Opus 5.5, Claude Opus 5, Claude Opus 4.8, Claude Sonnet 5.5, and Claude Haiku 5.5, you can add a new system instruction partway through a conversation without invalidating the system or message caches.",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-thinking-caching",
       "title": "Anthropic: Building with extended thinking, thinking and prompt caching",
       "url": "https://platform.claude.com/docs/en/build-with-claude/thinking#thinking-and-prompt-caching",
-      "quote": "Switching between `adaptive`, `enabled`, and `disabled`, changing `budget_tokens`, and changing the effort value all invalidate cache breakpoints: message-level breakpoints always miss, and tool and system-prompt breakpoints can miss too, depending on where the model renders the configuration.",
-      "checkedAt": "2026-11-04"
+      "quote": "Switching between `adaptive`, `enabled`, and `disabled`, or changing `budget_tokens`, invalidates cache breakpoints. Message-level breakpoints always miss, and tool and system-prompt breakpoints can miss too, depending on where the model renders the configuration. Changing the effort value can invalidate message-level breakpoints on any model. On Claude Opus 5, Claude Sonnet 5, Claude Fable 5, Claude Mythos 5, and earlier models that support effort, changing the effort value can invalidate tool and system-prompt breakpoints too.",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-thinking-billing",
@@ -544,22 +515,15 @@
       "id": "claude-code-effort",
       "title": "Claude Code: Prompt caching, changing effort level",
       "url": "https://code.claude.com/docs/en/prompt-caching#changing-effort-level",
-      "quote": "On Opus 5.5, Sonnet 5.5, Haiku 5.5, and Fable 5.1 with an API key or a Claude subscription, you keep the cache when you change effort.",
-      "checkedAt": "2026-11-04"
+      "quote": "With an API key or a Claude subscription, changing effort keeps the cache on Fable 5.1 and later, Opus 5.5, Sonnet 5.5, and Haiku 5.5.",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "claude-code-effort-exceptions",
       "title": "Claude Code: Prompt caching, changing effort level (exceptions)",
       "url": "https://code.claude.com/docs/en/prompt-caching#changing-effort-level",
       "quote": "On Amazon Bedrock, Google Cloud's Agent Platform, or a Claude apps gateway, or when you set `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS` or your organization has a HIPAA configuration, it works as on most models.",
-      "checkedAt": "2026-11-04"
-    },
-    {
-      "id": "claude-code-effort-fable",
-      "title": "Claude Code: Prompt caching, changing effort level (Fable 5.1 before v2.1.260)",
-      "url": "https://code.claude.com/docs/en/prompt-caching#changing-effort-level",
-      "quote": "Before v2.1.260, changing effort on Fable 5.1 with an API key or a Claude subscription also invalidated the cache.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     }
   ]
 }
