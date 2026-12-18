@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Learn mode simulates Gemini's cache rules that Google now documents for Gemini 4: a tool change or a reasoning toggle misses the whole cache, and an instructions edit keeps the tool definitions cached. These turns showed "unknown" before. The caching notes and assumptions for Google, Anthropic, xAI and OpenAI follow the vendors' current docs (checked 2026-12-18).
 - Gemini simulations apply two caching rules Google documents for Gemini 4. A prompt under 4,096 tokens reads nothing from the cache. A turn that adds fewer than 2,050 tokens reads the previous request without its last 2,050 tokens, so those tokens are billed again at the standard input rate. Gemini figures rise in Learn mode and in session replay and Compare models ("would have cost about"). A cache miss on a prompt below a model's minimum is no longer labeled a cache expiry; this also changes Claude Haiku 4.5 turns under its 4,096-token minimum.
 
-## [1.2.0] - 2026-12-15
+## [1.2.0] - 2026-12-18
 
 ### Added
 - The MCP tool `get_turn` gives a turn's usage per round, one round per model request: tokens, and AI Credits where Copilot Chat's debug log records them per request. A figure the log keeps only per turn, such as an Agent Host turn's AI Credits, is unknown with a reason, never 0. Requests the turn counts that no round shows (a helper agent's request, a subagent's calls) are listed apart, so the rounds plus them add up to the turn's own figures.
