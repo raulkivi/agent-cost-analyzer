@@ -50,6 +50,17 @@ describe("InvalidationPolicy", () => {
     expect(result.causes).toEqual([]);
   });
 
+  it("tools-deferred neither invalidates nor is unknown on any vendor profile", () => {
+    for (const profile of profiles) {
+      const result = new InvalidationPolicy(profile).evaluate([
+        { type: "tools-deferred" },
+      ]);
+      expect(result.invalidatedFrom).toBeUndefined();
+      expect(result.unknown).toBe(false);
+      expect(result.causes).toEqual([]);
+    }
+  });
+
   it("S8: images invalidate from messages (Anthropic)", () => {
     const policy = policyFor("anthropic");
     for (const type of ["image-added", "image-removed"] as const) {

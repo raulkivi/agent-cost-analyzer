@@ -45,6 +45,7 @@ describe("scriptEventSchema", () => {
     { type: "model-switch", toRole: "cheaper" },
     { type: "model-switch", toRole: "primary" },
     { type: "tools-changed", deltaTokens: 400 },
+    { type: "tools-deferred" },
     { type: "system-changed", deltaTokens: -50, cause: "edit" },
     { type: "system-changed", deltaTokens: 120, cause: "applyTo" },
     { type: "image-added" },

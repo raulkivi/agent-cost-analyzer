@@ -62,7 +62,7 @@ xychart-beta
 
 **Caveats:**
 
-- [Claude Code: connecting or removing an MCP server](https://code.claude.com/docs/en/prompt-caching#connecting-or-removing-an-mcp-server) (checked 2026-12-18): the full miss shown here applies when tools load upfront. With tool search on, the default on supported models, Claude Code keeps the first request's tool list for the whole conversation, so a server that connects or disconnects mid-session keeps the cache.
+- [Claude Code: connecting or removing an MCP server](https://code.claude.com/docs/en/prompt-caching#connecting-or-removing-an-mcp-server) (checked 2026-12-18): the full miss shown here applies when tools load upfront. With tool search on, the default on supported models, Claude Code keeps the first request's tool list for the whole conversation, so a server that connects or disconnects mid-session keeps the cache. [Scenario 19](19-mcp-tool-search.md) shows that case.
 - [VS Code: language models](https://code.visualstudio.com/docs/agents/concepts/language-models) (checked 2026-12-18): VS Code states that adding and removing MCP tools mid-session can cause a cache miss on the next turn.
 - [Google: context caching, what breaks your cache](https://aistudio.google.com/docs/caching#cache-invalidators) (checked 2026-12-18): on Gemini 4, changing or reordering non-deferred tools misses the tools, the system instruction and all turns.
 

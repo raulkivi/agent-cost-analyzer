@@ -367,6 +367,38 @@ exports[`golden simulations (scenario × vendor default model) > mcp-tool-change
 5 grok-4.7 hit uncached=230 write=0 read=6510 credits=0.4735"
 `;
 
+exports[`golden simulations (scenario × vendor default model) > mcp-tool-search on anthropic 1`] = `
+"1 claude-sonnet-5.5 miss uncached=0 write=3500 read=0 credits=1.7000
+2 claude-sonnet-5.5 hit uncached=0 write=450 read=3500 credits=0.5150
+3 claude-sonnet-5.5 hit uncached=0 write=330 read=3950 credits=0.5915
+4 claude-sonnet-5.5 hit uncached=0 write=1030 read=4280 credits=0.7448
+5 claude-sonnet-5.5 hit uncached=0 write=230 read=5310 credits=0.3151"
+`;
+
+exports[`golden simulations (scenario × vendor default model) > mcp-tool-search on google 1`] = `
+"1 gemini-4-carbon miss uncached=3500 write=0 read=0 credits=2.0000
+2 gemini-4-carbon hit uncached=450 write=0 read=3500 credits=0.8500
+3 gemini-4-carbon hit uncached=330 write=0 read=3950 credits=1.0510
+4 gemini-4-carbon hit uncached=1030 write=0 read=4280 credits=1.0776
+5 gemini-4-carbon hit uncached=230 write=0 read=5310 credits=0.5382"
+`;
+
+exports[`golden simulations (scenario × vendor default model) > mcp-tool-search on openai 1`] = `
+"1 gpt-6.1-sol miss uncached=0 write=3500 read=0 credits=1.1750
+2 gpt-6.1-sol hit uncached=0 write=450 read=3500 credits=0.4475
+3 gpt-6.1-sol hit uncached=0 write=330 read=3950 credits=0.5420
+4 gpt-6.1-sol hit uncached=0 write=1030 read=4280 credits=0.5903
+5 gpt-6.1-sol hit uncached=0 write=230 read=5310 credits=0.2806"
+`;
+
+exports[`golden simulations (scenario × vendor default model) > mcp-tool-search on xai 1`] = `
+"1 grok-4.7 miss uncached=3500 write=0 read=0 credits=0.8800
+2 grok-4.7 hit uncached=450 write=0 read=3500 credits=0.4450
+3 grok-4.7 hit uncached=330 write=0 read=3950 credits=0.5155
+4 grok-4.7 hit uncached=1030 write=0 read=4280 credits=0.5940
+5 grok-4.7 hit uncached=230 write=0 read=5310 credits=0.4135"
+`;
+
 exports[`golden simulations (scenario × vendor default model) > model-switch on anthropic 1`] = `
 "1 claude-haiku-5.5 miss uncached=0 write=3500 read=0 credits=0.0588
 2 claude-haiku-5.5 hit uncached=0 write=350 read=3500 credits=0.0229

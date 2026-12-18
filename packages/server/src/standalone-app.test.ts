@@ -87,7 +87,7 @@ describe("composeStandaloneApp without a package layout", () => {
 
     expect(composed.version).toBe(SERVER_PACKAGE_VERSION);
     expect(health.body.version).toBe(SERVER_PACKAGE_VERSION);
-    expect(scenarios.body).toHaveLength(18);
+    expect(scenarios.body).toHaveLength(19);
     expect(vendors.body.map((profile: { vendorId: string }) => profile.vendorId)).toContain("openai");
     expect(priceBookListingSchema.parse(priceBook.body).channels).toEqual(["anthropic-api", "github-copilot", "google-api", "openai-api"]);
   });
