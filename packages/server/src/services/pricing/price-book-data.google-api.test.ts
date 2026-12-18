@@ -15,6 +15,18 @@ const book = new PriceBook(source);
 const { sources } = source.load();
 const versions = source.load().versions.filter((version) => version.channel === "google-api");
 
+const pastStateSourceIds = new Set([
+  "google-api-pricing-gemini-4-argon",
+  "google-api-latest-model-gemini-4-argon-pricing",
+  "google-api-caching-no-explicit-argon",
+  "google-api-pricing-gemini-2.5-pro",
+  "google-api-pricing-gemini-2.5-flash",
+  "google-api-pricing-gemini-2.5-pro-routing",
+  "google-api-pricing-gemini-2.5-flash-routing",
+  "google-api-whats-new-3.8-pricing-3.6-flash",
+  "google-api-whats-new-3.6-launch-prices",
+]);
+
 function lookup(modelId: string, at: string) {
   const found = book.priceFor("google-api", modelId, at);
   if (!found.known) throw new Error(found.reason);
@@ -34,7 +46,9 @@ describe("google-api price book data", () => {
       for (const id of version.sourceIds) {
         expect(id, version.id).toMatch(/^google-api-/);
         expect(byId.get(id)?.url, `${version.id} -> ${id}`).toMatch(/^https:\/\/ai\.google\.dev\//);
-        expect(["2026-11-06", "2026-12-18"], `${version.id} -> ${id}`).toContain(byId.get(id)?.checkedAt);
+        // Sources that record a past state (a promo, a pricing section or a launch table the pages no longer show) keep their 2026-11-06 check.
+        const expected = pastStateSourceIds.has(id) ? "2026-11-06" : "2026-12-18";
+        expect(byId.get(id)?.checkedAt, `${version.id} -> ${id}`).toBe(expected);
         expect(byId.get(id)?.quote, `${version.id} -> ${id}`).toBeTruthy();
       }
     }
@@ -107,5 +121,63 @@ describe("google-api price book data", () => {
     expect(book.priceFor("google-api", "gemini-4-argon", "2026-12-15T00:00:00Z").known).toBe(false);
     const flash = versions.filter((version) => version.modelId === "gemini-3.8-flash");
     expect(flash.some((version) => version.effectiveTo === undefined)).toBe(true);
+  });
+
+  it("prices Gemini 4 Carbon from its 2026-11-10 launch: introductory $2/$10 through 2026-11-30, then $4/$20", () => {
+    expect(book.priceFor("google-api", "gemini-4-carbon", "2026-11-09T12:00:00Z").known).toBe(false);
+    const intro = lookup("gemini-4-carbon", "2026-11-10T00:00:00Z");
+    expect(intro).toMatchObject({ kind: "promo", promoEndsAt: "2026-11-30", effectiveTo: "2026-12-01" });
+    expect(intro.tiers).toEqual([{ inputUsdPerM: 2, cachedInputUsdPerM: 0.1, cacheWriteUsdPerM: null, outputUsdPerM: 10 }]);
+    const standard = lookup("gemini-4-carbon", "2026-12-01T00:00:00Z");
+    expect(standard.kind).toBe("list");
+    expect(standard.effectiveTo).toBeUndefined();
+    expect(standard.tiers).toEqual([{ inputUsdPerM: 4, cachedInputUsdPerM: 0.2, cacheWriteUsdPerM: null, outputUsdPerM: 20 }]);
+  });
+
+  it("prices Gemini 4 Neon from 2026-11-18 at $3/$15 and Gemini 4 Hydrogen from 2026-11-12 at $1.50/$7.50", () => {
+    expect(book.priceFor("google-api", "gemini-4-neon", "2026-11-17T23:59:59Z").known).toBe(false);
+    expect(lookup("gemini-4-neon", "2026-11-18T00:00:00Z").tiers).toEqual([
+      { inputUsdPerM: 3, cachedInputUsdPerM: 0.15, cacheWriteUsdPerM: null, outputUsdPerM: 15 },
+    ]);
+    expect(book.priceFor("google-api", "gemini-4-hydrogen", "2026-11-11T23:59:59Z").known).toBe(false);
+    expect(lookup("gemini-4-hydrogen", "2026-11-12T00:00:00Z").tiers).toEqual([
+      { inputUsdPerM: 1.5, cachedInputUsdPerM: 0.075, cacheWriteUsdPerM: null, outputUsdPerM: 7.5 },
+    ]);
+  });
+
+  it("records the 2027-01-12 Gemini 4 cache-write charge (1.25x input) in the notes with its source, without a dated price", () => {
+    const cited = sources.find((candidate) => candidate.id === "google-api-pricing-gemini-4-cache-writes");
+    expect(cited?.quote).toContain("Starting January 12, 2027, cache writes on all Gemini 4 models cost 1.25x your service tier's base input rate.");
+    for (const modelId of ["gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen"]) {
+      for (const version of versions.filter((candidate) => candidate.modelId === modelId)) {
+        expect(version.sourceIds, version.id).toContain("google-api-pricing-gemini-4-cache-writes");
+        expect(version.note, version.id).toContain("2027-01-12");
+        expect(version.effectiveFrom < "2027-01-12", version.id).toBe(true);
+      }
+    }
+  });
+
+  it("prices Gemini 3.6 Flash at its introductory $0.75/$3.75 through 2026-12-31, then $1.50/$7.50, and Gemini 3.5 Flash-Lite at $0.30/$2.50", () => {
+    expect(lookup("gemini-3.6-flash", "2026-12-31T23:59:59Z").tiers).toEqual([
+      { inputUsdPerM: 0.75, cachedInputUsdPerM: 0.075, cacheWriteUsdPerM: null, outputUsdPerM: 3.75 },
+    ]);
+    expect(lookup("gemini-3.6-flash", "2027-01-01T00:00:00Z").tiers).toEqual([
+      { inputUsdPerM: 1.5, cachedInputUsdPerM: 0.15, cacheWriteUsdPerM: null, outputUsdPerM: 7.5 },
+    ]);
+    expect(lookup("gemini-3.5-flash-lite", "2026-12-18T00:00:00Z").tiers).toEqual([
+      { inputUsdPerM: 0.3, cachedInputUsdPerM: 0.03, cacheWriteUsdPerM: null, outputUsdPerM: 2.5 },
+    ]);
+  });
+
+  it("cites the deprecations page for the Gemini 2.5 Pro and Flash routing, which the pricing page no longer states", () => {
+    for (const [modelId, sourceId, target] of [
+      ["gemini-2.5-pro", "google-api-deprecations-gemini-2.5-pro", "gemini-3.8-flash"],
+      ["gemini-2.5-flash", "google-api-deprecations-gemini-2.5-flash", "gemini-3.5-flash-lite"],
+    ] as const) {
+      const cited = sources.find((candidate) => candidate.id === sourceId);
+      expect(cited, sourceId).toMatchObject({ checkedAt: "2026-12-18", url: "https://ai.google.dev/gemini-api/docs/deprecations" });
+      expect(cited?.quote, sourceId).toContain(`Effective December 1, 2026, the endpoint automatically routes API requests to \`${target}\`.`);
+      for (const version of versions.filter((candidate) => candidate.modelId === modelId)) expect(version.sourceIds, version.id).toContain(sourceId);
+    }
   });
 });

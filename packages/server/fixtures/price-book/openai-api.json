@@ -6,39 +6,67 @@
       "title": "OpenAI API: Pricing, Standard pricing data (short and long context), gpt-6-astra",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| gpt-6-astra | $10.00 | $50.00 | $1.00 | $12.50 | $25.00 | $20.00 | $75.00 | $2.00 | $25.00 | $50.00 |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-pricing-gpt-6-2-sol",
+      "title": "OpenAI: Pricing, Standard, gpt-6.2-sol",
+      "url": "https://developers.openai.com/api/docs/pricing.md",
+      "quote": "| gpt-6.2-sol | $2.00 | $10.00 | $0.10 | $2.50 | $5.00 | $4.00 | $15.00 | $0.20 | $5.00 | $10.00 |",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-pricing-gpt-6-2-astra",
+      "title": "OpenAI: Pricing, Standard, gpt-6.2-astra",
+      "url": "https://developers.openai.com/api/docs/pricing.md",
+      "quote": "| gpt-6.2-astra | $8.00 | $40.00 | $0.40 | $10.00 | $20.00 | $16.00 | $60.00 | $0.80 | $20.00 | $40.00 |",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-pricing-gpt-6-3-astra",
+      "title": "OpenAI: Pricing, Standard, gpt-6.3-astra",
+      "url": "https://developers.openai.com/api/docs/pricing.md",
+      "quote": "| gpt-6.3-astra | $8.00 | $40.00 | $0.40 | $10.00 | $20.00 | $16.00 | $60.00 | $0.80 | $20.00 | $40.00 |",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-gpt-6-1-sol",
       "title": "OpenAI API: Pricing, Standard pricing data (short and long context), gpt-6.1-sol",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| gpt-6.1-sol | $2.00 | $10.00 | $0.10 | $2.50 | $5.00 | $4.00 | $15.00 | $0.20 | $5.00 | $10.00 |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-gpt-6-1-terra",
       "title": "OpenAI API: Pricing, Standard pricing data (short and long context), gpt-6.1-terra",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| gpt-6.1-terra | $1.00 | $5.00 | $0.05 | $1.25 | $2.50 | $2.00 | $7.50 | $0.10 | $2.50 | $5.00 |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-gpt-6-luna",
       "title": "OpenAI API: Pricing, Standard pricing data (short and long context), gpt-6-luna",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| gpt-6-luna | $0.10 | $0.50 | $0.01 | $0.125 | $0.25 | $0.20 | $0.75 | $0.02 | $0.25 | $0.50 |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-gpt-6-sol",
       "title": "OpenAI API: Pricing, Standard pricing data (short and long context), gpt-6-sol",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| gpt-6-sol | $2.00 | $10.00 | $0.20 | $2.50 | $5.00 | $4.00 | $15.00 | $0.40 | $5.00 | $10.00 |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-gpt-5-6-sol",
       "title": "OpenAI API: Pricing, Standard pricing data (short and long context), gpt-5.6-sol",
+      "url": "https://developers.openai.com/api/docs/pricing.md",
+      "quote": "| gpt-5.6-sol | $5.00 | $30.00 | $0.50 | $6.25 | $12.50 | $10.00 | $45.00 | $1.00 | $12.50 | $25.00 |",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-pricing-gpt-5-6-sol-promo-row",
+      "title": "OpenAI API: Pricing, Standard pricing data (short and long context), gpt-5.6-sol (promotional row as of 2026-11-06)",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| gpt-5.6-sol | $4.00 | $20.00 | $0.40 | $5.00 | $10.00 | $8.00 | $30.00 | $0.80 | $10.00 | $20.00 |",
       "checkedAt": "2026-11-06"
@@ -48,56 +76,56 @@
       "title": "OpenAI API: Pricing, Standard pricing data (short and long context), gpt-5.6-terra",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| gpt-5.6-terra | $2.00 | $12.00 | $0.20 | $2.50 | $5.00 | $4.00 | $18.00 | $0.40 | $5.00 | $10.00 |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-gpt-5-6-luna",
       "title": "OpenAI API: Pricing, Standard pricing data (short and long context), gpt-5.6-luna",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| gpt-5.6-luna | $0.20 | $1.20 | $0.02 | $0.25 | $0.50 | $0.40 | $1.80 | $0.04 | $0.50 | $1.00 |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-gpt-5-5",
       "title": "OpenAI API: Pricing, Standard pricing data (short and long context), gpt-5.5",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| gpt-5.5 (<272K context length) | $5.00 | $30.00 | $0.50 | - | - | $10.00 | $45.00 | $1.00 | - | - |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-gpt-5-4",
       "title": "OpenAI API: Pricing, Standard pricing data (short and long context), gpt-5.4",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| gpt-5.4 (<272K context length) | $2.50 | $15.00 | $0.25 | - | - | $5.00 | $22.50 | $0.50 | - | - |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-gpt-5-4-mini",
       "title": "OpenAI API: Pricing, Standard pricing data, gpt-5.4-mini",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| gpt-5.4-mini | $0.75 | $4.50 | $0.075 |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-gpt-5-4-nano",
       "title": "OpenAI API: Pricing, Standard pricing data, gpt-5.4-nano",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| gpt-5.4-nano | $0.20 | $1.25 | $0.02 |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-gpt-5-2",
       "title": "OpenAI API: Pricing, Standard pricing data, gpt-5.2",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| gpt-5.2 | $1.75 | $14.00 | $0.175 |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-gpt-5-1",
       "title": "OpenAI API: Pricing, Standard pricing data, gpt-5.1",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| gpt-5.1 | $1.25 | $10.00 | $0.125 |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-gpt-5",
@@ -125,28 +153,28 @@
       "title": "OpenAI API: Pricing, Standard pricing data, gpt-4.1",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| gpt-4.1 | $2.00 | $8.00 | $0.50 |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-gpt-4-1-mini",
       "title": "OpenAI API: Pricing, Standard pricing data, gpt-4.1-mini",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| gpt-4.1-mini | $0.40 | $1.60 | $0.10 |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-gpt-4o",
       "title": "OpenAI API: Pricing, Standard pricing data, gpt-4o",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| gpt-4o | $2.50 | $10.00 | $1.25 |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-gpt-4o-mini",
       "title": "OpenAI API: Pricing, Standard pricing data, gpt-4o-mini",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| gpt-4o-mini | $0.15 | $0.60 | $0.075 |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-o3",
@@ -160,21 +188,21 @@
       "title": "OpenAI API: Pricing, Specialized models (Standard), gpt-5.3-codex",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| Codex | gpt-5.3-codex | $1.75 | $14.00 | $0.175 |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-table-header",
       "title": "OpenAI API: Pricing, Flagship models, Standard pricing data columns",
       "url": "https://developers.openai.com/api/docs/pricing.md",
       "quote": "| Model | Short context input | Short context output | Short context cached input | Short context 30m write | Short context 12h write | Long context input | Long context output | Long context cached input | Long context 30m write | Long context 12h write |",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-context-length",
       "title": "OpenAI API: Pricing, short and long context",
       "url": "https://developers.openai.com/api/docs/pricing.md",
-      "quote": "Short context: ≤272K input tokens. Long context: >272K input tokens.",
-      "checkedAt": "2026-11-06"
+      "quote": "For models and service tiers with Long rates, use Short for requests with up to 272,000 input tokens, including cached input. Above 272,000 input tokens, Long rates apply to all input and output tokens in that request.",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pricing-gpt-5-6-sol-promo",
@@ -188,126 +216,126 @@
       "title": "OpenAI API: Prompt caching guide, cache-write rates for GPT-5.6 and later",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "For GPT-5.6 and later, cache writes cost 1.25× the standard, uncached input-token rate for the default 30-minute lifetime. In the Responses API, you can choose a 12-hour minimum lifetime at a write rate of 2.5× ordinary input.",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pc-earlier-no-write",
       "title": "OpenAI API: Prompt caching guide, summary of model differences (cache write charge)",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "Cache write charge | 1.25× for \"30m\"; 2.5× for \"12h\" in the Responses API | No additional cache-write charge | No additional cache-write charge",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-pc-not-additive",
       "title": "OpenAI API: Prompt caching guide, cache-write pricing",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "Cache-write pricing is not an additive fee: input tokens use the uncached-input, cached-input, or cache-write rate.",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-changelog-2026-10-20-12h-cache",
       "title": "OpenAI API changelog, Oct 20, 2026 (12-hour prompt caching)",
       "url": "https://developers.openai.com/api/docs/changelog",
       "quote": "You can now choose 12-hour prompt caching in the API. 12-hour prompt caching keeps shared instructions, tools, and context cached longer to benefit from lower cached-input pricing, even when requests are hours apart. 12-hour cache writes cost 2.5x the input token price.",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-changelog-2026-09-29-gpt-6-1-sol",
       "title": "OpenAI API changelog, Sep 29, 2026 (GPT-6.1 Sol released)",
       "url": "https://developers.openai.com/api/docs/changelog",
       "quote": "Standard pricing per 1M tokens for prompts with up to 272K input tokens is $2 input, $0.10 cached input, $2.50 cache write, and $10 output.",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-changelog-2026-09-22-gpt-6-sol",
       "title": "OpenAI API changelog, Sep 22, 2026 (GPT-6 Sol released)",
       "url": "https://developers.openai.com/api/docs/changelog",
       "quote": "Standard pricing per 1M tokens for prompts with up to 272K input tokens: ... GPT-6 Sol: $2 input, $0.20 cached input, and $10 output. ... see pricing for cache writes, longer prompts, and other processing tiers.",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-changelog-2026-09-22-gpt-6-luna",
       "title": "OpenAI API changelog, Sep 22, 2026 (GPT-6 Luna released)",
       "url": "https://developers.openai.com/api/docs/changelog",
       "quote": "Standard pricing per 1M tokens for prompts with up to 272K input tokens: ... GPT-6 Luna: $0.10 input, $0.01 cached input, and $0.50 output. ... see pricing for cache writes, longer prompts, and other processing tiers.",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-changelog-2026-08-21-gpt-5-6-sol",
       "title": "OpenAI API changelog, Aug 21, 2026 (GPT-5.6 Sol price)",
       "url": "https://developers.openai.com/api/docs/changelog",
       "quote": "GPT-5.6 Sol now costs $4 per million input tokens and $20 per million output tokens, representing 20% lower input pricing and 33% lower output pricing. GPT-5.6 Sol’s promotional pricing is available at least through November 21, 2026.",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-model-gpt-6-astra-long-context",
       "title": "OpenAI API: gpt-6-astra model page, pricing notes",
       "url": "https://developers.openai.com/api/docs/models/gpt-6-astra",
       "quote": "Prompts with more than 272K input tokens are priced at 2x input and cache rates and 1.5x output for the full request.",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-model-gpt-6-1-sol-long-context",
       "title": "OpenAI API: gpt-6.1-sol model page, pricing notes",
       "url": "https://developers.openai.com/api/docs/models/gpt-6.1-sol",
       "quote": "API prompts with more than 272K input tokens are priced at 2x input and cache rates and 1.5x output for the full request.",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-model-gpt-6-1-terra-long-context",
       "title": "OpenAI API: gpt-6.1-terra model page, pricing notes",
       "url": "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
       "quote": "Prompts with more than 272K input tokens are priced at 2x input and cache rates and 1.5x output for the full request.",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-model-gpt-6-sol-long-context",
       "title": "OpenAI API: gpt-6-sol model page, pricing notes",
       "url": "https://developers.openai.com/api/docs/models/gpt-6-sol",
       "quote": "Prompts with more than 272K input tokens are priced at 2x input and cache rates and 1.5x output for the full request.",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-model-gpt-6-luna-long-context",
       "title": "OpenAI API: gpt-6-luna model page, pricing notes",
       "url": "https://developers.openai.com/api/docs/models/gpt-6-luna",
       "quote": "Prompts with more than 272K input tokens are priced at 2x input and cache rates and 1.5x output for the full request.",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-model-gpt-5-6-sol-long-context",
       "title": "OpenAI API: gpt-5.6-sol model page, pricing notes",
       "url": "https://developers.openai.com/api/docs/models/gpt-5.6-sol",
       "quote": "Prompts with >272K input tokens are priced at 2x input and 1.5x output for the full request.",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-model-gpt-5-6-terra-long-context",
       "title": "OpenAI API: gpt-5.6-terra model page, pricing notes",
       "url": "https://developers.openai.com/api/docs/models/gpt-5.6-terra",
       "quote": "Prompts with >272K input tokens are priced at 2x input and 1.5x output for the full request.",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-model-gpt-5-6-luna-long-context",
       "title": "OpenAI API: gpt-5.6-luna model page, pricing notes",
       "url": "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
       "quote": "Prompts with >272K input tokens are priced at 2x input and 1.5x output for the full request.",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-model-gpt-5-5-long-context",
       "title": "OpenAI API: gpt-5.5 model page, pricing notes",
       "url": "https://developers.openai.com/api/docs/models/gpt-5.5",
       "quote": "For GPT-5.5, prompts with >272K input tokens are priced at 2x input and 1.5x output for the full session for standard, batch, and flex.",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-model-gpt-5-4-long-context",
       "title": "OpenAI API: gpt-5.4 model page, pricing notes",
       "url": "https://developers.openai.com/api/docs/models/gpt-5.4",
       "quote": "For models with a 1.05M context window (GPT-5.4 and GPT-5.4 Pro), prompts with >272K input tokens are priced at 2x input and 1.5x output for the full session for standard, batch, and flex.",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-api-deprecations-2026-10-01",
@@ -335,7 +363,119 @@
       "title": "OpenAI API changelog, Jul 30, 2026 (GPT-5.6 Terra and Luna price cut)",
       "url": "https://developers.openai.com/api/docs/changelog",
       "quote": "Starting July 30, GPT-5.6 Luna costs 80% less, while GPT-5.6 Terra costs 20% less. See pricing details.",
-      "checkedAt": "2026-11-06"
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-model-gpt-6-2-sol-long-context",
+      "title": "OpenAI: GPT-6.2 Sol model page, long context",
+      "url": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
+      "quote": "For requests with more than 272K input tokens, input and cache rates double and output costs 1.5 times the short-context rate for the full request.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-model-gpt-6-2-astra-long-context",
+      "title": "OpenAI: GPT-6.2 Astra model page, long context",
+      "url": "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
+      "quote": "For requests with more than 272K input tokens, input and cache rates double and output costs 1.5 times the short-context rate for the full request.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-model-gpt-6-3-astra-long-context",
+      "title": "OpenAI: GPT-6.3 Astra model page, long context",
+      "url": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
+      "quote": "Above 272,000 input tokens, long-context rates apply to the entire request. Standard input costs $16, cached input costs $0.80, and output costs $60 per million tokens.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-changelog-2026-12-11-gpt-6-3-astra",
+      "title": "OpenAI changelog, Dec 11 (GPT-6.3 Astra)",
+      "url": "https://developers.openai.com/api/docs/changelog",
+      "quote": "GPT-6.3 Astra is available in the Responses API and Chat Completions for complex coding, visual design, and research.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-changelog-2026-11-17-gpt-6-2",
+      "title": "OpenAI changelog, Nov 17 (GPT-6.2 Astra and Sol)",
+      "url": "https://developers.openai.com/api/docs/changelog",
+      "quote": "Use GPT-6.2 Astra for demanding reasoning and coding tasks, or GPT-6.2 Sol for everyday coding and agent workflows.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-deprecations-gpt-5",
+      "title": "OpenAI: Deprecations, gpt-5",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "quote": "| **Dec 11, 2026** | `gpt-5`, `gpt-5-2025-08-07` | `gpt-6.2-sol` | Jun 11, 2026 |",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-deprecations-gpt-5-mini",
+      "title": "OpenAI: Deprecations, gpt-5-mini",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "quote": "| **Dec 11, 2026** | `gpt-5-mini`, `gpt-5-mini-2025-08-07` | `gpt-6.1-terra` | Jun 11, 2026 |",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-deprecations-gpt-5-nano",
+      "title": "OpenAI: Deprecations, gpt-5-nano",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "quote": "| **Dec 11, 2026** | `gpt-5-nano`, `gpt-5-nano-2025-08-07` | `gpt-6-luna` | Jun 11, 2026 |",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-deprecations-o3",
+      "title": "OpenAI: Deprecations, o3",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "quote": "| **Dec 11, 2026** | `o3`, `o3-2025-04-16` | `gpt-6.2-sol` | Jun 11, 2026 |",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-deprecations-gpt-4o",
+      "title": "OpenAI: Deprecations, gpt-4o",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "quote": "| **Jan 14, 2027** | `gpt-4o`, `gpt-4o-2024-08-06`, `gpt-4o-2024-11-20` | Deprecated | `gpt-6-luna` | Oct 14, 2026 |",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-deprecations-gpt-4o-mini",
+      "title": "OpenAI: Deprecations, gpt-4o-mini",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "quote": "| **Jan 14, 2027** | `gpt-4o-mini`, `gpt-4o-mini-2024-07-18` | Deprecated | `gpt-6-luna` | Oct 14, 2026 |",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-deprecations-gpt-4-1",
+      "title": "OpenAI: Deprecations, gpt-4.1",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "quote": "| **Jan 14, 2027** | `gpt-4.1`, `gpt-4.1-2025-04-14` | Deprecated | `gpt-6-luna` | Oct 14, 2026 |",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-deprecations-gpt-4-1-mini",
+      "title": "OpenAI: Deprecations, gpt-4.1-mini",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "quote": "| **Jan 14, 2027** | `gpt-4.1-mini`, `gpt-4.1-mini-2025-04-14` | Deprecated | `gpt-6-luna` | Oct 14, 2026 |",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-deprecations-gpt-5-1",
+      "title": "OpenAI: Deprecations, gpt-5.1",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "quote": "| **Apr 1, 2027** | `gpt-5.1`, `gpt-5.1-2025-11-13` | Deprecated | `gpt-6.2-sol` | Oct 1, 2026 |",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-deprecations-gpt-5-3-codex",
+      "title": "OpenAI: Deprecations, gpt-5.3-codex",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "quote": "| **Apr 1, 2027** | `gpt-5.3-codex` | Deprecated | `gpt-6.2-sol` | Oct 1, 2026 |",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-deprecations-gpt-5-4-nano",
+      "title": "OpenAI: Deprecations, gpt-5.4-nano",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "quote": "| **Apr 1, 2027** | `gpt-5.4-nano`, `gpt-5.4-nano-2026-03-17` | Deprecated | `gpt-6-luna` | Oct 1, 2026 |",
+      "checkedAt": "2026-12-18"
     }
   ],
   "versions": [
@@ -357,9 +497,11 @@
       "sourceIds": [
         "openai-api-pricing-gpt-4-1",
         "openai-api-pc-earlier-no-write",
-        "openai-api-deprecations-2026-10-14"
+        "openai-api-deprecations-2026-10-14",
+        "openai-api-deprecations-gpt-4-1"
       ],
-      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. The model is deprecated on 2026-10-14, shutting down on 2027-01-14 (deprecations page); no end date is set here. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
+      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. Deprecated; OpenAI shuts it down on 2027-01-14 (deprecations page, table row quoted in the cited source, checked 2026-12-18), so this version ends then and no price is known from that day. The notice-sentence source is gone from the deprecations page, which now gives the same facts as table rows. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled.",
+      "effectiveTo": "2027-01-14"
     },
     {
       "id": "openai-api:gpt-4.1-mini:2026-11-06",
@@ -379,9 +521,11 @@
       "sourceIds": [
         "openai-api-pricing-gpt-4-1-mini",
         "openai-api-pc-earlier-no-write",
-        "openai-api-deprecations-2026-10-14"
+        "openai-api-deprecations-2026-10-14",
+        "openai-api-deprecations-gpt-4-1-mini"
       ],
-      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. The model is deprecated on 2026-10-14, shutting down on 2027-01-14 (deprecations page); no end date is set here. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
+      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. Deprecated; OpenAI shuts it down on 2027-01-14 (deprecations page, table row quoted in the cited source, checked 2026-12-18), so this version ends then and no price is known from that day. The notice-sentence source is gone from the deprecations page, which now gives the same facts as table rows. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled.",
+      "effectiveTo": "2027-01-14"
     },
     {
       "id": "openai-api:gpt-4o:2026-11-06",
@@ -401,9 +545,11 @@
       "sourceIds": [
         "openai-api-pricing-gpt-4o",
         "openai-api-pc-earlier-no-write",
-        "openai-api-deprecations-2026-10-14"
+        "openai-api-deprecations-2026-10-14",
+        "openai-api-deprecations-gpt-4o"
       ],
-      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. The model is deprecated on 2026-10-14, shutting down on 2027-01-14 (deprecations page); no end date is set here. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
+      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. Deprecated; OpenAI shuts it down on 2027-01-14 (deprecations page, table row quoted in the cited source, checked 2026-12-18), so this version ends then and no price is known from that day. The notice-sentence source is gone from the deprecations page, which now gives the same facts as table rows. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled.",
+      "effectiveTo": "2027-01-14"
     },
     {
       "id": "openai-api:gpt-4o-mini:2026-11-06",
@@ -423,9 +569,11 @@
       "sourceIds": [
         "openai-api-pricing-gpt-4o-mini",
         "openai-api-pc-earlier-no-write",
-        "openai-api-deprecations-2026-10-14"
+        "openai-api-deprecations-2026-10-14",
+        "openai-api-deprecations-gpt-4o-mini"
       ],
-      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. The model is deprecated on 2026-10-14, shutting down on 2027-01-14 (deprecations page); no end date is set here. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
+      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. Deprecated; OpenAI shuts it down on 2027-01-14 (deprecations page, table row quoted in the cited source, checked 2026-12-18), so this version ends then and no price is known from that day. The notice-sentence source is gone from the deprecations page, which now gives the same facts as table rows. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled.",
+      "effectiveTo": "2027-01-14"
     },
     {
       "id": "openai-api:gpt-5:2026-11-06",
@@ -445,9 +593,11 @@
       "sourceIds": [
         "openai-api-pricing-gpt-5",
         "openai-api-pc-earlier-no-write",
-        "openai-api-deprecations-2026-06-11"
+        "openai-api-deprecations-2026-06-11",
+        "openai-api-deprecations-gpt-5"
       ],
-      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. The model is deprecated, shutting down on 2026-12-11 (deprecations page); no end date is set here. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
+      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. Deprecated; OpenAI shuts it down on 2026-12-11 (deprecations page, table row quoted in the cited source, checked 2026-12-18), so this version ends then and no price is known from that day. The pricing page no longer lists this model (checked 2026-12-18); the pricing-row quote records the page as checked 2026-11-06. The notice-sentence source is also gone from the deprecations page, which now gives the same facts as table rows. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled.",
+      "effectiveTo": "2026-12-11"
     },
     {
       "id": "openai-api:gpt-5-mini:2026-11-06",
@@ -467,9 +617,11 @@
       "sourceIds": [
         "openai-api-pricing-gpt-5-mini",
         "openai-api-pc-earlier-no-write",
-        "openai-api-deprecations-2026-06-11"
+        "openai-api-deprecations-2026-06-11",
+        "openai-api-deprecations-gpt-5-mini"
       ],
-      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. The model is deprecated, shutting down on 2026-12-11 (deprecations page); no end date is set here. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
+      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. Deprecated; OpenAI shuts it down on 2026-12-11 (deprecations page, table row quoted in the cited source, checked 2026-12-18), so this version ends then and no price is known from that day. The pricing page no longer lists this model (checked 2026-12-18); the pricing-row quote records the page as checked 2026-11-06. The notice-sentence source is also gone from the deprecations page, which now gives the same facts as table rows. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled.",
+      "effectiveTo": "2026-12-11"
     },
     {
       "id": "openai-api:gpt-5-nano:2026-11-06",
@@ -489,9 +641,11 @@
       "sourceIds": [
         "openai-api-pricing-gpt-5-nano",
         "openai-api-pc-earlier-no-write",
-        "openai-api-deprecations-2026-06-11"
+        "openai-api-deprecations-2026-06-11",
+        "openai-api-deprecations-gpt-5-nano"
       ],
-      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. The model is deprecated, shutting down on 2026-12-11 (deprecations page); no end date is set here. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
+      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. Deprecated; OpenAI shuts it down on 2026-12-11 (deprecations page, table row quoted in the cited source, checked 2026-12-18), so this version ends then and no price is known from that day. The pricing page no longer lists this model (checked 2026-12-18); the pricing-row quote records the page as checked 2026-11-06. The notice-sentence source is also gone from the deprecations page, which now gives the same facts as table rows. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled.",
+      "effectiveTo": "2026-12-11"
     },
     {
       "id": "openai-api:gpt-5.1:2026-11-06",
@@ -511,9 +665,11 @@
       "sourceIds": [
         "openai-api-pricing-gpt-5-1",
         "openai-api-pc-earlier-no-write",
-        "openai-api-deprecations-2026-10-01"
+        "openai-api-deprecations-2026-10-01",
+        "openai-api-deprecations-gpt-5-1"
       ],
-      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. The model is deprecated on 2026-10-01, shutting down on 2027-04-01 (deprecations page); no end date is set here. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
+      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. Deprecated; OpenAI shuts it down on 2027-04-01 (deprecations page, table row quoted in the cited source, checked 2026-12-18), so this version ends then and no price is known from that day. The notice-sentence source is gone from the deprecations page, which now gives the same facts as table rows. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled.",
+      "effectiveTo": "2027-04-01"
     },
     {
       "id": "openai-api:gpt-5.2:2026-11-06",
@@ -554,9 +710,11 @@
       "sourceIds": [
         "openai-api-pricing-gpt-5-3-codex",
         "openai-api-pc-earlier-no-write",
-        "openai-api-deprecations-2026-10-01"
+        "openai-api-deprecations-2026-10-01",
+        "openai-api-deprecations-gpt-5-3-codex"
       ],
-      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. Released 2026-02-24 (changelog, no price given); listed under Specialized models. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. The model is deprecated on 2026-10-01, shutting down on 2027-04-01 (deprecations page); no end date is set here. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
+      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. Released 2026-02-24 (changelog, no price given); listed under Specialized models. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. Deprecated; OpenAI shuts it down on 2027-04-01 (deprecations page, table row quoted in the cited source, checked 2026-12-18), so this version ends then and no price is known from that day. The notice-sentence source is gone from the deprecations page, which now gives the same facts as table rows. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled.",
+      "effectiveTo": "2027-04-01"
     },
     {
       "id": "openai-api:gpt-5.4:2026-11-06",
@@ -628,9 +786,11 @@
       "sourceIds": [
         "openai-api-pricing-gpt-5-4-nano",
         "openai-api-pc-earlier-no-write",
-        "openai-api-deprecations-2026-10-01"
+        "openai-api-deprecations-2026-10-01",
+        "openai-api-deprecations-gpt-5-4-nano"
       ],
-      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. Released 2026-03-17 (changelog, no price given). No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. The model is deprecated on 2026-10-01, shutting down on 2027-04-01 (deprecations page); no end date is set here. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
+      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. Released 2026-03-17 (changelog, no price given). No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. Deprecated; OpenAI shuts it down on 2027-04-01 (deprecations page, table row quoted in the cited source, checked 2026-12-18), so this version ends then and no price is known from that day. The notice-sentence source is gone from the deprecations page, which now gives the same facts as table rows. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled.",
+      "effectiveTo": "2027-04-01"
     },
     {
       "id": "openai-api:gpt-5.5:2026-11-06",
@@ -758,7 +918,7 @@
       "kind": "promo",
       "promoEndsAt": "2026-11-30",
       "sourceIds": [
-        "openai-api-pricing-gpt-5-6-sol",
+        "openai-api-pricing-gpt-5-6-sol-promo-row",
         "openai-api-pricing-table-header",
         "openai-api-pricing-context-length",
         "openai-api-model-gpt-5-6-sol-long-context",
@@ -767,7 +927,7 @@
         "openai-api-changelog-2026-08-21-gpt-5-6-sol",
         "openai-api-pricing-gpt-5-6-sol-promo"
       ],
-      "note": "In force from 2026-10-01: a dated OpenAI changelog entry before that day gives this price, today's pricing page lists the same, and the changelog records no price change for it in between (no archived page could be fetched). Promotional price: the 2026-08-21 changelog cut GPT-5.6 Sol to $4 input and $20 output 'at least through November 21, 2026'; today's pricing page says the promotion runs until November 30, 2026, so no price is known from 2026-12-01. The cached-input, cache-write and long-context prices come from today's pricing page only. The second tier is the long-context price for prompts over 272K input tokens, applied to the whole request. cacheWriteUsdPerM is the default 30-minute write (1.25x input); the 12-hour write did not exist until 2026-10-20 (changelog), so this version has no extendedCacheWriteUsdPerM. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
+      "note": "In force from 2026-10-01: a dated OpenAI changelog entry before that day gives this price, the pricing page as checked 2026-11-06 listed the same, and the changelog records no price change for it in between (no archived page could be fetched). Promotional price: the 2026-08-21 changelog cut GPT-5.6 Sol to $4 input and $20 output 'at least through November 21, 2026'; the pricing page as checked 2026-11-06 said the promotion runs until November 30, 2026, so this version ends 2026-12-01; the list price from that day is the next version. The cached-input, cache-write and long-context prices come from the pricing page as checked 2026-11-06, whose promotional row (quoted in the promo-row source) is no longer on the page. The cached-input, cache-write and long-context prices come from today's pricing page only. The second tier is the long-context price for prompts over 272K input tokens, applied to the whole request. cacheWriteUsdPerM is the default 30-minute write (1.25x input); the 12-hour write did not exist until 2026-10-20 (changelog), so this version has no extendedCacheWriteUsdPerM. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
     },
     {
       "id": "openai-api:gpt-5.6-sol:2026-10-20",
@@ -796,7 +956,7 @@
       "kind": "promo",
       "promoEndsAt": "2026-11-30",
       "sourceIds": [
-        "openai-api-pricing-gpt-5-6-sol",
+        "openai-api-pricing-gpt-5-6-sol-promo-row",
         "openai-api-pricing-table-header",
         "openai-api-pricing-context-length",
         "openai-api-model-gpt-5-6-sol-long-context",
@@ -806,7 +966,43 @@
         "openai-api-changelog-2026-08-21-gpt-5-6-sol",
         "openai-api-pricing-gpt-5-6-sol-promo"
       ],
-      "note": "Same prices as the 2026-10-01 version; the boundary is the 12-hour cache write OpenAI added on 2026-10-20 (00:00 UTC; the time of day isn't published). Promotional price: the 2026-08-21 changelog cut GPT-5.6 Sol to $4 input and $20 output 'at least through November 21, 2026'; today's pricing page says the promotion runs until November 30, 2026, so no price is known from 2026-12-01. The cached-input, cache-write and long-context prices come from today's pricing page only. The second tier is the long-context price for prompts over 272K input tokens, applied to the whole request. cacheWriteUsdPerM is the default 30-minute write (1.25x input); extendedCacheWriteUsdPerM is the 12-hour write (2.5x input, Responses API only), offered from 2026-10-20 per the changelog. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
+      "note": "Same prices as the 2026-10-01 version; the boundary is the 12-hour cache write OpenAI added on 2026-10-20 (00:00 UTC; the time of day isn't published). Promotional price: the 2026-08-21 changelog cut GPT-5.6 Sol to $4 input and $20 output 'at least through November 21, 2026'; the pricing page as checked 2026-11-06 said the promotion runs until November 30, 2026, so this version ends 2026-12-01; the list price from that day is the next version. The cached-input, cache-write and long-context prices come from the pricing page as checked 2026-11-06, whose promotional row (quoted in the promo-row source) is no longer on the page. The cached-input, cache-write and long-context prices come from today's pricing page only. The second tier is the long-context price for prompts over 272K input tokens, applied to the whole request. cacheWriteUsdPerM is the default 30-minute write (1.25x input); extendedCacheWriteUsdPerM is the 12-hour write (2.5x input, Responses API only), offered from 2026-10-20 per the changelog. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
+    },
+    {
+      "id": "openai-api:gpt-5.6-sol:2026-12-01",
+      "channel": "openai-api",
+      "modelId": "gpt-5.6-sol",
+      "currency": "USD",
+      "effectiveFrom": "2026-12-01",
+      "tiers": [
+        {
+          "maxInputTokens": 272000,
+          "inputUsdPerM": 5,
+          "cachedInputUsdPerM": 0.5,
+          "cacheWriteUsdPerM": 6.25,
+          "extendedCacheWriteUsdPerM": 12.5,
+          "outputUsdPerM": 30
+        },
+        {
+          "inputUsdPerM": 10,
+          "cachedInputUsdPerM": 1,
+          "cacheWriteUsdPerM": 12.5,
+          "extendedCacheWriteUsdPerM": 25,
+          "outputUsdPerM": 45
+        }
+      ],
+      "kind": "list",
+      "sourceIds": [
+        "openai-api-pricing-gpt-5-6-sol",
+        "openai-api-pricing-table-header",
+        "openai-api-model-gpt-5-6-sol-long-context",
+        "openai-api-pricing-context-length",
+        "openai-api-pc-write-rates",
+        "openai-api-pc-not-additive",
+        "openai-api-changelog-2026-10-20-12h-cache",
+        "openai-api-pricing-gpt-5-6-sol-promo"
+      ],
+      "note": "List price from 2026-12-01: the promotional price ended 2026-11-30 (the pricing page as checked 2026-11-06 said \"available until November 30, 2026\"; that sentence is gone, quoted in the promo source), and the pricing page checked 2026-12-18 lists $5/$30 with no promotion text. No dated OpenAI source gives the list price itself; the date is the day after the promotion's stated end. The second tier is the long-context price for prompts over 272K input tokens, applied to the whole request. cacheWriteUsdPerM is the default 30-minute write (1.25x input); extendedCacheWriteUsdPerM is the 12-hour write (2.5x input, Responses API only). Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
     },
     {
       "id": "openai-api:gpt-5.6-terra:2026-10-01",
@@ -1159,6 +1355,114 @@
       "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. Released 2026-10-26 (changelog, no price given). The second tier is the long-context price for prompts over 272K input tokens, applied to the whole request. cacheWriteUsdPerM is the default 30-minute write (1.25x input); extendedCacheWriteUsdPerM is the 12-hour write (2.5x input, Responses API only), offered from 2026-10-20 per the changelog. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
     },
     {
+      "id": "openai-api:gpt-6.3-astra:2026-12-18",
+      "channel": "openai-api",
+      "modelId": "gpt-6.3-astra",
+      "currency": "USD",
+      "effectiveFrom": "2026-12-18",
+      "tiers": [
+        {
+          "maxInputTokens": 272000,
+          "inputUsdPerM": 8,
+          "cachedInputUsdPerM": 0.4,
+          "cacheWriteUsdPerM": 10,
+          "extendedCacheWriteUsdPerM": 20,
+          "outputUsdPerM": 40
+        },
+        {
+          "inputUsdPerM": 16,
+          "cachedInputUsdPerM": 0.8,
+          "cacheWriteUsdPerM": 20,
+          "extendedCacheWriteUsdPerM": 40,
+          "outputUsdPerM": 60
+        }
+      ],
+      "kind": "list",
+      "sourceIds": [
+        "openai-api-pricing-gpt-6-3-astra",
+        "openai-api-pricing-table-header",
+        "openai-api-model-gpt-6-3-astra-long-context",
+        "openai-api-changelog-2026-12-11-gpt-6-3-astra",
+        "openai-api-pricing-context-length",
+        "openai-api-pc-write-rates",
+        "openai-api-pc-not-additive",
+        "openai-api-changelog-2026-10-20-12h-cache"
+      ],
+      "note": "Starts 2026-12-18: today's pricing page is the earliest OpenAI source found that gives this price (the changelog and model page give no dated price), so earlier turns price as unknown. Released 2026-12-11 (changelog, no price given). The second tier is the long-context price for prompts over 272K input tokens, applied to the whole request. cacheWriteUsdPerM is the default 30-minute write (1.25x input); extendedCacheWriteUsdPerM is the 12-hour write (2.5x input, Responses API only). Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
+    },
+    {
+      "id": "openai-api:gpt-6.2-astra:2026-12-18",
+      "channel": "openai-api",
+      "modelId": "gpt-6.2-astra",
+      "currency": "USD",
+      "effectiveFrom": "2026-12-18",
+      "tiers": [
+        {
+          "maxInputTokens": 272000,
+          "inputUsdPerM": 8,
+          "cachedInputUsdPerM": 0.4,
+          "cacheWriteUsdPerM": 10,
+          "extendedCacheWriteUsdPerM": 20,
+          "outputUsdPerM": 40
+        },
+        {
+          "inputUsdPerM": 16,
+          "cachedInputUsdPerM": 0.8,
+          "cacheWriteUsdPerM": 20,
+          "extendedCacheWriteUsdPerM": 40,
+          "outputUsdPerM": 60
+        }
+      ],
+      "kind": "list",
+      "sourceIds": [
+        "openai-api-pricing-gpt-6-2-astra",
+        "openai-api-pricing-table-header",
+        "openai-api-model-gpt-6-2-astra-long-context",
+        "openai-api-changelog-2026-11-17-gpt-6-2",
+        "openai-api-pricing-context-length",
+        "openai-api-pc-write-rates",
+        "openai-api-pc-not-additive",
+        "openai-api-changelog-2026-10-20-12h-cache"
+      ],
+      "note": "Starts 2026-12-18: today's pricing page is the earliest OpenAI source found that gives this price (the changelog and model page give no dated price), so earlier turns price as unknown. Released 2026-11-17 (changelog, no price given). The second tier is the long-context price for prompts over 272K input tokens, applied to the whole request. cacheWriteUsdPerM is the default 30-minute write (1.25x input); extendedCacheWriteUsdPerM is the 12-hour write (2.5x input, Responses API only). Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
+    },
+    {
+      "id": "openai-api:gpt-6.2-sol:2026-12-18",
+      "channel": "openai-api",
+      "modelId": "gpt-6.2-sol",
+      "currency": "USD",
+      "effectiveFrom": "2026-12-18",
+      "tiers": [
+        {
+          "maxInputTokens": 272000,
+          "inputUsdPerM": 2,
+          "cachedInputUsdPerM": 0.1,
+          "cacheWriteUsdPerM": 2.5,
+          "extendedCacheWriteUsdPerM": 5,
+          "outputUsdPerM": 10
+        },
+        {
+          "inputUsdPerM": 4,
+          "cachedInputUsdPerM": 0.2,
+          "cacheWriteUsdPerM": 5,
+          "extendedCacheWriteUsdPerM": 10,
+          "outputUsdPerM": 15
+        }
+      ],
+      "kind": "list",
+      "sourceIds": [
+        "openai-api-pricing-gpt-6-2-sol",
+        "openai-api-pricing-table-header",
+        "openai-api-model-gpt-6-2-sol-long-context",
+        "openai-api-changelog-2026-11-17-gpt-6-2",
+        "openai-api-pricing-context-length",
+        "openai-api-pc-write-rates",
+        "openai-api-pc-not-additive",
+        "openai-api-changelog-2026-10-20-12h-cache"
+      ],
+      "note": "Starts 2026-12-18: today's pricing page is the earliest OpenAI source found that gives this price (the changelog and model page give no dated price), so earlier turns price as unknown. Released 2026-11-17 (changelog, no price given). The second tier is the long-context price for prompts over 272K input tokens, applied to the whole request. cacheWriteUsdPerM is the default 30-minute write (1.25x input); extendedCacheWriteUsdPerM is the 12-hour write (2.5x input, Responses API only). Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
+    },
+    {
       "id": "openai-api:o3:2026-11-06",
       "channel": "openai-api",
       "modelId": "o3",
@@ -1176,9 +1480,11 @@
       "sourceIds": [
         "openai-api-pricing-o3",
         "openai-api-pc-earlier-no-write",
-        "openai-api-deprecations-2026-06-11"
+        "openai-api-deprecations-2026-06-11",
+        "openai-api-deprecations-o3"
       ],
-      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. The model is deprecated, shutting down on 2026-12-11 (deprecations page); no end date is set here. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled."
+      "note": "Starts 2026-11-06: today's pricing page is the earliest OpenAI source found that gives this price (no dated launch post or changelog entry with the amount could be fetched), so earlier turns price as unknown. No cache-write charge on models before GPT-5.6 (prompt-caching guide), so cacheWriteUsdPerM is null. Deprecated; OpenAI shuts it down on 2026-12-11 (deprecations page, table row quoted in the cited source, checked 2026-12-18), so this version ends then and no price is known from that day. The pricing page no longer lists this model (checked 2026-12-18); the pricing-row quote records the page as checked 2026-11-06. The notice-sentence source is also gone from the deprecations page, which now gives the same facts as table rows. Standard tier, global processing; Batch, Flex, Fast, Ultrafast, regional-processing (10% uplift) and cloud-platform prices are not modeled.",
+      "effectiveTo": "2026-12-11"
     }
   ]
 }

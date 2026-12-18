@@ -33,7 +33,9 @@ describe("anthropic-api price book data", () => {
       for (const id of version.sourceIds) {
         expect(id, version.id).toMatch(/^anthropic-api-/);
         expect(byId.get(id)?.url, `${version.id} -> ${id}`).toMatch(/^https:\/\/(platform\.claude\.com|www\.anthropic\.com)\//);
-        expect(["2026-11-05", "2026-12-18"], `${version.id} -> ${id}`).toContain(byId.get(id)?.checkedAt);
+        // One source records a past state: the 2026-11-05 fast-mode table row for Opus 4.8, which the page no longer shows.
+        const expected = id === "anthropic-api-pricing-fast-mode-2026-11-05" ? "2026-11-05" : "2026-12-18";
+        expect(byId.get(id)?.checkedAt, `${version.id} -> ${id}`).toBe(expected);
         expect(byId.get(id)?.quote, `${version.id} -> ${id}`).toBeTruthy();
       }
     }
@@ -113,5 +115,58 @@ describe("anthropic-api price book data", () => {
   it("leaves Claude Fable 5, which is Active on the Claude API, without an end date", () => {
     const fable = versions.filter((version) => version.modelId === "claude-fable-5");
     expect(fable.some((version) => version.effectiveTo === undefined)).toBe(true);
+  });
+
+  it("prices Claude Fable 5.2 and Claude Mythos 5.2 from their 2026-11-09 launch at $8/$40 with 0.025x cache reads", () => {
+    for (const modelId of ["claude-fable-5.2", "claude-mythos-5.2"]) {
+      expect(tiersAt(modelId, "2026-11-09T00:00:00Z"), modelId).toEqual([
+        { inputUsdPerM: 8, cachedInputUsdPerM: 0.2, cacheWriteUsdPerM: 10, extendedCacheWriteUsdPerM: 16, outputUsdPerM: 40 },
+      ]);
+      expect(book.priceFor("anthropic-api", modelId, "2026-11-08T23:59:59Z").known, modelId).toBe(false);
+      const version = versions.find((candidate) => candidate.modelId === modelId);
+      expect(version?.effectiveTo, modelId).toBeUndefined();
+      const cited = version?.sourceIds.map((id) => sources.find((candidate) => candidate.id === id));
+      expect(cited?.some((candidate) => candidate?.quote?.includes("Both cost $8 USD per MTok of input and $40 USD per MTok of output.")), modelId).toBe(true);
+    }
+  });
+
+  it("prices fast mode as the pricing page lists it: Fable 5.2 and Mythos 5.2 $16/$80, Opus 5.5 $8/$40, Opus 5 $10/$50", () => {
+    expect(tiersAt("claude-fable-5.2-fast", "2026-12-18T00:00:00Z")).toEqual([
+      { inputUsdPerM: 16, cachedInputUsdPerM: 0.4, cacheWriteUsdPerM: 20, extendedCacheWriteUsdPerM: 32, outputUsdPerM: 80 },
+    ]);
+    expect(tiersAt("claude-mythos-5.2-fast", "2026-12-18T00:00:00Z")[0]).toMatchObject({ inputUsdPerM: 16, outputUsdPerM: 80 });
+    expect(tiersAt("claude-opus-5-fast", "2026-12-18T00:00:00Z")[0]).toMatchObject({ inputUsdPerM: 10, outputUsdPerM: 50 });
+    expect(tiersAt("claude-opus-5.5-fast", "2026-12-18T00:00:00Z")[0]).toMatchObject({ inputUsdPerM: 8, outputUsdPerM: 40 });
+  });
+
+  it("dates Claude Fable 5.2 fast mode from the 2026-11-09 release note", () => {
+    expect(tiersAt("claude-fable-5.2-fast", "2026-11-09T00:00:00Z")[0]).toMatchObject({ inputUsdPerM: 16, outputUsdPerM: 80 });
+    expect(book.priceFor("anthropic-api", "claude-fable-5.2-fast", "2026-11-08T23:59:59Z").known).toBe(false);
+  });
+
+  it("ends Claude Opus 4.8 fast mode on 2026-11-30, the removal date in the release notes", () => {
+    const ended = versions.find((version) => version.modelId === "claude-opus-4.8-fast");
+    expect(ended?.effectiveTo).toBe("2026-11-30");
+    expect(ended?.sourceIds).toContain("anthropic-api-notes-2026-11-30-opus-4-8-fast-removed");
+    const cited = sources.find((candidate) => candidate.id === "anthropic-api-notes-2026-11-30-opus-4-8-fast-removed");
+    expect(cited).toMatchObject({ checkedAt: "2026-12-18", url: "https://platform.claude.com/docs/en/release-notes/overview" });
+    expect(cited?.quote).toContain("We’ve removed fast mode for Claude Opus 4.8. Requests to claude-opus-4-8 with speed: \"fast\" now return an error.");
+    expect(book.priceFor("anthropic-api", "claude-opus-4.8-fast", "2026-11-29T23:59:59Z").known).toBe(true);
+    expect(book.priceFor("anthropic-api", "claude-opus-4.8-fast", "2026-11-30T00:00:00Z").known).toBe(false);
+  });
+
+  it("prices every cache read at the model's multiplier from the pricing page's cache-hit table", () => {
+    const multiplier = (version: { modelId: string; effectiveFrom: string }): number => {
+      const base = version.modelId.replace(/-fast$/, "");
+      if (["claude-fable-5.2", "claude-mythos-5.2", "claude-fable-5.1", "claude-mythos-5.1"].includes(base)) return 0.025;
+      if (base === "claude-opus-5.5") return 0.05;
+      if (base === "claude-sonnet-5.5") return version.effectiveFrom >= "2026-10-07" ? 0.05 : 0.1;
+      return 0.1;
+    };
+    for (const version of versions) {
+      for (const tier of version.tiers) {
+        expect(tier.cachedInputUsdPerM, version.id).toBeCloseTo(tier.inputUsdPerM * multiplier(version), 10);
+      }
+    }
   });
 });

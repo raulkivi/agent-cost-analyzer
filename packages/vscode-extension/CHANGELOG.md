@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The Anthropic, OpenAI and Gemini API price books now price Claude Fable 5.2 and Claude Mythos 5.2 (from 2026-11-09; their fast mode from 2026-11-09 for Fable and 2026-12-18 for Mythos), Gemini 4 Carbon (from 2026-11-10), Neon (2026-11-18) and Hydrogen (2026-11-12), and GPT-6.2 Astra, GPT-6.2 Sol and GPT-6.3 Astra (from 2026-12-18; earlier turns stay unknown). GPT-5.6 Sol has its list price from 2026-12-01, after its promotion. They end Claude Opus 4.8 fast mode on 2026-11-30, GPT-5, GPT-5 mini, GPT-5 nano and o3 on 2026-12-11, GPT-4o, GPT-4o mini, GPT-4.1 and GPT-4.1 mini on 2027-01-14, and GPT-5.1, GPT-5.3 Codex and GPT-5.4 nano on 2027-04-01, the vendors' shutdown dates: turns before then keep their price, and later turns on these models have an unknown price.
+
 ### Fixed
 - Learn scenario texts now match their tables. Scenario 14 starts on the cheaper model and switches to the more capable one at turn 3, as its text says (it switched to the cheaper one before); its figures change. Other explanations were corrected where they contradicted the table: scenario 1 no longer mentions image tokens, scenarios 4, 5 and 14 no longer call a cache miss "uncached" input, scenario 5 no longer says its spike is smaller than a model switch's, scenario 10 says the tool definitions are still read, scenario 11 says its turn carries the instructions-change tag, scenario 12 compares running totals at the same turn, and scenario 16 says a thinking toggle misses the conversation cache.
 

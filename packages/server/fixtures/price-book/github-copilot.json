@@ -13,21 +13,21 @@
       "title": "Anthropic: Prompt caching, pricing (1-hour cache writes)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pricing",
       "quote": "Cache write tokens with a 1-hour TTL are 2 times the base input tokens price.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-tier-length",
       "title": "Anthropic: Prompt caching, pricing (prompt-length tiers)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pricing",
       "quote": "On a model priced by prompt length, cache reads and cache writes count toward a request's prompt length.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "gh-models-pricing-anthropic",
       "title": "GitHub Docs: Models and pricing for GitHub Copilot",
       "url": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing",
       "quote": "Anthropic models include a cache write cost in addition to cached input.",
-      "checkedAt": "2026-11-05"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "gh-models-pricing-argon-promo",
@@ -48,7 +48,7 @@
       "title": "GitHub Docs: Models and pricing for GitHub Copilot",
       "url": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing",
       "quote": "Earlier OpenAI models have no cache write cost.",
-      "checkedAt": "2026-11-05"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "gh-models-pricing-page-7f63f3a-gemini-flash-promo",
@@ -439,8 +439,8 @@
       "id": "anthropic-pc-pricing-fable-5.2",
       "title": "Anthropic: Prompt caching, pricing table (Claude Fable 5.2)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pricing",
-      "quote": "Claude Fable 5.2 | $8 / MTok | $40 / MTok | $10 / MTok | $16 / MTok | $0.20 / MTok (input, output, 5m writes, 1h writes, hits and refreshes)",
-      "checkedAt": "2026-11-16"
+      "quote": "Claude Fable 5.2 | $8 / MTok | $10 / MTok | $16 / MTok | $0.20 / MTok | $40 / MTok",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "gh-pricing-table-623045c-removals",

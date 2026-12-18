@@ -313,49 +313,49 @@
       "title": "GitHub Docs: Models and pricing for GitHub Copilot",
       "url": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing",
       "quote": "Anthropic models include a cache write cost in addition to cached input.",
-      "checkedAt": "2026-11-05"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "gh-model-hosting-anthropic-hosts",
       "title": "GitHub Docs: Hosting of models for GitHub Copilot (Anthropic models)",
       "url": "https://docs.github.com/en/copilot/reference/ai-models/model-hosting",
       "quote": "These models are hosted by Amazon Web Services, Anthropic PBC, and Google Cloud Platform.",
-      "checkedAt": "2026-11-05"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "gh-model-hosting-anthropic-caching",
       "title": "GitHub Docs: Hosting of models for GitHub Copilot (prompt caching)",
       "url": "https://docs.github.com/en/copilot/reference/ai-models/model-hosting",
       "quote": "To provide better service quality and reduce latency, GitHub uses prompt caching.",
-      "checkedAt": "2026-11-05"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-breakpoints",
       "title": "Anthropic: Prompt caching",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
       "quote": "You can define up to 4 cache breakpoints if you want to:",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-default-ttl",
       "title": "Anthropic: Prompt caching (cache lifetime)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
       "quote": "By default, the cache has a 5-minute lifetime.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-refresh",
       "title": "Anthropic: Prompt caching (refresh on hit)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
       "quote": "The cache is refreshed for no additional cost each time the cached content is used.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-extended-ttl",
       "title": "Anthropic: Prompt caching (1-hour cache duration)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
       "quote": "Cache entries with longer TTL must appear before shorter TTLs (that is, a 1-hour cache entry must appear before any 5-minute cache entries).",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-limitations-512",
@@ -383,63 +383,63 @@
       "title": "Anthropic: Prompt caching, cache limitations (below the minimum)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#cache-limitations",
       "quote": "Shorter prompts cannot be cached, even if marked with `cache_control`. Any requests to cache fewer than this number of tokens are processed without caching, and no error is returned.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-pricing-1h",
       "title": "Anthropic: Prompt caching, pricing (1-hour cache writes)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pricing",
       "quote": "Cache write tokens with a 1-hour TTL are 2 times the base input tokens price.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-pricing-5m",
       "title": "Anthropic: Prompt caching, pricing (5-minute cache writes)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pricing",
       "quote": "Cache write tokens with a 5-minute TTL are 1.25 times the base input tokens price.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-tier-length",
       "title": "Anthropic: Prompt caching, pricing (prompt-length tiers)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pricing",
       "quote": "On a model priced by prompt length, cache reads and cache writes count toward a request's prompt length.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-hierarchy",
       "title": "Anthropic: Prompt caching, what invalidates the cache",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#what-invalidates-the-cache",
       "quote": "As described in Structuring your prompt, the cache follows the hierarchy: `tools` → `system` → `messages`. Changes at each level invalidate that level and all subsequent levels.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-tools",
       "title": "Anthropic: Prompt caching, what invalidates the cache (tool definitions)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#what-invalidates-the-cache",
       "quote": "Modifying tool definitions (names, descriptions, parameters) invalidates the entire cache",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-images",
       "title": "Anthropic: Prompt caching, what invalidates the cache (images)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#what-invalidates-the-cache",
       "quote": "Adding/removing images anywhere in the prompt affects message blocks",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-tool-choice",
       "title": "Anthropic: Prompt caching, what invalidates the cache (tool_choice)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#what-invalidates-the-cache",
       "quote": "Changes to the `tool_choice` parameter only affect message blocks",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-thinking",
       "title": "Anthropic: Prompt caching, what invalidates the cache (thinking)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#what-invalidates-the-cache",
       "quote": "The thinking configuration (mode, and `budget_tokens` in extended mode) is rendered into the prompt, so changing it always invalidates message blocks; tool and system caches are also invalidated on models that render the configuration ahead of them.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-effort",
@@ -453,14 +453,14 @@
       "title": "Anthropic: Prompt caching, what invalidates the cache (speed)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#what-invalidates-the-cache",
       "quote": "Switching between `speed: \"fast\"` and standard speed invalidates system and message caches",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-pricing-fable-5.2",
       "title": "Anthropic: Prompt caching, pricing table (Claude Fable 5.2)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pricing",
       "quote": "Cache hits and refreshes on Claude Fable 5.2, Claude Mythos 5.2, Claude Fable 5.1, and Claude Mythos 5.1 are priced at 0.025x the base input price.",
-      "checkedAt": "2026-11-16"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-pc-mid-conversation-system",
@@ -481,35 +481,35 @@
       "title": "Anthropic: Building with extended thinking (billing)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/thinking",
       "quote": "Thinking has a cost: the tokens Claude spends reasoning are billed as output tokens, even when the thinking text isn't returned to you, and they count toward `max_tokens` alongside the response text.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "anthropic-cache-diagnostics",
       "title": "Anthropic: Cache diagnostics",
       "url": "https://platform.claude.com/docs/en/build-with-claude/cache-diagnostics",
       "quote": "The `model` differs from the previous request (for example, a router, A/B test, or fallback selected a different model). The cache is per-model.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "claude-code-switching-models",
       "title": "Claude Code: Prompt caching, switching models",
       "url": "https://code.claude.com/docs/en/prompt-caching#switching-models",
       "quote": "Each model has its own cache. Switching with `/model` means the next request reads the entire conversation history with no cache hits, even though the content is identical.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "claude-code-ttl",
       "title": "Claude Code: Prompt caching, which TTL each request gets",
       "url": "https://code.claude.com/docs/en/prompt-caching#which-ttl-each-request-gets",
       "quote": "Unless you choose a TTL yourself, Claude Code requests the one-hour TTL only on a Claude subscription within your plan's included usage.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "claude-code-subagent-ttl",
       "title": "Claude Code: Prompt caching, which TTL each request gets (subagents)",
       "url": "https://code.claude.com/docs/en/prompt-caching#which-ttl-each-request-gets",
       "quote": "Subagents fall outside the main-conversation TTL bucket, so they get five minutes even on a subscription until you choose a longer one.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "claude-code-effort",

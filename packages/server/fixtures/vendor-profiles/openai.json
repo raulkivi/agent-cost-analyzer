@@ -337,133 +337,133 @@
       "title": "GitHub Docs: Models and pricing for GitHub Copilot",
       "url": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing",
       "quote": "Earlier OpenAI models have no cache write cost.",
-      "checkedAt": "2026-11-05"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "gh-model-hosting-openai-zdr",
       "title": "GitHub Docs: Hosting of models for GitHub Copilot (OpenAI models)",
       "url": "https://docs.github.com/en/copilot/reference/ai-models/model-hosting",
       "quote": "GitHub maintains a zero data retention agreement with OpenAI.",
-      "checkedAt": "2026-11-05"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-pc-default-on",
       "title": "OpenAI: Prompt caching",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "Prompt caching is enabled by default for supported OpenAI models.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-pc-implicit-breakpoint",
       "title": "OpenAI: Prompt caching (implicit breakpoint, GPT-5.6 and later)",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "OpenAI places a breakpoint at the end of the latest eligible message.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-pc-min-new",
       "title": "OpenAI: Prompt caching (minimum length)",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "The minimum cacheable prompt length is 1,024 tokens for GPT-5.6 and later and varies by request settings for earlier models.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-pc-min-earlier",
       "title": "OpenAI: Prompt caching (minimum length, earlier models)",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "For models before GPT-5.6, the minimum cacheable input length varies with request settings, including tools, images, output schemas, reasoning effort, and verbosity.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-pc-earlier-interval",
       "title": "OpenAI: Prompt caching (implicit breakpoints, earlier models)",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "Spaced at regular, model-dependent intervals.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-pc-retention-table",
       "title": "OpenAI: Prompt caching (supported retention values)",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "Supported retention values | \"30m\" (default), or \"12h\" in the Responses API | \"24h\" only | \"in_memory\" or \"24h\" *",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-pc-ttl",
       "title": "OpenAI: Prompt caching (cache lifetime, GPT-5.6 and later)",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
-      "quote": "set `prompt_cache_options.ttl` to choose the minimum cache lifetime.",
-      "checkedAt": "2026-11-04"
+      "quote": "set `prompt_cache_options.ttl` to choose the minimum cache lifetime:",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-pc-refresh",
       "title": "OpenAI: Prompt caching (refresh on read, GPT-5.6 and later)",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "A 30-minute read refreshes coverage to at least 30 minutes after that read. If it uses an entry with valid 12-hour coverage, it preserves the later of the existing expiry and 30 minutes after the read. It does not restart a 12-hour clock or incur another write charge.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-pc-write",
       "title": "OpenAI: Prompt caching (cache-write charge, GPT-5.6 and later)",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "cache writes cost 1.25× the standard, uncached input-token rate for the default 30-minute lifetime.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-pc-in-memory",
       "title": "OpenAI: Prompt caching (in_memory retention)",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "in_memory: Entries typically remain active for around 5 to 10 minutes of inactivity, up to one hour.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-pc-24h",
       "title": "OpenAI: Prompt caching (24h retention)",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "24h: Extended retention typically keeps entries available for around 30 minutes and can retain them for up to 24 hours.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-pc-zdr-default",
       "title": "OpenAI: Prompt caching (default retention with Zero Data Retention)",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "Organizations with Zero Data Retention enabled default to in_memory.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-pc-prefix-match",
       "title": "OpenAI: Prompt caching (prefix match)",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "Cache reuse requires the entire rendered prefix to match.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-pc-tools",
       "title": "OpenAI: Prompt caching (tool changes)",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "Changes tool names, descriptions, schemas, ordering, or tool-specific instructions.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-pc-stable-first",
       "title": "OpenAI: Prompt caching (prompt structure)",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "Put stable developer instructions and shared reference material first.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-pc-model",
       "title": "OpenAI: Prompt caching (model changes)",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "A different model can use different weights and caching behavior.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-pc-effort",
       "title": "OpenAI: Prompt caching (reasoning effort changes)",
       "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
       "quote": "Can change model-side reasoning instructions.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-pricing-long-context",
@@ -477,7 +477,7 @@
       "title": "OpenAI: Reasoning models",
       "url": "https://developers.openai.com/api/docs/guides/reasoning",
       "quote": "While reasoning tokens are not visible via the API, they still occupy space in the model’s context window and are billed as output tokens.",
-      "checkedAt": "2026-11-05"
+      "checkedAt": "2026-12-18"
     }
   ]
 }
