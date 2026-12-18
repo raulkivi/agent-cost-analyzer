@@ -1,4 +1,4 @@
-# Scenario 9: Cache TTL — A 5+ Minute Smoke Break
+# Scenario 9: Cache TTL: A 5+ Minute Smoke Break
 
 **Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
 

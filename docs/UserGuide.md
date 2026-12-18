@@ -290,7 +290,7 @@ the bundle until you open it first.
 
 Learn mode ships with 19 bundled example scenarios (the VS Code extension
 lists the 17 that apply to Copilot; the two that need Claude Code, the
-1-hour cache breakpoint and tool search, appear only under the Claude Code
+1-hour cache default and tool search, appear only under the Claude Code
 harness), each illustrating one
 concept from [agentic-coding-explained.md](agentic-coding-explained.md) —
 prompt caching basics and TTL expiry, context compaction, an MCP tool

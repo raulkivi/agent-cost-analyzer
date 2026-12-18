@@ -1069,8 +1069,9 @@ or 24 hours (newer OpenAI models, Copilot's Gemini caching), so a 5-minute
 pause is a real risk for some models in Copilot but not all of them.
 
 > Extracted as a standalone doc: [scenarios/13-cache-ttl-1-hour-breakpoint.md](scenarios/13-cache-ttl-1-hour-breakpoint.md)
-> — the same 10-turn smoke-break arc as Section 17.2, but paying Anthropic's 1-hour
-> cache-write price (2x base input) for the 1-hour breakpoint so the break no longer causes a miss.
+> — the same 10-turn smoke-break arc as Section 17.2, but with the 1-hour cache that Claude Code
+> requests by default on a subscription: it pays Anthropic's 1-hour cache-write price (2x base input),
+> so the break no longer causes a miss. API-key use and subagents get the 5-minute cache.
 
 ### 17.2 10-turn example: a 5+ minute smoke break between turns 7 and 8
 
@@ -1096,7 +1097,7 @@ a **5+ minute smoke break** before turn 8 — long enough to exceed Anthropic's 
 | 9 | Normal turn; new cache rebuilds from the post-break baseline | 430 | 6200 | 6630 | 120 | 0 | 0 | 150 | **6900** | **0.0086 AI Credits** |
 | 10 | Normal turn | 300 | 6630 | 6930 | 90 | 0 | 0 | 120 | **7140** | **0.0074 AI Credits** |
 
-![Scenario 9: Cache TTL — A 5+ Minute Smoke Break](scenarios/diagrams/scenario-9-cache-ttl-a-5-minute-smoke-break.drawio.svg)
+![Scenario 9: Cache TTL: A 5+ Minute Smoke Break](scenarios/diagrams/scenario-9-cache-ttl-a-5-minute-smoke-break.drawio.svg)
 
 <!-- mermaid-source: scenarios/diagrams/scenario-9-cache-ttl-a-5-minute-smoke-break.drawio.svg
 ```mermaid

@@ -1,4 +1,4 @@
-# Scenario 7: `/rewind` (or Editing a Previous Turn in VS Code)
+# Scenario 7: /rewind (or Editing a Previous Turn)
 
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#15-how-rewind-or-editing-a-previous-turn-in-vs-code-affects-tokens-and-cache), Section 15.
 

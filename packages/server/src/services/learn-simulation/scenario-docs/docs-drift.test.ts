@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { loadScenarioScripts } from "../../../data-sources/learn-scripts/loader.js";
 import { SCENARIO_FILES } from "./generate-docs.js";
 import { SCENARIO_DOCS_DIR, compareScenarioDocs } from "./docs-io.js";
 
@@ -41,4 +42,32 @@ describe("scenario docs", () => {
       expect(prose.filter((line) => QUOTED_FIGURE.test(line))).toEqual([]);
     });
   }
+
+  // The app shows the script's title: each doc's heading repeats it verbatim.
+  const scripts = loadScenarioScripts();
+  for (const { file, number, scriptId } of SCENARIO_FILES) {
+    it(`${file} heading is "Scenario ${number}: " plus the script title`, () => {
+      const doc = readFileSync(path.join(SCENARIO_DOCS_DIR, file), "utf-8");
+      const script = scripts.find((s) => s.id === scriptId);
+      expect(doc.split("\n")[0]).toBe(`# Scenario ${number}: ${script?.title}`);
+    });
+  }
+
+  it("all-scenarios.md contents and the README table use the script titles", () => {
+    const all = readFileSync(
+      path.join(SCENARIO_DOCS_DIR, "all-scenarios.md"),
+      "utf-8",
+    );
+    const readme = readFileSync(
+      path.join(SCENARIO_DOCS_DIR, "README.md"),
+      "utf-8",
+    );
+    for (const { file, number, scriptId } of SCENARIO_FILES) {
+      const title = scripts.find((s) => s.id === scriptId)?.title;
+      expect(all).toContain(
+        `${number}. [Scenario ${number}: ${title}](#scenario-${number})`,
+      );
+      expect(readme).toContain(`| ${number} | [${title}](${file}) |`);
+    }
+  });
 });

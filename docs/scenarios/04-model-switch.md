@@ -1,4 +1,4 @@
-# Scenario 4: Changing the Model Mid-Session
+# Scenario 4: Model Switch Mid-Session
 
 **Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
 

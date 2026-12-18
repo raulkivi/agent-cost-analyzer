@@ -1,4 +1,4 @@
-# Scenario 3: Context Compaction/Summarization
+# Scenario 3: Context Compaction Mid-Session
 
 **Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
 

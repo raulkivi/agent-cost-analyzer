@@ -14,7 +14,7 @@
       "userMessage": "Let's add pagination to the search results endpoint.",
       "assistantResponse": "Sure, looking at the search endpoint now.",
       "toolCalls": [],
-      "explanation": "Normal first turn: writes the static prefix plus this turn's own content. The session opts into the optional long-lived cache breakpoint instead of the short default, which costs a higher write rate but survives much longer idle gaps.",
+      "explanation": "Normal first turn: writes the static prefix plus this turn's own content. On a Claude Code subscription the main conversation requests the 1-hour cache lifetime by default; API-key use and subagents get the 5-minute lifetime. The 1-hour write costs a higher rate but survives much longer idle gaps.",
       "newContent": {
         "userTokens": 400,
         "toolResultTokens": 0,
@@ -32,7 +32,7 @@
       "userMessage": "Use cursor-based pagination, not offset-based.",
       "assistantResponse": "Got it, planning cursor-based pagination.",
       "toolCalls": [],
-      "explanation": "Normal turn; reads and extends the cache from the first turn. Reads cost the same whichever breakpoint wrote them.",
+      "explanation": "Normal turn; reads and extends the cache from the first turn. Reads cost the same whichever lifetime wrote them.",
       "newContent": {
         "userTokens": 150,
         "toolResultTokens": 0,
@@ -55,7 +55,7 @@
           "argsSummary": "offset usage across src/search"
         }
       ],
-      "explanation": "Explores the code with a couple of tool calls; the cache keeps building under the long-lived breakpoint.",
+      "explanation": "Explores the code with a couple of tool calls; the cache keeps building under the 1-hour lifetime.",
       "newContent": {
         "userTokens": 100,
         "toolResultTokens": 300,
@@ -120,7 +120,7 @@
       "userMessage": "That's all for this part, looks good.",
       "assistantResponse": "Glad it's working — the cache is healthy at this point.",
       "toolCalls": [],
-      "explanation": "Normal follow-up turn. The user then steps away for a break longer than the short default lifetime, but within the long-lived one.",
+      "explanation": "Normal follow-up turn. The user then steps away for a break longer than the 5-minute lifetime that API-key use and subagents get, but within the 1-hour one.",
       "newContent": {
         "userTokens": 120,
         "toolResultTokens": 0,
@@ -134,7 +134,7 @@
       "userMessage": "Ok, next let's add rate limiting to the same endpoint.",
       "assistantResponse": "Sure — picking this back up and looking at rate limiting for the endpoint.",
       "toolCalls": [],
-      "explanation": "No cache miss. The same break that expires a default-lifetime cache leaves this one valid, so the turn reads the whole cache like any normal turn.",
+      "explanation": "No cache miss. The same break that expires a 5-minute cache leaves this one valid, so the turn reads the whole cache like any normal turn.",
       "idleMinutesBefore": 8,
       "newContent": {
         "userTokens": 130,
@@ -163,7 +163,7 @@
       "userMessage": "Perfect, thanks.",
       "assistantResponse": "You're welcome!",
       "toolCalls": [],
-      "explanation": "Normal turn. The higher write rate is paid on every write, not just the risky one; it pays off only when an idle gap actually exceeds the short default lifetime.",
+      "explanation": "Normal turn. The higher write rate is paid on every write, not just the risky one; it pays off only when an idle gap actually exceeds 5 minutes.",
       "newContent": {
         "userTokens": 90,
         "toolResultTokens": 0,
