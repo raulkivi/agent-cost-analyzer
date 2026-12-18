@@ -257,9 +257,21 @@
       "confidence": "unknown"
     },
     {
-      "text": "An effort change can invalidate the message cache on any model. On Claude Sonnet 5 and earlier models that support effort, it can invalidate the tools and system caches too.",
+      "text": "An effort change can invalidate the message cache on any model. On Claude Opus 5, Claude Sonnet 5, Claude Fable 5, Claude Mythos 5 and earlier models that support effort, it can invalidate the tools and system caches too.",
       "confidence": "documented",
       "sourceIds": ["anthropic-thinking-caching", "anthropic-pc-effort"]
+    },
+    {
+      "text": "On Claude Opus 4.5 and later Opus models, Claude Sonnet 4.6 and later Sonnet models, Claude Haiku 5.5 and every Claude Fable and Claude Mythos model, earlier thinking blocks are preserved by default when non-tool-result user content is added, so the cache stays valid. On other models (in this profile Claude Haiku 4.5 and Claude Sonnet 4), adding that content invalidates the cache and strips all earlier thinking blocks from context.",
+      "confidence": "documented",
+      "sourceIds": [
+        "anthropic-pc-thinking-preserved",
+        "anthropic-pc-thinking-stripped"
+      ]
+    },
+    {
+      "text": "Whether Copilot enables thinking and passes earlier thinking blocks back isn't documented. The simulation applies neither half of the thinking-block rule: it carries no reasoning tokens into later prompts and doesn't invalidate the cache when a new user message follows thinking, on any model.",
+      "confidence": "unknown"
     },
     {
       "text": "On Claude Fable 5.2, Fable 5.1, Opus 5.5, Opus 4.8, Sonnet 5.5 and Haiku 5.5, a system instruction added partway through a conversation keeps the system and message caches. This isn't available on Claude Sonnet 5. Anthropic doesn't list Claude Haiku 4.5, Sonnet 4.6 or Sonnet 4.",
@@ -279,6 +291,14 @@
       "text": "Claude Code harness only (rule register owner decision 7): changing effort keeps the cache on Fable 5.1 and later (Fable 5.2 included), Opus 5.5, Sonnet 5.5 and Haiku 5.5 with an API key or a Claude subscription, but not on Amazon Bedrock, Google Cloud's Agent Platform, a Claude apps gateway, with CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS set or under an organization HIPAA configuration. The VS Code and Copilot harnesses follow the API rule.",
       "confidence": "documented",
       "sourceIds": ["claude-code-effort", "claude-code-effort-exceptions"]
+    },
+    {
+      "text": "Claude Code harness only: after /compact or automatic compaction, Claude Code rebuilds the project-context cache (CLAUDE.md, auto memory, unscoped rules) even if those files are unchanged, because that layer is cached together with the conversation; the system prompt is read from the cache while the conversation's prompt is current. The simulation has no separate project-context layer: compaction invalidates from the messages layer on every harness and the tools and system layers stay cached, so where the static prefix holds project context, the turn after compaction writes less than Claude Code would.",
+      "confidence": "documented",
+      "sourceIds": [
+        "claude-code-compaction-project-context",
+        "claude-code-compaction-system-prompt"
+      ]
     },
     {
       "text": "On Claude Haiku 5.5 the long-context tier applies to prompts over 100,000 tokens, and cache reads and writes count toward the prompt length.",
@@ -477,6 +497,20 @@
       "checkedAt": "2026-12-18"
     },
     {
+      "id": "anthropic-pc-thinking-preserved",
+      "title": "Anthropic: Prompt caching, caching with thinking blocks (preserved)",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#caching-with-thinking-blocks",
+      "quote": "On Claude Opus 4.5 and later Opus models, Claude Sonnet 4.6 and later Sonnet models, Claude Haiku 5.5, and every Claude Fable and Claude Mythos model, thinking blocks are preserved by default even when non-tool-result user content is added, so the cache remains valid.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "anthropic-pc-thinking-stripped",
+      "title": "Anthropic: Prompt caching, caching with thinking blocks (stripped)",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching#caching-with-thinking-blocks",
+      "quote": "On other models, adding non-tool-result user content invalidates the cache and strips all previous thinking blocks from context.",
+      "checkedAt": "2026-12-18"
+    },
+    {
       "id": "anthropic-thinking-billing",
       "title": "Anthropic: Building with extended thinking (billing)",
       "url": "https://platform.claude.com/docs/en/build-with-claude/thinking",
@@ -523,6 +557,20 @@
       "title": "Claude Code: Prompt caching, changing effort level (exceptions)",
       "url": "https://code.claude.com/docs/en/prompt-caching#changing-effort-level",
       "quote": "On Amazon Bedrock, Google Cloud's Agent Platform, or a Claude apps gateway, or when you set `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS` or your organization has a HIPAA configuration, it works as on most models.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "claude-code-compaction-project-context",
+      "title": "Claude Code: Prompt caching, compacting the conversation (project context)",
+      "url": "https://code.claude.com/docs/en/prompt-caching#compacting-the-conversation",
+      "quote": "Project context: Claude Code reloads this layer from disk. It's cached together with the conversation, so after `/compact` or automatic compaction its cache is rebuilt even if its files are unchanged.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "claude-code-compaction-system-prompt",
+      "title": "Claude Code: Prompt caching, compacting the conversation (system prompt)",
+      "url": "https://code.claude.com/docs/en/prompt-caching#compacting-the-conversation",
+      "quote": "System prompt: when the conversation's prompt is current, the next request reads this layer from the cache. If that prompt is out of date, such as after you resume the conversation, Claude Code switches to the current prompt and the next request rebuilds this layer's cache once.",
       "checkedAt": "2026-12-18"
     }
   ]

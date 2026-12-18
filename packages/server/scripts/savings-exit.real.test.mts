@@ -46,6 +46,7 @@ import type { ApiService } from "../src/services/api/api-service.js";
 import { InMemoryAppSettingsStore } from "../src/test-support/in-memory-app-settings-store.js";
 import { FIXTURE_VENDOR_PROFILES_DIR } from "../src/test-support/vendor-profiles-dir.js";
 import { activeBranchOf, countedBreakCost, idleBreaksOf, loadBundledTables, parseJsonl, piBranchesOf, piUnusedToolRowOf, requestsOf, toolSessionFactsOf, unusedToolRowOf, type OracleIdleBreak, type PiBranchFacts, type ToolSessionFacts } from "./savings-oracle.mjs";
+import { changedPaths, formatChanges, redactChanges, type Fingerprint } from "./settings-fingerprint.mjs";
 
 const REAL_DATA = process.env.REAL_DATA === "1";
 const HOME = homedir();
@@ -117,18 +118,18 @@ function listFiles(dir: string): string[] {
 // Content hashes of the settings the app, Claude Code and VS Code read, plus the
 // app's own config folder (which holds D15's active-provider choice); name, size
 // and mtime of the session logs that were stable when the run began.
-function fingerprint(settingsFiles: string[], configDirs: string[], stableLogs: string[]): string {
-  const lines: string[] = [];
-  for (const file of settingsFiles) lines.push(`${file}|${existsSync(file) ? sha256(file) : "absent"}`);
+function fingerprint(settingsFiles: string[], configDirs: string[], stableLogs: string[]): Fingerprint {
+  const out = new Map<string, string>();
+  for (const file of settingsFiles) out.set(file, existsSync(file) ? sha256(file) : "absent");
   for (const dir of configDirs) {
-    lines.push(`${dir}|${isDir(dir) ? "present" : "absent"}`);
-    for (const file of listFiles(dir)) lines.push(`${file}|${sha256(file)}`);
+    out.set(dir, isDir(dir) ? "present" : "absent");
+    for (const file of listFiles(dir)) out.set(file, sha256(file));
   }
   for (const file of stableLogs) {
     const s = statSync(file);
-    lines.push(`${file}|${s.size}|${s.mtimeMs}`);
+    out.set(file, `${s.size}|${s.mtimeMs}`);
   }
-  return lines.join("\n");
+  return out;
 }
 
 // ---- the stable view of ~/.claude/projects the products read ----------------
@@ -436,7 +437,7 @@ const say = (line: string) => {
   let piTool: ToolAnswer;
   const piBranches: PiBranch[] = [];
   let piWindow: PiBranch[] = [];
-  let before = "";
+  let before: Fingerprint = new Map();
   let stableLogs: string[] = [];
   let tmpRoot = "";
   const editions: Edition[] = [];
@@ -900,10 +901,9 @@ const say = (line: string) => {
   });
 
   it("changed no setting and no file", () => {
-    const after = fingerprint(settingsFiles, configDirs, stableLogs);
-    const changed = before.split("\n").filter((line, i) => line !== after.split("\n")[i]);
-    expect(after === before, `files changed: ${changed.map((l) => path.basename(l.split("|")[0]!)).join(", ")}`).toBe(true);
-    const files = before.split("\n").length;
+    const changes = redactChanges(changedPaths(before, fingerprint(settingsFiles, configDirs, stableLogs)));
+    expect(changes, `settings or logs changed: ${formatChanges(changes)}`).toEqual([]);
+    const files = before.size;
     say("");
     say(`Read-only: ${files} fingerprints (settings and config files by content hash, ${stableLogs.length} session logs by size and mtime) identical before and after`);
     say(`  pi (V27): ${piView.targets.length} stable session files by name, size and mtime; ~/.pi/agent settings.json, models.json, models-store.json, mcp.json and the system-prompt log (when no pi is appending to it) by content hash`);

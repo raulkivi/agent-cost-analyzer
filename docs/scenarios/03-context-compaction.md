@@ -26,6 +26,17 @@ What this does to tokens/cache/AI Credits:
   eventually re-writes) far fewer cached tokens — cutting the steady per-turn AI Credits
   growth at the price of losing verbatim detail from the compacted turns.
 
+**Claude Code caveat:** Claude Code caches its project context (`CLAUDE.md`,
+auto memory, unscoped rules) together with the conversation, not with the
+system prompt. After `/compact` or automatic compaction it rebuilds that cache
+even when the files are unchanged, while the system prompt and tools still hit
+as long as the conversation's prompt is current
+([Claude Code: compacting the conversation](https://code.claude.com/docs/en/prompt-caching#compacting-the-conversation)).
+The Learn simulator has no separate project-context layer: on every harness it
+keeps the whole static prefix cached after compaction, so on Claude Code the
+turn after compaction writes more than the table shows, by the size of the
+project context.
+
 <!-- scenarios:generated:start -->
 Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
@@ -64,10 +75,10 @@ xychart-beta
 ```
 <!-- scenarios:generated:end -->
 
-**Sources** (checked 2026-11-03):
+**Sources** (checked 2026-11-03; Claude Code compaction re-checked 2026-12-18):
 
 - [Claude Code: manage context within a session](https://code.claude.com/docs/en/sessions#manage-context-within-a-session): `/compact` replaces history with a summary
-- [Claude Code: compacting the conversation](https://code.claude.com/docs/en/prompt-caching#compacting-the-conversation): the compaction request reads the warm prefix from cache
+- [Claude Code: compacting the conversation](https://code.claude.com/docs/en/prompt-caching#compacting-the-conversation): the compaction request reads the warm prefix from cache; the project-context cache is rebuilt after compaction
 - [Anthropic: on-demand compaction](https://platform.claude.com/docs/en/build-with-claude/compaction-on-demand): API compaction; the summary replaces the messages
 - [VS Code: compact conversation context](https://code.visualstudio.com/docs/agents/run/sessions/manage-sessions#compact-conversation-context): VS Code automatic compaction and `/compact`
 

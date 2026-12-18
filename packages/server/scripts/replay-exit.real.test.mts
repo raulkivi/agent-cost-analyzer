@@ -73,6 +73,7 @@ import { InMemoryAppSettingsStore } from "../src/test-support/in-memory-app-sett
 import { FIXTURE_VENDOR_PROFILES_DIR } from "../src/test-support/vendor-profiles-dir.js";
 import { buildClaudeCodeView, createViewDir } from "./claude-code-view.mjs";
 import { compareLogs, statLogs, type LogStat } from "./log-write-check.mjs";
+import { changedPaths, formatChanges, redactChanges, type Fingerprint } from "./settings-fingerprint.mjs";
 import { idsHeldByOtherSessions, readRunFolder } from "./claude-subagent-runs-oracle.mjs";
 import {
   agentHostSessionOf,
@@ -143,14 +144,14 @@ function listFiles(dir: string): string[] {
   return out;
 }
 
-function fingerprint(settingsFiles: string[], configDirs: string[]): string {
-  const lines: string[] = [];
-  for (const file of settingsFiles) lines.push(`${file}|${existsSync(file) ? sha256(file) : "absent"}`);
+function fingerprint(settingsFiles: string[], configDirs: string[]): Fingerprint {
+  const out = new Map<string, string>();
+  for (const file of settingsFiles) out.set(file, existsSync(file) ? sha256(file) : "absent");
   for (const dir of configDirs) {
-    lines.push(`${dir}|${isDir(dir) ? "present" : "absent"}`);
-    for (const file of listFiles(dir)) lines.push(`${file}|${sha256(file)}`);
+    out.set(dir, isDir(dir) ? "present" : "absent");
+    for (const file of listFiles(dir)) out.set(file, sha256(file));
   }
-  return lines.join("\n");
+  return out;
 }
 
 // ---- the candidates, read by the oracle ------------------------------------------
@@ -396,7 +397,7 @@ const say = (line: string) => {
   const tables = loadBundledTables(path.join(FIXTURE_VENDOR_PROFILES_DIR, ".."));
 
   let view: ClaudeView;
-  let before = "";
+  let before: Fingerprint = new Map();
   let logsBefore = new Map<string, LogStat>();
   const logs: string[] = [];
   const sampled: Sampled[] = [];
@@ -792,10 +793,11 @@ const say = (line: string) => {
     // was written by its own session (log-write-check.mts); a vanished log, or a change
     // with an older write time, would be a write by this check. Settings never change.
     const report = compareLogs(logsBefore, statLogs(logs), startedAt);
-    const settingsChanged = fingerprint(settingsFiles, configDirs) !== before;
+    const settingsChanges = redactChanges(changedPaths(before, fingerprint(settingsFiles, configDirs)));
+    const settings = settingsChanges.length === 0 ? "unchanged" : `CHANGED: ${formatChanges(settingsChanges)}`;
     say("");
-    say(`Read-only: ${logsBefore.size} raw logs by size and mtime: ${report.unchanged} unchanged, ${report.writtenDuringRun} written by their own session during the run, ${report.violations.length} changed or vanished without such a write time; settings and the app's config dir by content hash ${settingsChanged ? "CHANGED" : "unchanged"}: ${report.violations.length === 0 && !settingsChanged ? "PASS" : "FAIL"}`);
+    say(`Read-only: ${logsBefore.size} raw logs by size and mtime: ${report.unchanged} unchanged, ${report.writtenDuringRun} written by their own session during the run, ${report.violations.length} changed or vanished without such a write time; settings and the app's config dir by content hash ${settings}: ${report.violations.length === 0 && settingsChanges.length === 0 ? "PASS" : "FAIL"}`);
     expect(report.violations).toEqual([]);
-    expect(settingsChanged, "settings changed during the run").toBe(false);
+    expect(settingsChanges, `settings changed: ${formatChanges(settingsChanges)}`).toEqual([]);
   });
 });

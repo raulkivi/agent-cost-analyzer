@@ -371,3 +371,139 @@ describe("bundled vendor profiles (step 13.2)", () => {
     }
   });
 });
+
+// Re-check 2026-12-18 (docs/learn-rule-register.md): documented behaviors the
+// simulator can't express without a new layer or change kind are recorded as
+// sourced assumptions, and the rules they would touch stay as they were.
+describe("vendor behaviors recorded but not simulated (re-check 2026-12-18)", () => {
+  const profile = (vendorId: string) =>
+    profiles.find((p) => p.vendorId === vendorId)!;
+  const ruleFor = (vendorId: string, change: string) =>
+    profile(vendorId).invalidation.find((rule) => rule.change === change);
+  const quoteOf = (vendorId: string, sourceId: string) =>
+    profile(vendorId).sources.find((s) => s.id === sourceId)?.quote;
+  const assumptionCiting = (vendorId: string, sourceId: string) =>
+    profile(vendorId).assumptions.find((a) => a.sourceIds?.includes(sourceId));
+
+  // OpenAI bills top-level instructions uncached on GPT-6.2 and later, so an
+  // "invalidates nothing" rule on a cached system layer would match no real
+  // request; Copilot's placement of its instructions isn't documented.
+  it("records OpenAI's GPT-6.2 top-level instructions without changing the system rule", () => {
+    expect(quoteOf("openai", "openai-pc-instructions-after-input")).toContain(
+      "Models starting with GPT-6.2, including Astra and Sol, append these instructions after `input`",
+    );
+    expect(quoteOf("openai", "openai-pc-instructions-uncached")).toContain(
+      "at the uncached input-token rate on every request",
+    );
+    const documented = assumptionCiting(
+      "openai",
+      "openai-pc-instructions-after-input",
+    );
+    expect(documented?.confidence).toBe("documented");
+    expect(documented?.sourceIds).toContain("openai-pc-instructions-uncached");
+    for (const name of ["GPT-6.2 Astra", "GPT-6.2 Sol", "GPT-6.3 Astra"]) {
+      expect(documented?.text).toContain(name);
+    }
+    expect(documented?.text).not.toMatch(/GPT-6\.1|GPT-6 /);
+    expect(
+      profile("openai").assumptions.some(
+        (a) =>
+          a.confidence === "unknown" &&
+          a.text.includes("top-level `instructions`") &&
+          a.text.includes("Copilot"),
+      ),
+    ).toBe(true);
+    expect(ruleFor("openai", "system-changed")).toMatchObject({
+      invalidatesFrom: "system",
+      confidence: "inferred",
+    });
+  });
+
+  it("records OpenAI's configuration_update and keeps the effort rule unknown", () => {
+    expect(quoteOf("openai", "openai-pc-configuration-update")).toContain(
+      "On supported GPT-6 and later models, append a `configuration_update` input item",
+    );
+    const effort = assumptionCiting("openai", "openai-pc-configuration-update");
+    expect(effort?.confidence).toBe("documented");
+    expect(effort?.text).toContain("configuration_update");
+    expect(ruleFor("openai", "thinking-changed")?.invalidatesFrom).toBe(
+      "unknown",
+    );
+  });
+
+  it("cites OpenAI's 0.05x cache-read list for the five models it names", () => {
+    const sourceId = "openai-pc-cache-read-rate";
+    expect(quoteOf("openai", sourceId)).toContain(
+      "0.05× on GPT-6.3 Astra, GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Sol, and GPT-6.1 Terra",
+    );
+    expect(assumptionCiting("openai", sourceId)?.confidence).toBe(
+      "documented",
+    );
+    const named = [
+      "gpt-6.3-astra",
+      "gpt-6.2-astra",
+      "gpt-6.2-sol",
+      "gpt-6.1-sol",
+      "gpt-6.1-terra",
+    ];
+    for (const model of profile("openai").models) {
+      expect(model.sourceIds.includes(sourceId), model.modelId).toBe(
+        named.includes(model.modelId),
+      );
+      if (!named.includes(model.modelId)) continue;
+      // GitHub's cached price already carries the ratio; no price changes.
+      for (const tier of model.tiers) {
+        expect(tier.cachedInputUsdPerM / tier.inputUsdPerM, model.modelId)
+          .toBeCloseTo(0.05, 10);
+      }
+    }
+  });
+
+  it("names the models whose effort change can reach Anthropic's tool and system caches", () => {
+    const effort = assumptionCiting("anthropic", "anthropic-pc-effort");
+    expect(effort?.text).toContain(
+      "Claude Opus 5, Claude Sonnet 5, Claude Fable 5, Claude Mythos 5 and earlier models that support effort",
+    );
+  });
+
+  // No script event or replay change is "non-tool-result user content after
+  // thinking", so the documented split is an assumption, not a rule.
+  it("records Anthropic's thinking-block preservation per model", () => {
+    expect(quoteOf("anthropic", "anthropic-pc-thinking-preserved")).toContain(
+      "thinking blocks are preserved by default even when non-tool-result user content is added, so the cache remains valid",
+    );
+    expect(quoteOf("anthropic", "anthropic-pc-thinking-stripped")).toContain(
+      "adding non-tool-result user content invalidates the cache and strips all previous thinking blocks from context",
+    );
+    const preserved = assumptionCiting(
+      "anthropic",
+      "anthropic-pc-thinking-preserved",
+    );
+    expect(preserved?.confidence).toBe("documented");
+    expect(preserved?.sourceIds).toContain("anthropic-pc-thinking-stripped");
+    expect(preserved?.text).toContain("Claude Haiku 4.5 and Claude Sonnet 4");
+  });
+
+  // Claude Code caches CLAUDE.md and memory with the conversation; the
+  // simulator's static prefix has no such part, so compaction stays a
+  // messages-layer invalidation for every harness.
+  it("records Claude Code's project-context rebuild after compaction", () => {
+    expect(
+      quoteOf("anthropic", "claude-code-compaction-project-context"),
+    ).toContain(
+      "after `/compact` or automatic compaction its cache is rebuilt even if its files are unchanged",
+    );
+    expect(quoteOf("anthropic", "claude-code-compaction-system-prompt")).toContain(
+      "when the conversation's prompt is current, the next request reads this layer from the cache",
+    );
+    const compaction = assumptionCiting(
+      "anthropic",
+      "claude-code-compaction-project-context",
+    );
+    expect(compaction?.confidence).toBe("documented");
+    expect(compaction?.text).toMatch(/^Claude Code harness only/);
+    expect(compaction?.sourceIds).toContain(
+      "claude-code-compaction-system-prompt",
+    );
+  });
+});

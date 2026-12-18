@@ -78,6 +78,7 @@ import {
 import { agentHostCatalogIdOf, agentHostCatalogSessions, type AgentHostStoreTurn } from "./cost-by-project-oracle.mjs";
 import { parseJsonl } from "./savings-oracle.mjs";
 import { classifySubagentFileName, summarizeSession } from "./subagent-spend-lib.mjs";
+import { changedPaths, formatChanges, redactChanges, type Fingerprint } from "./settings-fingerprint.mjs";
 
 const REAL_DATA = process.env.REAL_DATA === "1";
 const HOME = homedir();
@@ -396,14 +397,14 @@ function listFiles(dir: string): string[] {
 
 // The settings folder by content; the Copilot logs by size and time (a live
 // VS Code may write elsewhere in the same trees, so only stable files count).
-function fingerprint(settingsDir: string, stableFiles: readonly string[]): string {
-  const lines = [`${settingsDir}|${isDir(settingsDir) ? "present" : "absent"}`];
-  for (const file of listFiles(settingsDir)) lines.push(`${file}|${sha256(readFileSync(file))}`);
+function fingerprint(settingsDir: string, stableFiles: readonly string[]): Fingerprint {
+  const out = new Map<string, string>([[settingsDir, isDir(settingsDir) ? "present" : "absent"]]);
+  for (const file of listFiles(settingsDir)) out.set(file, sha256(readFileSync(file)));
   for (const file of stableFiles) {
     const s = statSync(file);
-    lines.push(`${file}|${s.size}|${s.mtimeMs}`);
+    out.set(file, `${s.size}|${s.mtimeMs}`);
   }
-  return lines.join("\n");
+  return out;
 }
 
 // ---- comparing an answer with the oracle -----------------------------------------------
@@ -449,7 +450,7 @@ const textOf = (value: unknown): string => JSON.stringify(value);
 
   let tmpRoot = "";
   let settingsDir = "";
-  let before = "";
+  let before: Fingerprint = new Map();
   let stableFiles: string[] = [];
   let view: LogView;
   let classic: ClassicRead;
@@ -606,8 +607,8 @@ const textOf = (value: unknown): string => JSON.stringify(value);
   });
 
   it("left the Copilot logs and the owner's settings folder untouched (read-only)", () => {
-    const after = fingerprint(ownerSettingsDir, stableFiles);
-    say(`read-only: ${stableFiles.length} stable log and store files and the app settings folder ${after === before ? "unchanged" : "CHANGED"}`);
-    expect(after === before, "a file changed").toBe(true);
+    const changes = redactChanges(changedPaths(before, fingerprint(ownerSettingsDir, stableFiles)));
+    say(`read-only: ${stableFiles.length} stable log and store files and the app settings folder ${changes.length === 0 ? "unchanged" : `CHANGED: ${formatChanges(changes)}`}`);
+    expect(changes, `files changed: ${formatChanges(changes)}`).toEqual([]);
   });
 });
