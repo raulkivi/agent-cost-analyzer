@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Learn: scenarios 13 and 19, which apply to Claude Code only, show a "Claude Code" tag on their row in the scenario list and in the open scenario's header.
 - A model its vendor retired now stays in the vendor profile with a retirement date per channel, so sessions that ran on it (for example Claude Fable 5, retired from Copilot on 2026-12-14) can be replayed again.
 
 ### Changed

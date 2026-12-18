@@ -31,6 +31,20 @@ describe("SessionList", () => {
     expect(screen.getByText("Sessions")).toBeInTheDocument();
   });
 
+  it("tags a scenario limited to one harness on its row, and no other row", () => {
+    const sessions = [
+      makeSession({ id: "s1", title: "Everywhere" }),
+      makeSession({ id: "s2", title: "Only here", onlyHarness: "claude-code" }),
+    ];
+    render(<SessionList mode="learn" sessions={sessions} selectedSessionId={null} onSelect={vi.fn()} />);
+
+    const tag = screen.getByTitle("Applies to Claude Code only");
+    expect(tag).toHaveTextContent("Claude Code");
+    expect(screen.getAllByTitle("Applies to Claude Code only")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Only here" })).toContainElement(tag);
+    expect(screen.getByRole("button", { name: "Everywhere" })).not.toHaveTextContent("Claude Code");
+  });
+
   it("renders a card per session with title and turn count", () => {
     const sessions = [makeSession({ id: "s1", title: "First" }), makeSession({ id: "s2", title: "Second" })];
     render(<SessionList mode="learn" sessions={sessions} selectedSessionId={null} onSelect={vi.fn()} />);

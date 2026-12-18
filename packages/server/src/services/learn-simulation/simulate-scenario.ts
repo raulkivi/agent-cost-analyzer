@@ -328,6 +328,7 @@ export function simulateScenario(
     ),
     usageDataAvailable: true,
     category: script.category,
+    ...(script.harnesses.length === 1 ? { onlyHarness: script.harnesses[0]! } : {}),
   };
 }
 

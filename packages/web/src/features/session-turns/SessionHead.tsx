@@ -5,6 +5,7 @@ import type { Session } from "@agent-cost-analyzer/domain";
 import { AiCreditsSparkline } from "../../charts/AiCreditsSparkline.js";
 import { ColumnChooser } from "../../components/ColumnChooser.js";
 import { Tag } from "../../components/ui/Tag.js";
+import { onlyHarnessTag } from "../../lib/harness-label.js";
 
 export interface SessionHeadProps {
   session: Session;
@@ -20,11 +21,13 @@ export interface SessionHeadProps {
 
 // The open session's title line: model, usage and AI Credits at a glance.
 export function SessionHead({ session, simulated, creditsKnown, controls, columnChooser, details }: SessionHeadProps) {
+  const harnessTag = onlyHarnessTag(session);
   return (
     <div className="session-head">
       <h3 className="truncate session-title">{session.title}</h3>
       <Tag variant="accent">{session.model}</Tag>
       {simulated && <Tag variant="outline">Simulated</Tag>}
+      {harnessTag && <Tag variant="outline" title={harnessTag.title}>{harnessTag.text}</Tag>}
       <Tag variant={session.usageDataAvailable ? "accent" : "outline"}>
         {session.usageDataAvailable ? "usage: known" : "usage: unavailable"}
       </Tag>
