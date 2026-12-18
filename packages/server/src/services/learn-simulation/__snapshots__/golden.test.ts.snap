@@ -377,10 +377,10 @@ exports[`golden simulations (scenario × vendor default model) > mcp-tool-search
 
 exports[`golden simulations (scenario × vendor default model) > mcp-tool-search on google 1`] = `
 "1 gemini-4-carbon miss uncached=3500 write=0 read=0 credits=2.0000
-2 gemini-4-carbon hit uncached=450 write=0 read=3500 credits=0.8500
-3 gemini-4-carbon hit uncached=330 write=0 read=3950 credits=1.0510
-4 gemini-4-carbon hit uncached=1030 write=0 read=4280 credits=1.0776
-5 gemini-4-carbon hit uncached=230 write=0 read=5310 credits=0.5382"
+2 gemini-4-carbon miss uncached=3950 write=0 read=0 credits=2.1800
+3 gemini-4-carbon miss uncached=4280 write=0 read=0 credits=2.5520
+4 gemini-4-carbon hit uncached=3080 write=0 read=2230 credits=1.8566
+5 gemini-4-carbon hit uncached=2280 write=0 read=3260 credits=1.3172"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > mcp-tool-search on openai 1`] = `
