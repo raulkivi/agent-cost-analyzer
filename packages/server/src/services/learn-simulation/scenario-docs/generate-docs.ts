@@ -1,9 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import type {
+  PriceBookEntry,
   ScenarioScript,
+  Source,
   VendorProfile,
 } from "@agent-cost-analyzer/domain";
+import { PROFILE_PRICE_CHANNEL } from "../../../data-sources/vendor-profiles/loader.js";
 import { simulateScenario } from "../simulate-scenario.js";
 import { renderSessionSection } from "./render-tables.js";
 
@@ -121,6 +124,13 @@ function asSection(doc: string, files: ScenarioFile[]): string {
   );
 }
 
+// The price book as the generator needs it: the versions and the sources
+// they cite. A PriceBookData from the price book source satisfies it.
+export interface PriceBookSnapshot {
+  versions: PriceBookEntry[];
+  sources: Source[];
+}
+
 export interface GenerateInput {
   // file name -> current content, for the 19 docs and all-scenarios.md
   docs: Record<string, string>;
@@ -129,6 +139,61 @@ export interface GenerateInput {
   // The reference model every doc is simulated on (D7).
   modelId: string;
   files?: ScenarioFile[];
+  priceBook: PriceBookSnapshot;
+}
+
+const PRICE_TABLE_SOURCE = "gh-pricing-table";
+const isPriceTableSource = (id: string): boolean =>
+  id === PRICE_TABLE_SOURCE || id.startsWith(`${PRICE_TABLE_SOURCE}-`);
+
+// The newest list version on the price channel for each model. Contract
+// versions are per-account and never the list price the docs quote.
+function newestListVersions(
+  book: PriceBookSnapshot,
+  modelIds: string[],
+): PriceBookEntry[] {
+  return modelIds.flatMap((modelId) => {
+    const newest = book.versions
+      .filter(
+        (v) =>
+          v.channel === PROFILE_PRICE_CHANNEL &&
+          v.modelId === modelId &&
+          v.kind !== "contract",
+      )
+      .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))
+      .at(-1);
+    return newest === undefined ? [] : [newest];
+  });
+}
+
+// The date the price table was checked for the models the docs quote. When
+// every version cites the generic table, that source's date is the table's;
+// otherwise the latest per-version table source among the versions is used.
+// The profile's sources are deliberately not consulted: they cover caching
+// rules, and a caching source checked later says nothing about prices.
+export function priceTableCheckedAt(
+  book: PriceBookSnapshot,
+  modelIds: string[],
+): string {
+  const used = newestListVersions(book, modelIds);
+  if (used.length === 0)
+    throw new Error(
+      `The price book has no ${PROFILE_PRICE_CHANNEL} price for ${modelIds.join(", ")}`,
+    );
+  const sourceIds = used.every((v) => v.sourceIds.includes(PRICE_TABLE_SOURCE))
+    ? [PRICE_TABLE_SOURCE]
+    : used.flatMap((v) => v.sourceIds.filter(isPriceTableSource));
+  const dates = sourceIds.map((id) => {
+    const source = book.sources.find((s) => s.id === id);
+    if (source === undefined)
+      throw new Error(`The price book does not describe source "${id}"`);
+    return source.checkedAt;
+  });
+  if (dates.length === 0)
+    throw new Error(
+      `The price book's versions for ${modelIds.join(", ")} cite no price table source`,
+    );
+  return dates.sort().at(-1)!;
 }
 
 export function generateScenarioDocs(
@@ -138,8 +203,11 @@ export function generateScenarioDocs(
   const model = input.profile.models.find((m) => m.modelId === input.modelId);
   if (model === undefined)
     throw new Error(`Model "${input.modelId}" is not in the profile`);
-  const checkedAt =
-    input.profile.sources.map((s) => s.checkedAt).sort()[0] ?? "unknown";
+  const priceModelIds = [
+    model.modelId,
+    ...(model.cheaperSiblingId === undefined ? [] : [model.cheaperSiblingId]),
+  ];
+  const checkedAt = priceTableCheckedAt(input.priceBook, priceModelIds);
 
   const out: Record<string, string> = {};
   for (const { file, scriptId } of files) {

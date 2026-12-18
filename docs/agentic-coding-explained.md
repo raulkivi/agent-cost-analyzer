@@ -722,7 +722,9 @@ turns' cached prefix, no matter how well-cached it was under the old model.
 What this does to tokens/cache/AI Credits:
 
 - **Full cache miss on the switch turn**: the entire prior conversation must be
-  resent to the new model as plain (uncached) input — none of the old model's
+  resent to the new model with no cache hit (the tables below show it as uncached
+  input; the Learn simulator bills it as a fresh cache write where the vendor
+  charges for writes) — none of the old model's
   cache carries over, because caches aren't shared across models.
 - **Token counts can shift**: different models use different tokenizers, so the
   same text can require a different number of tokens under the new model.
@@ -785,13 +787,14 @@ uncached input/tool 0.005 AI Credits, reasoning/output 0.015 AI Credits per 1K t
 | 4 | Normal turn; uses one of the newly enabled tools | 800 | 4770 | 5570 | 110 | 400 | 130 | 160 | **6370** | **0.0143 AI Credits** |
 | 5 | Normal turn; cache continues building under the new toolset | 240 | 5570 | 5810 | 70 | 0 | 70 | 100 | **6050** | **0.0072 AI Credits** |
 
-Turn 3 (**0.0579 AI Credits**) is about 5x a normal turn — a real spike, but far
-smaller than the ~10x spike from a model switch (Section 11), because the model
-and its rates didn't change, only the cache. This is the general pattern:
+Turn 3 (**0.0579 AI Credits**) is about 5x a normal turn — a real spike, and it
+comes only from losing the cache, because the model and its rates didn't
+change. This is the general pattern:
 **model switches invalidate the cache *and* change the price per token**, while
 **tool/instruction changes invalidate the cache but keep the same price per
-token** — both use more AI Credits on the turn of the change, but a model switch
-usually hurts more.
+token** — both use more AI Credits on the turn of the change. A model switch adds
+a rate change on top of the cache loss, so which one costs more depends on the
+models involved.
 
 Claude Code differs when tool search defers the session's MCP tools, the default on supported models. It keeps the tool list from the conversation's first request for the whole conversation, so a server connecting or disconnecting mid-session doesn't disturb anything already cached, and a server that connects after the first request supplies its tools as deferred definitions that Claude loads on demand ([Claude Code: connecting or removing an MCP server](https://code.claude.com/docs/en/prompt-caching#connecting-or-removing-an-mcp-server)). The upfront-loading behavior above applies when tool search is off or unavailable.
 
@@ -1043,7 +1046,7 @@ on the model generation:
 |---|---|---|---|
 | **Anthropic** (Claude Opus/Sonnet/Haiku families) | **5 minutes**, refreshed for free on every cache hit | 1-hour TTL available; its cache write costs 2x base input (the 5-minute write costs 1.25x) | The clock starts at the **request** that reads/writes the entry, not the end of its response — a slow 4-minute response leaves only ~1 minute before the next call must land to keep the hit |
 | **OpenAI** (GPT-5.x / GPT-6 families) | Automatic caching for prompts of 1,024+ tokens. With `in_memory` retention, entries typically stay **5-10 minutes after last use, up to ~1 hour**. Organizations without zero data retention default to **24-hour** retention on models that support it (ZDR organizations default to `in_memory`) | GPT-5.6+ use `prompt_cache_options` (implicit by default, or explicit breakpoints) with a **30-minute default** TTL and an optional 12-hour TTL. These models also **charge for cache writes** (1.25x input at 30 minutes, 2.5x at 12 hours); earlier OpenAI models don't | Lifetime depends on model and retention mode; `in_memory` is the short case |
-| **Google** (Gemini 3.x/4) | **Implicit caching**, no guaranteed TTL; explicit context caching default TTL is **unknown** (not stated in Google's docs) | Explicit caching with any TTL | Google's guidance is to send similar-prefix requests "in a short amount of time". For Copilot, GitHub says it uses Google's Durable Caching, "held for up to 24 hours" |
+| **Google** (Gemini 3.x/4) | **Implicit caching**; Gemini 4 models support implicit caching only. Best-effort: Google keeps entries up to 24 hours in memory, and Gemini 4 may keep evicted prefixes in durable storage up to 12 hours, but no hit window is guaranteed | None on Gemini 4: implicit caching only | Gemini 4 Carbon, Hydrogen and Neon cache prompts of at least 4,096 input tokens, and every Gemini 4 request recomputes its last 2,050 tokens at the standard input rate. Order: thinking level, tools, system instruction, conversation, so a tools or thinking change invalidates from the tools on and a system change from the system instruction on. For Copilot, GitHub says it uses Google's Durable Caching, "held for up to 24 hours"; Copilot's table lists no cache-write charge |
 | **xAI (Grok)** | Documented, but no fixed TTL: entries "can be evicted at any time due to server load or restarts" | Routing hints (`x-grok-conv-id` / `prompt_cache_key`) improve retention | Treat as best-effort |
 | **Moonshot AI (Kimi), Microsoft (MAI-Code)** | Not publicly documented for Copilot | — | Treat as unknown/opaque |
 
@@ -1104,7 +1107,7 @@ sequenceDiagram
     Note over S: Turn 7 — cache size 5750, healthy
     U->>S: "Looks good, continue"
     Note over U: 🚬 Smoke break — 5+ minutes idle
-    Note over S: Provider-side TTL (5-10 min) lapses,<br/>cache entry for this prefix is evicted
+    Note over S: Provider-side TTL (5 min on Anthropic) lapses,<br/>cache entry for this prefix is evicted
     Note over S: Turn 8 — cache_read=0, uncached_input=5900,<br/>cache_write=6200 (full resend + rebuild)<br/>AI Credits ≈ 8-9x a normal turn
     U->>S: "Ok, next let's..."
     Note over S: Turn 9 — cache_read=6200, back to normal shape
@@ -1151,7 +1154,7 @@ pricing.
   (tools and system prompt stay cached); web-search/citation toggles
   invalidate the system prompt and conversation; a thinking-setting change
   always invalidates the conversation and, on some models, tools and system
-  too ([Anthropic: what invalidates the cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#what-invalidates-the-cache)). Extracted as standalone
+  too ([Anthropic: what invalidates the cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#what-invalidates-the-cache)). On Gemini 4, a thinking-level change or a tools change invalidates from the tools on, and a system-instruction change from the system instruction on ([Google: context caching, cache invalidators](https://aistudio.google.com/docs/caching#cache-invalidators)); Google documents no rule for images, model switches or `tool_choice`. Extracted as standalone
   docs: [scenarios/15-image-attachment-invalidation.md](scenarios/15-image-attachment-invalidation.md)
   and [scenarios/16-reasoning-budget-toggle.md](scenarios/16-reasoning-budget-toggle.md).
 - **Non-deterministic tool-call serialization** — Anthropic's own
@@ -1637,9 +1640,9 @@ later, by an idle gap that outlasts the *new* model's TTL, or a tool change
 can land right before the user steps away for a long break. When two triggers
 land close together in the same session, their AI Credits impact doesn't just
 add — it **compounds**, because the second invalidation re-pays whatever
-pricier state the first one already put in effect (e.g. a post-model-switch
-session's cache-expiry miss is billed at the new, pricier model's rates, not
-the original cheaper ones).
+pricier state the first one already put in effect (e.g. after a switch from a
+cheaper model to a more capable one, the cache-expiry miss is billed at the
+more capable model's rates, not the cheaper ones).
 
 > Extracted as a standalone doc: [scenarios/14-cascading-model-switch-then-ttl-lapse.md](scenarios/14-cascading-model-switch-then-ttl-lapse.md)
 > — a model switch (Section 11) immediately followed by a TTL lapse (Section

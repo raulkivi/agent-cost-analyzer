@@ -80,7 +80,7 @@
       "userMessage": "That's solid — turn extended thinking back off, we're done with the tricky part.",
       "assistantResponse": "Turning extended thinking back off.",
       "toolCalls": [],
-      "explanation": "Turning extended thinking back off invalidates the cache again, in the same way: any change to the thinking setting alters the request, in either direction. Toggling mid-task costs a full miss twice.",
+      "explanation": "Turning extended thinking back off invalidates the cache again, in the same way: any change to the thinking setting alters the request, in either direction. Toggling mid-task costs a conversation-cache miss twice.",
       "newContent": {
         "userTokens": 100,
         "toolResultTokens": 0,

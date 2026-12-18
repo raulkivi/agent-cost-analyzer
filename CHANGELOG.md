@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Learn scenario texts now match their tables. Scenario 14 starts on the cheaper model and switches to the more capable one at turn 3, as its text says (it switched to the cheaper one before); its figures change. Other explanations were corrected where they contradicted the table: scenario 1 no longer mentions image tokens, scenarios 4, 5 and 14 no longer call a cache miss "uncached" input, scenario 5 no longer says its spike is smaller than a model switch's, scenario 10 says the tool definitions are still read, scenario 11 says its turn carries the instructions-change tag, scenario 12 compares running totals at the same turn, and scenario 16 says a thinking toggle misses the conversation cache.
+
 ## [1.3.0] - 2026-12-18
 
 ### Added

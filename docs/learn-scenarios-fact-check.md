@@ -3,9 +3,9 @@
 **Last changed:** 2026-12-18 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Checked: 2026-11-03; re-checked 2026-12-18 (see
-[Re-check 2026-12-18](#re-check-2026-12-18)). Scope: the 18 Learn-mode
+[Re-check 2026-12-18](#re-check-2026-12-18)). Scope: the 19 Learn-mode
 scenarios: the fixtures in
-[`packages/server/fixtures/learn-scenarios/`](../packages/server/fixtures/learn-scenarios/),
+[`packages/server/fixtures/learn-scripts/`](../packages/server/fixtures/learn-scripts/),
 their docs in [`docs/scenarios/`](scenarios/README.md), and the sections of
 [agentic-coding-explained.md](agentic-coding-explained.md) they are taken
 from.

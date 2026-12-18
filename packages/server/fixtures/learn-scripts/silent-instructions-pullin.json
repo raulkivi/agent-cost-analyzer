@@ -52,7 +52,7 @@
           "argsSummary": "migrations/0042_export_jobs.sql"
         }
       ],
-      "explanation": "The first turn to touch a matching file type silently pulls in a path-scoped instruction block that earlier turns never loaded. Nothing in the user's message looks like a configuration change, but the block sits near the top of the prompt, so inserting it breaks the prefix match there and invalidates everything cached after it, including conversation that did not change. The turn carries no visible trigger, which is the danger: it looks ordinary yet costs far more.",
+      "explanation": "The first turn to touch a matching file type silently pulls in a path-scoped instruction block that earlier turns never loaded. Nothing in the user's message looks like a configuration change, but the block sits near the top of the prompt, so inserting it breaks the prefix match there and invalidates everything cached after it, including conversation that did not change. The user's message looks ordinary and nothing in it says a configuration changed, yet the turn is tagged as an instructions change and costs far more, which is the danger.",
       "newContent": {
         "userTokens": 120,
         "toolResultTokens": 150,

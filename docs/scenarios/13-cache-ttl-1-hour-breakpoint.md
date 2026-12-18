@@ -8,12 +8,15 @@ Anthropic's default cache lifetime is **5 minutes**, refreshed for free on
 every cache hit — but a **1-hour TTL** is available as an explicit
 breakpoint, whose cache write costs **2x** base input, more than the
 5-minute write. This scenario
-replays [Scenario 9](09-cache-ttl-smoke-break.md)'s exact 10-turn arc and the
-same 5+ minute smoke break between turns 7 and 8 — but this session pays the
+follows the shape of [Scenario 9](09-cache-ttl-smoke-break.md) (10 turns, a
+break between turns 7 and 8, here 8 minutes long) — but this session pays the
 1-hour-breakpoint premium on every cache write instead of the default rate.
+Claude Code already requests a 1-hour cache by default, so this scenario
+shows what the opt-in breakpoint costs and buys; whether Claude Code pays
+the 2x write premium for its own 1-hour cache is not established here.
 
 <!-- scenarios:generated:start -->
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|

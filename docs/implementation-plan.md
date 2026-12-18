@@ -1,6 +1,6 @@
 # Implementation Plan: Agent Cost Analyzer and AI Credits Analyzer
 
-**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-18 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 This plan sequences [architecture.md](architecture.md) into buildable phases.
 Phases 0-9.12 build the standalone app, **Agent Cost Analyzer** (every
@@ -1499,7 +1499,7 @@ numbers that the [Learn scenarios fact-check](learn-scenarios-fact-check.md)
 found wrong (R-01–R-04).
 
 **Deliverables** (steps 13.0–13.10 in the plan):
-- Vendor-neutral `ScenarioScript`s for the 18 scenarios, and sourced
+- Vendor-neutral `ScenarioScript`s for the 19 scenarios, and sourced
   `VendorProfile` data for every vendor and model in GitHub's Copilot price
   table.
 - A pure simulator in `services/learn-simulation/`: one `CacheModel`

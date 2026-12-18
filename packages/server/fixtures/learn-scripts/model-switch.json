@@ -42,7 +42,7 @@
       "userMessage": "Actually, switch to the more capable model for this next part.",
       "assistantResponse": "Switching models now and continuing with the full context.",
       "toolCalls": [],
-      "explanation": "Model switch: prompt caches are scoped per model, so the first model's cache is worthless to the new one. The whole prior history plus the new message is sent as uncached input and the new model writes its own first cache entry. The new model's prices apply from here on.",
+      "explanation": "Model switch: prompt caches are scoped per model, so the first model's cache is worthless to the new one. The whole prior history plus the new message gets no cache hit: it is billed as new input (a cache write where the vendor charges for one) and becomes the new model's first cache entry. The new model's prices apply from here on.",
       "newContent": {
         "userTokens": 150,
         "toolResultTokens": 0,

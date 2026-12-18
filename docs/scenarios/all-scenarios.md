@@ -42,6 +42,8 @@ appear in the running app, see [User Guide § Learn mode](../UserGuide.md#learn-
 
 ## Scenario 1: Cache Basics — An 8-Turn Session
 
+**Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
+
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#9-worked-example-a-multi-turn-session-showing-every-token-type), Section 9.
 
 The example below is an illustrative (not literal) 8-turn session for the task
@@ -57,12 +59,12 @@ so the *next* turn can read it back cheaply. That's why cache read isn't capped 
 a single write — it's capped by the running **cache size**, i.e. the sum of every
 write so far:
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | First turn: nothing is cached yet, so the whole prompt (instructions, tool definitions and this turn's content) is written to the cache. The file read and search results are small enough to count as ordinary input. | 4950 | 0 | 4950 | 0 | 0 | 0 | 300 | 250 | **5500** | **1.79** |
-| 2 | Everything cached so far is reused. A screenshot adds image tokens. The subagent runs in its own isolated session with its own cache; only its compact summary lands here as tool-result tokens. | 1350 | 4950 | 6300 | 0 | 800 | 0 | 200 | 180 | **6680** | **0.77** |
+| 2 | Everything cached so far is reused. The subagent runs in its own isolated session with its own cache; only its compact summary lands here as tool-result tokens. | 1350 | 4950 | 6300 | 0 | 800 | 0 | 200 | 180 | **6680** | **0.77** |
 | 3 | The conversation so far is read back from the cache, and this turn's new content is added so the next turn can reuse it. | 730 | 6300 | 7030 | 0 | 400 | 0 | 250 | 280 | **7560** | **0.78** |
 | 4 | Tool tokens spike because the test runner's terminal output is verbose. This is the most common source of unexpectedly expensive turns, and it is unrelated to cache behavior. | 2180 | 7030 | 9210 | 0 | 1800 | 0 | 150 | 300 | **9660** | **1.07** |
 | 5 | Debugging adds another tool-token spike from re-running tests and searching logs, though smaller than the first verbose run. | 1030 | 9210 | 10240 | 0 | 600 | 0 | 220 | 260 | **10720** | **0.83** |
@@ -77,7 +79,7 @@ Running totals by token type:
 | Cumulative through turn | What happens | Cache write | Cache read | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Session total** | **Running AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | First turn: nothing is cached yet, so the whole prompt (instructions, tool definitions and this turn's content) is written to the cache. The file read and search results are small enough to count as ordinary input. | 4950 | 0 | 0 | 0 | 0 | 300 | 250 | **5500** | **1.79** |
-| 2 | Everything cached so far is reused. A screenshot adds image tokens. The subagent runs in its own isolated session with its own cache; only its compact summary lands here as tool-result tokens. | 6300 | 4950 | 0 | 800 | 0 | 500 | 430 | **12180** | **2.55** |
+| 2 | Everything cached so far is reused. The subagent runs in its own isolated session with its own cache; only its compact summary lands here as tool-result tokens. | 6300 | 4950 | 0 | 800 | 0 | 500 | 430 | **12180** | **2.55** |
 | 3 | The conversation so far is read back from the cache, and this turn's new content is added so the next turn can reuse it. | 7030 | 11250 | 0 | 1200 | 0 | 750 | 710 | **19740** | **3.33** |
 | 4 | Tool tokens spike because the test runner's terminal output is verbose. This is the most common source of unexpectedly expensive turns, and it is unrelated to cache behavior. | 9210 | 18280 | 0 | 3000 | 0 | 900 | 1010 | **29400** | **4.40** |
 | 5 | Debugging adds another tool-token spike from re-running tests and searching logs, though smaller than the first verbose run. | 10240 | 27490 | 0 | 3600 | 0 | 1120 | 1270 | **40120** | **5.22** |
@@ -101,9 +103,8 @@ xychart-beta
 
 **Sources** (checked 2026-11-03):
 
-- [Anthropic: prompt caching pricing](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pricing): cache write 1.25x / read 0.1x base input
+- [Anthropic: prompt caching pricing](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#pricing): on Anthropic's API, cache write 1.25x / read 0.1x base input; GitHub's table for Sonnet 5.5 lists cached input at 0.05x
 - [Anthropic: prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching): prefix reuse, 5-minute lifetime
-- [Anthropic: vision, resolution and token cost](https://platform.claude.com/docs/en/build-with-claude/vision): image token cost
 - [OpenAI: reasoning (billed as output tokens)](https://developers.openai.com/api/docs/guides/reasoning): reasoning billed as output
 - [GitHub: Copilot models and pricing (AI credits, per-token prices)](https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing): Copilot bills per token in AI credits
 
@@ -124,7 +125,9 @@ its own system prompt, its own turns, and its own token usage, none of which is
 visible to (or paid for again by) the parent session. Only its final summary
 crosses back over, counted as tool tokens in the parent's turn 2 row.
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+The figures below differ from Section 9 of the main doc, which uses hand-picked illustrative rates.
+
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -175,6 +178,8 @@ Fact-check: see [learn-scenarios-fact-check.md](../learn-scenarios-fact-check.md
 
 ## Scenario 3: Context Compaction/Summarization
 
+**Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
+
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#10-how-context-compactionsummarization-affects-tokens-cache-and-ai-credits), Section 10.
 
 When a session's history grows close to the model's context-window limit, the
@@ -191,14 +196,15 @@ What this does to tokens/cache/AI Credits:
   tokens (and reasoning) are larger than usual.
 - **Cache invalidation from that point on**: the summary text is *new*, different
   content from the raw history it replaces — it doesn't byte-match the old cached
-  prefix. So the old cache entry becomes useless; a **new, smaller cache** starts
+  prefix. So the cached conversation becomes useless; only the static prefix (tools and
+  instructions) still hits, and a **new, smaller conversation cache** starts
   from the summary instead of the full raw transcript.
 - **Fewer AI Credits afterward**: because the new prefix (summary + new turns) is much
   smaller than the raw history it replaced, every subsequent turn reads (and
   eventually re-writes) far fewer cached tokens — cutting the steady per-turn AI Credits
   growth at the price of losing verbatim detail from the compacted turns.
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -249,6 +255,8 @@ Fact-check: see [learn-scenarios-fact-check.md](../learn-scenarios-fact-check.md
 
 ## Scenario 4: Changing the Model Mid-Session
 
+**Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
+
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#11-how-changing-the-model-mid-session-affects-tokens-cache-and-ai-credits), Section 11.
 
 Prompt caches are scoped **per model** (and often per model *version*/tokenizer).
@@ -259,8 +267,9 @@ turns' cached prefix, no matter how well-cached it was under the old model.
 What this does to tokens/cache/AI Credits:
 
 - **Full cache miss on the switch turn**: the entire prior conversation must be
-  resent to the new model as plain (uncached) input — none of the old model's
-  cache carries over, because caches aren't shared across models.
+  resent to the new model with no cache hit, billed as a fresh cache write where
+  the vendor charges for writes — none of the old model's cache carries over,
+  because caches aren't shared across models.
 - **Token counts can shift**: different models use different tokenizers, so the
   same text can require a different number of tokens under the new model.
 - **New rates apply immediately**: if the new model is pricier (or cheaper), every
@@ -272,13 +281,13 @@ What this does to tokens/cache/AI Credits:
 
 This example switches from a cheaper model (turns 1-2) to its pricier, more capable sibling (turns 3-5), each billed at its own real per-token prices:
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Model | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | Normal first turn on the starting model: writes the static prefix plus this turn's own content; nothing to read yet. | claude-haiku-5.5 | 3500 | 0 | 3500 | 0 | 0 | 0 | 150 | 150 | **3800** | **0.06** |
 | 2 | Normal turn that reuses and extends the starting model's cache. | claude-haiku-5.5 | 350 | 3500 | 3850 | 0 | 0 | 0 | 120 | 180 | **4150** | **0.02** |
-| 3 | Model switch: prompt caches are scoped per model, so the first model's cache is worthless to the new one. The whole prior history plus the new message is sent as uncached input and the new model writes its own first cache entry. The new model's prices apply from here on. | claude-sonnet-5.5 | 4180 | 0 | 4180 | 0 | 0 | 0 | 250 | 300 | **4730** | **1.59** |
+| 3 | Model switch: prompt caches are scoped per model, so the first model's cache is worthless to the new one. The whole prior history plus the new message gets no cache hit: it is billed as new input (a cache write where the vendor charges for one) and becomes the new model's first cache entry. The new model's prices apply from here on. | claude-sonnet-5.5 | 4180 | 0 | 4180 | 0 | 0 | 0 | 250 | 300 | **4730** | **1.59** |
 | 4 | Behaves like a normal, healthy cache-building turn again, now under the new model's cache and prices. | claude-sonnet-5.5 | 420 | 4180 | 4600 | 0 | 0 | 0 | 150 | 200 | **4950** | **0.50** |
 | 5 | The cache keeps growing normally under the new model, with no further disruption. | claude-sonnet-5.5 | 280 | 4600 | 4880 | 0 | 0 | 0 | 90 | 140 | **5110** | **0.35** |
 
@@ -290,7 +299,7 @@ Running totals by token type:
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | Normal first turn on the starting model: writes the static prefix plus this turn's own content; nothing to read yet. | 3500 | 0 | 0 | 0 | 0 | 150 | 150 | **3800** | **0.06** |
 | 2 | Normal turn that reuses and extends the starting model's cache. | 3850 | 3500 | 0 | 0 | 0 | 270 | 330 | **7950** | **0.08** |
-| 3 | Model switch: prompt caches are scoped per model, so the first model's cache is worthless to the new one. The whole prior history plus the new message is sent as uncached input and the new model writes its own first cache entry. The new model's prices apply from here on. | 8030 | 3500 | 0 | 0 | 0 | 520 | 630 | **12680** | **1.68** |
+| 3 | Model switch: prompt caches are scoped per model, so the first model's cache is worthless to the new one. The whole prior history plus the new message gets no cache hit: it is billed as new input (a cache write where the vendor charges for one) and becomes the new model's first cache entry. The new model's prices apply from here on. | 8030 | 3500 | 0 | 0 | 0 | 520 | 630 | **12680** | **1.68** |
 | 4 | Behaves like a normal, healthy cache-building turn again, now under the new model's cache and prices. | 8450 | 7680 | 0 | 0 | 0 | 670 | 830 | **17630** | **2.17** |
 | 5 | The cache keeps growing normally under the new model, with no further disruption. | 8730 | 12280 | 0 | 0 | 0 | 760 | 970 | **22740** | **2.52** |
 
@@ -345,13 +354,13 @@ What this does to tokens/cache/AI Credits:
 
 This example changes the enabled MCP tools starting at turn 3, with the same model and prices throughout:
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | Normal first turn: writes the static prefix, including the currently enabled toolset, plus this turn's own content. | 3500 | 0 | 3500 | 0 | 0 | 0 | 150 | 150 | **3800** | **1.18** |
 | 2 | Normal turn that reuses and extends the cache. | 450 | 3500 | 3950 | 0 | 100 | 0 | 120 | 180 | **4250** | **0.45** |
-| 3 | The tool definitions come first in the prompt, so changing the enabled toolset invalidates everything after them: the prior cache no longer matches and the whole history is resent uncached. Prices stay the same, so this spike is smaller than a model switch's. | 5780 | 0 | 5780 | 0 | 0 | 0 | 200 | 220 | **6200** | **1.86** |
+| 3 | The tool definitions come first in the prompt, so changing the enabled toolset invalidates everything after them: the prior cache no longer matches and the whole history gets no cache hit and is billed as new input (a cache write where the vendor charges for one). Prices stay the same, so the extra cost comes only from losing the cache. | 5780 | 0 | 5780 | 0 | 0 | 0 | 200 | 220 | **6200** | **1.86** |
 | 4 | Normal turn under the new toolset; it actually calls one of the newly enabled tools. | 730 | 5780 | 6510 | 0 | 400 | 0 | 130 | 160 | **6800** | **0.53** |
 | 5 | The cache continues building normally under the new toolset, with no further disruption. | 230 | 6510 | 6740 | 0 | 0 | 0 | 70 | 100 | **6910** | **0.29** |
 
@@ -363,7 +372,7 @@ Running totals by token type:
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | Normal first turn: writes the static prefix, including the currently enabled toolset, plus this turn's own content. | 3500 | 0 | 0 | 0 | 0 | 150 | 150 | **3800** | **1.18** |
 | 2 | Normal turn that reuses and extends the cache. | 3950 | 3500 | 0 | 100 | 0 | 270 | 330 | **8050** | **1.62** |
-| 3 | The tool definitions come first in the prompt, so changing the enabled toolset invalidates everything after them: the prior cache no longer matches and the whole history is resent uncached. Prices stay the same, so this spike is smaller than a model switch's. | 9730 | 3500 | 0 | 100 | 0 | 470 | 550 | **14250** | **3.49** |
+| 3 | The tool definitions come first in the prompt, so changing the enabled toolset invalidates everything after them: the prior cache no longer matches and the whole history gets no cache hit and is billed as new input (a cache write where the vendor charges for one). Prices stay the same, so the extra cost comes only from losing the cache. | 9730 | 3500 | 0 | 100 | 0 | 470 | 550 | **14250** | **3.49** |
 | 4 | Normal turn under the new toolset; it actually calls one of the newly enabled tools. | 10460 | 9280 | 0 | 500 | 0 | 600 | 710 | **21050** | **4.02** |
 | 5 | The cache continues building normally under the new toolset, with no further disruption. | 10690 | 15790 | 0 | 500 | 0 | 670 | 810 | **27960** | **4.31** |
 
@@ -428,7 +437,7 @@ Why use it:
   which is the key difference from compaction: `/clear` = full discard, no tax,
   no memory; compaction = partial discard, one-time tax, keeps the gist.
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -501,7 +510,7 @@ What this does to tokens/cache/AI Credits:
   on — a fresh branch starts from the rewind point, but still on top of the
   still-valid earlier cache.
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -588,7 +597,7 @@ intact as a live fallback (instead of `/rewind`'s all-or-nothing discard), or to
 **parallelize** work — e.g. handing one branch to a teammate or a background
 agent — from a context that's already warmed up.
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -639,18 +648,20 @@ Fact-check: see [learn-scenarios-fact-check.md](../learn-scenarios-fact-check.md
 
 ## Scenario 9: Cache TTL — A 5+ Minute Smoke Break
 
+**Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
+
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#172-10-turn-example-a-5-minute-smoke-break-between-turns-7-and-8), Section 17.2.
 
 The example below extends [Scenario 1](#scenario-1)'s style
 to 10 turns.
 Turns 1-7 happen back-to-back and build a healthy, growing cache. Then the user
-steps away for a **5+ minute smoke break** before turn 8 — long enough to exceed Anthropic's default 5-minute cache lifetime (see Section 17.1 of the main doc; other providers' caches can outlast it — OpenAI's in-memory caching keeps entries 5-10 minutes, and its 24-hour retention and Copilot's Gemini caching much longer).
+steps away for a **5+ minute smoke break** before turn 8 — long enough to exceed Anthropic's default 5-minute cache lifetime (see Section 17.1 of the main doc; other providers' caches can outlast it: GPT-5.6 and later keep entries 30 minutes, and Copilot's Gemini caching keeps them up to 24 hours, best-effort).
 
 > In the app's Claude Code harness this scenario's break is longer than an hour,
 > because Claude Code keeps its cache that long. The numbers below use the
 > 5-minute default.
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -711,22 +722,25 @@ Fact-check: see [learn-scenarios-fact-check.md](../learn-scenarios-fact-check.md
 
 ## Scenario 10: Editing Custom Instructions Mid-Session
 
+**Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
+
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#4-prompt--file-caching-and-how-it-saves-ai-credits), Section 4.
 
 Cache matching works on a **contiguous prefix**, built in a fixed order: tool definitions, then the system prompt, then the conversation ([Anthropic: what invalidates the cache](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#what-invalidates-the-cache)). The instructions live in the system prompt, right after the tool definitions. Editing
-`copilot-instructions.md` (or an `AGENTS.md`-style file) mid-session means the match breaks **at the system prompt** — so every prior conversation turn, though unchanged, can't match anymore either (only the tool definitions ahead of it can still be read from cache, and only if a cache breakpoint sits right after them), since prefix matching can't "skip over" the changed part and resume
-later. The result is a **full cache miss**: the next turn resends everything
-(new instructions + all prior history) uncached, then a brand-new cache builds
-from scratch. This is the same *mechanism* as [Scenario 5](#scenario-5)'s
-MCP-tool-change example, triggered one block later in the prefix: a tool change also invalidates the tool definitions, so it is always a total miss, while an instructions edit is a total miss unless the tool block is cached on its own.
+`copilot-instructions.md` (or an `AGENTS.md`-style file) mid-session means the match breaks **at the system prompt** — so every prior conversation turn, though unchanged, can't match anymore either (only the tool definitions ahead of it can still be read from cache; on Anthropic models only if a cache breakpoint caches them alone, and on Gemini 4 the implicit prefix match covers them), since prefix matching can't "skip over" the changed part and resume
+later. The result is a **near-total cache miss**: everything from the system prompt on
+(new instructions + all prior history) is resent and rewritten, and only the tool
+definitions ahead of it can still be read, then a brand-new cache builds
+from there. This is the same *mechanism* as [Scenario 5](#scenario-5)'s
+MCP-tool-change example, triggered one block later in the prefix: a tool change also invalidates the tool definitions, so it is always a total miss, while an instructions edit still reads the tool block.
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | Normal first turn: writes the static system prompt and instructions plus this turn's own content. | 4000 | 0 | 4000 | 0 | 0 | 0 | 150 | 150 | **4300** | **1.30** |
 | 2 | Normal turn: reads and extends the cache built by the first turn. | 300 | 4000 | 4300 | 0 | 100 | 0 | 120 | 180 | **4600** | **0.41** |
-| 3 | Editing the custom instructions file changes the system prompt, which sits right after the tool definitions. The match breaks there, and all earlier conversation, though unchanged, can no longer match either, because a prefix match cannot skip a changed block and resume later. Only the tool definitions ahead of the change can still be read, and only if a breakpoint caches them alone. A new cache is then written under the updated instructions. | 2930 | 1800 | 4730 | 0 | 0 | 0 | 200 | 220 | **5150** | **1.17** |
+| 3 | Editing the custom instructions file changes the system prompt, which sits right after the tool definitions. The match breaks there, and all earlier conversation, though unchanged, can no longer match either, because a prefix match cannot skip a changed block and resume later. Only the tool definitions ahead of the change can still be read from the cache (on Anthropic models only if a breakpoint caches them alone; on Gemini models the implicit prefix match covers them). A new cache is then written under the updated instructions. | 2930 | 1800 | 4730 | 0 | 0 | 0 | 200 | 220 | **5150** | **1.17** |
 | 4 | Normal turn on the post-edit baseline: the cache rebuilds under the updated instructions. | 580 | 4730 | 5310 | 0 | 300 | 0 | 140 | 170 | **5620** | **0.50** |
 | 5 | The cache keeps growing normally under the new instructions. | 230 | 5310 | 5540 | 0 | 0 | 0 | 60 | 90 | **5690** | **0.26** |
 
@@ -738,7 +752,7 @@ Running totals by token type:
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | Normal first turn: writes the static system prompt and instructions plus this turn's own content. | 4000 | 0 | 0 | 0 | 0 | 150 | 150 | **4300** | **1.30** |
 | 2 | Normal turn: reads and extends the cache built by the first turn. | 4300 | 4000 | 0 | 100 | 0 | 270 | 330 | **8900** | **1.71** |
-| 3 | Editing the custom instructions file changes the system prompt, which sits right after the tool definitions. The match breaks there, and all earlier conversation, though unchanged, can no longer match either, because a prefix match cannot skip a changed block and resume later. Only the tool definitions ahead of the change can still be read, and only if a breakpoint caches them alone. A new cache is then written under the updated instructions. | 7230 | 5800 | 0 | 100 | 0 | 470 | 550 | **14050** | **2.89** |
+| 3 | Editing the custom instructions file changes the system prompt, which sits right after the tool definitions. The match breaks there, and all earlier conversation, though unchanged, can no longer match either, because a prefix match cannot skip a changed block and resume later. Only the tool definitions ahead of the change can still be read from the cache (on Anthropic models only if a breakpoint caches them alone; on Gemini models the implicit prefix match covers them). A new cache is then written under the updated instructions. | 7230 | 5800 | 0 | 100 | 0 | 470 | 550 | **14050** | **2.89** |
 | 4 | Normal turn on the post-edit baseline: the cache rebuilds under the updated instructions. | 7810 | 10530 | 0 | 400 | 0 | 610 | 720 | **19670** | **3.39** |
 | 5 | The cache keeps growing normally under the new instructions. | 8040 | 15840 | 0 | 400 | 0 | 670 | 810 | **25360** | **3.65** |
 
@@ -769,6 +783,8 @@ Fact-check: see [learn-scenarios-fact-check.md](../learn-scenarios-fact-check.md
 
 ## Scenario 11: A New File Type Silently Changes the Prompt
 
+**Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
+
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#4-prompt--file-caching-and-how-it-saves-ai-credits), Section 4.
 
 Path-scoped `.instructions.md` files (`applyTo` globs) are included
@@ -784,17 +800,16 @@ none of that conversation actually changed.
 This is a **silent** trigger: nothing about the user's message looks like a
 deliberate config change (no explicit model/tool switch, no edited
 instructions file), so an AI Credits spike from simply opening a new kind of
-file can be genuinely surprising — and, unlike every other trigger in this
-series, it carries **no trigger tag** in the turns table, since nothing about
-the request itself was a recognized event.
+file can be genuinely surprising — and the user's message gives no hint of it, yet the turn is tagged as an
+instructions change and costs far more.
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | Normal first turn: writes the static system prompt and instructions plus this turn's own content. No path-scoped instruction file applies yet, because no matching file type has been touched. | 4000 | 0 | 4000 | 0 | 0 | 0 | 150 | 150 | **4300** | **1.30** |
 | 2 | Normal turn: reads and extends the cache built by the first turn. Still no matching file touched. | 300 | 4000 | 4300 | 0 | 100 | 0 | 120 | 180 | **4600** | **0.41** |
-| 3 | The first turn to touch a matching file type silently pulls in a path-scoped instruction block that earlier turns never loaded. Nothing in the user's message looks like a configuration change, but the block sits near the top of the prompt, so inserting it breaks the prefix match there and invalidates everything cached after it, including conversation that did not change. The turn carries no visible trigger, which is the danger: it looks ordinary yet costs far more. | 3350 | 1800 | 5150 | 0 | 150 | 0 | 210 | 200 | **5560** | **1.27** |
+| 3 | The first turn to touch a matching file type silently pulls in a path-scoped instruction block that earlier turns never loaded. Nothing in the user's message looks like a configuration change, but the block sits near the top of the prompt, so inserting it breaks the prefix match there and invalidates everything cached after it, including conversation that did not change. The user's message looks ordinary and nothing in it says a configuration changed, yet the turn is tagged as an instructions change and costs far more, which is the danger. | 3350 | 1800 | 5150 | 0 | 150 | 0 | 210 | 200 | **5560** | **1.27** |
 | 4 | Normal turn under the newly included instruction block: the cache rebuilds under the new prefix. | 460 | 5150 | 5610 | 0 | 200 | 0 | 130 | 160 | **5900** | **0.46** |
 | 5 | The cache keeps growing normally; nothing in the session ever flagged the earlier spike. | 220 | 5610 | 5830 | 0 | 0 | 0 | 70 | 100 | **6000** | **0.28** |
 
@@ -806,7 +821,7 @@ Running totals by token type:
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | Normal first turn: writes the static system prompt and instructions plus this turn's own content. No path-scoped instruction file applies yet, because no matching file type has been touched. | 4000 | 0 | 0 | 0 | 0 | 150 | 150 | **4300** | **1.30** |
 | 2 | Normal turn: reads and extends the cache built by the first turn. Still no matching file touched. | 4300 | 4000 | 0 | 100 | 0 | 270 | 330 | **8900** | **1.71** |
-| 3 | The first turn to touch a matching file type silently pulls in a path-scoped instruction block that earlier turns never loaded. Nothing in the user's message looks like a configuration change, but the block sits near the top of the prompt, so inserting it breaks the prefix match there and invalidates everything cached after it, including conversation that did not change. The turn carries no visible trigger, which is the danger: it looks ordinary yet costs far more. | 7650 | 5800 | 0 | 250 | 0 | 480 | 530 | **14460** | **2.98** |
+| 3 | The first turn to touch a matching file type silently pulls in a path-scoped instruction block that earlier turns never loaded. Nothing in the user's message looks like a configuration change, but the block sits near the top of the prompt, so inserting it breaks the prefix match there and invalidates everything cached after it, including conversation that did not change. The user's message looks ordinary and nothing in it says a configuration changed, yet the turn is tagged as an instructions change and costs far more, which is the danger. | 7650 | 5800 | 0 | 250 | 0 | 480 | 530 | **14460** | **2.98** |
 | 4 | Normal turn under the newly included instruction block: the cache rebuilds under the new prefix. | 8110 | 10950 | 0 | 450 | 0 | 610 | 690 | **20360** | **3.44** |
 | 5 | The cache keeps growing normally; nothing in the session ever flagged the earlier spike. | 8330 | 16560 | 0 | 450 | 0 | 680 | 790 | **26360** | **3.72** |
 
@@ -849,7 +864,7 @@ happen **inline** in the parent session instead — exactly the counterfactual
 the main doc computes in its note on Section 9 ("If that exploration had
 happened inline in parent turn 2 instead...").
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -857,7 +872,7 @@ Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switche
 | 2 | The investigation runs inline instead of in a subagent, so the whole search-and-read trajectory is written into this session's own context and cache. It is a one-off cost for the turn, but it also becomes a permanent part of the prefix that every later turn must read. | 6440 | 5450 | 11890 | 0 | 6140 | 0 | 200 | 180 | **12270** | **2.04** |
 | 3 | Implements the fix, but the cached prefix is now much larger than it would have been had the exploration been isolated, because the inline exploration is baked into it. | 930 | 11890 | 12820 | 0 | 400 | 0 | 250 | 280 | **13350** | **0.88** |
 | 4 | Runs a verbose test suite. Every turn from here on inherits the extra context the inline exploration added, so cache reads stay permanently higher. | 2300 | 12820 | 15120 | 0 | 1800 | 0 | 150 | 300 | **15570** | **1.15** |
-| 5 | Final turn. The inline path's running total ends noticeably higher than the isolated-subagent path through the same steps: the isolated version's exploration cost is bounded to one call, while the inline version taxes every later turn. | 360 | 15120 | 15480 | 0 | 0 | 0 | 30 | 90 | **15600** | **0.36** |
+| 5 | Final turn. The inline path's running total ends higher than the isolated-subagent scenario's running total at the same turn: the isolated version's exploration cost is bounded to one call, while the inline version taxes every later turn. | 360 | 15120 | 15480 | 0 | 0 | 0 | 30 | 90 | **15600** | **0.36** |
 
 Session total: **6.35 AI Credits** (≈ $0.0635); most expensive turn: **turn 2** (2.04 AI Credits).
 
@@ -869,7 +884,7 @@ Running totals by token type:
 | 2 | The investigation runs inline instead of in a subagent, so the whole search-and-read trajectory is written into this session's own context and cache. It is a one-off cost for the turn, but it also becomes a permanent part of the prefix that every later turn must read. | 11890 | 5450 | 0 | 7540 | 0 | 500 | 430 | **18270** | **3.96** |
 | 3 | Implements the fix, but the cached prefix is now much larger than it would have been had the exploration been isolated, because the inline exploration is baked into it. | 12820 | 17340 | 0 | 7940 | 0 | 750 | 710 | **31620** | **4.84** |
 | 4 | Runs a verbose test suite. Every turn from here on inherits the extra context the inline exploration added, so cache reads stay permanently higher. | 15120 | 30160 | 0 | 9740 | 0 | 900 | 1010 | **47190** | **5.99** |
-| 5 | Final turn. The inline path's running total ends noticeably higher than the isolated-subagent path through the same steps: the isolated version's exploration cost is bounded to one call, while the inline version taxes every later turn. | 15480 | 45280 | 0 | 9740 | 0 | 930 | 1100 | **62790** | **6.35** |
+| 5 | Final turn. The inline path's running total ends higher than the isolated-subagent scenario's running total at the same turn: the isolated version's exploration cost is bounded to one call, while the inline version taxes every later turn. | 15480 | 45280 | 0 | 9740 | 0 | 930 | 1100 | **62790** | **6.35** |
 
 ```mermaid
 xychart-beta
@@ -912,11 +927,14 @@ Anthropic's default cache lifetime is **5 minutes**, refreshed for free on
 every cache hit — but a **1-hour TTL** is available as an explicit
 breakpoint, whose cache write costs **2x** base input, more than the
 5-minute write. This scenario
-replays [Scenario 9](#scenario-9)'s exact 10-turn arc and the
-same 5+ minute smoke break between turns 7 and 8 — but this session pays the
+follows the shape of [Scenario 9](#scenario-9) (10 turns, a
+break between turns 7 and 8, here 8 minutes long) — but this session pays the
 1-hour-breakpoint premium on every cache write instead of the default rate.
+Claude Code already requests a 1-hour cache by default, so this scenario
+shows what the opt-in breakpoint costs and buys; whether Claude Code pays
+the 2x write premium for its own 1-hour cache is not established here.
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -975,6 +993,8 @@ Fact-check: see [learn-scenarios-fact-check.md](../learn-scenarios-fact-check.md
 
 ## Scenario 14: Cascading Triggers — A Model Switch Followed by a Cache-Expiry
 
+**Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
+
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#1712-combined-and-cascading-triggers-when-do-invalidations-stack), Section 17.12.
 
 Sections 11-16 of the main doc each cover a single trigger in isolation — one
@@ -982,32 +1002,32 @@ model switch, one TTL lapse, one fork. Real sessions don't always cooperate:
 a model switch ([Scenario 4](#scenario-4)) can be followed, a couple of
 turns later, by an idle gap that outlasts the *new* model's TTL
 ([Scenario 9](#scenario-9)'s trigger) — and the two don't just
-add up, they compound, because the second miss re-pays the whole history at the new
-model's uncached prices.
+add up, they compound, because the second miss re-pays the whole history, with no cache hit,
+at the new, pricier model's rates.
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Model | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | Normal first turn: writes the static prefix plus this turn's own content. | claude-sonnet-5.5 | 3800 | 0 | 3800 | 0 | 0 | 0 | 150 | 150 | **4100** | **1.25** |
-| 2 | Normal turn reusing and extending the first model's cache. | claude-sonnet-5.5 | 300 | 3800 | 4100 | 0 | 0 | 0 | 120 | 180 | **4400** | **0.41** |
-| 3 | Model switch: the first model's cache is useless to the second, so the whole history plus the new message is resent uncached and the second model writes its own cache from scratch. | claude-haiku-5.5 | 4430 | 0 | 4430 | 0 | 0 | 0 | 250 | 300 | **4980** | **0.08** |
-| 4 | Normal turn under the new model; its cache builds up again. The user then steps away for longer than the default cache lifetime. | claude-haiku-5.5 | 700 | 4430 | 5130 | 0 | 300 | 0 | 150 | 200 | **5480** | **0.03** |
-| 5 | Second invalidation in a few turns: the idle gap outlives the cache, so the whole history since the switch is resent uncached, and the switch is never reverted. Both costs stack on one turn. | claude-haiku-5.5 | 5430 | 0 | 5430 | 0 | 0 | 0 | 200 | 180 | **5810** | **0.09** |
-| 6 | The cache recovers to normal healthy growth, but only after paying for both triggers back to back. | claude-haiku-5.5 | 260 | 5430 | 5690 | 0 | 0 | 0 | 90 | 140 | **5920** | **0.02** |
+| 1 | Normal first turn on the starting (cheaper) model: writes the static prefix plus this turn's own content. | claude-haiku-5.5 | 3800 | 0 | 3800 | 0 | 0 | 0 | 150 | 150 | **4100** | **0.06** |
+| 2 | Normal turn on the starting (cheaper) model, reusing and extending its cache. | claude-haiku-5.5 | 300 | 3800 | 4100 | 0 | 0 | 0 | 120 | 180 | **4400** | **0.02** |
+| 3 | Model switch to the more capable model: the first model's cache is useless to the second, so the whole history plus the new message gets no cache hit and is billed as new input (a cache write where the vendor charges for one) at the pricier model's rates. | claude-sonnet-5.5 | 4430 | 0 | 4430 | 0 | 0 | 0 | 250 | 300 | **4980** | **1.66** |
+| 4 | Normal turn under the new model; its cache builds up again. The user then steps away for longer than the default cache lifetime. | claude-sonnet-5.5 | 700 | 4430 | 5130 | 0 | 300 | 0 | 150 | 200 | **5480** | **0.57** |
+| 5 | Second invalidation in a few turns: the idle gap outlives the cache, so the whole history since the switch gets no cache hit and is billed as new input (a cache write where the vendor charges for one) at the pricier model's rates, and the switch is never reverted. Both costs stack on one turn. | claude-sonnet-5.5 | 5430 | 0 | 5430 | 0 | 0 | 0 | 200 | 180 | **5810** | **1.74** |
+| 6 | The cache recovers to normal healthy growth, but only after paying for both triggers back to back. | claude-sonnet-5.5 | 260 | 5430 | 5690 | 0 | 0 | 0 | 90 | 140 | **5920** | **0.35** |
 
-Session total: **1.88 AI Credits** (≈ $0.0188); most expensive turn: **turn 1** (1.25 AI Credits).
+Session total: **4.40 AI Credits** (≈ $0.0440); most expensive turn: **turn 5** (1.74 AI Credits).
 
 Running totals by token type:
 
 | Cumulative through turn | What happens | Cache write | Cache read | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Session total** | **Running AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | Normal first turn: writes the static prefix plus this turn's own content. | 3800 | 0 | 0 | 0 | 0 | 150 | 150 | **4100** | **1.25** |
-| 2 | Normal turn reusing and extending the first model's cache. | 4100 | 3800 | 0 | 0 | 0 | 270 | 330 | **8500** | **1.66** |
-| 3 | Model switch: the first model's cache is useless to the second, so the whole history plus the new message is resent uncached and the second model writes its own cache from scratch. | 8530 | 3800 | 0 | 0 | 0 | 520 | 630 | **13480** | **1.75** |
-| 4 | Normal turn under the new model; its cache builds up again. The user then steps away for longer than the default cache lifetime. | 9230 | 8230 | 0 | 300 | 0 | 670 | 830 | **18960** | **1.78** |
-| 5 | Second invalidation in a few turns: the idle gap outlives the cache, so the whole history since the switch is resent uncached, and the switch is never reverted. Both costs stack on one turn. | 14660 | 8230 | 0 | 300 | 0 | 870 | 1010 | **24770** | **1.86** |
-| 6 | The cache recovers to normal healthy growth, but only after paying for both triggers back to back. | 14920 | 13660 | 0 | 300 | 0 | 960 | 1150 | **30690** | **1.88** |
+| 1 | Normal first turn on the starting (cheaper) model: writes the static prefix plus this turn's own content. | 3800 | 0 | 0 | 0 | 0 | 150 | 150 | **4100** | **0.06** |
+| 2 | Normal turn on the starting (cheaper) model, reusing and extending its cache. | 4100 | 3800 | 0 | 0 | 0 | 270 | 330 | **8500** | **0.09** |
+| 3 | Model switch to the more capable model: the first model's cache is useless to the second, so the whole history plus the new message gets no cache hit and is billed as new input (a cache write where the vendor charges for one) at the pricier model's rates. | 8530 | 3800 | 0 | 0 | 0 | 520 | 630 | **13480** | **1.74** |
+| 4 | Normal turn under the new model; its cache builds up again. The user then steps away for longer than the default cache lifetime. | 9230 | 8230 | 0 | 300 | 0 | 670 | 830 | **18960** | **2.31** |
+| 5 | Second invalidation in a few turns: the idle gap outlives the cache, so the whole history since the switch gets no cache hit and is billed as new input (a cache write where the vendor charges for one) at the pricier model's rates, and the switch is never reverted. Both costs stack on one turn. | 14660 | 8230 | 0 | 300 | 0 | 870 | 1010 | **24770** | **4.05** |
+| 6 | The cache recovers to normal healthy growth, but only after paying for both triggers back to back. | 14920 | 13660 | 0 | 300 | 0 | 960 | 1150 | **30690** | **4.40** |
 
 ```mermaid
 xychart-beta
@@ -1037,24 +1057,26 @@ Fact-check: see [learn-scenarios-fact-check.md](../learn-scenarios-fact-check.md
 
 ## Scenario 15: An Image Attachment Invalidates the Cache
 
+**Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
+
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#173-what-to-avoid-behaviors-and-technologies-that-invalidate-the-cache), Section 17.3.
 
 Section 17.3 of the main doc flags "images appearing/disappearing anywhere in
 the conversation" as one of several things "explicitly documented (by
 Anthropic) as invalidating triggers, even though none of them feel like
-'changing the setup.'" [Scenario 1](#scenario-1) already
-shows a screenshot adding **vision tokens** to a turn — but that's only half
-the story. Attaching (or removing) an image also changes the *shape* of the
+'changing the setup.'" [Scenario 1](#scenario-1) mentions a
+screenshot, but this is the first scenario that prices an image's **vision
+tokens** — and that's only half the story. Attaching (or removing) an image also changes the *shape* of the
 message content at the point it's inserted, which breaks the prefix match
 there, independent of how many vision tokens the image itself costs.
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | Normal first turn: writes the static prefix plus this turn's own content. No image has appeared in the conversation yet. | 3800 | 0 | 3800 | 0 | 0 | 0 | 150 | 150 | **4100** | **1.25** |
 | 2 | Normal turn; reads and extends the cache built by the first turn. | 650 | 3800 | 4450 | 0 | 300 | 0 | 120 | 180 | **4750** | **0.50** |
-| 3 | An image appearing in the conversation invalidates the cache from the message content on, because it changes the shape of the content, not just its size. The old conversation cache is resent uncached and rewritten, on top of the image's own tokens. | 3064 | 3000 | 6064 | 0 | 0 | 1334 | 180 | 190 | **6434** | **1.17** |
+| 3 | An image appearing in the conversation invalidates the cache from the message content on, because it changes the shape of the content, not just its size. The old conversation cache gets no hit and is rewritten, on top of the image's own tokens. | 3064 | 3000 | 6064 | 0 | 0 | 1334 | 180 | 190 | **6434** | **1.17** |
 | 4 | Normal turn; the image is now part of the cached content, with no further disruption. | 260 | 6064 | 6324 | 0 | 0 | 0 | 60 | 90 | **6474** | **0.28** |
 | 5 | A second image later in the same session triggers the same invalidation again. The cost is per occurrence, so a session that attaches several screenshots pays it each time. | 3948 | 3000 | 6948 | 0 | 0 | 434 | 160 | 170 | **7278** | **1.35** |
 
@@ -1066,7 +1088,7 @@ Running totals by token type:
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | Normal first turn: writes the static prefix plus this turn's own content. No image has appeared in the conversation yet. | 3800 | 0 | 0 | 0 | 0 | 150 | 150 | **4100** | **1.25** |
 | 2 | Normal turn; reads and extends the cache built by the first turn. | 4450 | 3800 | 0 | 300 | 0 | 270 | 330 | **8850** | **1.75** |
-| 3 | An image appearing in the conversation invalidates the cache from the message content on, because it changes the shape of the content, not just its size. The old conversation cache is resent uncached and rewritten, on top of the image's own tokens. | 7514 | 6800 | 0 | 300 | 1334 | 450 | 520 | **15284** | **2.92** |
+| 3 | An image appearing in the conversation invalidates the cache from the message content on, because it changes the shape of the content, not just its size. The old conversation cache gets no hit and is rewritten, on top of the image's own tokens. | 7514 | 6800 | 0 | 300 | 1334 | 450 | 520 | **15284** | **2.92** |
 | 4 | Normal turn; the image is now part of the cached content, with no further disruption. | 7774 | 12864 | 0 | 300 | 1334 | 510 | 610 | **21758** | **3.19** |
 | 5 | A second image later in the same session triggers the same invalidation again. The cost is per occurrence, so a session that attaches several screenshots pays it each time. | 11722 | 15864 | 0 | 300 | 1768 | 670 | 780 | **29036** | **4.54** |
 
@@ -1109,7 +1131,7 @@ the request shape — even though flipping one mid-task doesn't feel like
 reconfiguring anything. This scenario shows the extended-thinking budget being
 turned on, used, and turned back off within a single session.
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -1117,7 +1139,7 @@ Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switche
 | 2 | Normal turn reusing and extending the cache. | 300 | 3800 | 4100 | 0 | 0 | 0 | 120 | 180 | **4400** | **0.41** |
 | 3 | Enabling extended thinking changes the request itself, which invalidates the conversation cache. Reasoning tokens also jump while the model spends a much larger budget deliberating. | 1380 | 3000 | 4380 | 0 | 0 | 0 | 900 | 250 | **5530** | **1.52** |
 | 4 | Normal turn under the new, still elevated reasoning budget; the cache rebuilds under the current settings. | 550 | 4380 | 4930 | 0 | 200 | 0 | 400 | 220 | **5550** | **0.80** |
-| 5 | Turning extended thinking back off invalidates the cache again, in the same way: any change to the thinking setting alters the request, in either direction. Toggling mid-task costs a full miss twice. | 2250 | 3000 | 5250 | 0 | 0 | 0 | 100 | 120 | **5470** | **0.81** |
+| 5 | Turning extended thinking back off invalidates the cache again, in the same way: any change to the thinking setting alters the request, in either direction. Toggling mid-task costs a conversation-cache miss twice. | 2250 | 3000 | 5250 | 0 | 0 | 0 | 100 | 120 | **5470** | **0.81** |
 
 Session total: **4.80 AI Credits** (≈ $0.0480); most expensive turn: **turn 3** (1.52 AI Credits).
 
@@ -1129,7 +1151,7 @@ Running totals by token type:
 | 2 | Normal turn reusing and extending the cache. | 4100 | 3800 | 0 | 0 | 0 | 270 | 330 | **8500** | **1.66** |
 | 3 | Enabling extended thinking changes the request itself, which invalidates the conversation cache. Reasoning tokens also jump while the model spends a much larger budget deliberating. | 5480 | 6800 | 0 | 0 | 0 | 1170 | 580 | **14030** | **3.19** |
 | 4 | Normal turn under the new, still elevated reasoning budget; the cache rebuilds under the current settings. | 6030 | 11180 | 0 | 200 | 0 | 1570 | 800 | **19580** | **3.99** |
-| 5 | Turning extended thinking back off invalidates the cache again, in the same way: any change to the thinking setting alters the request, in either direction. Toggling mid-task costs a full miss twice. | 8280 | 14180 | 0 | 200 | 0 | 1670 | 920 | **25050** | **4.80** |
+| 5 | Turning extended thinking back off invalidates the cache again, in the same way: any change to the thinking setting alters the request, in either direction. Toggling mid-task costs a conversation-cache miss twice. | 8280 | 14180 | 0 | 200 | 0 | 1670 | 920 | **25050** | **4.80** |
 
 ```mermaid
 xychart-beta
@@ -1173,7 +1195,7 @@ happening only at the original trunk: **a branch can fork again**, and the
 new fork point becomes its own shared trunk — the original trunk plus
 everything that branch had already added — for a fresh pair of sub-branches.
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -1238,7 +1260,7 @@ throughout. This scenario makes the model difference explicit: the parent
 runs a capable, more expensive model; a narrow, mechanical search-and-summarize
 subagent task runs on that model's cheaper sibling instead.
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -1278,7 +1300,7 @@ xychart-beta
 **Sources** (checked 2026-11-03):
 
 - [Claude Code: subagents](https://code.claude.com/docs/en/sub-agents): `model:` accepts `haiku`, `sonnet`, … or `inherit`
-- [VS Code: subagents (incl. selecting the model)](https://code.visualstudio.com/docs/agents/run/subagents#select-the-model-for-a-subagent): a subagent model may not exceed the main model's cost tier
+- [VS Code: subagents (incl. selecting the model)](https://code.visualstudio.com/docs/agents/run/subagents#select-the-model-for-a-subagent): VS Code (Local harness): a subagent model may not exceed the main model's cost tier
 - [Anthropic: cache limitations (minimum cacheable length)](https://platform.claude.com/docs/en/build-with-claude/prompt-caching#cache-limitations): minimum cacheable prefix length
 
 Fact-check: see [learn-scenarios-fact-check.md](../learn-scenarios-fact-check.md#per-scenario-verdicts). Open findings for this scenario: F-03, N-03, N-04.
@@ -1317,7 +1339,7 @@ This example connects the MCP server at turn 3 and uses its tool at turn 4,
 with the same prefix, model and turn sizes as Scenario 5. Turn 4 differs in one
 way: it also loads the new definitions through tool search.
 
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|

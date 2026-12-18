@@ -1,5 +1,7 @@
 # Scenario 3: Context Compaction/Summarization
 
+**Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
+
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#10-how-context-compactionsummarization-affects-tokens-cache-and-ai-credits), Section 10.
 
 When a session's history grows close to the model's context-window limit, the
@@ -16,7 +18,8 @@ What this does to tokens/cache/AI Credits:
   tokens (and reasoning) are larger than usual.
 - **Cache invalidation from that point on**: the summary text is *new*, different
   content from the raw history it replaces — it doesn't byte-match the old cached
-  prefix. So the old cache entry becomes useless; a **new, smaller cache** starts
+  prefix. So the cached conversation becomes useless; only the static prefix (tools and
+  instructions) still hits, and a **new, smaller conversation cache** starts
   from the summary instead of the full raw transcript.
 - **Fewer AI Credits afterward**: because the new prefix (summary + new turns) is much
   smaller than the raw history it replaced, every subsequent turn reads (and
@@ -24,7 +27,7 @@ What this does to tokens/cache/AI Credits:
   growth at the price of losing verbatim detail from the compacted turns.
 
 <!-- scenarios:generated:start -->
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
