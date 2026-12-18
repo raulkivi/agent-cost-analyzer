@@ -793,6 +793,10 @@ and its rates didn't change, only the cache. This is the general pattern:
 token** — both use more AI Credits on the turn of the change, but a model switch
 usually hurts more.
 
+Claude Code differs when tool search defers the session's MCP tools, the default on supported models. It keeps the tool list from the conversation's first request for the whole conversation, so a server connecting or disconnecting mid-session doesn't disturb anything already cached, and a server that connects after the first request supplies its tools as deferred definitions that Claude loads on demand ([Claude Code: connecting or removing an MCP server](https://code.claude.com/docs/en/prompt-caching#connecting-or-removing-an-mcp-server)). The upfront-loading behavior above applies when tool search is off or unavailable.
+
+> Extracted as a standalone doc: [scenarios/19-mcp-tool-search.md](scenarios/19-mcp-tool-search.md).
+
 ---
 
 ## 13. How asking for a git commit affects tokens, cache, and AI Credits

@@ -1,6 +1,6 @@
 # User Guide
 
-**Last changed:** 2026-12-14 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-18 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 A walkthrough of the Agent Cost Analyzer's two modes — **Learn** (guided,
 bundled example sessions) and **Analyze** (your own real sessions from VS
@@ -288,11 +288,13 @@ the bundle until you open it first.
 
 ## Learn mode
 
-Learn mode ships with 18 bundled example scenarios (the VS Code extension
-lists the 17 that apply to Copilot), each illustrating one
+Learn mode ships with 19 bundled example scenarios (the VS Code extension
+lists the 17 that apply to Copilot; the two that need Claude Code, the
+1-hour cache breakpoint and tool search, appear only under the Claude Code
+harness), each illustrating one
 concept from [agentic-coding-explained.md](agentic-coding-explained.md) —
 prompt caching basics and TTL expiry, context compaction, an MCP tool
-change, a model switch, `/clear`, `/rewind`, session forking, an
+change (with and without tool search), a model switch, `/clear`, `/rewind`, session forking, an
 instructions-file edit, extended thinking/reasoning budget, a subagent
 running on a cheaper model, and more. No setup is required — the scenarios
 don't depend on anything on your machine. Their numbers are **simulated**:

@@ -229,13 +229,13 @@ describe("GET /api/mcp/setup (Phase 18 MC11)", () => {
 });
 
 describe("GET /api/learn/scenarios", () => {
-  it("returns all 18 scenarios, simulated on the default model, as valid Sessions", async () => {
+  it("returns all 19 scenarios, simulated on the default model, as valid Sessions", async () => {
     const app = createApp();
 
     const response = await request(app).get("/api/learn/scenarios");
 
     expect(response.status).toBe(200);
-    expect(response.body).toHaveLength(18);
+    expect(response.body).toHaveLength(19);
     for (const scenario of response.body) {
       expect(() => sessionSchema.parse(scenario)).not.toThrow();
       expect(scenario.mode).toBe("learn");

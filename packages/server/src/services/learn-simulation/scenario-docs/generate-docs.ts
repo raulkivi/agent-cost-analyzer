@@ -85,6 +85,11 @@ export const SCENARIO_FILES: ScenarioFile[] = [
     file: "18-subagent-cheaper-model.md",
     scriptId: "subagent-cheaper-model",
   },
+  {
+    number: 19,
+    file: "19-mcp-tool-search.md",
+    scriptId: "mcp-tool-search",
+  },
 ];
 
 export function replaceGeneratedRegion(doc: string, content: string): string {
@@ -117,7 +122,7 @@ function asSection(doc: string, files: ScenarioFile[]): string {
 }
 
 export interface GenerateInput {
-  // file name -> current content, for the 18 docs and all-scenarios.md
+  // file name -> current content, for the 19 docs and all-scenarios.md
   docs: Record<string, string>;
   scripts: ScenarioScript[];
   profile: VendorProfile;
