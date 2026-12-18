@@ -11,6 +11,9 @@ import { costOf } from "../cost/cost-aggregation.js";
 // Step 10.19: a turn that ran subagents stays one row and keeps its cost
 // lines (classic subagents plan §4.5); only model- and vendor-keyed code
 // splits it (splitByModel, splitByVendor).
+// A session's spend between turns (Agent Host) is one more row, flagged
+// betweenTurns: money totals count it, turn counts and coverage don't
+// (isTurnRow).
 
 export type CostCubeRow = Pick<
   InsightTurnRow,
@@ -30,6 +33,7 @@ export type CostCubeRow = Pick<
   | "aiCredits"
   | "estimated"
   | "lines"
+  | "betweenTurns"
 > & {
   turnKey: string;
   sessionKey: string;
@@ -94,6 +98,7 @@ export function buildCostCube(dataset: InsightsDataset): CostCube {
       estimated: turn.estimated,
       cost: costOf(turn),
       ...(turn.lines !== undefined ? { lines: turn.lines } : {}),
+      ...(turn.betweenTurns ? { betweenTurns: turn.betweenTurns } : {}),
     });
   }
   return {

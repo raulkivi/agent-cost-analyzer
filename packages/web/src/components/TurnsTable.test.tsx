@@ -474,3 +474,40 @@ describe("TurnsTable calls cell with subagent calls (step 10.20)", () => {
     expect(screen.queryByTitle(/from subagent runs/)).not.toBeInTheDocument();
   });
 });
+
+describe("TurnsTable between-turns footer", () => {
+  const credits = (index: number, value: number) =>
+    makeTurn({ index, usage: { ...makeTurn().usage, costAiCredits: { known: true, value } } });
+  const turns = [credits(0, 1), credits(1, 2)];
+  const spend = { aiCredits: 2, sessionTotalAiCredits: 5, reason: "r" };
+
+  it("adds one footer row with the amount and the session total, outside the turn rows", () => {
+    render(<TurnsTable turns={turns} selectedTurnIndex={0} onSelectTurn={() => {}} betweenTurnsSpend={spend} />);
+
+    const footer = screen.getByRole("row", { name: /Between turns/ });
+    expect(footer.closest("tfoot")).not.toBeNull();
+    expect(footer).toHaveTextContent("2.00");
+    expect(footer).toHaveTextContent("5.00");
+    expect(screen.getByRole("rowheader", { name: "Between turns" })).toBeInTheDocument();
+    // Not a turn row: not selectable, not in the roving tab stop.
+    expect(footer).not.toHaveAttribute("aria-selected");
+    expect(footer).not.toHaveAttribute("tabindex");
+    expect(screen.getAllByRole("row")).toHaveLength(turns.length + 2);
+  });
+
+  it("leaves the turn rows' own figures and count alone", () => {
+    render(<TurnsTable turns={turns} selectedTurnIndex={0} onSelectTurn={() => {}} betweenTurnsSpend={spend} />);
+    expect(document.querySelectorAll("tbody tr")).toHaveLength(2);
+  });
+
+  it("has no footer when nothing was spent between turns", () => {
+    render(<TurnsTable turns={turns} selectedTurnIndex={0} onSelectTurn={() => {}} />);
+    expect(screen.queryByText(/Between turns/)).not.toBeInTheDocument();
+    expect(document.querySelector("tfoot")).toBeNull();
+  });
+
+  it("keeps the amount visible when the AI Credits column is hidden", () => {
+    render(<TurnsTable turns={turns} selectedTurnIndex={0} onSelectTurn={() => {}} columns={["turn", "trigger"]} betweenTurnsSpend={spend} />);
+    expect(screen.getByRole("rowheader", { name: "Between turns: 2.00 AI Credits" })).toBeInTheDocument();
+  });
+});

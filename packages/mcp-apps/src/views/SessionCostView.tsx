@@ -114,6 +114,7 @@ function LoadedSessionCost({ port, brand, clipboard, cost, frame }: { port: AppH
       }
     >
       {vm.activeNote !== undefined && <p className="view-active-note text-muted">{vm.activeNote}</p>}
+      {vm.betweenTurnsNote !== undefined && <p className="view-active-note text-muted">{vm.betweenTurnsNote}</p>}
 
       <div className={vm.tiles.pricedCost === undefined ? "stat-tiles view-tiles" : "stat-tiles view-tiles view-tiles--priced"}>
         <Tile label="AI Credits" tile={vm.tiles.aiCredits} />

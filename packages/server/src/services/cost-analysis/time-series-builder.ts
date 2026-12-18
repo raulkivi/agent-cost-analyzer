@@ -4,8 +4,8 @@ import {
   addCostTotals,
   bucketOf,
   bucketsBetween,
-  costBasisTotals,
   documentedPriceChanges,
+  isTurnRow,
   splitByModel,
   type CostBucket,
   type CostPoint,
@@ -19,6 +19,7 @@ import {
 import { PriceChangeDetector } from "../pricing/price-change-detector.js";
 import type { CostCube, CostCubeRow } from "./cost-cube.js";
 import {
+  basisTotalsOf,
   breakdownRow,
   coverageOf,
   groupingFor,
@@ -108,7 +109,7 @@ export function observedChangesFor(
 ): ObservedPriceChange[] {
   if (range === undefined || pricing === "today") return [];
   const pairs = new Map<string, { channel: string; modelId: string }>();
-  for (const row of selected.flatMap(splitByModel)) if (row.channel !== null) pairs.set(JSON.stringify([row.channel, row.model]), { channel: row.channel, modelId: row.model });
+  for (const row of selected.filter(isTurnRow).flatMap(splitByModel)) if (row.channel !== null) pairs.set(JSON.stringify([row.channel, row.model]), { channel: row.channel, modelId: row.model });
   if (pairs.size === 0) return [];
   return new PriceChangeDetector().observed(cube.rows.flatMap(splitByModel), { since: range.from, until: range.to, pairs: [...pairs.values()] });
 }
@@ -133,7 +134,7 @@ export function buildCostSeries(cube: CostCube, query: CostSeriesQuery, priceVer
     turns: turnCount(selected),
     undatedTurns: cube.undatedTurns,
     total: viewTotal(selected, query),
-    totals: costBasisTotals(selected.map((row) => row.cost)),
+    totals: basisTotalsOf(selected),
     points: pointsOf(selected, range, query),
     series: groups.map((group) => ({
       key: group.key,

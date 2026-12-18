@@ -22,7 +22,8 @@
 // Checked per session with a subagents folder: list = detail = oracle; each
 // turn's own usage, runs and total; the session's totals and per-model tokens;
 // the priced cost; replay coverage; the tool-call audit by origin. Aggregates:
-// Σ runs, the cost rollup and each repository's cost. Privacy and read-only.
+// Σ runs, the cost rollup and each repository's cost (turn by turn where a turn
+// ran in another folder, repository-moved-turns-lib.mts). Privacy and read-only.
 //
 // Output carries counts, short hashes of session ids and sums: never a prompt,
 // response, title, file content, path or money figure from the logs beyond the
@@ -69,7 +70,9 @@ import {
 } from "./claude-code-subagent-spend-lib.mjs";
 import { LIVE_MS, listClaudeSessions, readOracleInput, type ClaudeSessionFiles } from "./claude-code-subagent-spend-scan.mjs";
 import { buildClaudeCodeView, createViewDir } from "./claude-code-view.mjs";
+import { redactKey, repositoryKeyOf } from "./cost-by-project-oracle.mjs";
 import { compareLogs, statLogs, type LogStat } from "./log-write-check.mjs";
+import { mayHaveMovedTurns, movedTurns, type SessionTurns, type TurnPlace } from "./repository-moved-turns-lib.mjs";
 import { leaksIn } from "./replay-oracle.mjs";
 import { loadBundledTables } from "./savings-oracle.mjs";
 
@@ -112,6 +115,8 @@ interface Row {
   // The folder holds a run, or the oracle counted one: the session is in the per-session checks.
   focus: boolean;
   runCount: number;
+  // The lines record more than one folder and branch, so a turn may have run in another folder.
+  mayMove: boolean;
 }
 
 interface Answer {
@@ -281,7 +286,7 @@ const textOfUser = (line: RawLine): string => {
       const input = readOracleInput(files.file, allFiles);
       const oracle = oracleSession(input);
       const id = createHash("sha256").update(`${files.file}:${statSync(files.file).mtimeMs}`).digest("hex").slice(0, 16);
-      return { files, id, oracle, prompts: promptsOf(input), focus: input.runs.length > 0 || oracle.runs.length > 0 || oracle.unknownKinds.length > 0, runCount: oracle.runs.length };
+      return { files, id, oracle, prompts: promptsOf(input), focus: input.runs.length > 0 || oracle.runs.length > 0 || oracle.unknownKinds.length > 0, runCount: oracle.runs.length, mayMove: mayHaveMovedTurns(input.lines) };
     });
 
     const providerOptions = {
@@ -553,52 +558,88 @@ const textOfUser = (line: RawLine): string => {
     if (rollup.cost.priced.usd === null || Math.abs(rollup.cost.priced.usd - wantUsd) > USD_TOLERANCE * Math.max(1, rows.length)) problems.push("rollup priced cost differs from the oracle's");
 
     // Each repository: its cost series equals the rollup's group, and the groups
-    // (with the unattributed ones) add up to the rollup's total. A turn belongs to
-    // the repository of the folder it ran in, so a repository's series equals the
-    // sum of its sessions only where none of them ran a turn in another folder;
-    // those equal sums are counted, the rest are explained by their moved turns.
+    // (with the unattributed ones) add up to the rollup's total. The product puts
+    // each turn in the repository of the folder it ran in (the turn's own, else
+    // its session's), so a repository's series counts every session with a turn
+    // there, while list_sessions names each session's own repository only.
+    //   - A repository no moved turn touches (none of its sessions ran a turn in
+    //     another folder, and no other session's turn ran in it) is compared with
+    //     the session list: the same session count and the sum of its sessions.
+    //   - A touched repository is compared at turn level: each turn's folder from
+    //     the session's detail, resolved by the cost-by-project oracle's own
+    //     resolver and redacted as the product's keys are; each turn's priced cost
+    //     from this check's oracle (pricedTurns), lined up by turn index. Only
+    //     where a session with moved turns has a different number of turns in its
+    //     detail than in the oracle can its turns not be placed: a repository it
+    //     touches is then counted as explained by moved turns, nothing more asserted.
     const repositories = repositoryListSchema.parse(await mcpCall(mcp, "list_repositories", { provider: "claude-code" }, raw));
     const sessionRepo = new Map<string, string | null>();
     const listedSessions = (await mcpCall(mcp, "list_sessions", { provider: "claude-code", limit: 1000 }, raw)) as { sessions: { id: string; repositoryKey?: string | null }[] };
     for (const s of listedSessions.sessions) sessionRepo.set(s.id, s.repositoryKey ?? null);
+    const keyOfWorkspace = (workspace: Session["workspace"]): string | null => {
+      const key = workspace?.known ? repositoryKeyOf(workspace.cwd, workspace.repositoryHint ?? null) : null;
+      return key === null ? null : redactKey(key);
+    };
+    const placements: SessionTurns[] = [];
+    for (const row of rows) {
+      const priced = pricedTurns(row.oracle, tables).map((p) => p.usd);
+      let places: TurnPlace[] = priced.map(() => ({ moved: false }));
+      // Only a session whose lines record more than one folder or branch can have a moved turn.
+      if (row.mayMove) {
+        let session: Session;
+        try {
+          session = await detail(row);
+        } catch {
+          problems.push(`${tag(row.id)}: the session's detail is not served`);
+          continue;
+        }
+        places = session.turns.map((t): TurnPlace => (t.workspace !== undefined && JSON.stringify(t.workspace) !== JSON.stringify(session.workspace) ? { moved: true, repository: keyOfWorkspace(t.workspace) } : { moved: false }));
+      }
+      placements.push({ repository: sessionRepo.get(row.id) ?? null, places, priced });
+    }
+    const moved = movedTurns(placements);
     let repos = 0;
     let seriesSessions = 0;
     let listedMembers = 0;
     let sessionListsDiffer = 0;
-    let equalToSessions = 0;
-    let unexplained = 0;
+    let strictBySessions = 0;
+    let strictByTurns = 0;
+    let explainedByMovedTurns = 0;
     for (const repo of repositories.repositories) {
       const series = costSeriesSchema.parse(await mcpCall(mcp, "get_repository_cost", { repository: repo.key, provider: "claude-code", limit: rows.length }, raw));
-      const members = rows.filter((r) => sessionRepo.get(r.id) === repo.key);
-      const want = sum(members.map(usdOf));
       const group = rollup.byRepository.find((g) => g.key === repo.key);
-      repos += 1;
-      // One frozen input: the series' session count is the list's, per repository.
-      seriesSessions += series.sessions;
-      listedMembers += members.length;
-      if (series.sessions !== members.length) {
-        sessionListsDiffer += 1;
-        problems.push(`repository ${tag(repo.key)}: the series counts ${series.sessions} sessions, the session list ${members.length}`);
-      }
       const usd = series.totals.priced.usd ?? 0;
+      repos += 1;
+      seriesSessions += series.sessions;
       if (group !== undefined && Math.abs((group.cost.priced.usd ?? 0) - usd) > USD_TOLERANCE) problems.push(`repository ${tag(repo.key)}: the rollup's group differs from its series`);
-      if (Math.abs(usd - want) <= USD_TOLERANCE * Math.max(1, members.length)) equalToSessions += 1;
+      const expected = moved.touched.get(repo.key);
+      if (expected === undefined) {
+        // One frozen input: the series' session count is the list's, per repository.
+        // A cost series counts sessions by their turns, so a listed session with no
+        // turn (a log with no user message) is in the list and in no series.
+        strictBySessions += 1;
+        const members = rows.filter((r) => sessionRepo.get(r.id) === repo.key && r.oracle.turns.length > 0);
+        listedMembers += members.length;
+        if (series.sessions !== members.length) {
+          sessionListsDiffer += 1;
+          problems.push(`repository ${tag(repo.key)}: the series counts ${series.sessions} sessions, the session list ${members.length}, and no turn moved into or out of it`);
+        }
+        if (Math.abs(usd - sum(members.map(usdOf))) > USD_TOLERANCE * Math.max(1, members.length)) problems.push(`repository ${tag(repo.key)}: the cost series differs from the sum of its ${members.length} sessions by more than the tolerance, and no turn moved into or out of it`);
+      } else if (expected === null) explainedByMovedTurns += 1;
       else {
-        let moved = 0;
-        for (const member of members) {
-          const session = await detail(member);
-          moved += session.turns.filter((t) => t.workspace !== undefined && JSON.stringify(t.workspace) !== JSON.stringify(session.workspace)).length;
-        }
-        if (moved === 0) {
-          unexplained += 1;
-          problems.push(`repository ${tag(repo.key)}: cost series (${series.sessions} sessions, ${usd}) differs from the sum of its ${members.length} sessions (${want}) with no turn run in another folder`);
-        }
+        strictByTurns += 1;
+        if (series.sessions !== expected.sessions) problems.push(`repository ${tag(repo.key)}: the series counts ${series.sessions} sessions, the oracle's turns place ${expected.sessions} sessions there`);
+        if (Math.abs(usd - expected.usd) > USD_TOLERANCE * Math.max(1, expected.sessions)) problems.push(`repository ${tag(repo.key)}: the cost series differs from the sum of the oracle's turns placed there (${expected.sessions} sessions) by more than the tolerance`);
       }
     }
+    // list_repositories names each session's own repository: one that only moved turns reach is not listed (counted, not compared).
+    const listedKeys = new Set(repositories.repositories.map((r) => r.key));
+    const touchedUnlisted = [...moved.touched].filter(([key, expected]) => !listedKeys.has(key) && expected !== null && expected.sessions > 0).length;
     const groupsUsd = sum(rollup.byRepository.map((g) => g.cost.priced.usd ?? 0));
     if (Math.abs(groupsUsd - (rollup.cost.priced.usd ?? 0)) > USD_TOLERANCE * Math.max(1, rows.length)) problems.push("the repository groups don't add up to the rollup's priced cost");
-    say(`session lists compared: ${repos} repositories, ${seriesSessions} sessions in the series, ${listedMembers} in the list, ${sessionListsDiffer} repositories that differ: ${sessionListsDiffer === 0 ? "PASS" : "FAIL"}`);
-    say(`aggregates: Σ runs ${runs} (oracle ${oracleRuns}); rollup over ${rollup.sessionCount} sessions; ${repos} repositories (${equalToSessions} equal to the sum of their sessions, ${repos - equalToSessions - unexplained} differ only where a session ran turns in another folder, ${unexplained} unexplained), groups add up to the rollup: ${problems.length === 0 ? "PASS" : "FAIL"}`);
+    say(`session lists compared: ${strictBySessions} repositories no moved turn touches, ${listedMembers} sessions in the list, ${sessionListsDiffer} repositories that differ: ${sessionListsDiffer === 0 ? "PASS" : "FAIL"}`);
+    say(`repositories: ${repos} listed, ${seriesSessions} sessions in their series; compared strictly: ${strictBySessions + strictByTurns} (${strictBySessions} against their sessions, ${strictByTurns} turn by turn where a turn moved), ${explainedByMovedTurns} explained by moved turns (turns not lined up); ${moved.sessionsWithMovedTurns} sessions with a turn in another folder; ${touchedUnlisted} repositories reached only by moved turns, not listed`);
+    say(`aggregates: Σ runs ${runs} (oracle ${oracleRuns}); rollup over ${rollup.sessionCount} sessions; repository series, groups add up to the rollup: ${problems.length === 0 ? "PASS" : "FAIL"}`);
     expect(problems).toEqual([]);
   }, 1_800_000);
 

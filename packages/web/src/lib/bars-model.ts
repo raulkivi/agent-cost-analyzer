@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { bars, fromCoverage, known, unknown, type BarsModel, type ChartUnit, type Datum } from "@agent-cost-analyzer/charts-core";
+import { holdsBetweenTurns } from "@agent-cost-analyzer/domain";
+import { bars, fromCoverage, known, partial, unknown, type BarsModel, type ChartUnit, type Datum } from "@agent-cost-analyzer/charts-core";
 import type { LegendItem } from "../charts/chart-parts.js";
 
 export interface ValueRow {
@@ -35,6 +36,9 @@ export function valueBarsModel(input: { title: string; series: readonly LegendIt
 interface Counted {
   readonly knownTurns: number;
   readonly turns: number;
+  // Sessions whose spend between turns the total holds (owner's decisions,
+  // 2026-12-16): a known amount over no turn.
+  readonly betweenTurnsSessions?: number | undefined;
 }
 
 // One bar's figure from a total over turns: known when every turn is, partial
@@ -43,6 +47,13 @@ interface Counted {
 export function turnsDatum(value: number | null, counted: Counted, reason: string): Datum {
   // A fully known row says nothing about coverage, as today's tables do.
   if (counted.turns > 0 && counted.knownTurns === counted.turns && value !== null) return known(value);
+  if (holdsBetweenTurns(counted) && value !== null) {
+    if (counted.knownTurns === counted.turns) return known(value);
+    // A lower bound: each session's spend between turns counts as one known
+    // item beside the turns, so the coverage is never "none known".
+    const sessions = counted.betweenTurnsSessions!;
+    return partial(value, { coverage: { known: counted.knownTurns + sessions, total: counted.turns + sessions } });
+  }
   return fromCoverage({ value: counted.knownTurns > 0 ? value : null, known: counted.knownTurns, total: counted.turns, reason });
 }
 

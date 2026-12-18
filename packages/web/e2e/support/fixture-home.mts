@@ -19,6 +19,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { writeClaudeCodeSession, type ClaudeCodeTurn } from "../../../server/src/test-support/claude-code-session-writer.ts";
 import { writeSavingsClaudeCodeSession } from "../../../server/src/test-support/savings-fixtures.ts";
+import { GAP_SESSION_ID, writeAgentHostGapSession } from "../../../server/src/test-support/agent-host-gap-session.ts";
 import { writeCopilotCliAgentHostStores } from "../../../server/src/test-support/copilot-cli-fixtures.ts";
 import {
   seedCopilotSessionStore,
@@ -178,6 +179,25 @@ function copilotAllowanceSessions(home: string, cwd: string): void {
   writeCopilotCliAgentHostStores(path.join(home, ".config", "Code"), new Date("2026-11-02T12:00:00.000Z"));
 }
 
+// One Agent Host session whose background subagent runs kept working between
+// turns: turns of 1.00 and 2.00 AI Credits, and a running total of 5.00, so
+// 2.00 AI Credits belong to no turn. In the local scratch repository, so no
+// project's figures move. Opt-in (`betweenTurnsSession`): it would change the
+// sessions list and the rollups other specs count.
+export const BETWEEN_TURNS_SESSION_ID = GAP_SESSION_ID;
+export const BETWEEN_TURNS_SESSION_TITLE = "Background runs between turns";
+
+function agentHostBetweenTurnsSession(home: string, cwd: string): void {
+  writeAgentHostGapSession(path.join(home, ".config", "Code"), {
+    startTimeMs: Date.UTC(2026, 10, 3, 9, 0, 0),
+    workingFolder: cwd,
+    turns: [
+      { nanoAiu: 1e9, sessionNanoAiu: 1e9 },
+      { nanoAiu: 2e9, sessionNanoAiu: 5e9 },
+    ],
+  });
+}
+
 // Step 10.20 (ST12): two classic sessions from the server's audit fixtures,
 // inside the default 30-day window to FIXTURE_NOW. Opt-in (`auditSessions`):
 // in every spec they would change the sessions list and the rollups other
@@ -257,6 +277,8 @@ export interface FixtureOptions {
   auditSessions?: boolean;
   // Step CS13: add the Claude Code subagent sessions of `claudeSubagentSessions`.
   claudeSubagentSessions?: boolean;
+  // Add the Agent Host session with spend between turns.
+  betweenTurnsSession?: boolean;
 }
 
 export function createFixtureHome(home: string, options: FixtureOptions = {}): FixtureHome {
@@ -288,6 +310,7 @@ export function createFixtureHome(home: string, options: FixtureOptions = {}): F
   if (options.allowanceSessions) copilotAllowanceSessions(home, folders.scratch);
   if (options.auditSessions) copilotAuditSessions(home, folders.scratch);
   if (options.claudeSubagentSessions) claudeSubagentSessions(home);
+  if (options.betweenTurnsSession) agentHostBetweenTurnsSession(home, folders.scratch);
 
   // Billing service.
   claudeCodeSession(home, "c0000000-0000-4000-8000-000000000005", folders.billing, [{ at: "2026-10-14T10:00:00.000Z", input: 6000, cacheRead: 10_000, output: 1000 }]);

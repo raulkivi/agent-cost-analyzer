@@ -174,6 +174,10 @@ export const costAmountSchema = z.object({
   currency: currencySchema,
   amount: z.number().nonnegative(),
   knownTurns: z.number().int().nonnegative(),
+  // How many sessions' spend between turns (Agent Host) the amount holds:
+  // money in no turn, so an amount can be over 0 known turns only when this
+  // is set. Absent: none.
+  betweenTurnsSessions: z.number().int().positive().optional(),
 });
 
 // A total over turns, MeasureTotal-style: what is known, how many turns it
@@ -182,6 +186,10 @@ export const costTotalSchema = z
   .object({
     turns: z.number().int().nonnegative(),
     knownTurns: z.number().int().nonnegative(),
+    // How many sessions' spend between turns the amounts hold, beside the
+    // turns (they never count it); absent: none. A total of only such spend
+    // has turns 0, knownTurns 0 and an amount.
+    betweenTurnsSessions: z.number().int().positive().optional(),
     // One entry per currency present, AI Credits first.
     amounts: z.array(costAmountSchema),
     // Every known amount in USD at 1 AI Credit = $0.01; null when none is known.
@@ -215,13 +223,25 @@ export type CostAmount = z.infer<typeof costAmountSchema>;
 export type CostTotal = z.infer<typeof costTotalSchema>;
 export type CostBasisTotals = z.infer<typeof costBasisTotalsSchema>;
 
-export function sumCostFigures(figures: readonly CostFigure[]): CostTotal {
+// `uncounted`: figures that add to the amounts but are no turn (spend
+// between turns), so they change neither turns nor knownTurns.
+export function sumCostFigures(figures: readonly CostFigure[], uncounted: readonly CostFigure[] = []): CostTotal {
   const byCurrency = new Map<Currency, CostAmount>();
   let knownTurns = 0;
   let usd: number | null = null;
   let estimated = false;
   let apiEquivalentTurns = 0;
   const userVersions: string[] = [];
+  let betweenTurnsSessions = 0;
+  for (const figure of uncounted) {
+    if (!figure.known) continue;
+    betweenTurnsSessions += 1;
+    const entry = byCurrency.get(figure.currency) ?? { currency: figure.currency, amount: 0, knownTurns: 0 };
+    entry.amount += figure.amount;
+    entry.betweenTurnsSessions = (entry.betweenTurnsSessions ?? 0) + 1;
+    byCurrency.set(figure.currency, entry);
+    usd = (usd ?? 0) + toUsd(figure)!;
+  }
   for (const figure of figures) {
     if (!figure.known) continue;
     knownTurns += 1;
@@ -238,6 +258,7 @@ export function sumCostFigures(figures: readonly CostFigure[]): CostTotal {
   return {
     turns: figures.length,
     knownTurns,
+    ...(betweenTurnsSessions > 0 ? { betweenTurnsSessions } : {}),
     amounts: CURRENCY_ORDER.flatMap((currency) => {
       const entry = byCurrency.get(currency);
       return entry ? [entry] : [];
@@ -249,7 +270,9 @@ export function sumCostFigures(figures: readonly CostFigure[]): CostTotal {
   };
 }
 
-export function costBasisTotals(rows: readonly TurnCostFigures[]): CostBasisTotals {
+// `betweenTurns`: the figures of spend between turns, added to the amounts
+// of each basis but to no turn count or coverage (sumCostFigures).
+export function costBasisTotals(rows: readonly TurnCostFigures[], betweenTurns: readonly TurnCostFigures[] = []): CostBasisTotals {
   const preferred = rows.map(preferredCostFigure);
   const preferredBasisTurns = { billed: 0, reported: 0, priced: 0, unknown: 0 };
   for (const figure of preferred) {
@@ -257,10 +280,10 @@ export function costBasisTotals(rows: readonly TurnCostFigures[]): CostBasisTota
   }
   const versions = new Set(rows.flatMap((row) => (row.priced.known ? (row.priced.priceVersionIds ?? []) : [])));
   return {
-    preferred: sumCostFigures(preferred),
-    billed: sumCostFigures(rows.map((row) => row.billed)),
-    reported: sumCostFigures(rows.map((row) => row.reported)),
-    priced: sumCostFigures(rows.map((row) => row.priced)),
+    preferred: sumCostFigures(preferred, betweenTurns.map(preferredCostFigure)),
+    billed: sumCostFigures(rows.map((row) => row.billed), betweenTurns.map((row) => row.billed)),
+    reported: sumCostFigures(rows.map((row) => row.reported), betweenTurns.map((row) => row.reported)),
+    priced: sumCostFigures(rows.map((row) => row.priced), betweenTurns.map((row) => row.priced)),
     preferredBasisTurns,
     priceVersionIds: [...versions].sort(),
     conversion: AI_CREDIT_CONVERSION_NOTE,

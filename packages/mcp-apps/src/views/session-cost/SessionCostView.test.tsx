@@ -412,3 +412,17 @@ describe("SessionCostView active session (plan §4.7)", () => {
     expect(screen.queryByText(/Active session/)).not.toBeInTheDocument();
   });
 });
+
+describe("SessionCostView between turns", () => {
+  const reason = "Background subagent runs kept working between turns; the session's running total counts their AI Credits, but no turn does.";
+
+  it("explains the gap between the turns and the total", () => {
+    setup({ cost: sessionCost({ betweenTurns: { aiCredits: 2, reason } }) });
+    expect(screen.getByText(`2.00 AI Credits between turns. ${reason}`)).toBeInTheDocument();
+  });
+
+  it("shows no note when nothing was spent between turns", () => {
+    setup();
+    expect(screen.queryByText(/between turns/i)).not.toBeInTheDocument();
+  });
+});

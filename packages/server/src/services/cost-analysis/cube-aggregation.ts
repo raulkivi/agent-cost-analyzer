@@ -4,10 +4,14 @@ import {
   AI_CREDIT_CONVERSION_NOTE,
   costFigureFor,
   costInCurrency,
+  isTurnRow,
+  modelDisplayName,
   splitByModel,
   splitByVendor,
   sumCostFigures,
+  costBasisTotals,
   type BasisCoverage,
+  type CostBasisTotals,
   type CostBasisChoice,
   type CostBreakdownRow,
   type CostCurrencyChoice,
@@ -37,12 +41,16 @@ function conversionText(currency: CostCurrencyChoice): string {
   return currency === "usd" ? `Every amount is in USD: AI Credits converted at ${AI_CREDIT_CONVERSION_NOTE}` : AI_CREDIT_CONVERSION_NOTE;
 }
 
+// Spend between turns adds to the amounts, never to the turns it covers.
 export function viewTotal(rows: readonly CostCubeRow[], view: Pick<CostView, "basis" | "currency">): CostTotal {
-  return costInCurrency(sumCostFigures(rows.map((row) => costFigureFor(row.cost, view.basis))), view.currency);
+  const figures = (selected: readonly CostCubeRow[]) => selected.map((row) => costFigureFor(row.cost, view.basis));
+  const between = rows.filter((row) => !isTurnRow(row));
+  return costInCurrency(sumCostFigures(figures(rows.filter(isTurnRow)), figures(between)), view.currency);
 }
 
 export function coverageOf(rows: readonly CostCubeRow[]): BasisCoverage {
-  const of = (basis: CostBasisChoice) => ({ turns: rows.length, knownTurns: rows.filter((row) => costFigureFor(row.cost, basis).known).length });
+  const turns = rows.filter(isTurnRow);
+  const of = (basis: CostBasisChoice) => ({ turns: turns.length, knownTurns: turns.filter((row) => costFigureFor(row.cost, basis).known).length });
   return { preferred: of("preferred"), billed: of("billed"), reported: of("reported"), priced: of("priced") };
 }
 
@@ -51,14 +59,24 @@ export function sessionCount(rows: readonly CostCubeRow[]): number {
 }
 
 // Step 10.19: distinct turns, so a turn split into several models' parts
-// (splitByModel) still counts once.
+// (splitByModel) still counts once; spend between turns is no turn.
 export function turnCount(rows: readonly CostCubeRow[]): number {
-  return new Set(rows.map((row) => row.turnKey)).size;
+  return new Set(rows.filter(isTurnRow).map((row) => row.turnKey)).size;
+}
+
+// Per-basis totals over turns, with spend between turns in the amounts only.
+export function basisTotalsOf(rows: readonly CostCubeRow[]): CostBasisTotals {
+  return costBasisTotals(rows.filter(isTurnRow).map((row) => row.cost), rows.filter((row) => !isTurnRow(row)).map((row) => row.cost));
 }
 
 // Keep the rows dated inside [since, until] (inclusive ISO dates).
 export function inDateRange(rows: readonly CostCubeRow[], since?: string, until?: string): CostCubeRow[] {
   return rows.filter((row) => (since === undefined || row.date >= since) && (until === undefined || row.date <= until));
+}
+
+// The cube with only the rows dated inside [since, until].
+export function restrictToDates(cube: CostCube, since?: string, until?: string): CostCube {
+  return { ...cube, rows: inDateRange(cube.rows, since, until) };
 }
 
 export interface GroupKey {
@@ -118,7 +136,8 @@ export function groupingFor(groupBy: CostSeriesGroupBy, cube: Pick<CostCube, "pr
         keyOf: (row) => ({ key: row.model }),
         matches: (row, id) => row.model === id,
         outputKey: (key) => key,
-        label: (key) => key,
+        // The placeholder for spend between turns reads "Between turns".
+        label: modelDisplayName,
         unknownLabel: "Unknown model",
       };
   }

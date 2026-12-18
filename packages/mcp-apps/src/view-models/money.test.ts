@@ -92,3 +92,16 @@ describe("userPriceVersionIds on a money view", () => {
     expect(perCurrencyViews([{ currency: "USD", amount: 1 }], "priced", "native")[0]).not.toHaveProperty("userPriceVersionIds");
   });
 });
+
+// Spend between turns (owner's decisions, 2026-12-16): a total of no turn
+// with a known amount reads as that amount, never Unknown or "no turns".
+describe("moneyViews over a total that holds only spend between turns", () => {
+  it("is the known amount, with no coverage note", () => {
+    const betweenOnly = { turns: 0, knownTurns: 0, betweenTurnsSessions: 1, amounts: [{ currency: "AI_CREDITS" as const, amount: 2, knownTurns: 0, betweenTurnsSessions: 1 }], usd: 0.02, estimated: false, apiEquivalentTurns: 0 };
+    const [view, ...rest] = moneyViews(betweenOnly, "billed", "native");
+    expect(rest).toEqual([]);
+    expect(view).toMatchObject({ text: "2.00 AI Credits", amount: 2, known: true });
+    expect(view).not.toHaveProperty("coverageNote");
+    expect(moneyViews(betweenOnly, "billed", "usd")[0]).toMatchObject({ amount: 0.02, known: true });
+  });
+});

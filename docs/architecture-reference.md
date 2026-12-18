@@ -1023,6 +1023,10 @@ interface Session {
   title: string;
   model: string;
   turns: Turn[];
+  turnCount: number;
+  costAiCredits: TokenCount; // the session's bill; Agent Host: see betweenTurnsSpend
+  subagentSpend?: SubagentSpend; // classic Copilot sessions only (step 10.19)
+  betweenTurnsSpend?: BetweenTurnsSpend; // Agent Host only (§6.2.2.1); absent: nothing between turns
   systemPrompt?: SystemPromptComponent[]; // Analyze mode only
   toolInventory?: ToolInventoryEntry[]; // Analyze mode only
   usageDataAvailable: boolean; // false ⇒ UI shows behavioral proxies, per constraint 6
@@ -1030,6 +1034,15 @@ interface Session {
   startedAt?: string; // Analyze mode only — ISO date, sourced from sessions.created_at
   copilotHarness?: "local" | "agent-host"; // VS Code (Copilot) sessions only; §6.2.2.1
   workspace?: SessionWorkspace; // Analyze mode only (Phase 15 step 15.1)
+}
+
+// AI Credits an Agent Host session's running total counts and no turn does
+// (background subagent runs that kept working between turns). Invariant:
+// costAiCredits.value = Σ turns' usage.costAiCredits + aiCredits.
+interface BetweenTurnsSpend {
+  aiCredits: number; // > 0: running total R of turn k − the turns 0..k
+  sessionTotalAiCredits: number; // the bill, = costAiCredits.value
+  reason: string;
 }
 
 // Phase 15 step 15.1 (plans/cost-by-repository-and-project.md §4.1): the
@@ -1099,6 +1112,86 @@ Classic subagent runs (step 10.19, `packages/domain`;
   and `vendorId` (with `vendorUnknownReason`) so a vendor breakdown credits a
   run's vendor. Present only for turns with runs; the lines sum to the row.
   `costLinesOf(row)` returns `row.lines ?? [row]`.
+
+Spend between turns (owner's decisions, 2026-12-16; §6.2.2.1 has the bill
+rule). All additions are optional, so older data still parses:
+
+- `Session.betweenTurnsSpend` (`betweenTurnsSpendSchema`, above): set on an
+  Agent Host session whose running total exceeds the sum of its turns, on the
+  list summary and the detail alike. Kept apart from `subagentSpend`, which
+  counts runs inside turns.
+- Insights rows: `buildInsightRows` adds at most one row per session for the
+  amount, flagged `InsightTurnRow.betweenTurns: true`. Its key is
+  `<sessionKey>:between`, its `turnIndex` the number of turns, its model the
+  placeholder `BETWEEN_TURNS_MODEL_ID` (`"between-turns"`, shown as
+  `BETWEEN_TURNS_MODEL_NAME`, "Between turns", through `modelDisplayName`).
+  It has the session's repository and project (the same as its turn rows,
+  which an Agent Host turn takes from the session's folder), channel
+  `github-copilot`, an unknown vendor with a reason, no tokens, a `null`
+  `toolCallCount`, and is dated at the last turn's start, else the session's.
+  Its cost is billed (the amount); reported and priced are unknown with a
+  reason. A session whose cost is unknown gets no such row.
+- `isTurnRow(row)` is the one predicate every aggregate excludes the row by.
+  Money totals count it; turn counts, turn coverage (`turns`, `knownTurns`,
+  `preferredBasisTurns`), token measures, `cacheHitRatio`, rankings of turns,
+  `topTurns`, the turn series, the reconciliation, variance, price-change
+  detection and estimates leave it out.
+- `sumCostFigures(figures, uncounted)` and `costBasisTotals(rows,
+  betweenTurns)` add the amount to a total without counting a turn.
+  `CostTotal.betweenTurnsSessions` and `CostAmount.betweenTurnsSessions` say
+  how many sessions' spend between turns a total holds (absent: none). A total
+  of only such spend (the placeholder model's group, or a by-channel or
+  by-vendor group no turn shares) has `turns: 0`, `knownTurns: 0`, an amount
+  and `betweenTurnsSessions`; it is not "an amount over no known turn".
+- `SessionCost.betweenTurns { aiCredits, reason }` and
+  `CostRollup.betweenTurns { aiCredits, sessions }` name the amount the
+  totals include. `StatementLine.betweenTurns: true` marks its billed line
+  (0 turns, tokens unknown). `CostEstimate.betweenTurnsLeftOut { aiCredits,
+  sessions, reason }` names what an estimate leaves out. A replay's
+  `coverage.betweenTurns { aiCredits, reason }` (and a comparison's
+  `betweenTurns`) names what the replay leaves out.
+- `holdsBetweenTurns(total)` is true when `betweenTurnsSessions > 0`. The
+  web Dashboard's measures and charts and the MCP App views apply
+  `isTurnRow` and `holdsBetweenTurns` the same way: such a total is drawn
+  at its amount, never as an idle 0. A model group's label for the
+  placeholder is "Between turns" (`modelDisplayName`); its key stays the id.
+- The session views explain the gap where turns and total show together.
+  `betweenTurnsNote` (ui-kit `lib/between-turns-text`) joins the amount (the
+  AI Credits rounding rule) and the data's own `reason`; the web turns view
+  shows it as a note, adds a `tfoot` "Between turns" row to the turns table
+  (amount under AI Credits, `sessionTotalAiCredits` under Cumulative: a
+  summary row, not a turn, so not selectable or counted) and folds the amount
+  into the narrow KPI tile. The MCP App's session cost view shows the note
+  from `SessionCost.betweenTurns`, and the extension's Sessions tooltip adds
+  the amount and the reason. No surface shows the amount when the field is
+  absent.
+
+![5. Spend between turns](diagrams/5-agent-host-between-turns-spend.drawio.svg)
+
+<!-- mermaid-source: diagrams/5-agent-host-between-turns-spend.drawio.svg
+```mermaid
+classDiagram
+  class Session {
+    costAiCredits
+    betweenTurnsSpend?
+  }
+  class Turn {
+    usage.costAiCredits
+  }
+  class BetweenTurnsSpend {
+    aiCredits
+    sessionTotalAiCredits
+    reason
+  }
+  class InsightTurnRow {
+    betweenTurns: true
+    model: between-turns
+  }
+  Session "1" *-- "0..*" Turn : turns
+  Session "1" *-- "0..1" BetweenTurnsSpend : turns plus between-turns sum to costAiCredits
+  BetweenTurnsSpend ..> InsightTurnRow : one row per session
+```
+-->
 
 
 Attribution (Phase 15 step 15.4): `RepositorySource` also has
@@ -1302,7 +1395,18 @@ refuses effects that don't). `CostAnalysisService.explainChange` and
 `getPriceChanges` serve `GET /api/cost/variance`, `/api/price-book/changes`
 and the MCP tools `explain_cost_change` (cost group) and
 `get_price_changes` (pricing group), registered with the cost analyses,
-plus the `explain_cost_change` prompt.
+plus the `explain_cost_change` prompt. Every cost analysis (the series, project and
+repository cost, compare, the variance, observed price changes and the
+estimate) reads sessions with no lower bound on their start: `until` bounds it
+and `limit` keeps the most recent sessions per provider started by then.
+`CostAnalysisService.periodCube` then cuts the cube's rows to the period by
+their own UTC date (`restrictToDates`), so a period holds every turn dated in
+it, even from a session that started before it. Counts of sessions are of
+sessions with a turn in the period. A provider's `sessionCount`, `truncated`
+and `sessionsLeftOut` describe the sessions read, which can include sessions
+started before the period. The price-change markers and the series' buckets
+use the requested range. `get_cost_rollup`, `list_findings` and the audit and
+session tools keep selecting whole sessions by their start.
 
 The Dashboard's cost tabs (Phase 15 step 15.9, plan §11.1–§11.3) are the
 web client of those two endpoints. `InsightsDashboard` shows a view switch
@@ -1959,7 +2063,9 @@ startup.
     `outputTokens`. `_meta.copilotUsage.totalNanoAiu` gives the turn's AI
     Credits, at ÷ 10⁹. The top-level `inputTokens`, `outputTokens` and
     `cacheReadTokens` describe only the turn's last model call, so they
-    aren't used. `sessionTotalNanoAiu` lags the turns, so it isn't used.
+    aren't used. `_meta.copilotUsage.sessionTotalNanoAiu` is the session's
+    running total after the turn; it decides the session's bill (below).
+    `directCopilotUsage` isn't used.
   - `session_metadata`: `customTitle` (title) and `copilot.model` (model).
 
 **What is unknown, and why.** Each unrecorded figure is `unknown` with a
@@ -1976,6 +2082,49 @@ reason, never 0.
 - A turn without `totalNanoAiu` has unknown AI Credits. The session total
   is unknown when any turn's AI Credits are unknown (all-or-nothing, as for
   classic sessions).
+
+**The session's bill (owner's decisions, 2026-12-16).** Background subagent
+runs can keep working after a turn ends. Their AI Credits are in the
+running total and in no turn, so the sum of the turns understates the bill;
+the Copilot CLI's own closing total then equals the last running total.
+Without background runs the running total can lag slightly below the sum,
+and the sum is right. So `buildAgentHostSession` takes k, the last turn in
+rowid order whose `sessionTotalNanoAiu` is a finite number ≥ 0 (not the
+largest), and its running total R. It compares R with the sum of turns
+0..k, which R covers, in integer nanoAiu. The spend between turns is
+R − that sum when positive (any positive difference counts), else none.
+The bill is the sum of all turns plus the spend between turns: R plus the
+turns after k when R is above its partial sum. The spend between turns is
+`Session.betweenTurnsSpend` with the reason
+`AGENT_HOST_BETWEEN_TURNS_REASON`; turns keep their own figures.
+The product reads `session.db` only for the bill, never the event log's
+closing total.
+
+With turns of 1 and 2 AI Credits:
+
+| Running total | Session cost | `betweenTurnsSpend.aiCredits` |
+|---|---|---|
+| Missing on every turn | sum of turns: 3 | absent |
+| On turn 2, equal to the sum (3) | 3 | absent |
+| On turn 2, below the sum (2.999999) | 3 | absent |
+| On turn 2, above the sum (5) | 5 | 2 |
+| On turn 1 only (5): turn 2 has none | 5 + 2 = 7 | 4 |
+| On turn 1 (1.5); turn 2's is non-finite, negative or not a number | 1.5 + 2 = 3.5 | 0.5 |
+| Any turn's cost unknown | unknown, existing reason | absent |
+| Zero turns, or no `session.db` | unknown, existing reasons | absent |
+
+**How the spend between turns is attributed.** Every reader of
+`Session.costAiCredits` (the session list, the monthly allowance,
+`list_repositories`, the extension's sidebar and status bar) gets the bill
+as is. Turn-keyed aggregates get one "between turns" Insights row per
+session (§5): its amount is in every money total (`get_session_cost`,
+`get_cost_rollup`, the series, `get_project_cost`, `compare_costs`, the
+statement's own billed line for the placeholder model, the anomaly cost
+metric), never in a turn count, turn coverage, token measure or ranking of
+turns. `estimate_cost` and `explain_cost_change` leave it out; the estimate
+names the amount (`betweenTurnsLeftOut`). A replay leaves it out and names it
+in `coverage.betweenTurns`. A statement issued before this rule was billed
+at the sum of the turns, so a re-run can differ from it.
 
 **Marker.** `Session.copilotHarness` is `"agent-host"` on these sessions and
 `"local"` on classic Copilot Chat sessions (§5). The event-log status
@@ -3282,7 +3431,7 @@ themselves.
 | `GET /api/projects` | `ProjectsState` (Phase 15 step 15.3, [plans/cost-by-repository-and-project.md](plans/cost-by-repository-and-project.md) §7): `status` (`missing`, `valid` or `invalid`), the file in use, its `problems` and its `location` |
 | `PUT /api/projects` | Replaces the projects file with the body after validation; returns the new `ProjectsState`. 400 with `{ error, problems }` if anything is wrong, and nothing is written |
 | `GET /api/price-book?channel&model&at` | `PriceBookListing` (Phase 15 step 15.5): the price versions in force (or all), their sources, gaps, unknown lookups with reasons and user-version problems; also the MCP tool `get_price_book` (both products' servers from step 15.13). Not a webview method: the extension's panel has no price-book view |
-| `GET /api/cost/timeseries?groupBy&ids&bucket&basis&pricing&currency&since&until&provider&limit` | `CostSeries` (Phase 15 step 15.7): cost over time for the whole selection and, with `groupBy` (`repository`, `project`, `vendor`, `model`), one line per group or per `ids` entry (comma-separated, up to 20); `bucket` `day`/`week`/`month` (default), UTC; `basis` default `preferred`; `pricing` `as-of-use` (default) or `today`; `currency` `native` (default) or `usd`; `since`/`until` inclusive ISO dates. 400 on a bad query. In the extension too (webview RPC `getCostTimeSeries`, step 15.14), over its Copilot sessions. Project cost is this endpoint with `groupBy=project` (the MCP tool `get_project_cost` adds the project breakdowns) |
+| `GET /api/cost/timeseries?groupBy&ids&bucket&basis&pricing&currency&since&until&provider&limit` | `CostSeries` (Phase 15 step 15.7): cost over time for the whole selection and, with `groupBy` (`repository`, `project`, `vendor`, `model`), one line per group or per `ids` entry (comma-separated, up to 20); `bucket` `day`/`week`/`month` (default), UTC; `basis` default `preferred`; `pricing` `as-of-use` (default) or `today`; `currency` `native` (default) or `usd`; `since`/`until` inclusive ISO dates, compared with each turn's own date (a session that started before `since` still counts its turns in the range). 400 on a bad query. In the extension too (webview RPC `getCostTimeSeries`, step 15.14), over its Copilot sessions. Project cost is this endpoint with `groupBy=project` (the MCP tool `get_project_cost` adds the project breakdowns) |
 | `GET /api/cost/compare?groupBy&ids&since&until&comparePeriod&basis&pricing&currency&provider&limit` | `CostComparison` (Phase 15 step 15.7): the plan's §8.2 measures for 2 to 20 repositories or projects over `since`..`until` (required), against the `previous` period (default) or `last-year`. 400 on a bad query. In the extension too (`getCostComparison`, step 15.14) |
 | `GET /api/cost/variance?groupBy&id&periodA&periodB&currency&provider&limit` | `CostVariance` (Phase 15 step 15.10): why a repository's or project's cost changed between two periods (`YYYY-MM` or `YYYY-MM-DD..YYYY-MM-DD`), as usage, price and mix effects per currency, model and token type that add up exactly to the change, on the priced basis as of use; turns without a priced figure are `notExplained`; also MCP `explain_cost_change`. 400 for a bad query. In the extension (`getCostVariance`) for repositories, vendors and models; it has no projects |
 | `GET /api/cost/project?projectId&since&until&bucket&basis&pricing&currency&provider&limit&topSessions` | `ProjectCost` (Phase 15 step 15.10, the Dashboard's Project tab): as MCP `get_project_cost`; 404 for an unknown project or in the extension |

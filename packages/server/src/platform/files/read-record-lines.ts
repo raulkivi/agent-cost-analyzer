@@ -20,15 +20,23 @@ export async function* readRecordLines(
     encoding: "utf8",
     highWaterMark: options.highWaterMark,
   });
-  let carry = "";
+  // The unfinished line's pieces are joined once, when its "\n" arrives. Joining
+  // them with every chunk copies the line again each time: quadratic for a record
+  // of many megabytes, which a logged API request can be.
+  const carry: string[] = [];
   for await (const chunk of stream as AsyncIterable<string>) {
-    const parts = (carry + chunk).split("\n");
-    carry = parts.pop() ?? "";
-    for (const part of parts) {
-      yield stripTrailingCarriageReturn(part);
+    let start = 0;
+    for (let end = chunk.indexOf("\n"); end !== -1; end = chunk.indexOf("\n", start)) {
+      carry.push(chunk.slice(start, end));
+      yield stripTrailingCarriageReturn(carry.join(""));
+      carry.length = 0;
+      start = end + 1;
+    }
+    if (start < chunk.length) {
+      carry.push(start === 0 ? chunk : chunk.slice(start));
     }
   }
-  const last = stripTrailingCarriageReturn(carry);
+  const last = stripTrailingCarriageReturn(carry.join(""));
   if (last !== "") {
     yield last;
   }

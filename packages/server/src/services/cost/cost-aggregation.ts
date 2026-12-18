@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import {
+  costBasisTotals,
+  isTurnRow,
   preferredCostFigure,
   sumCostFigures,
+  type CostBasisTotals,
   type CostFigures,
   type CostMeasures,
   type CostRanking,
@@ -18,8 +21,25 @@ import {
 
 export type TurnFigures = Pick<
   InsightTurnRow,
-  "uncachedInput" | "cacheWrite" | "cacheRead" | "reasoning" | "output" | "aiCredits" | "estimated" | "cost"
+  "uncachedInput" | "cacheWrite" | "cacheRead" | "reasoning" | "output" | "aiCredits" | "estimated" | "cost" | "betweenTurns"
 >;
+
+// A session's spend between turns (Agent Host) is a row too: money totals
+// count it, turn counts, coverage, token measures and rankings don't.
+function partition<T extends Pick<TurnFigures, "betweenTurns">>(rows: readonly T[]): { turns: T[]; between: T[] } {
+  return { turns: rows.filter(isTurnRow), between: rows.filter((row) => !isTurnRow(row)) };
+}
+
+// The rows' AI Credits spent between turns; 0 when none.
+export function betweenTurnsAiCredits(rows: readonly Pick<TurnFigures, "betweenTurns" | "aiCredits">[]): number {
+  return partition(rows).between.reduce((sum, row) => sum + (row.aiCredits ?? 0), 0);
+}
+
+// Per-basis totals with turn coverage; spend between turns adds to the amounts only.
+export function costTotalsOf(rows: readonly Pick<TurnFigures, "betweenTurns" | "cost">[]): CostBasisTotals {
+  const { turns, between } = partition(rows);
+  return costBasisTotals(turns.map(costOf), between.map(costOf));
+}
 
 const NOT_COMPUTED = { known: false as const, reason: "This row carries no cost figures (it predates step 15.6)." };
 const NO_FIGURES: TurnCostFigures = { billed: NOT_COMPUTED, reported: NOT_COMPUTED, priced: NOT_COMPUTED };
@@ -56,7 +76,12 @@ export function measureTotal(turns: readonly TurnFigures[], measure: Measure): M
   return { ...sumKnown(turns, measure), turns: turns.length };
 }
 
-export function costMeasures(turns: readonly TurnFigures[]): CostMeasures {
+// Token measures over the turns; AI Credits also add the spend between turns
+// to the value, never to knownTurns or turns.
+export function costMeasures(rows: readonly TurnFigures[]): CostMeasures {
+  const { turns, between } = partition(rows);
+  const aiCredits = measureTotal(turns, (t) => t.aiCredits);
+  const extra = between.filter((row) => row.aiCredits !== null);
   return {
     uncachedInput: measureTotal(turns, (t) => t.uncachedInput),
     cacheWrite: measureTotal(turns, (t) => t.cacheWrite),
@@ -64,15 +89,15 @@ export function costMeasures(turns: readonly TurnFigures[]): CostMeasures {
     inputTokens: measureTotal(turns, inputTokensOf),
     reasoning: measureTotal(turns, (t) => t.reasoning),
     output: measureTotal(turns, (t) => t.output),
-    aiCredits: measureTotal(turns, (t) => t.aiCredits),
+    aiCredits: extra.length === 0 ? aiCredits : { ...aiCredits, value: (aiCredits.value ?? 0) + betweenTurnsAiCredits(extra) },
   };
 }
 
 // cache read ÷ input tokens, over turns whose input is fully known.
-export function cacheHitRatio(turns: readonly TurnFigures[]): number | null {
+export function cacheHitRatio(rows: readonly TurnFigures[]): number | null {
   let read = 0;
   let input = 0;
-  for (const turn of turns) {
+  for (const turn of rows.filter(isTurnRow)) {
     const turnInput = inputTokensOf(turn);
     if (turnInput !== null) {
       read += turn.cacheRead ?? 0;
@@ -82,19 +107,24 @@ export function cacheHitRatio(turns: readonly TurnFigures[]): number | null {
   return input > 0 ? read / input : null;
 }
 
-export function costFigures(turns: readonly TurnFigures[]): CostFigures {
+export function costFigures(rows: readonly TurnFigures[]): CostFigures {
+  const { turns, between } = partition(rows);
   return {
     turns: turns.length,
     inputTokens: sumKnown(turns, inputTokensOf).value,
     output: sumKnown(turns, (t) => t.output).value,
-    aiCredits: sumKnown(turns, (t) => t.aiCredits).value,
-    cost: sumCostFigures(turns.map((turn) => preferredCostFigure(costOf(turn)))),
+    aiCredits: sumKnown(rows, (t) => t.aiCredits).value,
+    cost: sumCostFigures(
+      turns.map((turn) => preferredCostFigure(costOf(turn))),
+      between.map((row) => preferredCostFigure(costOf(row))),
+    ),
   };
 }
 
 // AI Credits only when every turn has them — otherwise a ranking would
 // silently favour whichever provider happens to record credits.
-export function rankingFor(turns: readonly TurnFigures[]): CostRanking {
+export function rankingFor(rows: readonly TurnFigures[]): CostRanking {
+  const turns = rows.filter(isTurnRow);
   return turns.length > 0 && turns.every((turn) => turn.aiCredits !== null) ? "aiCredits" : "inputTokens";
 }
 

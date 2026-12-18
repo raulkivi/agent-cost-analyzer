@@ -8,15 +8,19 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import {
+  BETWEEN_TURNS_MODEL,
   addTurn,
   agentHostCatalogIdOf,
+  agentHostBillNano,
   agentHostCatalogSessions,
+  agentHostRunningTotal,
   agentHostTurns,
   alignLogTurns,
   claudeCodeTurns,
   copilotClassicTurns,
   emptyCell,
   inChatPanelScope,
+  isTurnRow,
   monthOf,
   normaliseRemote,
   piTurns,
@@ -25,6 +29,7 @@ import {
   projectOf,
   redactKey,
   repositoryKeyOf,
+  vendorApiChannelOf,
   versionAt,
   type BookVersion,
   type OracleTurn,
@@ -49,6 +54,32 @@ describe("normaliseRemote (plan §4.2 step 2)", () => {
   it("gives null for a value that names no host and path", () => {
     expect(normaliseRemote("")).toBeNull();
     expect(normaliseRemote("../relative")).toBeNull();
+  });
+
+  it("percent-decodes each path segment, and keeps a segment that fails to decode as it is", () => {
+    expect(normaliseRemote("https://example.org/Team/My%20App.git")).toBe("example.org/team/my app");
+    expect(normaliseRemote("https://example.org/team/bad%E0%A4%Aname")).toBe("example.org/team/bad%e0%a4%aname");
+  });
+
+  it("gives Azure DevOps' https form as dev.azure.com/<org>/<project>/<repo>, without _git", () => {
+    expect(normaliseRemote("https://dev.azure.com/Org/My%20Project/_git/My%20Repo")).toBe("dev.azure.com/org/my project/my repo");
+    expect(normaliseRemote("https://someone@dev.azure.com/Org/Proj/_git/Repo")).toBe("dev.azure.com/org/proj/repo");
+  });
+
+  it("gives Azure DevOps' ssh v3 forms the dev.azure.com host, without the v3 segment", () => {
+    expect(normaliseRemote("git@ssh.dev.azure.com:v3/Org/Proj/Repo")).toBe("dev.azure.com/org/proj/repo");
+    expect(normaliseRemote("ssh://git@ssh.dev.azure.com:22/v3/Org/Proj/Repo")).toBe("dev.azure.com/org/proj/repo");
+    expect(normaliseRemote("Org@vs-ssh.visualstudio.com:v3/Org/Proj/Repo")).toBe("dev.azure.com/org/proj/repo");
+  });
+
+  it("gives a legacy <org>.visualstudio.com remote the org from its host, with or without DefaultCollection", () => {
+    expect(normaliseRemote("https://Org.visualstudio.com/Proj/_git/Repo")).toBe("dev.azure.com/org/proj/repo");
+    expect(normaliseRemote("https://org.visualstudio.com/DefaultCollection/Proj/_git/Repo")).toBe("dev.azure.com/org/proj/repo");
+  });
+
+  it("leaves a GitHub remote as it was", () => {
+    expect(normaliseRemote("https://github.com/Org/App")).toBe("github.com/org/app");
+    expect(normaliseRemote("git@github.com:org/_git.git")).toBe("github.com/org/_git");
   });
 });
 
@@ -324,6 +355,47 @@ describe("piTurns (pi's own cost as reported, its provider as the channel)", () 
     expect(turns[0]).toMatchObject({ folder: "/pi", reported: 0.75, channel: "anthropic-api", parts: [{ requests: 2, tokens: { uncached: 2, cacheRead: 6, cacheWrite: 4, output: 4 } }] });
     expect(turns[1]).toMatchObject({ reported: null, channel: null, parts: [{ model: "local:x" }] });
   });
+
+  it("takes the channel from the model's vendor, whatever pi's provider is called", () => {
+    const custom = [
+      line({ type: "session", id: "h", timestamp: "2026-10-01T00:00:00Z", cwd: "/pi" }),
+      line({ type: "message", id: "u1", parentId: null, timestamp: "2026-10-01T00:00:01Z", message: { role: "user", content: "one" } }),
+      line({ type: "message", id: "a1", parentId: "u1", message: { role: "assistant", provider: "my-proxy", model: "claude-sonnet-5-5", usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 } } }),
+      line({ type: "message", id: "u2", parentId: "a1", timestamp: "2026-10-01T00:00:02Z", message: { role: "user", content: "two" } }),
+      line({ type: "message", id: "a2", parentId: "u2", message: { role: "assistant", provider: "openai", model: "claude-opus-5-5", usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 } } }),
+      line({ type: "message", id: "u3", parentId: "a2", timestamp: "2026-10-01T00:00:03Z", message: { role: "user", content: "three" } }),
+      line({ type: "message", id: "a3", parentId: "u3", message: { role: "assistant", provider: "my-proxy", model: "qwen-local", usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 } } }),
+    ].join("\n");
+    expect(piTurns(custom, "g.jsonl").turns.map((t) => t.channel)).toEqual(["anthropic-api", "anthropic-api", null]);
+  });
+});
+
+describe("vendorApiChannelOf (plan: pi and mitmproxy use the model vendor's API channel)", () => {
+  it("names each vendor's API channel by the model's family", () => {
+    expect(vendorApiChannelOf("claude-opus-5-5")).toBe("anthropic-api");
+    expect(vendorApiChannelOf("claude-sonnet-5-5-20261001")).toBe("anthropic-api");
+    expect(vendorApiChannelOf("gpt-6-sol")).toBe("openai-api");
+    expect(vendorApiChannelOf("gemini-4-neon")).toBe("google-api");
+    expect(vendorApiChannelOf("grok-4.7")).toBe("xai-api");
+    expect(vendorApiChannelOf("kimi-k3")).toBe("moonshot-api");
+  });
+
+  it("reads a vendor prefix, upper case, a display-style name and a bracket suffix", () => {
+    expect(vendorApiChannelOf("anthropic/claude-haiku-5.5")).toBe("anthropic-api");
+    expect(vendorApiChannelOf("GPT-6-Luna")).toBe("openai-api");
+    expect(vendorApiChannelOf("Claude Sonnet 5.5")).toBe("anthropic-api");
+    expect(vendorApiChannelOf("claude-opus-5-5[1m]")).toBe("anthropic-api");
+  });
+
+  it("gives no channel for an unrecognized model, a vendor without an API channel, or no model", () => {
+    expect(vendorApiChannelOf("qwen-local")).toBeNull();
+    expect(vendorApiChannelOf("local:x")).toBeNull();
+    expect(vendorApiChannelOf("mai-code-2")).toBeNull();
+    expect(vendorApiChannelOf("unknown")).toBeNull();
+    expect(vendorApiChannelOf("<synthetic>")).toBeNull();
+    expect(vendorApiChannelOf("")).toBeNull();
+    expect(vendorApiChannelOf(null)).toBeNull();
+  });
 });
 
 describe("inChatPanelScope (§15.2: store sessions are selected by surface, owner decision 2026-11-14)", () => {
@@ -502,6 +574,107 @@ describe("agentHostTurns (VS Code's Agent Host: session.db turns, the CLI's even
     const storeTurns = [{ id: "request_1", event_id: "u1", usage: usage({ model: "m", _meta: { turnTokenTotals: [{ inputTokens: 999, cachedTokens: 40, outputTokens: 10 }] } }) }];
     expect(agentHostTurns({ session, storeTurns, events }).turns[0]!.parts[0]!.tokens).toMatchObject({ uncached: 959, cacheWrite: null });
     expect(agentHostTurns({ session, storeTurns, events: null }).turns[0]).toMatchObject({ at: "2026-10-01T00:00:00.000Z", parts: [{ tokens: { cacheWrite: null } }] });
+  });
+});
+
+// Owner's decisions 2026-12-16 (refined): R is the last valid running total (sessionTotalNanoAiu)
+// in row order, on turn k; max(0, R - sum of turns 0..k) was spent between turns, one row per
+// session; the bill is the sum of all turns plus that amount.
+describe("agentHostRunningTotal, agentHostBillNano and the between-turns row", () => {
+  const session = { id: "h", startedAt: "2026-10-01T00:00:00.000Z", folder: "/w" };
+  // running: undefined leaves it out; Infinity writes the JSON literal 1e999 (non-finite once parsed).
+  const row = (id: string, nano: number | null, running?: unknown, eventId: string | null = null) => {
+    const usage = { ...(nano === null ? {} : { totalNanoAiu: nano }), ...(running === undefined ? {} : { sessionTotalNanoAiu: running === Infinity ? "__INF__" : running }) };
+    const text = JSON.stringify({ model: "m", _meta: { turnTokenTotals: [{ inputTokens: 10, cachedTokens: 0, outputTokens: 1 }], copilotUsage: usage } }).replace('"__INF__"', "1e999");
+    return { id, event_id: eventId, usage: text };
+  };
+  const events = [
+    { id: "u1", type: "user.message", timestamp: "2026-10-01T10:00:00Z", agentId: null, data: { content: "first" } },
+    { id: "u2", type: "user.message", timestamp: "2026-10-02T10:00:00Z", agentId: null, data: { content: "second" } },
+  ];
+  const turnsOf = (storeTurns: ReturnType<typeof row>[], withEvents = true) => agentHostTurns({ session, storeTurns, events: withEvents ? events : null }).turns;
+
+  it("is the last valid running total in row order, in nanoAiu, with its turn; not the largest", () => {
+    expect(agentHostRunningTotal([row("a", 1e9, 6e9), row("b", 2e9, 4e9)])).toEqual({ nanoAiu: 4e9, turnIndex: 1 });
+    expect(agentHostRunningTotal([row("a", 1e9, 5e9), row("b", 2e9)])).toEqual({ nanoAiu: 5e9, turnIndex: 0 });
+    expect(agentHostRunningTotal([row("a", 1e9), row("b", 2e9)])).toBeNull();
+    expect(agentHostRunningTotal([])).toBeNull();
+    expect(agentHostRunningTotal([{ id: "a", event_id: null, usage: null }, { id: "b", event_id: null, usage: "not json" }])).toBeNull();
+  });
+
+  it("ignores a negative, non-number or non-finite running total", () => {
+    for (const bad of [-1, "x", "5000000000", Infinity, null]) {
+      expect(agentHostRunningTotal([row("a", 1e9), row("b", 2e9, bad)]), String(bad)).toBeNull();
+      expect(agentHostRunningTotal([row("a", 1e9, 4e9), row("b", 2e9, bad)]), String(bad)).toEqual({ nanoAiu: 4e9, turnIndex: 0 });
+    }
+  });
+
+  it("bills the turns plus what the running total holds over the turns up to its own (nanoAiu)", () => {
+    // On the last turn.
+    expect(agentHostBillNano([row("a", 1e9), row("b", 2e9, 5e9)])).toEqual({ billedNano: 5e9, betweenNano: 2e9 });
+    expect(agentHostBillNano([row("a", 1e9), row("b", 2e9, 3_000_000_001)])).toEqual({ billedNano: 3_000_000_001, betweenNano: 1 });
+    for (const running of [2_999_999_000, 3e9, undefined]) expect(agentHostBillNano([row("a", 1e9), row("b", 2e9, running)]), String(running)).toEqual({ billedNano: 3e9, betweenNano: null });
+    // On an earlier turn: compared with the turns up to it; the later turns are added.
+    expect(agentHostBillNano([row("a", 1e9, 5e9), row("b", 2e9)])).toEqual({ billedNano: 7e9, betweenNano: 4e9 });
+    for (const bad of [-1, "x", Infinity]) expect(agentHostBillNano([row("a", 1e9, 1.5e9), row("b", 2e9, bad)]), String(bad)).toEqual({ billedNano: 3.5e9, betweenNano: 0.5e9 });
+    expect(agentHostBillNano([row("a", 1e9, 1e9), row("b", 2e9)])).toEqual({ billedNano: 3e9, betweenNano: null });
+    expect(agentHostBillNano([row("a", 1e9, 999_999_999), row("b", 2e9)])).toEqual({ billedNano: 3e9, betweenNano: null });
+  });
+
+  it("has no bill with zero turns or a turn without billed AI Credits", () => {
+    expect(agentHostBillNano([])).toBeNull();
+    expect(agentHostBillNano([row("a", null), row("b", 2e9, 1e10)])).toBeNull();
+  });
+
+  it("adds one between-turns row for the difference, dated at the last turn, with no tokens and the placeholder model", () => {
+    const turns = turnsOf([row("a", 1e9, undefined, "u1"), row("b", 2e9, 5e9, "u2")]);
+    expect(turns).toHaveLength(3);
+    expect(turns.filter(isTurnRow)).toHaveLength(2);
+    expect(turns[2]).toEqual({
+      provider: "vscode",
+      session: "h",
+      turnKey: "h#between",
+      at: "2026-10-02T10:00:00Z",
+      folder: "/w",
+      recordedRepository: null,
+      channel: "github-copilot",
+      parts: [{ model: BETWEEN_TURNS_MODEL, requests: 0, tokens: null }],
+      billed: 2,
+      reported: undefined,
+      betweenTurns: true,
+    });
+    // The turns keep their own figures.
+    expect(turns.slice(0, 2).map((t) => t.billed)).toEqual([1, 2]);
+  });
+
+  it("dates the row at the session's start when the last turn has no time of its own", () => {
+    expect(turnsOf([row("a", 1e9), row("b", 2e9, 5e9)], false)[2]).toMatchObject({ at: "2026-10-01T00:00:00.000Z", betweenTurns: true });
+  });
+
+  it("counts a difference of one nanoAiu, and none at or below the sum", () => {
+    expect(turnsOf([row("a", 1e9), row("b", 2e9, 3_000_000_001)])[2]).toMatchObject({ billed: 1e-9, betweenTurns: true });
+    for (const running of [2_999_999_000, 3e9, undefined, -1, "5000000000", Infinity]) expect(turnsOf([row("a", 1e9), row("b", 2e9, running)]), String(running)).toHaveLength(2);
+  });
+
+  it("uses an earlier turn's running total when the last one's isn't valid, against the turns up to it, still dated at the last turn", () => {
+    expect(turnsOf([row("a", 1e9, 4e9, "u1"), row("b", 2e9, -1, "u2")])[2]).toMatchObject({ billed: 3, betweenTurns: true, at: "2026-10-02T10:00:00Z" });
+    expect(turnsOf([row("a", 1e9, 1.5e9), row("b", 2e9, "x")])[2]).toMatchObject({ billed: 0.5, betweenTurns: true });
+    expect(turnsOf([row("a", 1e9, 1e9), row("b", 2e9)])).toHaveLength(2);
+  });
+
+  it("adds no row when a turn's cost is unknown (all or nothing)", () => {
+    expect(turnsOf([row("a", null), row("b", 2e9, 1e10)])).toHaveLength(2);
+  });
+
+  it("counts the row's money in a cell, never as a turn or a known turn", () => {
+    const turns = turnsOf([row("a", 1e9, undefined, "u1"), row("b", 2e9, 5e9, "u2")]);
+    const cell = emptyCell();
+    for (const t of turns) addTurn(cell, t, book);
+    expect(cell.turns).toBe(2);
+    expect(cell.sessions).toEqual(new Set(["vscode:h"]));
+    expect(cell.basis.billed).toEqual({ knownTurns: 2, amounts: { AI_CREDITS: 5 } });
+    expect(cell.basis.preferred).toEqual({ knownTurns: 2, amounts: { AI_CREDITS: 5 } });
+    expect(cell.basis.priced).toEqual({ knownTurns: 0, amounts: {} });
   });
 });
 

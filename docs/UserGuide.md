@@ -1,6 +1,6 @@
 # User Guide
 
-**Last changed:** 2026-12-14 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-16 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 A walkthrough of the Agent Cost Analyzer's two modes — **Learn** (guided,
 bundled example sessions) and **Analyze** (your own real sessions from VS
@@ -616,6 +616,24 @@ In the MCP App's turn detail (U1) a Claude Code turn lists its runs with
 tokens and priced cost, and shows an n/a AI Credits tile and a Priced cost
 tile. A run another session already counts and "continued N times" are not
 shown.
+
+#### Spend between turns
+
+A VS Code Agent Host (Copilot CLI) session can be billed more than its turns
+add up to: background subagent runs that keep working after a turn ends spend
+AI Credits that belong to no turn. When that happens the session view says so:
+
+- **Note.** A line under the session title: "2.00 AI Credits between turns."
+  followed by the reason the data carries.
+- **Footer row.** The turns table ends in a **Between turns** row, set apart
+  from the turn rows. Its AI Credits cell holds the amount and its Cumulative
+  cell the session total, so the column adds up. It is not a turn: it isn't
+  counted or numbered, and you can't select it.
+- **Total.** The narrow layout's AI Credits tile shows the session total and
+  "incl. N between turns".
+
+A session without such spend shows none of this, and an unknown cost is never
+shown as 0. The MCP App's session cost view (U1) carries the same note.
 
 ### The three-tab right panel
 
@@ -1563,7 +1581,9 @@ box (select one first; the tab says so otherwise):
 
 The Project tab reads `GET /api/cost/project` and `GET /api/cost/variance`;
 the MCP tools `explain_cost_change` and `get_price_changes` give the same
-answers.
+answers. A period counts every turn dated in it, even from a session
+that started before the period; this holds for all the cost tools by
+repository and project.
 
 **Billing** bills one project for a month. Pick the **Project** and the
 **Period** (the last month that has ended is chosen first); months are

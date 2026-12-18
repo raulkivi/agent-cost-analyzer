@@ -1,6 +1,6 @@
 # AI Credits Analyzer: extension guide
 
-**Last changed:** 2026-12-14 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-16 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 AI Credits Analyzer is a VS Code extension that shows where your GitHub
 Copilot Chat tokens and AI Credits go. It reads the logs Copilot Chat
@@ -346,6 +346,10 @@ dates (YYYY-MM-DD), newest first. Sessions with no start time go in an
   chat's subagent runs are part of the AI Credits of the turn that started
   them, so they are in the turns table, the session total and the dashboard.
   Open a turn to see each run's agent, model, requests and AI Credits.
+  A Copilot CLI session that spent AI Credits between turns (background
+  subagent runs that kept working after a turn ended) adds "incl. 2.00 AI
+  Credits between turns" and the reason to the tooltip; the session total
+  includes that amount. See [Spend between turns](UserGuide.md#spend-between-turns).
 - Select a session to open the panel on it.
 - Right-click a session for **Open Session**, **Show Tool Audit** and
   **Copy Advice Bundle**.

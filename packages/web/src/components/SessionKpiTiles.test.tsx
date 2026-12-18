@@ -57,4 +57,18 @@ describe("SessionKpiTiles subagent sub-line", () => {
     render(<SessionKpiTiles turns={[makeTurn()]} subagentSpend={{ runs: 1, costAiCredits: { known: false, reason: "1 subagent log is missing." } }} />);
     expect(tile()).toHaveTextContent("unknown: 1 subagent log is missing.");
   });
+
+  it("shows the session total and the amount between turns on the AI Credits tile", () => {
+    const credits = (value: number) => ({ usage: { ...makeTurn().usage, costAiCredits: { known: true as const, value } } });
+    render(
+      <SessionKpiTiles
+        turns={[makeTurn(credits(1)), makeTurn(credits(2))]}
+        betweenTurnsSpend={{ aiCredits: 2, sessionTotalAiCredits: 5, reason: "r" }}
+      />,
+    );
+    const tile = screen.getByRole("group", { name: "AI Credits" });
+    expect(tile).toHaveTextContent("5.00");
+    expect(tile).toHaveTextContent("incl. 2.00 between turns");
+    expect(screen.getByRole("group", { name: "Turns" })).toHaveTextContent("2");
+  });
 });

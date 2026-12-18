@@ -4,6 +4,7 @@ import {
   addDays,
   bucketOf,
   documentedPriceChanges,
+  isTurnRow,
   OBSERVED_CHANGE_MIN_TURNS,
   OBSERVED_CHANGE_MIN_WEEKS,
   OBSERVED_CHANGE_THRESHOLD,
@@ -33,6 +34,8 @@ export interface ObservedTurn {
   channel: string | null;
   sessionKey: string;
   cost: TurnCostFigures;
+  // Spend between turns (Agent Host): never compared, it is no turn.
+  betweenTurns?: boolean;
 }
 
 export interface PriceChangeFilter {
@@ -62,7 +65,7 @@ function weeksOf(turns: readonly ObservedTurn[]): Map<string, { channel: string;
   const groups = new Map<string, { channel: string; model: string; weeks: Map<string, WeekTotals> }>();
   for (const turn of turns) {
     const { billed, priced } = turn.cost;
-    if (turn.channel === null || !billed.known || billed.currency !== "AI_CREDITS" || !priced.known || priced.currency !== "AI_CREDITS") continue;
+    if (!isTurnRow(turn) || turn.channel === null || !billed.known || billed.currency !== "AI_CREDITS" || !priced.known || priced.currency !== "AI_CREDITS") continue;
     const key = JSON.stringify([turn.channel, turn.model]);
     const group = groups.get(key) ?? { channel: turn.channel, model: turn.model, weeks: new Map<string, WeekTotals>() };
     const bucket = bucketOf(turn.date, "week");

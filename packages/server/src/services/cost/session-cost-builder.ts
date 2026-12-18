@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import {
-  costBasisTotals,
   isPricedProvider,
+  isTurnRow,
   splitByModel,
   type InsightTurnRow,
   type Session,
@@ -18,7 +18,9 @@ import {
   cacheHitRatio,
   costFigures,
   costMeasures,
+  betweenTurnsAiCredits,
   costOf,
+  costTotalsOf,
   groupBy,
   inputTokensOf,
   rankingFor,
@@ -129,6 +131,13 @@ function withoutAiCreditsFields(providerId: string, rows: InsightTurnRow[]): Pic
   return { withoutAiCredits: true, ...(unknown && !unknown.known ? { pricedCostUnknownReason: unknown.reason } : {}) };
 }
 
+// The amount the totals include that no turn holds; absent when none.
+function betweenTurnsSummary(session: Session, rows: InsightTurnRow[]): Pick<SessionCost, "betweenTurns"> {
+  const aiCredits = betweenTurnsAiCredits(rows);
+  const spend = session.betweenTurnsSpend;
+  return aiCredits > 0 && spend ? { betweenTurns: { aiCredits, reason: spend.reason } } : {};
+}
+
 export function buildSessionCost(session: Session, options: SessionCostOptions = {}, context: SessionCostContext = {}): SessionCost {
   const providerId = context.providerId ?? session.providerId ?? "";
   const { turns: rows } = buildInsightRows([{ providerId, providerLabel: "", sessions: [session] }], context.attributor, context.pricer);
@@ -137,6 +146,7 @@ export function buildSessionCost(session: Session, options: SessionCostOptions =
   const rankedBy = rankingFor(rows);
 
   const topTurns = rows
+    .filter(isTurnRow)
     .map((row) => ({
       turnIndex: row.turnIndex,
       model: row.model,
@@ -172,7 +182,7 @@ export function buildSessionCost(session: Session, options: SessionCostOptions =
         }
       : {}),
     totals: costMeasures(rows),
-    cost: costBasisTotals(rows.map(costOf)),
+    cost: costTotalsOf(rows),
     ...withoutAiCreditsFields(providerId, rows),
     cacheHitRatio: cacheHitRatio(rows),
     byModel,
@@ -181,6 +191,7 @@ export function buildSessionCost(session: Session, options: SessionCostOptions =
     events: session.turns.flatMap((turn) => (turn.triggeredEvent ? [{ turnIndex: turn.index, event: turn.triggeredEvent }] : [])),
     contextOverhead: contextOverhead(session),
     ...subagentSummary(session, rows),
+    ...betweenTurnsSummary(session, rows),
     unavailableReasons: unavailableReasons(session),
   };
 }

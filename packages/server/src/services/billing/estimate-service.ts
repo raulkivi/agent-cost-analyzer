@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { z } from "zod";
-import { addDays, redactRepositoryKey, type CostEstimate } from "@agent-cost-analyzer/domain";
+import { isTurnRow, redactRepositoryKey, type CostEstimate } from "@agent-cost-analyzer/domain";
 import type { CostCubeSource, ProjectDirectory } from "../cost-analysis/cost-analysis-service.js";
 import { buildCostEstimate, estimateRows } from "./estimate-builder.js";
 import { replayEstimateRows, resolveEstimateModel, simulatedConversion, type EstimateReplaySources } from "./estimate-replay.js";
@@ -90,14 +90,16 @@ export class EstimateService implements EstimateQueries {
     const model = request.model === undefined ? undefined : resolveEstimateModel(this.deps.replay, request.model);
     const now = this.now();
     const until = now.toISOString().slice(0, 10);
+    // No lower bound on the session start: a session that started before the
+    // window can hold turns dated in it. The builder keeps the window's turns by date.
     const cube = await this.deps.cubes.getCube(
-      { ...(request.providerId !== undefined ? { providerId: request.providerId } : {}), since: addDays(until, -(request.weeks * 7 - 1)), until },
+      { ...(request.providerId !== undefined ? { providerId: request.providerId } : {}), until },
       "today",
     );
     const query = { target, unit: request.unit, planned: request.planned, weeks: request.weeks, now };
     const redactedTarget = { ...target, id: target.groupBy === "repository" ? redactRepositoryKey(target.id) : target.id };
     if (model === undefined) return { ...buildCostEstimate(cube, query), target: redactedTarget };
-    const { figureOf, simulation } = await replayEstimateRows(estimateRows(cube, query), this.deps.replay!, model, request.weeks);
+    const { figureOf, simulation } = await replayEstimateRows(estimateRows(cube, query).filter(isTurnRow), this.deps.replay!, model, request.weeks);
     return {
       ...buildCostEstimate(cube, query, figureOf),
       target: redactedTarget,

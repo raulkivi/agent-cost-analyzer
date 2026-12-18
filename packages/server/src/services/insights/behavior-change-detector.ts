@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { costLinesOf, type FindingSeverity, type InsightFinding, type InsightSessionRow, type ToolCallOrigin } from "@agent-cost-analyzer/domain";
+import { costLinesOf, isTurnRow, type FindingSeverity, type InsightFinding, type InsightSessionRow, type ToolCallOrigin } from "@agent-cost-analyzer/domain";
 import { UNREAD_RUNS_MODEL } from "../pricing/turn-cost-lines.js";
 import { indexRows, type DetectorInput, type FindingDetector } from "./finding-detector.js";
 
@@ -50,7 +50,8 @@ export class BehaviorChangeDetector implements FindingDetector {
 
     function occurrencesOf(session: InsightSessionRow & { startedAt: string }): Occurrence[] {
       const occurrences: Occurrence[] = [{ dimension: "model", value: session.model, at: session.startedAt }];
-      for (const turn of index.turnsBySession.get(session.key) ?? []) {
+      // Spend between turns has no model of its own: never a first use.
+      for (const turn of (index.turnsBySession.get(session.key) ?? []).filter(isTurnRow)) {
         occurrences.push({ dimension: "model", value: turn.model, turnIndex: turn.turnIndex, at: session.startedAt });
         // Step 10.19: the models of the turn's subagent runs, too (not runs
         // the reader couldn't read: their model is unknown).
