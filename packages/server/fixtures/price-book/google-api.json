@@ -2,6 +2,13 @@
   "channel": "google-api",
   "sources": [
     {
+      "id": "google-api-deprecations-gemini-4-argon",
+      "title": "Gemini API deprecations: Gemini 4 Argon shutdown",
+      "url": "https://ai.google.dev/gemini-api/docs/deprecations",
+      "quote": "`gemini-4-argon` is deprecated and is no longer available to select in Google AI Studio. Effective December 15, 2026, API requests to `gemini-4-argon` from existing projects automatically route to `gemini-4-carbon`",
+      "checkedAt": "2026-12-18"
+    },
+    {
       "id": "google-api-pricing-gemini-4-argon",
       "title": "Gemini Developer API pricing: Gemini 4 Argon (Standard tab, Paid Tier column; rows joined by ' | ')",
       "url": "https://ai.google.dev/gemini-api/docs/pricing#gemini-4-argon",
@@ -188,6 +195,7 @@
       "modelId": "gemini-4-argon",
       "currency": "USD",
       "effectiveFrom": "2026-12-01",
+      "effectiveTo": "2026-12-15",
       "tiers": [
         {
           "inputUsdPerM": 4,
@@ -200,9 +208,10 @@
       "sourceIds": [
         "google-api-pricing-gemini-4-argon",
         "google-api-latest-model-gemini-4-argon-pricing",
-        "google-api-caching-no-explicit-argon"
+        "google-api-caching-no-explicit-argon",
+        "google-api-deprecations-gemini-4-argon"
       ],
-      "note": "Scheduled standard price from 2026-12-01 (\"starting December 1, 2026\"), as stated on today's pricing page and in the Gemini 4 Argon guide. Implicit caching only. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modeled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
+      "note": "Scheduled standard price from 2026-12-01 (\"starting December 1, 2026\"), as stated on today's pricing page and in the Gemini 4 Argon guide. Implicit caching only. Google shut it down on the Gemini API on 2026-12-15 (Gemini API deprecations page, checked 2026-12-18), so this version ends then and no price is known from that day. Google states dates, not times; boundaries are 00:00 UTC. Gemini Developer API paid tier, Standard inference, text/image/video input prices; free tier, Batch, Flex, Priority, audio input, Vertex AI / Gemini Enterprise Agent Platform and grounding prices are not modeled. cacheWriteUsdPerM is null: Gemini has no per-token cache write price (explicit cache creation bills its tokens at the input price)."
     },
     {
       "id": "google-api:gemini-3.8-flash:2026-10-01",

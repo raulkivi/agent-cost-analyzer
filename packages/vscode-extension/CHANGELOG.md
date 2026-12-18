@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- The Anthropic API and Gemini API price books end Claude Sonnet 4.5 on 2026-11-30, Claude Opus 4.5 on 2027-01-22 and Gemini 4 Argon on 2026-12-15, the vendors' retirement dates: turns before then keep their price, and later turns on these models have an unknown price.
 - GitHub Copilot prices follow the table GitHub publishes (checked 2026-12-18): GPT-6.3 Astra (from 2026-12-12) and Kimi K3.1 Pro (from 2026-12-15) are priced. Claude Fable 5, Gemini 3.8 Flash, Gemini 4 Argon and Grok 4.6 were retired on 2026-12-14: turns before then keep their price, and later turns on them have an unknown price. The Google vendor profile's default model is now Gemini 4 Carbon, and Gemini 4 Hydrogen has no cheaper sibling.
 - Learn mode simulates Gemini's cache rules that Google now documents for Gemini 4: a tool change or a reasoning toggle misses the whole cache, and an instructions edit keeps the tool definitions cached. These turns showed "unknown" before. The caching notes and assumptions for Google, Anthropic, xAI and OpenAI follow the vendors' current docs (checked 2026-12-18).
 
