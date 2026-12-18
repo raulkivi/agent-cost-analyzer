@@ -42,7 +42,7 @@
       "userMessage": "I just enabled a new MCP server — use its tools from now on.",
       "assistantResponse": "Understood, I'll use the newly enabled tools going forward.",
       "toolCalls": [],
-      "explanation": "The tool definitions come first in the prompt, so changing the enabled toolset invalidates everything after them: the prior cache no longer matches and the whole history is resent uncached. Prices stay the same, so this spike is smaller than a model switch's.",
+      "explanation": "The tool definitions come first in the prompt, so changing the enabled toolset invalidates everything after them: the prior cache no longer matches and the whole history gets no cache hit and is billed as new input (a cache write where the vendor charges for one). Prices stay the same, so the extra cost comes only from losing the cache.",
       "newContent": {
         "userTokens": 150,
         "toolResultTokens": 0,

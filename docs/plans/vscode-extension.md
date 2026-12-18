@@ -1,6 +1,6 @@
 # VS Code extension: implementation and deployment plan
 
-**Last changed:** 2026-12-16 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-18 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Status: **code and docs complete (Phase 10, #57-#80); 0.1.0 released
 (`ext-v0.1.0`, 2026-11-03).** Some VS Code manual checks stay open, see
@@ -1802,7 +1802,7 @@ asked for Learn to work the same way.
 **Status (2026-10-24): done.**
 
 - A **Learn view** (`aiCreditsAnalyzer.learn`) between Sessions and Setup:
-  the 18 bundled scenarios grouped by category, in the server's order,
+  the 19 bundled scenarios grouped by category, in the server's order,
   each with its turn count and AI Credits (unknown as unknown). Pure model
   `sidebar/learn-tree-model.ts`; `SidebarController.learnTree()` reads the
   scenarios once (they ship with the extension) and retries after a failed

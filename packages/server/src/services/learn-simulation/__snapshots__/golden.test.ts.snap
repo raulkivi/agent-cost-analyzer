@@ -149,30 +149,30 @@ exports[`golden simulations (scenario × vendor default model) > cache-ttl-smoke
 `;
 
 exports[`golden simulations (scenario × vendor default model) > cascading-model-switch-then-ttl-lapse on anthropic 1`] = `
-"1 claude-sonnet-5.5 miss uncached=0 write=3800 read=0 credits=1.2500
-2 claude-sonnet-5.5 hit uncached=0 write=300 read=3800 credits=0.4130
-3 claude-haiku-5.5 miss(tools) uncached=0 write=4430 read=0 credits=0.0829
-4 claude-haiku-5.5 hit uncached=0 write=700 read=4430 credits=0.0307
-5 claude-haiku-5.5 miss uncached=0 write=5430 read=0 credits=0.0869
-6 claude-haiku-5.5 hit uncached=0 write=260 read=5430 credits=0.0202"
+"1 claude-haiku-5.5 miss uncached=0 write=3800 read=0 credits=0.0625
+2 claude-haiku-5.5 hit uncached=0 write=300 read=3800 credits=0.0226
+3 claude-sonnet-5.5 miss(tools) uncached=0 write=4430 read=0 credits=1.6575
+4 claude-sonnet-5.5 hit uncached=0 write=700 read=4430 credits=0.5693
+5 claude-sonnet-5.5 miss uncached=0 write=5430 read=0 credits=1.7375
+6 claude-sonnet-5.5 hit uncached=0 write=260 read=5430 credits=0.3493"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > cascading-model-switch-then-ttl-lapse on google 1`] = `
-"1 gemini-4-carbon miss uncached=3800 write=0 read=0 credits=2.1200
-2 gemini-4-carbon miss uncached=4100 write=0 read=0 credits=2.2400
-3 gemini-4-hydrogen unknown uncached=n/a write=n/a read=n/a credits=n/a
-4 gemini-4-hydrogen hit uncached=2750 write=0 read=2380 credits=0.6928
-5 gemini-4-hydrogen miss uncached=5430 write=0 read=0 credits=1.0995
-6 gemini-4-hydrogen hit uncached=2310 write=0 read=3380 credits=0.5444"
+"1 gemini-4-hydrogen miss uncached=3800 write=0 read=0 credits=0.7950
+2 gemini-4-hydrogen miss uncached=4100 write=0 read=0 credits=0.8400
+3 gemini-4-carbon unknown uncached=n/a write=n/a read=n/a credits=n/a
+4 gemini-4-carbon hit uncached=2750 write=0 read=2380 credits=1.8476
+5 gemini-4-carbon miss uncached=5430 write=0 read=0 credits=2.9320
+6 gemini-4-carbon hit uncached=2310 write=0 read=3380 credits=1.4516"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > cascading-model-switch-then-ttl-lapse on openai 1`] = `
-"1 gpt-6.1-sol miss uncached=0 write=3800 read=0 credits=1.2500
-2 gpt-6.1-sol hit uncached=0 write=300 read=3800 credits=0.4130
-3 gpt-6.1-terra miss(tools) uncached=0 write=4430 read=0 credits=0.8287
-4 gpt-6.1-terra hit uncached=0 write=700 read=4430 credits=0.2847
-5 gpt-6.1-terra hit uncached=0 write=300 read=5130 credits=0.2531
-6 gpt-6.1-terra hit uncached=0 write=260 read=5430 credits=0.1746"
+"1 gpt-6.1-terra miss uncached=0 write=3800 read=0 credits=0.6250
+2 gpt-6.1-terra hit uncached=0 write=300 read=3800 credits=0.2065
+3 gpt-6.1-sol miss(tools) uncached=0 write=4430 read=0 credits=1.6575
+4 gpt-6.1-sol hit uncached=0 write=700 read=4430 credits=0.5693
+5 gpt-6.1-sol hit uncached=0 write=300 read=5130 credits=0.5063
+6 gpt-6.1-sol hit uncached=0 write=260 read=5430 credits=0.3493"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > clear on anthropic 1`] = `
@@ -437,12 +437,12 @@ exports[`golden simulations (scenario × vendor default model) > on the Claude C
 `;
 
 exports[`golden simulations (scenario × vendor default model) > on the Claude Code harness (1-hour cache) > cascading-model-switch-then-ttl-lapse 1`] = `
-"1 claude-sonnet-5.5 miss uncached=0 write=3800 read=0 credits=1.8200
-2 claude-sonnet-5.5 hit uncached=0 write=300 read=3800 credits=0.4580
-3 claude-haiku-5.5 miss(tools) uncached=0 write=4430 read=0 credits=0.1161
-4 claude-haiku-5.5 hit uncached=0 write=700 read=4430 credits=0.0359
-5 claude-haiku-5.5 miss uncached=0 write=5430 read=0 credits=0.1276
-6 claude-haiku-5.5 hit uncached=0 write=260 read=5430 credits=0.0221"
+"1 claude-haiku-5.5 miss uncached=0 write=3800 read=0 credits=0.0910
+2 claude-haiku-5.5 hit uncached=0 write=300 read=3800 credits=0.0248
+3 claude-sonnet-5.5 miss(tools) uncached=0 write=4430 read=0 credits=2.3220
+4 claude-sonnet-5.5 hit uncached=0 write=700 read=4430 credits=0.6743
+5 claude-sonnet-5.5 miss uncached=0 write=5430 read=0 credits=2.5520
+6 claude-sonnet-5.5 hit uncached=0 write=260 read=5430 credits=0.3883"
 `;
 
 exports[`golden simulations (scenario × vendor default model) > reasoning-budget-toggle on anthropic 1`] = `

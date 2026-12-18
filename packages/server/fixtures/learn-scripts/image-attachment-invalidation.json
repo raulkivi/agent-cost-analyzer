@@ -47,7 +47,7 @@
       "userMessage": "Here's what the error looks like right now — [screenshot attached].",
       "assistantResponse": "Thanks, I can see the message is truncated in the toast — let me widen it.",
       "toolCalls": [],
-      "explanation": "An image appearing in the conversation invalidates the cache from the message content on, because it changes the shape of the content, not just its size. The old conversation cache is resent uncached and rewritten, on top of the image's own tokens.",
+      "explanation": "An image appearing in the conversation invalidates the cache from the message content on, because it changes the shape of the content, not just its size. The old conversation cache gets no hit and is rewritten, on top of the image's own tokens.",
       "newContent": {
         "userTokens": 100,
         "toolResultTokens": 0,

@@ -1,5 +1,7 @@
 # Scenario 11: A New File Type Silently Changes the Prompt
 
+**Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
+
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#4-prompt--file-caching-and-how-it-saves-ai-credits), Section 4.
 
 Path-scoped `.instructions.md` files (`applyTo` globs) are included
@@ -15,18 +17,17 @@ none of that conversation actually changed.
 This is a **silent** trigger: nothing about the user's message looks like a
 deliberate config change (no explicit model/tool switch, no edited
 instructions file), so an AI Credits spike from simply opening a new kind of
-file can be genuinely surprising — and, unlike every other trigger in this
-series, it carries **no trigger tag** in the turns table, since nothing about
-the request itself was a recognized event.
+file can be genuinely surprising — and the user's message gives no hint of it, yet the turn is tagged as an
+instructions change and costs far more.
 
 <!-- scenarios:generated:start -->
-Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-11-04. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
+Simulated on Claude Sonnet 5.5 (and its cheaper sibling where a scenario switches models) with the real per-token prices in GitHub's Copilot price table, checked 2026-12-18. The figures come from the Learn simulator, not from a live session. Tool and Vision tokens are part of the input columns, not added to them.
 
 | Turn | What happens | Cache write | Cache read | Cache size after | Uncached input | Tool (in input) | Vision (in input) | Reasoning | Output text | **Turn total** | **Turn AI Credits** |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | Normal first turn: writes the static system prompt and instructions plus this turn's own content. No path-scoped instruction file applies yet, because no matching file type has been touched. | 4000 | 0 | 4000 | 0 | 0 | 0 | 150 | 150 | **4300** | **1.30** |
 | 2 | Normal turn: reads and extends the cache built by the first turn. Still no matching file touched. | 300 | 4000 | 4300 | 0 | 100 | 0 | 120 | 180 | **4600** | **0.41** |
-| 3 | The first turn to touch a matching file type silently pulls in a path-scoped instruction block that earlier turns never loaded. Nothing in the user's message looks like a configuration change, but the block sits near the top of the prompt, so inserting it breaks the prefix match there and invalidates everything cached after it, including conversation that did not change. The turn carries no visible trigger, which is the danger: it looks ordinary yet costs far more. | 3350 | 1800 | 5150 | 0 | 150 | 0 | 210 | 200 | **5560** | **1.27** |
+| 3 | The first turn to touch a matching file type silently pulls in a path-scoped instruction block that earlier turns never loaded. Nothing in the user's message looks like a configuration change, but the block sits near the top of the prompt, so inserting it breaks the prefix match there and invalidates everything cached after it, including conversation that did not change. The user's message looks ordinary and nothing in it says a configuration changed, yet the turn is tagged as an instructions change and costs far more, which is the danger. | 3350 | 1800 | 5150 | 0 | 150 | 0 | 210 | 200 | **5560** | **1.27** |
 | 4 | Normal turn under the newly included instruction block: the cache rebuilds under the new prefix. | 460 | 5150 | 5610 | 0 | 200 | 0 | 130 | 160 | **5900** | **0.46** |
 | 5 | The cache keeps growing normally; nothing in the session ever flagged the earlier spike. | 220 | 5610 | 5830 | 0 | 0 | 0 | 70 | 100 | **6000** | **0.28** |
 
@@ -38,7 +39,7 @@ Running totals by token type:
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | Normal first turn: writes the static system prompt and instructions plus this turn's own content. No path-scoped instruction file applies yet, because no matching file type has been touched. | 4000 | 0 | 0 | 0 | 0 | 150 | 150 | **4300** | **1.30** |
 | 2 | Normal turn: reads and extends the cache built by the first turn. Still no matching file touched. | 4300 | 4000 | 0 | 100 | 0 | 270 | 330 | **8900** | **1.71** |
-| 3 | The first turn to touch a matching file type silently pulls in a path-scoped instruction block that earlier turns never loaded. Nothing in the user's message looks like a configuration change, but the block sits near the top of the prompt, so inserting it breaks the prefix match there and invalidates everything cached after it, including conversation that did not change. The turn carries no visible trigger, which is the danger: it looks ordinary yet costs far more. | 7650 | 5800 | 0 | 250 | 0 | 480 | 530 | **14460** | **2.98** |
+| 3 | The first turn to touch a matching file type silently pulls in a path-scoped instruction block that earlier turns never loaded. Nothing in the user's message looks like a configuration change, but the block sits near the top of the prompt, so inserting it breaks the prefix match there and invalidates everything cached after it, including conversation that did not change. The user's message looks ordinary and nothing in it says a configuration changed, yet the turn is tagged as an instructions change and costs far more, which is the danger. | 7650 | 5800 | 0 | 250 | 0 | 480 | 530 | **14460** | **2.98** |
 | 4 | Normal turn under the newly included instruction block: the cache rebuilds under the new prefix. | 8110 | 10950 | 0 | 450 | 0 | 610 | 690 | **20360** | **3.44** |
 | 5 | The cache keeps growing normally; nothing in the session ever flagged the earlier spike. | 8330 | 16560 | 0 | 450 | 0 | 680 | 790 | **26360** | **3.72** |
 

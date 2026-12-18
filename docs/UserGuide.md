@@ -350,8 +350,9 @@ value.
 
 The **Trigger** column flags turns where something out of the ordinary
 happened mid-session — a `compaction` event (shown above), a `tool
-change`, a `model switch`, `/clear`, `/rewind`, cache expiry, or a
-session fork. Most turns have no trigger and show a muted em dash instead.
+change`, a `model switch`, `/clear`, `/rewind`, cache expiry, a
+session `fork`, an `instructions change`, an `image change` or a
+`reasoning toggle`. A deferred tool load (Scenario 19) is also tagged `tool change`, although it leaves the cache intact. Most turns have no trigger and show a muted em dash instead.
 
 In a simulated scenario a **Cache** column follows Trigger: ● hit, ◐ partial
 (part of the prefix was still cached), ○ miss, ? unknown. A ? means a rule

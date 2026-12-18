@@ -42,7 +42,7 @@
           "argsSummary": "find root cause of the bug shown in the screenshot"
         }
       ],
-      "explanation": "Everything cached so far is reused. A screenshot adds image tokens. The subagent runs in its own isolated session with its own cache; only its compact summary lands here as tool-result tokens.",
+      "explanation": "Everything cached so far is reused. The subagent runs in its own isolated session with its own cache; only its compact summary lands here as tool-result tokens.",
       "newContent": {
         "userTokens": 300,
         "toolResultTokens": 800,

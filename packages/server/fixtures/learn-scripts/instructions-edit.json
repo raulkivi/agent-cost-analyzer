@@ -47,7 +47,7 @@
       "userMessage": "I just added a note to copilot-instructions.md: always write a Zod schema for new form fields. Continue with that in mind.",
       "assistantResponse": "Understood — I'll add a Zod schema for the new signup fields going forward.",
       "toolCalls": [],
-      "explanation": "Editing the custom instructions file changes the system prompt, which sits right after the tool definitions. The match breaks there, and all earlier conversation, though unchanged, can no longer match either, because a prefix match cannot skip a changed block and resume later. Only the tool definitions ahead of the change can still be read, and only if a breakpoint caches them alone. A new cache is then written under the updated instructions.",
+      "explanation": "Editing the custom instructions file changes the system prompt, which sits right after the tool definitions. The match breaks there, and all earlier conversation, though unchanged, can no longer match either, because a prefix match cannot skip a changed block and resume later. Only the tool definitions ahead of the change can still be read from the cache (on Anthropic models only if a breakpoint caches them alone; on Gemini models the implicit prefix match covers them). A new cache is then written under the updated instructions.",
       "newContent": {
         "userTokens": 100,
         "toolResultTokens": 0,

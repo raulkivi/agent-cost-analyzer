@@ -102,7 +102,7 @@
       "userMessage": "Thanks, that's everything!",
       "assistantResponse": "You're welcome \u2014 let me know if you need anything else.",
       "toolCalls": [],
-      "explanation": "Final turn. The inline path's running total ends noticeably higher than the isolated-subagent path through the same steps: the isolated version's exploration cost is bounded to one call, while the inline version taxes every later turn.",
+      "explanation": "Final turn. The inline path's running total ends higher than the isolated-subagent scenario's running total at the same turn: the isolated version's exploration cost is bounded to one call, while the inline version taxes every later turn.",
       "newContent": {
         "userTokens": 60,
         "toolResultTokens": 0,

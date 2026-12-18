@@ -14,7 +14,7 @@
       "userMessage": "Let's refactor the notifications service to use an event bus.",
       "assistantResponse": "Sure, looking at the notifications service now.",
       "toolCalls": [],
-      "explanation": "Normal first turn: writes the static prefix plus this turn's own content.",
+      "explanation": "Normal first turn on the starting (cheaper) model: writes the static prefix plus this turn's own content.",
       "newContent": {
         "userTokens": 800,
         "toolResultTokens": 0,
@@ -28,7 +28,7 @@
       "userMessage": "Use an in-process event emitter for now, not a message queue.",
       "assistantResponse": "Got it, using an in-process event emitter.",
       "toolCalls": [],
-      "explanation": "Normal turn reusing and extending the first model's cache.",
+      "explanation": "Normal turn on the starting (cheaper) model, reusing and extending its cache.",
       "newContent": {
         "userTokens": 150,
         "toolResultTokens": 0,
@@ -42,7 +42,7 @@
       "userMessage": "Switch to the more capable model — this refactor is getting complex.",
       "assistantResponse": "Switching models now and continuing with the full context.",
       "toolCalls": [],
-      "explanation": "Model switch: the first model's cache is useless to the second, so the whole history plus the new message is resent uncached and the second model writes its own cache from scratch.",
+      "explanation": "Model switch to the more capable model: the first model's cache is useless to the second, so the whole history plus the new message gets no cache hit and is billed as new input (a cache write where the vendor charges for one) at the pricier model's rates.",
       "newContent": {
         "userTokens": 150,
         "toolResultTokens": 0,
@@ -52,7 +52,7 @@
       "events": [
         {
           "type": "model-switch",
-          "toRole": "cheaper"
+          "toRole": "primary"
         }
       ]
     },
@@ -80,7 +80,7 @@
       "userMessage": "Ok I'm back — continue with the event bus interface.",
       "assistantResponse": "Picking this back up — continuing with the event bus interface.",
       "toolCalls": [],
-      "explanation": "Second invalidation in a few turns: the idle gap outlives the cache, so the whole history since the switch is resent uncached, and the switch is never reverted. Both costs stack on one turn.",
+      "explanation": "Second invalidation in a few turns: the idle gap outlives the cache, so the whole history since the switch gets no cache hit and is billed as new input (a cache write where the vendor charges for one) at the pricier model's rates, and the switch is never reverted. Both costs stack on one turn.",
       "idleMinutesBefore": 6,
       "newContent": {
         "userTokens": 100,
@@ -109,11 +109,11 @@
     "claude-code": {
       "idleMinutes": [null, null, null, null, 70, null],
       "explanations": [
-        "Normal first turn: writes the static prefix plus this turn's own content.",
-        "Normal turn reusing and extending the first model's cache.",
-        "Model switch: the first model's cache is useless to the second, so the whole history plus the new message is resent uncached and the second model writes its own cache from scratch.",
+        "Normal first turn on the starting (cheaper) model: writes the static prefix plus this turn's own content.",
+        "Normal turn on the starting (cheaper) model, reusing and extending its cache.",
+        "Model switch to the more capable model: the first model's cache is useless to the second, so the whole history plus the new message gets no cache hit and is billed as new input (a cache write where the vendor charges for one) at the pricier model's rates.",
         "Normal turn under the new model; its cache builds up again. The user then steps away for longer than the long cache lifetime this tool uses.",
-        "Second invalidation in a few turns: the idle gap outlives the cache, so the whole history since the switch is resent uncached, and the switch is never reverted. Both costs stack on one turn.",
+        "Second invalidation in a few turns: the idle gap outlives the cache, so the whole history since the switch gets no cache hit and is billed as new input (a cache write where the vendor charges for one) at the pricier model's rates, and the switch is never reverted. Both costs stack on one turn.",
         "The cache recovers to normal healthy growth, but only after paying for both triggers back to back."
       ]
     }
