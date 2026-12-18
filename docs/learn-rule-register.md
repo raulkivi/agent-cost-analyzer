@@ -1,12 +1,29 @@
 # Learn simulation: rule register (Phase 13, step 13.0)
 
-**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-18 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Status: **draft for owner review** (2026-11-04); owner decisions recorded 2026-11-04. Exit criterion of step 13.0:
 every vendor × rule cell has a source id or is marked unknown, and the owner
 signs off the rules, the cheaper-sibling list and the model-id mapping.
 Plan: [vendor-aware-learn-simulation.md](https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/vendor-aware-learn-simulation.md) §5, §7.
 Background: [learn-scenarios-fact-check.md](learn-scenarios-fact-check.md).
+
+Update 2026-12-18: the rules below are the 2026-11-04 register and keep that
+wording. A re-check on 2026-12-18 changed these cells; the vendor profiles
+(`packages/server/fixtures/vendor-profiles/`) hold the current rules and
+quotes, and
+[learn-scenarios-fact-check.md](learn-scenarios-fact-check.md#re-check-2026-12-18)
+lists the changes with their sources.
+
+- Google: tool, system and thinking changes are documented for Gemini 4
+  (order: model configuration, tools, system instruction, history). They
+  were unknown.
+- Models: Claude Fable 5, Gemini 3.8 Flash, Gemini 4 Argon and Grok 4.6 were
+  retired from Copilot on 2026-12-14. Google's default model is Gemini 4
+  Carbon, and Gemini 4 Hydrogen has no cheaper sibling. Owner decision 2
+  (xAI) now covers Grok 4.5 and 4.7.
+- Owner decision 7 (Claude Code effort): the cache is kept on Fable 5.1 and
+  later, with no version condition.
 
 Method: one research pass per vendor against the vendor's live docs and
 GitHub's `models-and-pricing.yml`, checked 2026-11-04, then a verification pass

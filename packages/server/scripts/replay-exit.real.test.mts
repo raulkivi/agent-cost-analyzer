@@ -99,7 +99,7 @@ const SAMPLE = Math.max(1, Number(process.env.REAL_DATA_REPLAY_SAMPLE ?? 10));
 // Candidates tried per provider before giving up on filling the sample.
 const MAX_TRIES = 60;
 // The two other models each session is replayed on (the first two that aren't its own).
-const OTHER_MODELS = ["claude-haiku-5.5", "gpt-6.1-sol", "gemini-4-argon"];
+const OTHER_MODELS = ["claude-haiku-5.5", "gpt-6.1-sol", "gemini-4-carbon"];
 // A file written this recently belongs to a live session: left out (and counted).
 const LIVE_MS = 15 * 60_000;
 // Both sides are arithmetic over the same tokens and prices: only summation order differs.

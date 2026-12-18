@@ -57,11 +57,18 @@
       "vendorId": "moonshot",
       "releaseStatus": "GA",
       "sourceIds": ["gh-pricing-table", "gh-model-hosting-kimi"]
+    },
+    {
+      "modelId": "kimi-k3.1-pro",
+      "displayName": "Kimi K3.1 Pro",
+      "vendorId": "moonshot",
+      "releaseStatus": "GA",
+      "sourceIds": ["gh-pricing-table", "gh-model-hosting-kimi"]
     }
   ],
   "assumptions": [
     {
-      "text": "Copilot's Kimi K3 is hosted by GitHub on Fireworks AI, not on Moonshot's API.",
+      "text": "Copilot's Kimi K3 and Kimi K3.1 Pro are hosted by GitHub on Fireworks AI, not on Moonshot's API.",
       "confidence": "documented",
       "sourceIds": ["gh-model-hosting-kimi"]
     },
@@ -71,7 +78,7 @@
       "sourceIds": ["moonshot-pricing-caching", "fireworks-prompt-caching"]
     },
     {
-      "text": "Whether either vendor's caching rules apply to Copilot's Kimi K3 isn't documented, so the model isn't simulated (D1; rule register owner decision 1).",
+      "text": "Whether either vendor's caching rules apply to Copilot's Kimi K3 and Kimi K3.1 Pro isn't documented, so the models aren't simulated (D1; rule register owner decision 1).",
       "confidence": "unknown"
     }
   ],
@@ -79,16 +86,16 @@
     {
       "id": "gh-pricing-table",
       "title": "GitHub Copilot price table (github/docs models-and-pricing.yml)",
-      "url": "https://github.com/github/docs/blob/cc0c29a040c251c48ed65198f108a484c33406fa/data/tables/copilot/models-and-pricing.yml",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/models-and-pricing.yml",
       "quote": "provider: moonshot_ai",
-      "checkedAt": "2026-11-05"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "gh-model-hosting-kimi",
-      "title": "GitHub Docs: Hosting of models for GitHub Copilot (Kimi K3)",
+      "title": "GitHub Docs: Hosting of models for GitHub Copilot (Kimi K3 and Kimi K3.1 Pro)",
       "url": "https://docs.github.com/en/copilot/reference/ai-models/model-hosting",
-      "quote": "Kimi K3 is hosted by GitHub on Fireworks AI.",
-      "checkedAt": "2026-11-05"
+      "quote": "Kimi K3 and Kimi K3.1 Pro are hosted by GitHub on Fireworks AI.",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "moonshot-pricing-caching",

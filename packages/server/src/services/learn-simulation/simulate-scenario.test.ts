@@ -261,6 +261,39 @@ describe("simulateScenario", () => {
     expect(t2.usage.costAiCredits.known).toBe(false);
   });
 
+  describe("Google (Gemini 4 prompt order)", () => {
+    const runGoogle = (events: ScriptEvent[]) =>
+      simulateScenario(
+        script([step(1), step(2, events)], { harnesses: ["vscode-local"] }),
+        {
+          profile: profile("google"),
+          modelId: "gemini-4-carbon",
+          harness: "vscode-local",
+        },
+      ).turns[1]!;
+
+    it("a thinking change misses the whole prefix", () => {
+      const t2 = runGoogle([{ type: "thinking-changed", enabled: true }]);
+      expect(known(t2.usage.cacheRead)).toBe(0);
+      expect(t2.simulation).toMatchObject({
+        cacheOutcome: "miss",
+        invalidatedFrom: "tools",
+        confidence: "documented",
+      });
+    });
+
+    it("a system change keeps the tools layer cached", () => {
+      const t2 = runGoogle([
+        { type: "system-changed", deltaTokens: 10, cause: "edit" },
+      ]);
+      expect(known(t2.usage.cacheRead)).toBe(3000); // tools only
+      expect(t2.simulation).toMatchObject({
+        cacheOutcome: "partial",
+        invalidatedFrom: "system",
+      });
+    });
+  });
+
   it("a session with an unknown turn has an unavailable total", () => {
     const s = script([step(1), step(2, [{ type: "image-added" }])]);
     expect(run(s, xai, "grok-4.7").costAiCredits.known).toBe(false);

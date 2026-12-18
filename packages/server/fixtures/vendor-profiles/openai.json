@@ -253,6 +253,26 @@
         "openai-pc-retention-table",
         "openai-pc-write"
       ]
+    },
+    {
+      "modelId": "gpt-6.3-astra",
+      "displayName": "GPT-6.3 Astra",
+      "vendorId": "openai",
+      "releaseStatus": "GA",
+      "cachingKind": {
+        "kind": "automatic-prefix",
+        "ttlMinutes": { "fixed": 30 },
+        "writeCharged": true,
+        "minCacheableTokens": 1024
+      },
+      "cheaperSiblingId": "gpt-6.2-sol",
+      "sourceIds": [
+        "gh-pricing-table",
+        "gh-models-pricing-openai",
+        "openai-pc-min-new",
+        "openai-pc-retention-table",
+        "openai-pc-write"
+      ]
     }
   ],
   "assumptions": [
@@ -299,17 +319,18 @@
       "sourceIds": ["gh-pricing-table"]
     },
     {
-      "text": "GitHub doesn't say which tokens count toward a tier threshold or whether the long-context tier prices the whole request. The simulation prices the whole request by its total input tokens.",
-      "confidence": "unknown"
+      "text": "GitHub doesn't say which tokens count toward a tier threshold or whether the long-context tier prices the whole request. For its own API, OpenAI counts cached input toward the 272,000-token threshold, and above it prices all input and output tokens of the request at the Long rates. The simulation applies OpenAI's rule to Copilot and prices the whole request by its total input tokens.",
+      "confidence": "inferred",
+      "sourceIds": ["openai-pricing-long-context"]
     }
   ],
   "sources": [
     {
       "id": "gh-pricing-table",
       "title": "GitHub Copilot price table (github/docs models-and-pricing.yml)",
-      "url": "https://github.com/github/docs/blob/d5bfb215fa90a4e177c2e7f84f59dd2b9e4ceb55/data/tables/copilot/models-and-pricing.yml",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/models-and-pricing.yml",
       "quote": "Applies to Anthropic models and to GPT-5.6 and later OpenAI model families. Use \"Not applicable\" for models that have no cache write cost.",
-      "checkedAt": "2026-12-12"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "gh-models-pricing-openai",
@@ -446,10 +467,10 @@
     },
     {
       "id": "openai-pricing-long-context",
-      "title": "OpenAI: API pricing (long-context toggle)",
+      "title": "OpenAI: API pricing (Short and Long rates)",
       "url": "https://developers.openai.com/api/docs/pricing",
-      "quote": "Long: >272K input tokens",
-      "checkedAt": "2026-11-04"
+      "quote": "For models and service tiers with Long rates, use Short for requests with up to 272,000 input tokens, including cached input. Above 272,000 input tokens, Long rates apply to all input and output tokens in that request.",
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "openai-reasoning-billing",

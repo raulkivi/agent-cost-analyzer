@@ -1,5 +1,7 @@
 # Scenario 2: The Subagent's Own Session
 
+**Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
+
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#9-worked-example-a-multi-turn-session-showing-every-token-type), Section 9 ("The subagent's own session" subsection). Companion to [Scenario 1](01-cache-basics-8-turn-session.md), where this subagent is spawned mid-way through parent turn 2.
 
 The subagent spawned in parent turn 2 runs in its **own isolated context** — it has
@@ -40,6 +42,10 @@ xychart-beta
     bar "Output text" [120, 90, 200]
 ```
 <!-- scenarios:generated:end -->
+
+**Caveats:**
+
+- [VS Code: subagents](https://code.visualstudio.com/docs/agents/run/subagents) (checked 2026-12-18): Copilot delegates with its own `task` tool. `runSubagent` belongs to the Local harness, which is deprecated. The mechanism shown here is the same in both.
 
 **Sources** (checked 2026-11-03):
 

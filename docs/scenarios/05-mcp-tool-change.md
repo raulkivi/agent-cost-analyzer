@@ -1,5 +1,7 @@
 # Scenario 5: Changing MCP Tools Mid-Session
 
+**Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
+
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#12-how-changing-mcp-tools-mid-session-affects-tokens-cache-and-ai-credits), Section 12.
 
 The list of available tools (including MCP server tools) — their names,
@@ -57,6 +59,12 @@ xychart-beta
     bar "Output text" [150, 180, 220, 160, 100]
 ```
 <!-- scenarios:generated:end -->
+
+**Caveats:**
+
+- [Claude Code: connecting or removing an MCP server](https://code.claude.com/docs/en/prompt-caching#connecting-or-removing-an-mcp-server) (checked 2026-12-18): the full miss shown here applies when tools load upfront. With tool search on, the default on supported models, Claude Code keeps the first request's tool list for the whole conversation, so a server that connects or disconnects mid-session keeps the cache.
+- [VS Code: language models](https://code.visualstudio.com/docs/agents/concepts/language-models) (checked 2026-12-18): VS Code states that adding and removing MCP tools mid-session can cause a cache miss on the next turn.
+- [Google: context caching, what breaks your cache](https://aistudio.google.com/docs/caching#cache-invalidators) (checked 2026-12-18): on Gemini 4, changing or reordering non-deferred tools misses the tools, the system instruction and all turns.
 
 **Sources** (checked 2026-11-03):
 
