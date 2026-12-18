@@ -1,4 +1,4 @@
-# Scenario 5: Changing MCP Tools Mid-Session
+# Scenario 5: MCP Tool Change Mid-Session
 
 **Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
 

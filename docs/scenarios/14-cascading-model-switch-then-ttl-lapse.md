@@ -1,4 +1,4 @@
-# Scenario 14: Cascading Triggers — A Model Switch Followed by a Cache-Expiry
+# Scenario 14: Cascading Triggers: A Model Switch Followed by a Cache-Expiry
 
 **Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
 

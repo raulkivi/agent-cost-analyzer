@@ -1,4 +1,4 @@
-# Scenario 17: Forking Twice — A Nested Branch from Within a Branch
+# Scenario 17: Forking Twice: A Nested Branch from Within a Branch
 
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#16-how-session-forking-affects-tokens-cache-and-ai-credits), Section 16.
 

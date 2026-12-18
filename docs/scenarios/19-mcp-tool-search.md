@@ -1,4 +1,4 @@
-# Scenario 19: MCP Server Connects Mid-Session with Tool Search
+# Scenario 19: MCP Tool Change with Tool Search (Claude Code)
 
 **Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
 

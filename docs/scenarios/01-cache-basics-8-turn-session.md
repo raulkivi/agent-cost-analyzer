@@ -1,4 +1,4 @@
-# Scenario 1: Cache Basics — An 8-Turn Session
+# Scenario 1: Cache Basics: An 8-Turn Session
 
 **Last changed:** 2026-12-18 · **Source:** [github.com/raulkivi/agent-cost-analyzer](https://github.com/raulkivi/agent-cost-analyzer)
 

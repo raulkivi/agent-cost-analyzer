@@ -1,4 +1,4 @@
-# Scenario 6: Claude Code's `/clear`
+# Scenario 6: Claude Code's /clear
 
 > Extracted from [docs/agentic-coding-explained.md](../agentic-coding-explained.md#14-how-claude-codes-clear-affects-tokens-and-cache), Section 14.
 
