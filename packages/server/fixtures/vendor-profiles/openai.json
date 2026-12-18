@@ -86,6 +86,13 @@
       "vendorId": "openai",
       "releaseStatus": "GA",
       "cheaperSiblingId": "gpt-5.4-nano",
+      "retirements": [
+        {
+          "channel": "openai-api",
+          "retiredOn": "2027-04-01",
+          "sourceIds": ["openai-api-retirement-gpt-5.3-codex"]
+        }
+      ],
       "sourceIds": [
         "gh-pricing-table",
         "gh-models-pricing-openai",
@@ -98,6 +105,13 @@
       "vendorId": "openai",
       "releaseStatus": "GA",
       "cheaperSiblingId": "gpt-6-luna",
+      "retirements": [
+        {
+          "channel": "openai-api",
+          "retiredOn": "2027-04-01",
+          "sourceIds": ["openai-api-retirement-gpt-5.4-nano"]
+        }
+      ],
       "sourceIds": [
         "gh-pricing-table",
         "gh-models-pricing-openai",
@@ -587,6 +601,20 @@
       "title": "GitHub Docs: Copilot model deprecation history at 318de94 (GPT-5.6 Terra)",
       "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/model-deprecation-history.yml",
       "quote": "name: 'GPT-5.6 Terra'; retirement_date: '2026-11-16'; suggested_alternative: 'Latest GPT Terra model'",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-retirement-gpt-5.3-codex",
+      "title": "OpenAI: Deprecations, gpt-5.3-codex",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "quote": "| **Apr 1, 2027** | `gpt-5.3-codex` | Deprecated | `gpt-6.2-sol` | Oct 1, 2026 |",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "openai-api-retirement-gpt-5.4-nano",
+      "title": "OpenAI: Deprecations, gpt-5.4-nano",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "quote": "| **Apr 1, 2027** | `gpt-5.4-nano`, `gpt-5.4-nano-2026-03-17` | Deprecated | `gpt-6-luna` | Oct 1, 2026 |",
       "checkedAt": "2026-12-18"
     }
   ]

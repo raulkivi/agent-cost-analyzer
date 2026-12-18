@@ -45,7 +45,7 @@ export function createSavingsReport(options: SavingsReportOptions): SavingsServi
       { detector: new FailedCallsDetector() },
       {
         simulated: true,
-        detector: new CheaperModelDetector({ comparer: options.replay, candidates: new ProfileCheaperModels(profiles), priceVersions: replayPriceVersions(priceBook) }),
+        detector: new CheaperModelDetector({ comparer: options.replay, candidates: new ProfileCheaperModels(profiles, now), priceVersions: replayPriceVersions(priceBook) }),
       },
     ],
     counterfactual: {

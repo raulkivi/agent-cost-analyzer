@@ -121,7 +121,7 @@ describe("SavingsService over every detector", () => {
     { detector: new FailedCallsDetector() },
     {
       simulated: true,
-      detector: new CheaperModelDetector({ comparer, candidates: { candidatesFor: () => ["claude-haiku-5.5"] }, priceVersions: () => ["anthropic-api:claude-haiku-5.5:2026-10-07"] }),
+      detector: new CheaperModelDetector({ comparer, candidates: { candidatesFor: () => ({ models: ["claude-haiku-5.5"], allRetired: false }) }, priceVersions: () => ["anthropic-api:claude-haiku-5.5:2026-10-07"] }),
     },
   ];
   const provider = () => new CacheBreakTraceProvider("claude-code", [busy, session("untraced", { startedAt: day(16) })], new Map([["busy", { trace, promptChanges: new Map() }]]));

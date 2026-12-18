@@ -88,10 +88,14 @@ extension, D5):
 - A **Replay on** model picker beside the session title, the same
   component as Learn's `VendorPicker` (vendors with undocumented caching
   listed, disabled, with the reason, Phase 13 D1). A model its vendor
-  retired on the session's price channel (Claude Fable 5 on Copilot, say) is
-  not listed there, nor in Compare models' Add model list, except the
-  session's own model; the Anthropic API still serves it, so a Claude Code
-  session's picker keeps it.
+  retired on the price channel the replay is priced in (Claude Fable 5 on
+  Copilot, Gemini 4 Argon on Google's API, say) is not listed there, nor in
+  Compare models' Add model list, except the session's own model. The
+  channel is the selected prices (Copilot prices, API prices) or else the
+  session's: switching the prices re-filters both lists. If the switch
+  retires the chosen model, the picker returns to "Off (measured only)" and
+  a note beside it names the model, channel and date; the server's refusal
+  reason shows for a request that still gets through.
 - Choosing a model adds **Simulated** columns to the turns table next to
   the measured ones: cache outcome, cache read, AI Credits (and USD on
   hover). Measured columns stay as they are; the simulated ones carry a
@@ -348,7 +352,9 @@ harnesses.
   replay and self-check work for turns before and after the retirement.
   `resolveTarget` refuses it as a target once it is retired on the replay's
   price channel, with the date, unless it is one of the session's own models;
-  the date comes from the service's injected clock.
+  the date comes from the service's injected clock. A retirement on a
+  vendor's API channel is marked from the API price books, and an announced
+  future date takes effect on that date.
 - **Model switches.** On a target model the whole session runs on that one
   model (`withoutModelSwitches`, A1/A5). The self-check keeps them: the
   simulator's new `cheaperModelId` option runs the "cheaper" role on the

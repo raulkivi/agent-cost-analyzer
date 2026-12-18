@@ -26,6 +26,9 @@ export interface CompareModelsViewProps {
   initialModels: string[];
   pricing: Pricing;
   onPricingChange(pricing: Pricing): void;
+  // Models taken out of the comparison because the profiles no longer offer
+  // them (their vendor retired them on the selected prices).
+  onModelsDropped?(modelIds: string[]): void;
   // The comparison's loader; the module-level fetch when absent.
   loadComparison?: ReplayComparisonLoader;
 }
@@ -333,7 +336,7 @@ function ComparisonResult({ data, wide, vendorName, onRemove }: ResultProps) {
 // own model and on others, simulated, beside what it really cost. The
 // comparison is asked for again whenever the models or the price channel
 // change; the session's own model is always in it (the server adds it).
-export function CompareModelsView({ sessionId, providerId, profiles, initialModels, pricing, onPricingChange, loadComparison }: CompareModelsViewProps) {
+export function CompareModelsView({ sessionId, providerId, profiles, initialModels, pricing, onPricingChange, onModelsDropped, loadComparison }: CompareModelsViewProps) {
   const [models, setModels] = useState<string[]>(() => distinct(initialModels).slice(0, MAX_COMPARED_MODELS));
   const [ownModel, setOwnModel] = useState<string | undefined>(undefined);
   const load = useReplayComparison(sessionId, providerId, models, pricing, loadComparison);
@@ -343,6 +346,16 @@ export function CompareModelsView({ sessionId, providerId, profiles, initialMode
   const addId = useId();
   const pricingName = useId();
   const data = load.status === "ready" ? load.data : null;
+
+  // A switch of prices can retire a compared model: it leaves the profiles'
+  // list, and a request that names it would be refused. Drop it and say so.
+  useEffect(() => {
+    const offered = new Set(profiles.flatMap((profile) => profile.models.map((model) => model.modelId)));
+    const dropped = models.filter((id) => !offered.has(id));
+    if (profiles.length === 0 || dropped.length === 0) return;
+    setModels((current) => current.filter((id) => offered.has(id)));
+    onModelsDropped?.(dropped);
+  }, [profiles, models, onModelsDropped]);
 
   useEffect(() => {
     const own = data?.entries.find((entry) => entry.isMeasuredModel);

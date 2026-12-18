@@ -17,6 +17,11 @@ export function ReplayControls({ replay }: { replay: ReplayController }) {
         onChange={replay.setModel}
         {...(unavailableReason ? { unavailableReason } : {})}
       />
+      {replay.retiredNote && (
+        <span role="status" className="text-muted replay-on-reason">
+          {replay.retiredNote}
+        </span>
+      )}
       {!unavailableReason && (
         <button
           type="button"

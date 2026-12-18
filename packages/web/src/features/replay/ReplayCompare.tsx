@@ -24,6 +24,7 @@ export function ReplayCompare({ replay }: { replay: ReplayController }) {
       initialModels={initialCompareModels({ replayModel: replay.model, sessionModel: session.model, profiles })}
       pricing={replay.pricing}
       onPricingChange={replay.setPricing}
+      onModelsDropped={replay.noteRetiredInComparison}
       loadComparison={loadComparison}
     />
   );

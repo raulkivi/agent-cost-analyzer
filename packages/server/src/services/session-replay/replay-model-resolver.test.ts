@@ -71,6 +71,22 @@ describe("ReplayModelResolver", () => {
       expect(resolver.resolveTarget("claude-fable-5", "anthropic-api", "2027-06-01")).toMatchObject({ known: true, modelId: "claude-fable-5" });
     });
 
+    it("refuses a model its vendor retired from its own API from that date, and only there", () => {
+      const refused = resolver.resolveTarget("claude-opus-4.8-fast", "anthropic-api", "2026-11-30");
+      expect(refused.known).toBe(false);
+      if (!refused.known) expect(refused.reason).toBe("Claude Opus 4.8 (fast mode) (preview) was retired from Anthropic API on 2026-11-30, so a session can't be replayed on it there.");
+      expect(resolver.resolveTarget("claude-opus-4.8-fast", "anthropic-api", "2026-11-29")).toMatchObject({ known: true });
+      expect(resolver.resolveTarget("gemini-4-argon", "google-api", "2026-12-15").known).toBe(false);
+      expect(resolver.resolveTarget("gemini-4-argon", "openai-api", "2026-12-15")).toMatchObject({ known: true });
+    });
+
+    it("offers a model with an announced future retirement until its date, then refuses it", () => {
+      expect(resolver.resolveTarget("gpt-5.3-codex", "openai-api", "2026-12-18")).toMatchObject({ known: true, modelId: "gpt-5.3-codex" });
+      expect(resolver.resolveTarget("gpt-5.3-codex", "openai-api", "2027-03-31")).toMatchObject({ known: true });
+      expect(resolver.resolveTarget("gpt-5.3-codex", "openai-api", "2027-04-01").known).toBe(false);
+      expect(resolver.resolveTarget("gpt-5.3-codex", "github-copilot", "2027-04-01")).toMatchObject({ known: true });
+    });
+
     it("offers a model that has no retirement, and still refuses an unknown id with the usual reason", () => {
       expect(resolver.resolveTarget("claude-opus-5-5", "github-copilot", "2027-06-01")).toMatchObject({ known: true, modelId: "claude-opus-5.5" });
       const unknown = resolver.resolveTarget("claude-opus-9-9", "github-copilot", "2027-06-01");

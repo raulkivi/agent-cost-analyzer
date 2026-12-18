@@ -560,7 +560,7 @@ function realService(): SavingsService {
     detectors: [
       { detector: new UnusedToolsDetector() },
       { detector: new FailedCallsDetector() },
-      { simulated: true, detector: new CheaperModelDetector({ comparer, candidates: { candidatesFor: () => ["claude-haiku-5.5"] }, priceVersions: () => ["anthropic-api:claude-haiku-5.5:2026-10-07"] }) },
+      { simulated: true, detector: new CheaperModelDetector({ comparer, candidates: { candidatesFor: () => ({ models: ["claude-haiku-5.5"], allRetired: false }) }, priceVersions: () => ["anthropic-api:claude-haiku-5.5:2026-10-07"] }) },
     ],
     counterfactual: { snapshot: () => counterfactualPricer() },
     pricer: turnPricing(),

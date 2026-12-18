@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { MAX_SAVINGS_NAME_LENGTH, toUsd, type SavingsAmount, type SavingsOpportunity, type SessionReplay } from "@agent-cost-analyzer/domain";
+import { MAX_SAVINGS_NAME_LENGTH, channelLabel, toUsd, type SavingsAmount, type SavingsOpportunity, type SessionReplay } from "@agent-cost-analyzer/domain";
+import type { ChannelResolution } from "../../cost-attribution/channel-resolver.js";
 import type { ReplayRequest, ReplayResult } from "../../session-replay/session-replay-service.js";
 import { NotAnalysedLedger, perWeek, sessionRefOf, unknownAmount } from "../savings-amounts.js";
 import type { DetectorResult, SavingsDetector, SavingsInput, SavingsSessionInput } from "../savings-detector.js";
@@ -28,8 +29,15 @@ export interface ReplayComparer {
 
 // D5: the models of the same vendor that are documented as cheaper than this
 // one at list price, nearest first.
+// Retired ones are left out per the session's price channel: `allRetired`
+// says the list is empty because the vendor retired every one of them there.
+export interface CheaperModelsFound {
+  models: readonly string[];
+  allRetired: boolean;
+}
+
 export interface CheaperModelCandidates {
-  candidatesFor(model: string): readonly string[];
+  candidatesFor(model: string, channel: ChannelResolution): CheaperModelsFound;
 }
 
 // The price versions a replay's simulated cost used. The replay doesn't name
@@ -46,6 +54,7 @@ export interface CheaperModelDeps {
 const NO_TURN_COSTS = "The session's turn costs were not given, so it can't be ranked by cost.";
 const NO_KNOWN_COST = "No turn's cost is known, so the session can't be ranked by cost.";
 const NO_CANDIDATES = "No cheaper model of the same vendor is documented for this model.";
+const allRetiredReason = (channel: string): string => `Every cheaper model of the same vendor was retired from ${channelLabel(channel)}.`;
 const NO_SELF_CHECK = "The replay's own model has no vendor profile to check it against the log, so its figures can't be trusted.";
 const NO_SIMULATED_COST = "The replay could not price this model.";
 const NO_PRICE_VERSION = "The replay names no price version, so its simulated amount can't be sourced.";
@@ -87,16 +96,17 @@ export class CheaperModelDetector implements SavingsDetector {
         outside.push(session);
         continue;
       }
-      const models = this.deps.candidates.candidatesFor(session.session.model).slice(0, MAX_CHEAPER_MODELS);
+      const found = this.deps.candidates.candidatesFor(session.session.model, session.channel);
+      const models = found.models.slice(0, MAX_CHEAPER_MODELS);
       if (models.length === 0) {
-        unusable.add(session, NO_CANDIDATES);
+        unusable.add(session, found.allRetired && session.channel.known ? allRetiredReason(session.channel.channel) : NO_CANDIDATES);
         continue;
       }
       attempted += 1;
-      const found = await this.replaySession(session, models, input, unusable);
-      if (found === null) continue;
+      const opportunitiesOfSession = await this.replaySession(session, models, input, unusable);
+      if (opportunitiesOfSession === null) continue;
       replayed.push(session);
-      opportunities.push(...found);
+      opportunities.push(...opportunitiesOfSession);
     }
 
     // Counted in each opportunity's coverage: the sessions left unlooked at.
