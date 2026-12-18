@@ -33,7 +33,7 @@ describe("anthropic-api price book data", () => {
       for (const id of version.sourceIds) {
         expect(id, version.id).toMatch(/^anthropic-api-/);
         expect(byId.get(id)?.url, `${version.id} -> ${id}`).toMatch(/^https:\/\/(platform\.claude\.com|www\.anthropic\.com)\//);
-        expect(byId.get(id)?.checkedAt, `${version.id} -> ${id}`).toBe("2026-11-05");
+        expect(["2026-11-05", "2026-12-18"], `${version.id} -> ${id}`).toContain(byId.get(id)?.checkedAt);
         expect(byId.get(id)?.quote, `${version.id} -> ${id}`).toBeTruthy();
       }
     }
@@ -92,5 +92,26 @@ describe("anthropic-api price book data", () => {
   it("prices Claude Fable 5.1's discounted cache reads and fast mode on Claude Opus 5.5", () => {
     expect(tiersAt("claude-fable-5.1", "2026-10-15T00:00:00Z")[0]).toMatchObject({ inputUsdPerM: 10, cachedInputUsdPerM: 0.25, outputUsdPerM: 50 });
     expect(tiersAt("claude-opus-5.5-fast", "2026-10-15T00:00:00Z")[0]).toMatchObject({ inputUsdPerM: 8, outputUsdPerM: 40 });
+  });
+
+  it("ends Claude Sonnet 4.5 on 2026-11-30 and Claude Opus 4.5 on 2027-01-22, the retirement dates, each citing the deprecations page", () => {
+    const cases = [
+      { modelId: "claude-sonnet-4.5", effectiveTo: "2026-11-30", sourceId: "anthropic-api-deprecations-claude-sonnet-4-5", date: "November 30, 2026" },
+      { modelId: "claude-opus-4.5", effectiveTo: "2027-01-22", sourceId: "anthropic-api-deprecations-claude-opus-4-5", date: "January 22, 2027" },
+    ];
+    for (const { modelId, effectiveTo, sourceId, date } of cases) {
+      const ended = versions.find((version) => version.modelId === modelId);
+      expect(ended?.effectiveTo, modelId).toBe(effectiveTo);
+      expect(ended?.sourceIds, modelId).toContain(sourceId);
+      const cited = sources.find((candidate) => candidate.id === sourceId);
+      expect(cited, sourceId).toMatchObject({ checkedAt: "2026-12-18", url: "https://platform.claude.com/docs/en/about-claude/model-deprecations" });
+      expect(cited?.quote, sourceId).toContain(date);
+      expect(book.priceFor("anthropic-api", modelId, `${effectiveTo}T00:00:00Z`).known, modelId).toBe(false);
+    }
+  });
+
+  it("leaves Claude Fable 5, which is Active on the Claude API, without an end date", () => {
+    const fable = versions.filter((version) => version.modelId === "claude-fable-5");
+    expect(fable.some((version) => version.effectiveTo === undefined)).toBe(true);
   });
 });

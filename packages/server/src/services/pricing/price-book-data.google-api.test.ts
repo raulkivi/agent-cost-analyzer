@@ -34,7 +34,7 @@ describe("google-api price book data", () => {
       for (const id of version.sourceIds) {
         expect(id, version.id).toMatch(/^google-api-/);
         expect(byId.get(id)?.url, `${version.id} -> ${id}`).toMatch(/^https:\/\/ai\.google\.dev\//);
-        expect(byId.get(id)?.checkedAt, `${version.id} -> ${id}`).toBe("2026-11-06");
+        expect(["2026-11-06", "2026-12-18"], `${version.id} -> ${id}`).toContain(byId.get(id)?.checkedAt);
         expect(byId.get(id)?.quote, `${version.id} -> ${id}`).toBeTruthy();
       }
     }
@@ -94,5 +94,18 @@ describe("google-api price book data", () => {
     expect(lookup("gemini-2.5-pro", "2026-11-30T12:00:00Z").tiers).toHaveLength(2);
     expect(lookup("gemini-2.5-pro", "2026-12-01T00:00:00Z").tiers).toEqual(lookup("gemini-3.8-flash", "2026-12-01T00:00:00Z").tiers);
     expect(lookup("gemini-2.5-pro", "2027-01-01T00:00:00Z").tiers).toEqual(lookup("gemini-3.8-flash", "2027-01-01T00:00:00Z").tiers);
+  });
+
+  it("ends Gemini 4 Argon on Google's 2026-12-15 shutdown, citing the deprecations page, and leaves Gemini 3.8 Flash open", () => {
+    const argon = versions.find((version) => version.id === "google-api:gemini-4-argon:2026-12-01");
+    expect(argon?.effectiveTo).toBe("2026-12-15");
+    expect(argon?.sourceIds).toContain("google-api-deprecations-gemini-4-argon");
+    const cited = sources.find((cited) => cited.id === "google-api-deprecations-gemini-4-argon");
+    expect(cited).toMatchObject({ checkedAt: "2026-12-18" });
+    expect(cited?.quote).toContain("December 15, 2026");
+    expect(lookup("gemini-4-argon", "2026-12-14T23:59:59Z").id).toBe(argon?.id);
+    expect(book.priceFor("google-api", "gemini-4-argon", "2026-12-15T00:00:00Z").known).toBe(false);
+    const flash = versions.filter((version) => version.modelId === "gemini-3.8-flash");
+    expect(flash.some((version) => version.effectiveTo === undefined)).toBe(true);
   });
 });

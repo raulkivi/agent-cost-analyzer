@@ -9,6 +9,20 @@
       "checkedAt": "2026-11-05"
     },
     {
+      "id": "anthropic-api-deprecations-claude-sonnet-4-5",
+      "title": "Anthropic: Model deprecations, model status (Claude Sonnet 4.5)",
+      "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+      "quote": "| claude-sonnet-4-5-20250929 | Retired | September 30, 2026 | November 30, 2026 |",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "anthropic-api-deprecations-claude-opus-4-5",
+      "title": "Anthropic: Model deprecations, model status (Claude Opus 4.5)",
+      "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+      "quote": "| claude-opus-4-5-20251101 | Deprecated | November 23, 2026 | January 22, 2027 |",
+      "checkedAt": "2026-12-18"
+    },
+    {
       "id": "anthropic-api-pricing-cache-writes",
       "title": "Anthropic: Pricing, prompt caching multipliers (cache writes)",
       "url": "https://platform.claude.com/docs/en/about-claude/pricing#prompt-caching",
@@ -320,6 +334,7 @@
       "modelId": "claude-opus-4.5",
       "currency": "USD",
       "effectiveFrom": "2026-10-01",
+      "effectiveTo": "2027-01-22",
       "tiers": [
         {
           "inputUsdPerM": 5,
@@ -334,9 +349,10 @@
         "anthropic-api-pricing-table",
         "anthropic-api-pricing-cache-writes",
         "anthropic-api-pricing-cache-reads",
-        "anthropic-api-news-opus-4-5"
+        "anthropic-api-news-opus-4-5",
+        "anthropic-api-deprecations-claude-opus-4-5"
       ],
-      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2025-11-24 at $5/$25. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
+      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2025-11-24 at $5/$25. Deprecated 2026-11-23; Anthropic retires it on 2027-01-22 (model deprecations page, checked 2026-12-18), so this version ends then and no price is known from that day. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-opus-4.6:2026-10-01",
@@ -540,6 +556,7 @@
       "modelId": "claude-sonnet-4.5",
       "currency": "USD",
       "effectiveFrom": "2026-10-01",
+      "effectiveTo": "2026-11-30",
       "tiers": [
         {
           "inputUsdPerM": 3,
@@ -554,9 +571,10 @@
         "anthropic-api-pricing-table",
         "anthropic-api-pricing-cache-writes",
         "anthropic-api-pricing-cache-reads",
-        "anthropic-api-news-sonnet-4-5"
+        "anthropic-api-news-sonnet-4-5",
+        "anthropic-api-deprecations-claude-sonnet-4-5"
       ],
-      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2025-09-29 at $3/$15; its 1M-context beta (with its long-context premium) was retired 2026-04-30, so requests are capped at 200k and there is no tier. Deprecated 2026-09-30, retiring 2026-11-30 (model deprecations page); a retirement isn't a price change, so the version is left open. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
+      "note": "In force from 2026-10-01: a dated Anthropic source before that day gives this input/output price, today's pricing page lists the same, and the release notes record no change in between. Launched 2025-09-29 at $3/$15; its 1M-context beta (with its long-context premium) was retired 2026-04-30, so requests are capped at 200k and there is no tier. Deprecated 2026-09-30; Anthropic retired it on 2026-11-30 (model deprecations page, checked 2026-12-18), so this version ends then and no price is known from that day. cacheWriteUsdPerM is the 5-minute write (1.25x input) and extendedCacheWriteUsdPerM the 1-hour write (2x input), as on the pricing page's table. Claude API (first-party), global routing; batch, data residency (1.1x), priority and cloud-platform prices are not modeled."
     },
     {
       "id": "anthropic-api:claude-sonnet-4.6:2026-10-01",
