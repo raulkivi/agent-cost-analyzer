@@ -8,6 +8,7 @@ import { systemPromptComponentSchema } from "./system-prompt-component.js";
 import { tokenCountSchema } from "./token-count.js";
 import { toolInventoryEntrySchema } from "./tool-inventory-entry.js";
 import { turnSchema } from "./turn.js";
+import { harnessSchema } from "./vendor-profile.js";
 import { sessionWorkspaceSchema } from "./workspace.js";
 
 // Which Copilot store a VS Code session came from: the classic chat session
@@ -68,6 +69,9 @@ export const sessionSchema = z.object({
   // under that earlier branch. Absent: none shared.
   sharedPrefixRequests: z.number().int().nonnegative().optional(),
   category: z.string().optional(), // Learn mode only — authored per fixture
+  // Learn mode only: set when the scenario applies to exactly one harness, so
+  // a list can label it. Absent: it applies to several.
+  onlyHarness: harnessSchema.optional(),
   startedAt: z.string().optional(), // Analyze mode only — ISO date from sessions.created_at
   copilotHarness: copilotHarnessSchema.optional(), // VS Code (Copilot) sessions only
   copilotEventLog: copilotEventLogStatusSchema.optional(), // Agent Host sessions only

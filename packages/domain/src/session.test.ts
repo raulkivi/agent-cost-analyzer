@@ -75,6 +75,22 @@ describe("sessionSchema", () => {
     expect(sessionSchema.parse(sample).systemPromptNote).toBe("Extension additions are missing.");
   });
 
+  it("accepts onlyHarness (Learn scenarios limited to one harness) and rejects an unknown harness", () => {
+    const base = {
+      id: "learn-x",
+      mode: "learn",
+      title: "X",
+      model: "gpt-4o",
+      turns: [turn],
+      turnCount: 1,
+      costAiCredits: { known: true, value: 1 },
+      usageDataAvailable: true,
+    };
+    expect(sessionSchema.parse({ ...base, onlyHarness: "claude-code" }).onlyHarness).toBe("claude-code");
+    expect(sessionSchema.parse(base).onlyHarness).toBeUndefined();
+    expect(() => sessionSchema.parse({ ...base, onlyHarness: "emacs" })).toThrow();
+  });
+
   it("accepts optional category (Learn) and startedAt (Analyze) fields", () => {
     const learnSample = {
       id: "learn-cache-write-read",

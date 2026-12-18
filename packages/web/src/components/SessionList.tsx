@@ -6,9 +6,11 @@ import type { Session } from "@agent-cost-analyzer/domain";
 import type { Mode } from "../routes/shell-view.js";
 import { formatAiCredits } from "../lib/format-ai-credits.js";
 import { formatRelativeTime } from "../lib/format-relative-time.js";
+import { onlyHarnessTag } from "../lib/harness-label.js";
 import { onKeyActivate } from "../lib/on-key-activate.js";
 import { sessionListSubagentLine } from "../lib/subagent-runs.js";
 import { Blueprint } from "./ui/Blueprint.js";
+import { Tag } from "./ui/Tag.js";
 
 interface SessionListProps {
   mode: Mode;
@@ -95,6 +97,7 @@ export function SessionList({
             const tabIndex = session.id === tabStopId ? 0 : -1;
             const selected = session.id === selectedSessionId;
             const kickerText = kicker(mode, session);
+            const harnessTag = onlyHarnessTag(session);
             return (
               <li key={session.id} className={selected ? "session-row session-row--selected" : "session-row"}>
                 {/* The row button and its advice checkbox are siblings, not one
@@ -115,6 +118,12 @@ export function SessionList({
                 >
                   <span className="card-title truncate session-row-title" title={session.title}>{session.title}</span>
                   <span className="session-row-meta">
+                    {harnessTag && (
+                      <>
+                        <Tag variant="outline" className="session-row-tag" title={harnessTag.title}>{harnessTag.text}</Tag>
+                        {" "}
+                      </>
+                    )}
                     {kickerText && (
                       <>
                         <span className="card-kicker">{kickerText}</span>

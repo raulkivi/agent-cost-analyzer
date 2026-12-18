@@ -67,6 +67,12 @@ describe("simulateScenario", () => {
     expect(session).toMatchObject({ id: "t", mode: "learn", turnCount: 3 });
   });
 
+  it("names the harness a scenario is limited to, and nothing when it applies to several", () => {
+    expect(run(script([step(1)])).onlyHarness).toBe("claude-code");
+    const several = script([step(1)], { harnesses: ["vscode-local", "claude-code"] });
+    expect(run(several).onlyHarness).toBeUndefined();
+  });
+
   it("S2: a first turn writes its whole prompt, later turns read the prefix", () => {
     const [t1, t2] = run(script([step(1), step(2)])).turns;
     expect(known(t1!.usage.cacheWrite)).toBe(4500);
