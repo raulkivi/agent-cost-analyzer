@@ -3,7 +3,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readSubagentTranscript, slimRunEntry } from "./subagent-transcript-reader.js";
 import { groupTurnRequestRounds } from "./round-grouper.js";
 import { sumRoundUsage } from "./round-usage.js";
@@ -84,5 +84,31 @@ describe("readSubagentTranscript", () => {
     const entries = await readSubagentTranscript(file);
 
     expect(entries.map((entry) => entry.type)).toEqual(["user", "assistant"]);
+  });
+
+  // Fix B2: once the first timestamp and agent id are known, a line that is
+  // not an assistant round is dropped whatever it holds, so a line that names
+  // its type first is not parsed at all.
+  it("does not parse a line whose leading type is not assistant once both firsts are known", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "run-reader-"));
+    temps.push(dir);
+    const file = path.join(dir, "agent-a1.jsonl");
+    const blob = JSON.stringify({ type: "api-request-blob", sessionId: "s", hash: "h", agentId: "a0000000000000002" });
+    const request = JSON.stringify({ type: "api-request", sessionId: "s", id: "r1", timestamp: "2026-10-01T09:00:00.500Z" });
+    const lines = [blob, JSON.stringify(assistant("m1", "x")), blob, request, JSON.stringify(assistant("m2", "y")), "{\"type\":\"api-request-blob\",\"trunc"];
+    writeFileSync(file, lines.join("\n"));
+    const parse = vi.spyOn(JSON, "parse");
+
+    const entries = await readSubagentTranscript(file);
+    const parsedLines = parse.mock.calls.length;
+    parse.mockRestore();
+
+    // The first blob still supplies the run's first agent id, as before.
+    expect(entries).toEqual([
+      { type: "api-request-blob", agentId: "a0000000000000002" },
+      slimRunEntry(assistant("m1", "x")),
+      slimRunEntry(assistant("m2", "y")),
+    ]);
+    expect(parsedLines).toBe(3);
   });
 });

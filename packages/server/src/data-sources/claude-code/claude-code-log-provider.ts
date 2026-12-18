@@ -307,6 +307,8 @@ export class ClaudeCodeLogProvider implements LogProvider, RequestTraceReader, C
   }
 
   async listSessions(): Promise<Session[]> {
+    // The run summaries this listing reads stay for the detail reads after it.
+    this.runCache.startListing();
     const filePaths = this.listSessionFilePaths();
     const perFile = await Promise.all(
       filePaths.map((filePath) =>

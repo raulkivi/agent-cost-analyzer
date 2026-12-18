@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import type { Session } from "@agent-cost-analyzer/domain";
 import type { FileStamp } from "./file-stamp.js";
 import { FileSessionCache, type FileSessionCacheOptions } from "./file-session-cache.js";
+import { MAX_WEIGHT_LIMIT } from "./lru-session-store.js";
+import { estimateRetainedBytes } from "./retained-size.js";
 import { NoSessionCache, type SessionBuild, type SessionCache, type SessionFileRef } from "./session-cache.js";
 
 // Task 6.2b, design §8 "Unit": a fake file system (a map of stamps) and a
@@ -417,30 +419,88 @@ describe("FileSessionCache failures and concurrency", () => {
 });
 
 describe("FileSessionCache bounds", () => {
-  it("weighs a detail entry by the bytes of its file and dependencies", async () => {
+  it("weighs a detail entry by the estimated heap of the built sessions, not by its source bytes", async () => {
     const files = new FakeFiles().set("/a.jsonl", stampOf(100)).set("/a/subagents", stampOf(4096)).set("/a/subagents/x", stampOf(50));
     const cache = cacheOver(files);
+    let built: SessionBuild | undefined;
+    const build = async (): Promise<SessionBuild> => (built = await new CountingBuild().build());
 
-    await cache.read("detail", fileRef("/a.jsonl", ["/a/subagents", "/a/subagents/x"]), new CountingBuild().build);
+    await cache.read("detail", fileRef("/a.jsonl", ["/a/subagents", "/a/subagents/x"]), build);
 
-    expect(cache.stats().details).toEqual({ entries: 1, weight: 4246 });
+    expect(cache.stats().details).toEqual({ entries: 1, weight: estimateRetainedBytes(built!.sessions) });
   });
 
-  it("weighs an empty file as 1 byte and a summary entry as 1", async () => {
+  // The VS Code provider declares the shared agent-traces.db (hundreds of MiB)
+  // as a dependency of every session; it must not count against each entry.
+  it("keeps a small session whose shared dependency is larger than the whole budget", async () => {
+    const files = new FakeFiles().set("/s.jsonl", stampOf(10)).set("/agent-traces.db", stampOf(600 * 1024 * 1024));
+    const cache = cacheOver(files, {
+      budget: { summaries: { maxEntries: 2, maxWeight: 2 }, details: { maxEntries: 10, maxWeight: 1024 * 1024 } },
+    });
+    const counter = new CountingBuild();
+
+    await cache.read("detail", fileRef("/s.jsonl", ["/agent-traces.db"]), counter.build);
+    await cache.read("detail", fileRef("/s.jsonl", ["/agent-traces.db"]), counter.build);
+
+    expect(counter.calls).toBe(1);
+    expect(cache.stats().details.entries).toBe(1);
+  });
+
+  it("weighs a detail entry with the injected weigher, and a summary entry as 1", async () => {
     const files = new FakeFiles().set("/a.jsonl", stampOf(0));
-    const cache = cacheOver(files);
+    const weighed: (readonly Session[])[] = [];
+    const cache = cacheOver(files, {
+      weighDetail: (sessions) => {
+        weighed.push(sessions);
+        return 7;
+      },
+    });
 
     await cache.read("detail", fileRef("/a.jsonl"), new CountingBuild().build);
     await cache.read("summary", fileRef("/a.jsonl"), new CountingBuild().build);
 
-    expect(cache.stats().details.weight).toBe(1);
+    expect(weighed).toHaveLength(1);
+    expect(cache.stats().details.weight).toBe(7);
     expect(cache.stats().summaries).toEqual({ entries: 1, weight: 1 });
   });
 
-  it("evicts the least recently used entry at the entry bound and the byte bound", async () => {
-    const files = new FakeFiles().set("/a", stampOf(400)).set("/b", stampOf(400)).set("/c", stampOf(400));
+  it.each([
+    ["0", 0, 1],
+    ["a fraction", 2.2, 3],
+    ["above the store's limit", 1e20, MAX_WEIGHT_LIMIT],
+  ])("rounds a weigher's result of %s into the store's range", async (_label, weight, kept) => {
+    const files = new FakeFiles().set("/a.jsonl", stampOf(10));
+    const cache = cacheOver(files, {
+      budget: { summaries: BUDGET.summaries, details: { maxEntries: 10, maxWeight: MAX_WEIGHT_LIMIT } },
+      weighDetail: () => weight,
+    });
+
+    await cache.read("detail", fileRef("/a.jsonl"), new CountingBuild().build);
+
+    expect(cache.stats().details.weight).toBe(kept);
+  });
+
+  it.each([
+    ["NaN", () => Number.NaN],
+    ["a throw", () => {
+      throw new Error("boom");
+    }],
+  ])("returns the build without keeping it when the weigher gives %s", async (_label, weighDetail) => {
+    const files = new FakeFiles().set("/a.jsonl", stampOf(10));
+    const cache = cacheOver(files, { weighDetail });
+    const counter = new CountingBuild();
+
+    const read = await cache.read("detail", fileRef("/a.jsonl"), counter.build);
+
+    expect(idsOf(read)).toEqual(["s1#1"]);
+    expect(cache.stats().details.entries).toBe(0);
+  });
+
+  it("evicts the least recently used entry at the entry bound and the weight bound", async () => {
+    const files = new FakeFiles().set("/a", stampOf(1)).set("/b", stampOf(1)).set("/c", stampOf(1));
     const cache = cacheOver(files, {
       budget: { summaries: { maxEntries: 2, maxWeight: 2 }, details: { maxEntries: 10, maxWeight: 1_000 } },
+      weighDetail: () => 400,
     });
     const counter = new CountingBuild();
 
@@ -457,9 +517,10 @@ describe("FileSessionCache bounds", () => {
   });
 
   it("returns a value heavier than the whole budget without keeping it", async () => {
-    const files = new FakeFiles().set("/big", stampOf(5_000));
+    const files = new FakeFiles().set("/big", stampOf(1));
     const cache = cacheOver(files, {
       budget: { summaries: { maxEntries: 2, maxWeight: 2 }, details: { maxEntries: 10, maxWeight: 1_000 } },
+      weighDetail: () => 5_000,
     });
     const counter = new CountingBuild();
 

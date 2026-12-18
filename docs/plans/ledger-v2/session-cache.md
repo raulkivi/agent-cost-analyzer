@@ -1,6 +1,6 @@
 # Ledger v2: session cache
 
-**Last changed:** 2026-12-16 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-18 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Design for phase 6 step 2 of [architecture-plan.md](architecture-plan.md): cache parsed sessions.
 It covers task 6.2a (a pure module for the local model, spec in §9) and task 6.2b (the wiring, Opus).
@@ -145,7 +145,7 @@ One standalone page load on the dashboard, as the web app issues it:
 | Tier | Key | Value | Filled by | Read by | Bound |
 | --- | --- | --- | --- | --- | --- |
 | Summary (S) | File path | `readonly Session[]` from that file, list flavor (`turns: []`, no `toolInventory`) | `listSessions` | `listSessions`, the id index | Entries (§4) |
-| Detail (D) | File path | `readonly Session[]` from that file, detail flavor, as `readSession` returns it before pricing | `readSession`; also `listSessions` where the provider's list build equals its detail build before stripping (pi, mitmproxy, Claude Code sessions with no subagent runs) | `readSession` | Entries and source bytes (§4) |
+| Detail (D) | File path | `readonly Session[]` from that file, detail flavor, as `readSession` returns it before pricing | `readSession`; also `listSessions` where the provider's list build equals its detail build before stripping (pi, mitmproxy, Claude Code sessions with no subagent runs) | `readSession` | Entries and estimated heap (§4) |
 | Id index | Session id | File path | Each full listing | `readSession` | One map per provider, rebuilt per listing |
 
 - `readSession(id)` looks the id up in the index, stats that one file and its dependencies, and reads D.
@@ -220,13 +220,15 @@ Staleness is possible in three cases only:
 ## 4. Eviction and memory
 
 - Each tier is an LRU bounded by entries and by weight (§9, `LruSessionStore`).
-- The weight of a D entry is its source bytes: the file plus its declared dependencies.
-- Source bytes overstate real-log heap (0.19 x) and match the fixture (1.28 x), so the bound is conservative for real use.
+- The D budget is a memory budget. The weight of a D entry is the heap its built sessions hold, estimated from their shape (`estimateRetainedBytes`, `retained-size.ts`); §12 says why it is no longer the source bytes.
+- The estimate counts an object or array header, one 8-byte slot per property or element, and a string as a 16-byte header plus 2 bytes per UTF-16 unit. V8 stores Latin-1 strings at 1 byte per unit, so strings are an upper bound. An object reached twice counts once; a string counts at every reference.
+- It is deterministic (the same shape always weighs the same) and costs one walk over the value: 0.11 s for all 408 detail sessions of the largest real Claude Code folder measured, whose estimate came within 2% of the heap measured after `global.gc()` (1.02 x).
+- A summary weighs 1, so S counts entries.
 
-| Tier | Standalone | Extension | Heap at the bound, real logs (0.19 x) | Heap at the bound, fixture-like records (1.28 x) |
-| --- | --- | --- | --- | --- |
-| S | 50,000 entries, weight 1 each | 50,000 entries | Under 60 MB (1.2 kB per summary on the fixture) | Under 60 MB |
-| D | 2,000 entries and 512 MiB of source bytes | 500 entries and 128 MiB | About 100 MB and 25 MB | At most about 650 MB and 165 MB |
+| Tier | Standalone | Extension | Heap at the bound |
+| --- | --- | --- | --- |
+| S | 50,000 entries, weight 1 each | 50,000 entries | Under 60 MB (1.2 kB per summary on the fixture) |
+| D | 2,000 entries and 512 MiB of estimated heap | 500 entries and 128 MiB | About 512 MiB and 128 MiB per cached provider |
 
 - 2,000 D entries is one full dashboard: 500 sessions per provider, four providers.
 - The whole 2000 x 20 fixture fits: 75.5 MB of detail sessions.
@@ -664,6 +666,7 @@ The test files may add cases, but every row above must be present.
    - Options: standalone 128 MiB, 512 MiB or 1 GiB of source bytes; extension 64 MiB or 128 MiB.
    - Recommendation: 512 MiB and 2,000 entries standalone, 128 MiB and 500 entries in the extension: about 100 MB and 25 MB of heap on real logs.
    - Meanwhile the design assumes the recommendation.
+   - 2026-12-18 (owner-approved fix A, §12): the same numbers now bound the estimated heap of the built sessions, not their source bytes.
 3. **Decided by the owner on 2026-12-10: the cache stays on by default, and `AGENT_COST_ANALYZER_SESSION_CACHE=off` is the only off switch, with no setting in the UI.** How the cache is turned off. The plan's risk table says "Turn the cache off behind a setting".
    - Options: (a) an environment variable and a composition option, no user interface; (b) a setting in the app's `settings.json` and a VS Code setting; (c) no switch.
    - Recommendation: (a), with (b) only if a user ever needs it.
@@ -854,3 +857,45 @@ What is not cached, and why:
 - The list resolves the debug-logs folders once per call instead of once per session; the function form (`debugLogsDirPaths` as a function) is still asked on every call.
 - The detail and summary builds moved into their own methods unchanged; a failed summary build degrades after the cache, as §5 requires.
 - The §6.2.2 sequence diagram in `architecture-reference.md` shows the cache in both paths, with the rows read on every call.
+
+## 12. Weighing by built size, and the run cache (2026-12-18)
+
+The MCP tool `get_project_cost` over every log source timed out on the owner's logs: 64 to 66 s cold against the MCP client's 60 s limit, and about 42 s warm.
+A read-only probe found three causes; the owner approved a fix for each (A, B1, B2).
+Only timings and counts were taken from those logs.
+
+### 12.1 Causes
+
+- **A.** D weighed an entry by its source bytes: the session file plus its subagent transcripts. On the Claude Code folder these were about 25 times the heap of the built detail sessions, so D kept 21 of 405 sessions and every warm call rebuilt the rest.
+- **A, VS Code.** Each VS Code detail entry counted the shared `agent-traces.db` (hundreds of MiB) as its own weight, so no VS Code detail session was ever kept.
+- **B1.** The Claude Code run-summary cache (`claude-code-run-cache.ts`) was bounded at 1,024 files and 200,000 lines. One listing read 2,352 run files and kept 252,039 lines, so the listing evicted its own entries before the detail reads that follow needed them (about 8 s of a cold call).
+- **B2.** The run-summary reader parsed every line of a transcript, though after the first timestamp and agent id it keeps only assistant rounds.
+
+### 12.2 What changed
+
+| Fix | Change | Files |
+| --- | --- | --- |
+| A | A D entry weighs the estimated heap of its built sessions (§4). `FileSessionCache` takes the weigher as the `weighDetail` option, `estimateRetainedBytes` by default; a result is rounded up into 1 to `MAX_WEIGHT_LIMIT`, and NaN or a throw keeps nothing. The budgets keep their numbers, now of estimated heap | `session-cache/retained-size.ts`, `file-session-cache.ts`, `session-cache-budgets.ts` |
+| B1 | The run cache holds 10,000 files and 400,000 lines (about 830 bytes of heap a line, so at most about 330 MiB). `ClaudeCodeLogProvider.listSessions` calls `startListing()`; an entry used since is never evicted for another, and past the bound the newcomer is returned and not kept. Entries of earlier listings go first, least recently used first. Before the first listing the cache is a plain LRU | `claude-code/claude-code-run-cache.ts`, `claude-code-log-provider.ts` |
+| B2 | Once a transcript's first timestamp and agent id are known, the run reader skips a line whose leading key names a type other than `assistant` (`leadingRecordType`), without parsing it: such a line was dropped after parsing before | `claude-code/subagent-transcript-reader.ts`, `claude-code-jsonl-reader.ts` |
+
+- Why this estimator: it needs no heap snapshot or `global.gc()`, is the same on every run, and costs one walk. Source bytes times a ratio would still count a shared dependency once per session, and the ratio differs between providers and between real logs and the fixture (§1.6).
+- The extension does not compose the Claude Code provider, so the run cache's bound applies to the standalone server and the stdio MCP server only.
+- B2 was also tried in the full session reader, keeping lines of unread types (`api-request-blob`, queue and data-flow records, file-history snapshots) as `{ type }` unparsed. Over all 2,762 session and run files it read in 14.5 s either way: those lines are long strings that `JSON.parse` handles quickly, and the guard scan for tree links costs about what the parse saved. It was not kept.
+
+### 12.3 Measured
+
+The probe (`get_project_cost` through an in-memory MCP client, every provider, read-only, one process) on the development PC, while other agents shared it.
+
+| Call | Before | After |
+| --- | ---: | ---: |
+| Cold | 64 to 66 s | 54.1 to 54.5 s |
+| Warm (second and third call) | 41.9 s | 3.3 to 3.7 s |
+| Claude Code detail builds, cold | 34.6 to 37.2 s | 26.4 s |
+| Detail entries kept, Claude Code / VS Code / pi | 21 of 405 / 0 of 119 / 464 of 464 | 405 of 405 / 119 of 119 / 464 of 464 |
+| Run summary reader over 2,354 transcripts | 10.4 s | 9.1 s |
+
+- Outputs are unchanged: on the same logs, the 2,354 run transcripts read the same with the old reader and the new one, and every unchanged session (406 of 408; two live files changed between the runs) built the same with unread lines skipped and parsed.
+- The cold call stays close to the limit: the Claude Code list (about 26 s) and its detail builds (about 26 s) run one after the other. A cost-only read path and cached cost rows were not approved and are not part of this change.
+
+Tests: `retained-size.test.ts`, `file-session-cache.test.ts` (the weigher, a dependency larger than the budget, rounding, NaN and a throw), `session-cache-budgets.test.ts`, `claude-code-run-cache.test.ts` (one listing of 2,352 files and 252,039 lines, no self-eviction past the bound, earlier listings first, a changed file), `claude-code-log-provider-subagents.test.ts` (`startListing` once per listing), `subagent-transcript-reader.test.ts` and `claude-code-jsonl-reader.test.ts` (`leadingRecordType`).
