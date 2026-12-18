@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - GitHub Copilot prices follow the table GitHub publishes (checked 2026-12-18): GPT-6.3 Astra (from 2026-12-12) and Kimi K3.1 Pro (from 2026-12-15) are priced. Claude Fable 5, Gemini 3.8 Flash, Gemini 4 Argon and Grok 4.6 were retired on 2026-12-14: turns before then keep their price, and later turns on them have an unknown price. The Google vendor profile's default model is now Gemini 4 Carbon, and Gemini 4 Hydrogen has no cheaper sibling.
 - Learn mode simulates Gemini's cache rules that Google now documents for Gemini 4: a tool change or a reasoning toggle misses the whole cache, and an instructions edit keeps the tool definitions cached. These turns showed "unknown" before. The caching notes and assumptions for Google, Anthropic, xAI and OpenAI follow the vendors' current docs (checked 2026-12-18).
+- Gemini simulations apply two caching rules Google documents for Gemini 4. A prompt under 4,096 tokens reads nothing from the cache. A turn that adds fewer than 2,050 tokens reads the previous request without its last 2,050 tokens, so those tokens are billed again at the standard input rate. Gemini figures rise in Learn mode and in session replay and Compare models ("would have cost about"). A cache miss on a prompt below a model's minimum is no longer labeled a cache expiry; this also changes Claude Haiku 4.5 turns under its 4,096-token minimum.
 
 ## [1.2.0] - 2026-12-15
 

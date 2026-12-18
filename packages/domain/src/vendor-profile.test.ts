@@ -183,6 +183,34 @@ describe("cachingKindSchema", () => {
     );
   });
 
+  it("accepts best-effort with a documented minimum and trailing window", () => {
+    const parsed = cachingKindSchema.parse({
+      kind: "best-effort",
+      note: "n",
+      minCacheableTokens: 4096,
+      trailingRecomputeTokens: 2050,
+    });
+    expect(parsed).toMatchObject({
+      minCacheableTokens: 4096,
+      trailingRecomputeTokens: 2050,
+    });
+  });
+
+  it("rejects a negative or fractional best-effort minimum or window", () => {
+    for (const field of ["minCacheableTokens", "trailingRecomputeTokens"]) {
+      for (const value of [-1, 1.5, "4096"]) {
+        expect(
+          cachingKindSchema.safeParse({
+            kind: "best-effort",
+            note: "n",
+            [field]: value,
+          }).success,
+          `${field}=${String(value)}`,
+        ).toBe(false);
+      }
+    }
+  });
+
   it("accepts unknown with a reason and rejects an empty or missing one", () => {
     expect(
       cachingKindSchema.safeParse({ kind: "unknown", reason: "not published" })

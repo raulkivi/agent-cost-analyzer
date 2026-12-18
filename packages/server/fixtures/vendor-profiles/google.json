@@ -4,7 +4,9 @@
   "defaultModelId": "gemini-4-carbon",
   "caching": {
     "kind": "best-effort",
-    "note": "Implicit prefix caching, on by default for Gemini 2.5 and newer; Gemini 4 models support implicit caching only. Copilot uses Google's Durable Caching, a storage tier of implicit caching. Google keeps cache entries for up to 24 hours in memory, and Gemini 4 may keep evicted prefixes in durable storage for up to 12 hours. These are best-effort limits: entries can be evicted sooner, and no hit window is guaranteed. GitHub holds cached data for up to 24 hours. Gemini 4 Carbon, Gemini 4 Hydrogen and Gemini 4 Neon cache prompts of at least 4,096 input tokens. Copilot lists no cache-write charge."
+    "note": "Implicit prefix caching, on by default for Gemini 2.5 and newer; Gemini 4 models support implicit caching only. Copilot uses Google's Durable Caching, a storage tier of implicit caching. Google keeps cache entries for up to 24 hours in memory, and Gemini 4 may keep evicted prefixes in durable storage for up to 12 hours. These are best-effort limits: entries can be evicted sooner, and no hit window is guaranteed. GitHub holds cached data for up to 24 hours. Gemini 4 Carbon, Gemini 4 Hydrogen and Gemini 4 Neon cache prompts of at least 4,096 input tokens. Every Gemini 4 request recomputes its last 2,050 tokens at the standard input rate. Copilot lists no cache-write charge.",
+    "minCacheableTokens": 4096,
+    "trailingRecomputeTokens": 2050
   },
   "invalidation": [
     {
@@ -118,14 +120,23 @@
       "sourceIds": ["gh-model-hosting-gemini-caching", "google-caching-order"]
     },
     {
-      "text": "Gemini 4 Carbon, Gemini 4 Hydrogen and Gemini 4 Neon cache only prompts of at least 4,096 input tokens (Gemini API figure).",
+      "text": "Gemini 4 Carbon, Gemini 4 Hydrogen and Gemini 4 Neon cache only prompts of at least 4,096 input tokens (Gemini API figure). The simulation reads nothing from the cache for a shorter prompt.",
       "confidence": "documented",
       "sourceIds": ["google-caching-min-tokens"]
     },
     {
-      "text": "On Gemini 4, every request reprocesses its last 2,050 tokens at the standard input rate. The previous request is cached in full only if the new turn adds at least 2,050 tokens.",
+      "text": "On Gemini 4, every request reprocesses its last 2,050 tokens at the standard input rate. The previous request is cached in full only if the new turn adds at least 2,050 tokens. When a turn adds fewer, the simulation reads the previous request without its last 2,050 tokens.",
       "confidence": "documented",
       "sourceIds": ["google-caching-multi-turn"]
+    },
+    {
+      "text": "Google documents the 4,096-token minimum and the 2,050-token window for the Gemini API. GitHub doesn't say whether they apply to Copilot. The simulation applies both to Copilot.",
+      "confidence": "inferred",
+      "sourceIds": [
+        "gh-model-hosting-gemini-caching",
+        "google-caching-min-tokens",
+        "google-caching-multi-turn"
+      ]
     },
     {
       "text": "From January 12, 2027, the Gemini API charges cache writes on all Gemini 4 models at 1.25x the base input rate, with a default minimum cache lifetime of 5 minutes. A request can opt out of cache writes. GitHub's table lists no Gemini cache-write price, so what Copilot will charge isn't documented.",

@@ -261,9 +261,14 @@ export function simulateScenario(
     const explicitTrigger = events
       .map((e) => TRIGGER[e.type])
       .find((t) => t !== undefined);
+    // Only a lapsed lifetime is an expiry: a prompt below the minimum, or
+    // one after it, misses with nothing cached to expire (S17).
+    const expired = isKnown(result) && result.expired === true;
     const triggeredEvent: TriggeredEvent | undefined =
       explicitTrigger ??
-      (position > 0 && outcome === "miss" ? "cache-expiry" : undefined);
+      (position > 0 && outcome === "miss" && expired
+        ? "cache-expiry"
+        : undefined);
 
     const confidence = unknown
       ? "unknown"
@@ -283,7 +288,10 @@ export function simulateScenario(
         modelId: model.modelId,
         cacheOutcome: outcome,
         ...(invalidatedFrom && !unknown ? { invalidatedFrom } : {}),
-        note: narrate(model, outcome, invalidatedFrom, unknown, usage),
+        note: narrate(model, outcome, invalidatedFrom, unknown, usage, {
+          promptTokens: prompt.totalTokens,
+          belowMinimum: isKnown(result) ? result.belowMinimum : undefined,
+        }),
         confidence,
         sourceIds:
           unknown ||
@@ -375,9 +383,15 @@ function narrate(
   invalidatedFrom: Layer | undefined,
   unknown: boolean,
   usage: Turn["usage"],
+  size: { promptTokens: number; belowMinimum: number | undefined },
 ): string {
   if (unknown)
     return `On ${model.displayName}: the cache outcome for this turn is unknown.`;
+  if (size.belowMinimum !== undefined) {
+    const prompt = size.promptTokens.toLocaleString("en-US");
+    const min = size.belowMinimum.toLocaleString("en-US");
+    return `On ${model.displayName}: cache miss, the ${prompt}-token prompt is below the ${min}-token caching minimum.`;
+  }
   const read = usage.cacheRead.known
     ? usage.cacheRead.value.toLocaleString("en-US")
     : "?";

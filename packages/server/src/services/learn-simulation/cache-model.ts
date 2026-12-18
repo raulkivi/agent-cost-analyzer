@@ -29,6 +29,11 @@ export interface KnownCacheResult {
   extendedCacheWrite: number;
   uncachedInput: number;
   outcome: CacheOutcome;
+  // A cached prefix existed but its lifetime lapsed before this request.
+  expired?: true;
+  // The prompt is shorter than the vendor's minimum cacheable length (this
+  // value), so nothing was read or cached.
+  belowMinimum?: number;
 }
 
 // A rule the turn depends on is unknown: counts must surface as unavailable,

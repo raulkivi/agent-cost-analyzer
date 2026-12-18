@@ -36,6 +36,11 @@ describe("cacheRulesOf", () => {
       known: false,
       reason: "xAI's grok caches on a best-effort basis: no cache lifetime or minimum cacheable length is documented, so its cache breaks can't be classified.",
     });
+    // A documented minimum alone doesn't classify a break: the lifetime is still unknown.
+    expect(cacheRulesOf({ kind: "best-effort", note: "n", minCacheableTokens: 4096, trailingRecomputeTokens: 2050 }, "Google's gemini")).toEqual({
+      known: false,
+      reason: "Google's gemini caches on a best-effort basis: no cache lifetime is documented, so its cache breaks can't be classified.",
+    });
     expect(cacheRulesOf({ kind: "unknown", reason: "not documented" }, "Microsoft's mai")).toEqual({
       known: false,
       reason: "Microsoft's mai documents no caching rules (not documented), so its cache breaks can't be classified.",

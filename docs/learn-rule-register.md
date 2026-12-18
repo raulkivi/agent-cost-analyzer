@@ -18,6 +18,9 @@ lists the changes with their sources.
 - Google: tool, system and thinking changes are documented for Gemini 4
   (order: model configuration, tools, system instruction, history). They
   were unknown.
+- Google: the simulation applies Gemini 4's documented 4,096-token caching
+  minimum and 2,050-token trailing window (`minCacheableTokens` and
+  `trailingRecomputeTokens` on the `best-effort` caching kind).
 - Models: Claude Fable 5, Gemini 3.8 Flash, Gemini 4 Argon and Grok 4.6 were
   retired from Copilot on 2026-12-14. Google's default model is Gemini 4
   Carbon, and Gemini 4 Hydrogen has no cheaper sibling. Owner decision 2

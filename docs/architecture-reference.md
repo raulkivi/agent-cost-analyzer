@@ -1,6 +1,6 @@
 # Architecture: Agent Cost Analyzer and AI Credits Analyzer
 
-**Last changed:** 2026-12-16 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-18 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 This is the detailed architecture reference; [architecture.md](architecture.md) is the short overview.
 
@@ -1620,8 +1620,32 @@ a new strategy only when its caching kind is new.
 
 Where a rule a turn depends on is `unknown` for the chosen vendor, the turn's
 cache fields and cost are unavailable, never zero (constraint 6). Vendors whose
-whole caching kind is unknown are listed but not simulated. The rules and
-their sources are in
+whole caching kind is unknown are listed but not simulated.
+
+The `best-effort` caching kind (S17: no documented lifetime, so the lifetime
+is assumed) has two optional fields for what a vendor does document. An
+absent field applies nothing, so xAI, which documents neither, is simulated
+as before. Google sets both on its vendor profile, from its Gemini 4 caching
+guide:
+
+- `minCacheableTokens` (Gemini 4: 4,096): a prompt shorter than this reads
+  nothing from the cache and leaves nothing cached for the next request.
+- `trailingRecomputeTokens` (Gemini 4: 2,050): every request recomputes at
+  least its last 2,050 tokens at the standard input rate. When a request adds
+  fewer than 2,050 tokens to the previous one, it reads the previous request
+  without that request's last 2,050 tokens; otherwise it reads the whole
+  previous request.
+
+A request applies the rules in this order: expiry of the assumed lifetime,
+the minimum, the trailing window, then invalidation (the read is cut at the
+first changed layer, or at a rewind's or fork's shared prefix). The tokens
+not read are uncached input at the standard rate; the re-cached window shows
+no cache write, because Copilot lists no cache-write price for these vendors.
+So cache read + uncached input still equals the prompt (S2). A miss counts as
+a `cache-expiry` only when a cached prefix lapsed; a miss below the minimum,
+or right after one, has nothing to expire.
+
+The rules and their sources are in
 [vendor-aware-learn-simulation.md](https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/vendor-aware-learn-simulation.md)
 §5 and [learn-rule-register.md](learn-rule-register.md).
 
