@@ -120,6 +120,25 @@ describe("ClaudeCodeLogProvider with subagent runs", () => {
     expect(reads).toHaveLength(1);
   });
 
+  // Fix B1: the run cache keeps what one listing read for the detail reads
+  // that follow; it needs to know where a listing starts.
+  it("tells the run cache when each listing starts, and only then", async () => {
+    const root = tempDir();
+    copySubagentFixtureCase("linked-run", root);
+    const runCache = new ClaudeCodeRunTranscriptCache();
+    let listings = 0;
+    runCache.startListing = () => {
+      listings += 1;
+    };
+    const provider = new ClaudeCodeLogProvider({ projectsDirPath: root, runCache });
+
+    const [summary] = await provider.listSessions();
+    await provider.readSession(summary!.id);
+    expect(listings).toBe(1);
+    await provider.listSessions();
+    expect(listings).toBe(2);
+  });
+
   describe("budget", () => {
     // Plan D16: a project holds about 2.5 times its session files' bytes in
     // transcripts. This is a session with that ratio: the cold list streams

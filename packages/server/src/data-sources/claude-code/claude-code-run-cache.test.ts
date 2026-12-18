@@ -1,7 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
-import { ClaudeCodeRunTranscriptCache, type RunFileStamp } from "./claude-code-run-cache.js";
+import {
+  ClaudeCodeRunTranscriptCache,
+  DEFAULT_RUN_CACHE_ENTRIES,
+  DEFAULT_RUN_CACHE_FILES,
+  type RunFileStamp,
+} from "./claude-code-run-cache.js";
 import type { ClaudeCodeRawEntry } from "./claude-code-jsonl-reader.js";
 
 const entries = (count: number): ClaudeCodeRawEntry[] => Array.from({ length: count }, () => ({ type: "assistant" }));
@@ -107,5 +112,84 @@ describe("ClaudeCodeRunTranscriptCache", () => {
     await cache.load("/a");
 
     expect(reads).toEqual(["/a", "/b", "/big", "/big", "/a"]);
+  });
+
+  // Fix B1: one listing of the largest real corpus measured read 2,352 run
+  // files and kept 252,039 lines; the old bounds (1,024 files, 200,000 lines)
+  // made each listing evict its own entries.
+  it("holds one listing of 2,352 files and 252,039 lines with its default bounds", async () => {
+    const { cache, stamps, reads, sizes } = setup();
+    const files = Array.from({ length: 2_352 }, (_, index) => `/run-${index}`);
+    for (const [index, file] of files.entries()) {
+      stamps.set(file, { size: 1, mtimeMs: 1, ctimeMs: 1 });
+      sizes.set(file, index < 39 ? 108 : 107); // 252,039 lines in all
+    }
+
+    for (const pass of [1, 2]) {
+      cache.startListing();
+      for (const file of files) await cache.load(file);
+      expect(reads, `pass ${pass}`).toHaveLength(files.length);
+    }
+    expect(DEFAULT_RUN_CACHE_FILES).toBeGreaterThanOrEqual(2 * 2_352);
+    expect(DEFAULT_RUN_CACHE_ENTRIES).toBeGreaterThanOrEqual(1.5 * 252_039);
+  });
+
+  it("never evicts an entry the current listing used: past the bound it keeps what it has and drops the newcomer", async () => {
+    const { cache, stamps, reads } = setup({ maxFiles: 3 });
+    const files = ["/a", "/b", "/c", "/d", "/e"];
+    for (const file of files) stamps.set(file, { size: 1, mtimeMs: 1, ctimeMs: 1 });
+
+    cache.startListing();
+    for (const file of files) await cache.load(file);
+    reads.length = 0;
+    cache.startListing();
+    for (const file of files) await cache.load(file);
+
+    // Plain LRU would read all five again.
+    expect(reads).toEqual(["/d", "/e"]);
+  });
+
+  it("bounds the kept lines the same way within one listing", async () => {
+    const { cache, stamps, reads, sizes } = setup({ maxEntries: 10 });
+    for (const file of ["/a", "/b", "/c"]) {
+      stamps.set(file, { size: 1, mtimeMs: 1, ctimeMs: 1 });
+      sizes.set(file, 4);
+    }
+
+    cache.startListing();
+    for (const file of ["/a", "/b", "/c"]) await cache.load(file); // c would make 12 lines: not kept
+    for (const file of ["/a", "/b", "/c"]) await cache.load(file);
+
+    expect(reads).toEqual(["/a", "/b", "/c", "/c"]);
+  });
+
+  it("evicts entries of an earlier listing first, least recently used first", async () => {
+    const { cache, stamps, reads } = setup({ maxFiles: 2 });
+    for (const file of ["/a", "/b", "/c"]) stamps.set(file, { size: 1, mtimeMs: 1, ctimeMs: 1 });
+
+    cache.startListing();
+    await cache.load("/a");
+    await cache.load("/b");
+    cache.startListing();
+    await cache.load("/b"); // b now belongs to this listing
+    await cache.load("/c"); // evicts a, the earlier listing's entry
+    await cache.load("/b");
+    await cache.load("/c");
+    await cache.load("/a");
+
+    expect(reads).toEqual(["/a", "/b", "/c", "/a"]);
+  });
+
+  it("still reads a changed file again inside a listing", async () => {
+    const { cache, stamps, reads } = setup({ maxFiles: 1 });
+    stamps.set("/a", { size: 1, mtimeMs: 1, ctimeMs: 1 });
+
+    cache.startListing();
+    await cache.load("/a");
+    stamps.set("/a", { size: 2, mtimeMs: 2, ctimeMs: 2 });
+    await cache.load("/a");
+    await cache.load("/a");
+
+    expect(reads).toEqual(["/a", "/a"]);
   });
 });

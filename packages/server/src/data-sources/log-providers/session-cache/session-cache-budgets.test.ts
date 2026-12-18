@@ -14,11 +14,11 @@ describe("session cache budgets", () => {
     }
   });
 
-  it("bounds the standalone detail tier at 2,000 sessions and 512 MiB of source bytes", () => {
+  it("bounds the standalone detail tier at 2,000 sessions and 512 MiB of estimated heap", () => {
     expect(STANDALONE_SESSION_CACHE_BUDGET.details).toEqual({ maxEntries: 2_000, maxWeight: 512 * MIB });
   });
 
-  it("bounds the extension's detail tier at 500 sessions and 128 MiB, as the host is shared", () => {
+  it("bounds the extension's detail tier at 500 sessions and 128 MiB of estimated heap, as the host is shared", () => {
     expect(EXTENSION_SESSION_CACHE_BUDGET.details).toEqual({ maxEntries: 500, maxWeight: 128 * MIB });
   });
 

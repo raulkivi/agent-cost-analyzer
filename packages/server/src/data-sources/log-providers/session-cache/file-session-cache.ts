@@ -10,6 +10,7 @@ import {
   MAX_WEIGHT_LIMIT,
   type LruSessionStoreOptions,
 } from "./lru-session-store.js";
+import { estimateRetainedBytes } from "./retained-size.js";
 import type { SessionBuild, SessionCache, SessionFileRef, SessionTier } from "./session-cache.js";
 
 // Ledger v2 task 6.2b (docs/plans/ledger-v2/session-cache.md §2 to §5): the
@@ -23,7 +24,7 @@ export type StampReader = (path: string) => FileStamp | null;
 export interface SessionCacheBudget {
   /** The summary tier: one entry per listed file, each of weight 1. */
   readonly summaries: LruSessionStoreOptions;
-  /** The detail tier: weight is the source bytes of the file and its dependencies. */
+  /** The detail tier: weight is the estimated heap bytes of the built sessions (`weighDetail`). */
   readonly details: LruSessionStoreOptions;
 }
 
@@ -35,6 +36,12 @@ export interface FileSessionCacheOptions {
   /** Milliseconds since the epoch. The real clock, never the app's fixed one. */
   readonly now?: () => number;
   readonly settleWindowMs?: number;
+  /**
+   * The weight of a detail entry, in the unit of the budget's `maxWeight`.
+   * Defaults to `estimateRetainedBytes`. The result is rounded up into 1 to
+   * `MAX_WEIGHT_LIMIT`; NaN or a throw keeps nothing.
+   */
+  readonly weighDetail?: (sessions: readonly Session[]) => number;
   /** Tests only: deep-freezes every value, so a caller that mutates one throws. */
   readonly freezeValues?: boolean;
 }
@@ -65,7 +72,7 @@ function deepFreeze(value: unknown): void {
 type Prepared =
   | { readonly kind: "absent" }
   | { readonly kind: "uncacheable" }
-  | { readonly kind: "versioned"; readonly version: string; readonly settled: boolean; readonly bytes: number };
+  | { readonly kind: "versioned"; readonly version: string; readonly settled: boolean };
 
 const UNCACHEABLE: Prepared = { kind: "uncacheable" };
 const ZERO_STAMP: FileStamp = { size: 0, mtimeMs: 0, ctimeMs: 0 };
@@ -76,6 +83,7 @@ export class FileSessionCache implements SessionCache {
   readonly #now: () => number;
   readonly #settleWindowMs: number;
   readonly #freezeValues: boolean;
+  readonly #weighDetail: (sessions: readonly Session[]) => number;
   readonly #summaries: LruSessionStore<SessionBuild>;
   readonly #details: LruSessionStore<SessionBuild>;
   #idIndex: ReadonlyMap<string, string> = new Map();
@@ -93,6 +101,7 @@ export class FileSessionCache implements SessionCache {
     this.#now = options.now ?? Date.now;
     this.#settleWindowMs = settleWindowMs;
     this.#freezeValues = options.freezeValues ?? false;
+    this.#weighDetail = options.weighDetail ?? estimateRetainedBytes;
   }
 
   async read(tier: SessionTier, file: SessionFileRef, build: () => Promise<SessionBuild>): Promise<readonly Session[] | null> {
@@ -103,7 +112,6 @@ export class FileSessionCache implements SessionCache {
     }
     if (prepared.kind === "uncacheable") return (await this.#build(build)).sessions;
 
-    const weight = tier === "summary" ? 1 : prepared.bytes;
     const store = tier === "summary" ? this.#summaries : this.#details;
     const result = await store.load(
       file.path,
@@ -112,7 +120,7 @@ export class FileSessionCache implements SessionCache {
       // An invalid weight is the store's documented "do not keep" (spec §9.6),
       // decided inside the store's own continuation so no other caller can
       // see the value in between.
-      (value) => (value.keepable ? weight : 0),
+      (value) => (value.keepable ? this.#weightOf(tier, value) : 0),
       prepared.settled,
     );
     return result.sessions;
@@ -153,19 +161,26 @@ export class FileSessionCache implements SessionCache {
       const version = versionOf(salt, stamps);
       if (version.length > MAX_VERSION_LENGTH) return UNCACHEABLE;
       let settled = true;
-      let bytes = 0;
       for (const stamp of stamps) {
         if (stamp === null) continue;
         settled &&= isSettled(stamp, nowMs, this.#settleWindowMs);
-        bytes += stamp.size;
       }
-      return { kind: "versioned", version, settled, bytes: Math.min(Math.max(bytes, 1), MAX_WEIGHT_LIMIT) };
+      return { kind: "versioned", version, settled };
     } catch {
       // A file that cannot be stated, or a variant no version can hold, is
       // built as without a cache: the build reports any error, and nothing
       // is kept.
       return UNCACHEABLE;
     }
+  }
+
+  // A summary weighs 1, so its tier counts entries. A detail weighs what the
+  // built sessions hold, never their source bytes: a shared dependency such as
+  // VS Code's agent-traces.db would count once per session (session-cache.md §4).
+  #weightOf(tier: SessionTier, value: SessionBuild): number {
+    if (tier === "summary") return 1;
+    const weight = this.#weighDetail(value.sessions);
+    return Number.isNaN(weight) ? weight : Math.min(Math.max(Math.ceil(weight), 1), MAX_WEIGHT_LIMIT);
   }
 
   async #build(build: () => Promise<SessionBuild>): Promise<SessionBuild> {

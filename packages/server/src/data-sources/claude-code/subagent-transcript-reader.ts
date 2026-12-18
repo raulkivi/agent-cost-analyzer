@@ -3,7 +3,7 @@
 import { existsSync } from "node:fs";
 import { subagentRunIdSchema } from "@agent-cost-analyzer/domain";
 import { readRecordLines } from "../../platform/files/read-record-lines.js";
-import { parseClaudeCodeJsonlLine, type ClaudeCodeRawEntry } from "./claude-code-jsonl-reader.js";
+import { leadingRecordType, parseClaudeCodeJsonlLine, type ClaudeCodeRawEntry } from "./claude-code-jsonl-reader.js";
 import { isRunTimestamp } from "./subagent-run-usage.js";
 
 // A run's transcript is read for numbers and ids only (plan section 5.2):
@@ -38,7 +38,8 @@ export function slimRunEntry(entry: Raw): ClaudeCodeRawEntry {
  * parsable line. Lines that are not assistant rounds only ever supply the
  * run's first timestamp and first agent id, so they are dropped once both are
  * known: the sums and the placement read the same figures as from full lines.
- * A truncated last line (a live run) is skipped.
+ * From then on a line that names its type first, and not "assistant", is not
+ * even parsed (fix B2). A truncated last line (a live run) is skipped.
  */
 export async function readSubagentTranscript(filePath: string): Promise<ClaudeCodeRawEntry[]> {
   if (!existsSync(filePath)) return [];
@@ -47,6 +48,10 @@ export async function readSubagentTranscript(filePath: string): Promise<ClaudeCo
   let hasTimestamp = false;
   let hasAgentId = false;
   for await (const line of readRecordLines(filePath)) {
+    if (hasTimestamp && hasAgentId) {
+      const type = leadingRecordType(line);
+      if (type !== undefined && type !== "assistant") continue;
+    }
     const parsed = parseClaudeCodeJsonlLine(line);
     if (parsed === null) continue;
 

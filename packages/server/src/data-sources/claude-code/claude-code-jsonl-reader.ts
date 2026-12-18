@@ -43,6 +43,22 @@ export function parseClaudeCodeJsonlLine(line: string): ClaudeCodeRawEntry | nul
   }
 }
 
+const TYPE_PREFIX = '{"type":"';
+
+/**
+ * The record's type when the line opens with it, as Claude Code writes its
+ * metadata records (`{"type":"api-request-blob",...`), without parsing the
+ * line. Undefined for any other line, which must then be parsed. A reader that
+ * drops every record of some types uses it to skip their parse (fix B2).
+ */
+export function leadingRecordType(line: string): string | undefined {
+  if (!line.startsWith(TYPE_PREFIX)) return undefined;
+  const end = line.indexOf('"', TYPE_PREFIX.length);
+  if (end < 0) return undefined;
+  const type = line.slice(TYPE_PREFIX.length, end);
+  return type.includes("\\") ? undefined : type;
+}
+
 export interface ClaudeCodeSessionReadResult {
   entries: ClaudeCodeRawEntry[];
   rawLineCount: number;

@@ -11,6 +11,15 @@ import { readSubagentTranscript } from "./subagent-transcript-reader.js";
 // without this each refresh would parse them all again. The lines hold numbers
 // and ids only (subagent-transcript-reader.ts), and both the files and the
 // lines kept are bounded. Callers treat the entries as read-only.
+//
+// A listing reads every run file, which is LRU's worst case: with fewer slots
+// than files it evicts its own entries before the detail reads that follow
+// need them. So the bounds hold one listing of the largest corpus measured
+// (2,352 files, 252,039 lines; about 830 bytes of heap a line) with
+// headroom, and an entry the current listing used is never evicted for
+// another: past the bound the newcomer is returned and not kept. Entries of
+// earlier listings go first, least recently used first. Before the first
+// listing the cache is a plain LRU.
 
 export interface RunFileStamp {
   size: number;
@@ -25,12 +34,13 @@ export interface ClaudeCodeRunCacheOptions {
   stat?: (filePath: string) => Promise<RunFileStamp | null>;
   read?: (filePath: string) => Promise<ClaudeCodeRawEntry[]>;
   maxFiles?: number;
-  /** Total slim lines kept across files (about 300 bytes each). */
+  /** Total slim lines kept across files (about 830 bytes of heap each on real logs). */
   maxEntries?: number;
 }
 
-export const DEFAULT_RUN_CACHE_FILES = 1024;
-export const DEFAULT_RUN_CACHE_ENTRIES = 200_000;
+export const DEFAULT_RUN_CACHE_FILES = 10_000;
+/** About 330 MiB at the measured 830 bytes a line. */
+export const DEFAULT_RUN_CACHE_ENTRIES = 400_000;
 
 async function statRunFile(filePath: string): Promise<RunFileStamp | null> {
   try {
@@ -48,6 +58,8 @@ interface Entry {
   // Shared by concurrent loads, so one parse serves them all.
   load: Promise<ClaudeCodeRunTranscript>;
   entryCount: number;
+  /** The listing that last used it; 0 before the first listing. */
+  listing: number;
 }
 
 export class ClaudeCodeRunTranscriptCache {
@@ -58,12 +70,21 @@ export class ClaudeCodeRunTranscriptCache {
   private readonly maxFiles: number;
   private readonly maxEntries: number;
   private keptEntries = 0;
+  private listing = 0;
 
   constructor(options: ClaudeCodeRunCacheOptions = {}) {
     this.statFile = options.stat ?? statRunFile;
     this.readFile = options.read ?? readSubagentTranscript;
     this.maxFiles = Math.max(1, options.maxFiles ?? DEFAULT_RUN_CACHE_FILES);
     this.maxEntries = Math.max(1, options.maxEntries ?? DEFAULT_RUN_CACHE_ENTRIES);
+  }
+
+  /**
+   * A full listing starts: from now on, until the next one, an entry used is
+   * not evicted for another (see the header).
+   */
+  startListing(): void {
+    this.listing += 1;
   }
 
   async load(filePath: string): Promise<ClaudeCodeRunTranscript> {
@@ -88,6 +109,7 @@ export class ClaudeCodeRunTranscriptCache {
     ) {
       this.entries.delete(filePath);
       this.entries.set(filePath, cached);
+      cached.listing = this.listing;
       return cached.load;
     }
 
@@ -95,7 +117,7 @@ export class ClaudeCodeRunTranscriptCache {
     // as changed next time: a stale entry is read again, never kept.
     this.drop(filePath);
     const load = this.parse(filePath);
-    const entry: Entry = { stamp, load, entryCount: 0 };
+    const entry: Entry = { stamp, load, entryCount: 0, listing: this.listing };
     this.entries.set(filePath, entry);
     const result = await load;
     if (this.entries.get(filePath) !== entry) return result;
@@ -105,7 +127,7 @@ export class ClaudeCodeRunTranscriptCache {
     } else {
       entry.entryCount = result.entries.length;
       this.keptEntries += entry.entryCount;
-      this.evictOverflow();
+      this.evictOverflow(filePath);
     }
     return result;
   }
@@ -125,10 +147,17 @@ export class ClaudeCodeRunTranscriptCache {
     this.entries.delete(filePath);
   }
 
-  private evictOverflow(): void {
+  // Map order is recency and listings only grow, so once the oldest entry
+  // belongs to the current listing every entry does: the newcomer gives way.
+  private evictOverflow(newcomer: string): void {
     while (this.entries.size > this.maxFiles || this.keptEntries > this.maxEntries) {
       const oldest = this.entries.keys().next().value as string | undefined;
       if (oldest === undefined) return;
+      const usedByThisListing = this.listing > 0 && this.entries.get(oldest)?.listing === this.listing;
+      if (oldest === newcomer || usedByThisListing) {
+        this.drop(newcomer);
+        return;
+      }
       this.drop(oldest);
     }
   }

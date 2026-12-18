@@ -263,7 +263,7 @@ CLIs with `execFile`, never a shell.
 |---|---|
 | `data-sources/sqlite` | Read-only queries against the local Copilot Chat session store (`sessions`, `turns`, `checkpoints`, `session_files`, `session_refs`) per vision §4/18.1 |
 | `data-sources/jsonl` | Streams a session's `main.jsonl`, extracts request/response spans, and pulls out token/cache usage from each event's `attrs` — defensively, per §7 below. `turn-inspector-reader.ts` (Phase 9.5) is a second, on-demand, bounded read of the same file for one turn's wide-content `attrs` (§6.2.4) |
-| `data-sources/log-providers/session-cache` | Ledger v2 task 6.2b (§6.2.7): the `SessionCache` port and `FileSessionCache`, which keeps built sessions per log file (a summary tier and a detail tier) and an id index, valid while the size, mtime and ctime of the file and its declared dependencies are unchanged. Bounded by entries and source bytes, in memory only. `NoSessionCache` is the off switch (`AGENT_COST_ANALYZER_SESSION_CACHE=off`). Only the Claude Code provider uses it so far |
+| `data-sources/log-providers/session-cache` | Ledger v2 task 6.2b (§6.2.7): the `SessionCache` port and `FileSessionCache`, which keeps built sessions per log file (a summary tier and a detail tier) and an id index, valid while the size, mtime and ctime of the file and its declared dependencies are unchanged. Bounded by entries and, in the detail tier, by the estimated heap of the built sessions (`retained-size.ts`), in memory only. `NoSessionCache` is the off switch (`AGENT_COST_ANALYZER_SESSION_CACHE=off`). The Claude Code, pi, mitmproxy and VS Code classic providers use it |
 | `data-sources/log-providers` | Owns the `LogProvider` registry, exposes provider descriptors, persists the active provider in app-owned local settings, and presents one provider-neutral session-reading interface to the API/services layer. `build-content-parts.ts` (Phase 9.5) is a provider-neutral placeholder-detection helper shared by both concrete providers' `readTurnDetail` (§6.2.4) |
 | `data-sources/log-providers/vscode` | Adapts the existing SQLite and `main.jsonl` readers into the `LogProvider` interface; VS Code-specific paths, settings, and event extraction stay here. Also owns the optional `agent-traces.db` cache-write/reasoning enrichment (Phase 8.5) — folded in here, not a separate provider id or a direct `app.ts` path (decided 2026-08-10, see `implementation-plan.md` Phase 9) — and `turn-inspector-builder.ts` (Phase 9.5), which turns one turn's isolated envelopes into a `TurnInspectorDetail` (§6.2.4) |
 | `data-sources/log-providers/mitmproxy` | Reads local mitmproxy capture files and dispatches each intercepted LLM request/response to the vendor decoder that recognizes its SDK/protocol shape |
@@ -2865,7 +2865,12 @@ own path.
   detail agree. It reads the folder (`subagent-transcript-path.ts`,
   `subagent-folder-reader.ts`), then each transcript through
   `claude-code-run-cache.ts`: slim lines (ids, model, usage, timestamps)
-  keyed by path, size and mtime, bounded in files and lines.
+  keyed by path, size, mtime and ctime, bounded at 10,000 files and 400,000
+  lines (about 830 bytes of heap a line), so one listing fits. An entry the
+  current listing used (`startListing`, called by `listSessions`) is never
+  evicted for another; past the bound the newcomer is not kept. Once a
+  transcript's first timestamp and agent id are known, a line that names a
+  type other than `assistant` first is not parsed.
   `extractClaudeCodeRunUsage` sums a run once per `message.id`; `round-usage.ts`
   is the summation shared with the main agent's turns.
 - **Attribution.** `attributeClaudeCodeRuns` places each run on the turn
@@ -2925,7 +2930,7 @@ What is cached, per session file (the key is the file path):
 | Tier | Value | Filled by | Bound (standalone) |
 | --- | --- | --- | --- |
 | Summary | The list flavor of the file's sessions, as `listSessions` returns them (`turns: []`) | `listSessions` | 50,000 entries |
-| Detail | The detail flavor, as `readSession` returns it before pricing | `readSession` | 2,000 entries and 512 MiB of source bytes |
+| Detail | The detail flavor, as `readSession` returns it before pricing | `readSession` | 2,000 entries and 512 MiB of estimated heap |
 | Id index | The provider's lookup key to file path | Each full listing, or one scan for a key it lacks | One map per provider |
 
 Per provider:
@@ -2983,6 +2988,7 @@ sequenceDiagram
         SC->>FS: stat the file, subagents/ and its entries
         FS--&gt;>SC: size, mtime, ctime
         alt version matches a kept entry
+- A detail entry weighs the heap its built sessions hold, estimated from their shape by `estimateRetainedBytes` (`retained-size.ts`): object and array headers, one slot per property or element, two bytes per string character. On real Claude Code logs it came within 2% of the measured heap. Never the source bytes: with subagent transcripts they overstated the largest real Claude Code folder about 25 times, and VS Code's shared `agent-traces.db` would count once per session, so no VS Code detail fitted.
             SC--&gt;>CC: hit: cached Session[]
         else changed, or never kept
             SC->>CC: build(), one per file and version

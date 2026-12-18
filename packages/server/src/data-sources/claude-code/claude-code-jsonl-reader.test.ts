@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { parseClaudeCodeJsonlLine, readClaudeCodeSessionFile } from "./claude-code-jsonl-reader.js";
+import { leadingRecordType, parseClaudeCodeJsonlLine, readClaudeCodeSessionFile } from "./claude-code-jsonl-reader.js";
 
 describe("parseClaudeCodeJsonlLine", () => {
   it("parses a user entry, keeping the nested message payload intact", () => {
@@ -104,5 +104,23 @@ describe("readClaudeCodeSessionFile", () => {
     const result = await readClaudeCodeSessionFile(filePath);
 
     expect(result.entries).toHaveLength(5000);
+  });
+});
+
+describe("leadingRecordType", () => {
+  it("reads the type of a line that opens with it", () => {
+    expect(leadingRecordType('{"type":"api-request-blob","sessionId":"s"}')).toBe("api-request-blob");
+    expect(leadingRecordType('{"type":"queue-operation"}')).toBe("queue-operation");
+  });
+
+  it.each([
+    ["type is not the first key", '{"sessionId":"s","type":"api-request-blob"}'],
+    ["a leading space", ' {"type":"api-request-blob"}'],
+    ["a space after the colon", '{"type": "api-request-blob"}'],
+    ["an escape in the type", '{"type":"api-request-blob\\"x","a":1}'],
+    ["an unterminated type", '{"type":"api-requ'],
+    ["a non-string type", '{"type":1}'],
+  ])("gives undefined for %s, so the line is parsed", (_label, line) => {
+    expect(leadingRecordType(line)).toBeUndefined();
   });
 });
