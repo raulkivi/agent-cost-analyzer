@@ -121,6 +121,11 @@
           "channel": "github-copilot",
           "retiredOn": "2026-11-30",
           "sourceIds": ["gh-retirement-claude-opus-4.8-fast"]
+        },
+        {
+          "channel": "anthropic-api",
+          "retiredOn": "2026-11-30",
+          "sourceIds": ["anthropic-api-retirement-claude-opus-4.8-fast"]
         }
       ],
       "sourceIds": [
@@ -747,6 +752,13 @@
       "title": "GitHub Docs: Copilot model deprecation history at 318de94 (Claude Sonnet 4)",
       "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/model-deprecation-history.yml",
       "quote": "name: 'Claude Sonnet 4'; retirement_date: '2026-05-01'; suggested_alternative: 'Latest Claude Sonnet model'",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "anthropic-api-retirement-claude-opus-4.8-fast",
+      "title": "Claude Platform release notes, November 30, 2026 (fast mode removed for Opus 4.8)",
+      "url": "https://platform.claude.com/docs/en/release-notes/overview",
+      "quote": "We’ve removed fast mode for Claude Opus 4.8. Requests to claude-opus-4-8 with speed: \"fast\" now return an error.",
       "checkedAt": "2026-12-18"
     }
   ]

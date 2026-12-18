@@ -6,6 +6,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "@agent-cost-analyzer/domain";
+import { ApiRequestError } from "../../api-client/api-request-error.js";
 import { comparison, full } from "../../test-support/replay-expectations.js";
 import { makeReplay, REPLAY_PROFILES } from "../../test-support/replay-fixture.js";
 import { ReplayInTurns } from "../../test-support/replay-shell.js";
@@ -210,5 +211,137 @@ describe("replay picker and models GitHub retired from Copilot", () => {
     mount(`${BASE}&compare=1`, { profiles: profilesWithRetired });
     const add = await screen.findByLabelText("Add model");
     expect(within(add).getByRole("option", { name: "Claude Fable 5" })).toBeInTheDocument();
+  });
+});
+
+// The pickers follow the price channel the replay is priced in: the one the
+// user picks in the summary or the comparison, else the session's.
+describe("replay pickers follow the selected price channel", () => {
+  const onCopilot = [{ channel: "github-copilot", retiredOn: "2026-12-14" }];
+  const onAnthropicApi = [{ channel: "anthropic-api", retiredOn: "2026-11-30" }];
+  const profilesWith = (retirementsOf: Record<string, { channel: string; retiredOn: string }[]>) =>
+    REPLAY_PROFILES.map((profile) =>
+      profile.vendorId === "anthropic"
+        ? {
+            ...profile,
+            models: [
+              ...profile.models.map((model) => ({ ...model, ...(retirementsOf[model.modelId] ? { retirements: retirementsOf[model.modelId] } : {}) })),
+              { modelId: "claude-fable-5", displayName: "Claude Fable 5", simulated: true, retirements: onCopilot },
+            ],
+          }
+        : profile,
+    );
+  const retiredOnApi = profilesWith({ "claude-opus-5.5": onAnthropicApi });
+  const retiredOnCopilot = profilesWith({});
+  const optionsOf = () => screen.getAllByRole("option").map((option) => option.textContent);
+  const NOTE = "Claude Fable 5 was retired from GitHub Copilot on 2026-12-14, so Replay on is back to Off (measured only).";
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", () => Promise.reject(new Error("A feature test must not reach fetch")));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("leaves out a model its vendor retired from its own API, for a Claude Code session on its own channel", async () => {
+    mount(BASE, { profiles: retiredOnApi });
+    await screen.findByLabelText("Replay on");
+
+    expect(optionsOf()).not.toContain("claude-opus-5.5");
+    expect(optionsOf()).toContain("claude-sonnet-5.5");
+  });
+
+  it("applies the API retirement to the API prices, and not to Copilot prices", async () => {
+    mount(`${BASE}&channel=api`, { profiles: retiredOnApi });
+    await screen.findByLabelText("Replay on");
+    expect(optionsOf()).not.toContain("claude-opus-5.5");
+  });
+
+  it("offers a model only Copilot retired on API prices, and hides it on Copilot prices", async () => {
+    const api = mount(BASE, { profiles: retiredOnCopilot });
+    await screen.findByLabelText("Replay on");
+    expect(optionsOf()).toContain("Claude Fable 5");
+    api.unmount();
+
+    mount(`${BASE}&channel=copilot`, { profiles: retiredOnCopilot });
+    await screen.findByLabelText("Replay on");
+    expect(optionsOf()).not.toContain("Claude Fable 5");
+  });
+
+  it("offers what Copilot retired to a Copilot session switched to API prices", async () => {
+    mount("#/analyze/session/s1?provider=vscode&channel=api", { session: { ...full, providerId: "vscode" }, profiles: retiredOnCopilot });
+    await screen.findByLabelText("Replay on");
+
+    expect(optionsOf()).toContain("Claude Fable 5");
+  });
+
+  it("falls back to Off, keeping the new prices, when the switch retires the chosen model, and says why", async () => {
+    const { source, user } = mount(`${BASE}&replay=claude-fable-5`, { profiles: retiredOnCopilot });
+    await user.click(await screen.findByRole("button", { name: "Replay summary" }));
+    const dialog = await screen.findByRole("dialog");
+
+    await user.click(within(dialog).getByRole("radio", { name: "GitHub Copilot" }));
+
+    await waitFor(() => expect(source.current()).toBe(`${BASE}&channel=copilot`));
+    expect(screen.getByLabelText("Replay on")).toHaveValue("");
+    expect(await screen.findByText(NOTE)).toBeInTheDocument();
+  });
+
+  it("clears the note when the user picks a model again", async () => {
+    const { user } = mount(`${BASE}&replay=claude-fable-5`, { profiles: retiredOnCopilot });
+    await user.click(await screen.findByRole("button", { name: "Replay summary" }));
+    await user.click(within(await screen.findByRole("dialog")).getByRole("radio", { name: "GitHub Copilot" }));
+    await screen.findByText(NOTE);
+
+    await user.selectOptions(screen.getByLabelText("Replay on"), "claude-sonnet-5.5");
+
+    await waitFor(() => expect(screen.queryByText(NOTE)).toBeNull());
+  });
+
+  it("names a retired model a deep link asks for, and drops only that model", async () => {
+    const { source } = mount(`${BASE}&replay=claude-fable-5&channel=copilot`, { profiles: retiredOnCopilot });
+
+    await waitFor(() => expect(source.current()).toBe(`${BASE}&channel=copilot`));
+    expect(await screen.findByText(NOTE)).toBeInTheDocument();
+  });
+
+  it("shows no note for a model that was never offered", async () => {
+    const { source } = mount(`${BASE}&replay=nope`, { profiles: retiredOnCopilot });
+
+    await waitFor(() => expect(source.current()).toBe(BASE));
+    expect(screen.queryByText(/was retired from/)).toBeNull();
+  });
+
+  it("filters Compare models' Add model by the selected prices, and drops a compared model the switch retires", async () => {
+    const { user, transport } = mount(`${BASE}&compare=1`, { profiles: retiredOnCopilot });
+    await user.selectOptions(await screen.findByLabelText("Add model"), "claude-fable-5");
+    await waitFor(() =>
+      expect(transport.calls.some((call) => call.method === "compareSessionReplay" && (call.params as { models: string[] }).models.includes("claude-fable-5"))).toBe(true),
+    );
+
+    await user.click(within(screen.getByRole("radiogroup", { name: "Prices" })).getByRole("radio", { name: "Copilot prices" }));
+
+    await waitFor(() => expect(within(screen.getByLabelText("Add model")).queryByRole("option", { name: "Claude Fable 5" })).toBeNull());
+    expect(await screen.findByText(/Claude Fable 5 was retired from GitHub Copilot on 2026-12-14, so it was removed/)).toBeInTheDocument();
+    const lastComparison = transport.calls.filter((call) => call.method === "compareSessionReplay").at(-1)!.params as { models: string[]; pricing: string };
+    expect(lastComparison.pricing).toBe("copilot");
+    expect(lastComparison.models).not.toContain("claude-fable-5");
+  });
+});
+
+// A stale summary (a model retired after the page loaded) can still reach the
+// server, which refuses it with its own reason; that reason is what shows.
+describe("a replay the server refuses as retired", () => {
+  const REASON = "Claude Fable 5 was retired from GitHub Copilot on 2026-12-14, so a session can't be replayed on it there.";
+
+  it("shows the server's reason, not a generic error", async () => {
+    vi.stubGlobal("fetch", () => Promise.reject(new Error("A feature test must not reach fetch")));
+    renderFeature((open) => <ReplayInTurns open={open} profiles={REPLAY_PROFILES} />, {
+      hash: `${BASE}&replay=claude-sonnet-5.5`,
+      answers: { getSession: full, getSessionReplay: () => Promise.reject(new ApiRequestError("/api/sessions/s1/replay", 400, REASON)) },
+    });
+
+    expect(await screen.findByText(REASON)).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 });

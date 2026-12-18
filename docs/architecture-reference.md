@@ -1758,7 +1758,15 @@ condition the vendor attaches (GitHub's annual plans keep three Claude
 models) and `sourceIds` (at least one, each resolving in the profile, quoting
 the vendor's retirement entry). Retirement is per channel: GitHub retired
 Claude Fable 5 from Copilot on 2026-12-14 while the Anthropic API still serves
-it, so only `github-copilot` carries it. `modelRetirementOn(model, channel,
+it, so only `github-copilot` carries it. A vendor's own shutdown is marked on
+its API channel (`anthropic-api`, `openai-api`, `google-api`), from the API
+price books: where a profile model's last price version on that channel ends
+with no successor, on the vendor's shutdown date and quote, the profile carries
+the same date and quote (source ids `<channel>-retirement-<model>`). A data
+test keeps the two in step in both directions; a price that ended because a
+newer version took over is not a retirement. An announced future date counts
+from that date (`gpt-5.3-codex` and `gpt-5.4-nano` on the OpenAI API, 2027-04-01),
+so the model is offered until then. `modelRetirementOn(model, channel,
 today)` is the one rule for "retired by today on this channel"; the date is
 passed in, never read from the clock. Rules:
 
@@ -1782,8 +1790,19 @@ passed in, never read from the clock. Rules:
   retirement: the log proves the model ran. A turn after the retirement is
   priced only if the price book still has a version for its date, and is
   otherwise unknown with the reason, never zero. The web replay picker and
-  Compare models list drop a model retired on the session's channel (Copilot
-  for a VS Code session), keeping the session's own.
+  Compare models list drop a model retired on the price channel the replay is
+  priced in (`replayChannelFor`, as the server's `replayChannel`: Copilot for
+  Copilot prices or a VS Code session on its own channel, else the target
+  vendor's API), keeping the session's own. Switching the prices re-filters
+  both: a chosen model the switch retires sends the picker back to "Off
+  (measured only)" with an inline note naming the model, channel and date, and
+  a compared model is dropped with the same kind of note. A request the server
+  still refuses (a stale list) shows the server's reason.
+- Savings: `ProfileCheaperModels` (its clock injected) walks the
+  cheaper-sibling chain skipping a sibling retired on the session's price
+  channel by today, so the next live one is taken. When every sibling is
+  retired the session is listed as not analyzed: "Every cheaper model of the
+  same vendor was retired from <channel>."
 
 A request applies the rules in this order: expiry of the assumed lifetime,
 the minimum, the trailing window, then invalidation (the read is cut at the
@@ -2968,6 +2987,7 @@ What is cached, per session file (the key is the file path):
 | --- | --- | --- | --- |
 | Summary | The list flavor of the file's sessions, as `listSessions` returns them (`turns: []`) | `listSessions` | 50,000 entries |
 | Detail | The detail flavor, as `readSession` returns it before pricing | `readSession` | 2,000 entries and 512 MiB of estimated heap |
+| Cost | The cost shape (`costSessionOf`): the detail flavor without tool calls, text, subagent audit, system prompt or inventory, each turn marking them unknown. It shares the detail tier's slot per file and its budget | A Claude Code or pi listing (the summary build hands its cost sessions over, `SessionBuild.cost`), `readCostSession` | Counted in the detail bound |
 | Id index | The provider's lookup key to file path | Each full listing, or one scan for a key it lacks | One map per provider |
 
 Per provider:
@@ -2987,9 +3007,9 @@ Per provider:
 - The mitmproxy idle gap and decoder ids reach the version through the file reference's `variant`, so a provider with another gap or decoder set never gets these sessions, even from a shared cache.
 - Each file holds one version per tier: switching between two gaps builds again, never serves the other gap's sessions.
 - VS Code's store queries run on every call; their rows reach the version through the file reference's `variant`, so a renamed session or a new turn row builds again with no file changed.
-| Cost | The cost shape (`costSessionOf`): the detail flavor without tool calls, text, subagent audit, system prompt or inventory, each turn marking them unknown. It shares the detail tier's slot per file and its budget | A Claude Code or pi listing (the summary build hands its cost sessions over, `SessionBuild.cost`), `readCostSession` | Counted in the detail bound |
 - A VS Code build that fails is not kept; the list then summarizes that session from its rows, after the cache, as before.
 
+- A cost read (`CostSessionReader`, optional: VS Code and mitmproxy fall back to `readSession`) takes the file's detail value when one of the same version is held or loading, else the cost value. A detail read never takes a cost value (its version ends in `|cost`), and a detail build replaces it. A Claude Code cost build skips the tool-result index, tool calls, text, inventory and subagent audit; a pi cost build is its full build in cost shape. Both end in `costSessionOf`, which `cost-session-read.equivalence.test.ts` checks against the full read on every fixture session.
 - Both tiers are least recently used out; a value heavier than the whole budget is returned and not kept.
 - A detail entry weighs the heap its built sessions hold, estimated from their shape by `estimateRetainedBytes` (`retained-size.ts`): object and array headers, one slot per property or element, two bytes per string character. On real Claude Code logs it came within 2% of the measured heap. Never the source bytes: with subagent transcripts they overstated the largest real Claude Code folder about 25 times, and VS Code's shared `agent-traces.db` would count once per session, so no VS Code detail fitted.
 - The extension's budget is 500 detail entries and 128 MiB.
@@ -3009,7 +3029,6 @@ Freshness:
 
 Off switch: `AGENT_COST_ANALYZER_SESSION_CACHE=off` in the environment of the standalone app, its MCP server or the VS Code extension host, or the composition option `sessionCache: false`, which wins over the variable.
 Any value other than `on`, `off`, `1`, `0`, `true`, `false` or empty stops startup with an error.
-- A cost read (`CostSessionReader`, optional: VS Code and mitmproxy fall back to `readSession`) takes the file's detail value when one of the same version is held or loading, else the cost value. A detail read never takes a cost value (its version ends in `|cost`), and a detail build replaces it. A Claude Code cost build skips the tool-result index, tool calls, text, inventory and subagent audit; a pi cost build is its full build in cost shape. Both end in `costSessionOf`, which `cost-session-read.equivalence.test.ts` checks against the full read on every fixture session.
 
 ![6.2.7 Session cache read path](diagrams/6-2-7-session-cache-read-path.drawio.svg)
 

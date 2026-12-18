@@ -57,7 +57,7 @@ class FakeComparer implements ReplayComparer {
   }
 }
 
-const candidates = (...models: string[]): CheaperModelCandidates => ({ candidatesFor: () => models });
+const candidates = (...models: string[]): CheaperModelCandidates => ({ candidatesFor: () => ({ models, allRetired: false }) });
 const versions = () => ["anthropic-api:claude-haiku-5.5:2026-10-07"];
 
 // A session with a known cost: its turns' priced figures sum to `cost`.
@@ -160,7 +160,7 @@ describe("CheaperModelDetector: Not analyzed (never 0)", () => {
     const noCost = sessionInput(session("nc"), { turnCosts: new Map([[0, { known: false, reason: "No price." } as CostFigure]]) });
     const noCosts = sessionInput(session("nm"));
     const comparer = new FakeComparer();
-    const detector = new CheaperModelDetector({ comparer, candidates: { candidatesFor: (model) => (model === "claude-opus-5" ? ["claude-haiku-5.5"] : []) }, priceVersions: versions });
+    const detector = new CheaperModelDetector({ comparer, candidates: { candidatesFor: (model) => ({ models: model === "claude-opus-5" ? ["claude-haiku-5.5"] : [], allRetired: false }) }, priceVersions: versions });
 
     const { opportunities, notAnalysed } = await detector.detect(
       savingsInput([noCost, noCosts, sessionInput(session("nm2", { model: "claude-haiku-5.5" }), { turnCosts: new Map([[0, priced(1)]]) })]),
@@ -172,6 +172,30 @@ describe("CheaperModelDetector: Not analyzed (never 0)", () => {
       "No cheaper model of the same vendor is documented for this model.",
       "No turn's cost is known, so the session can't be ranked by cost.",
       "The session's turn costs were not given, so it can't be ranked by cost.",
+    ]);
+  });
+
+  it("asks for the candidates on the session's own price channel", async () => {
+    const asked: unknown[] = [];
+    const detector = new CheaperModelDetector({
+      comparer: new FakeComparer(),
+      candidates: { candidatesFor: (_model, channel) => (asked.push(channel), { models: [], allRetired: false }) },
+      priceVersions: versions,
+    });
+    await detector.detect(savingsInput([costly("s1", 1, { channel: { known: true, channel: "github-copilot" } })]));
+    expect(asked).toEqual([{ known: true, channel: "github-copilot" }]);
+  });
+
+  it("says every cheaper model was retired when the candidates ran out because of retirements", async () => {
+    const detector = new CheaperModelDetector({
+      comparer: new FakeComparer(),
+      candidates: { candidatesFor: () => ({ models: [], allRetired: true }) },
+      priceVersions: versions,
+    });
+    const { opportunities, notAnalysed } = await detector.detect(savingsInput([costly("s1", 1, { channel: { known: true, channel: "github-copilot" } })]));
+    expect(opportunities).toEqual([]);
+    expect(notAnalysed).toEqual([
+      { kind: "cheaper-model", providerId: "claude-code", reason: "Every cheaper model of the same vendor was retired from GitHub Copilot.", sessions: 1 },
     ]);
   });
 

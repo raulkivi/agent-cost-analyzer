@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -527,8 +527,8 @@ describe("vendor behaviors recorded but not simulated (re-check 2026-12-18)", ()
 });
 
 // GitHub's model-deprecation-history.yml at 318de94 (read 2026-12-18) dates
-// each retirement from Copilot. The Anthropic, OpenAI, Google and xAI APIs
-// still serve these models, so no other channel carries a retirement.
+// each retirement from Copilot. A vendor's own API may still serve the model;
+// its retirements there are in the next block.
 describe("models GitHub retired from Copilot", () => {
   const retired: Record<string, { name: string; date: string }> = {
     "claude-fable-5": { name: "Claude Fable 5", date: "2026-12-14" },
@@ -544,26 +544,26 @@ describe("models GitHub retired from Copilot", () => {
     "claude-sonnet-4": { name: "Claude Sonnet 4", date: "2026-05-01" },
   };
 
-  it("lists each one, retired on its date on the Copilot channel only", () => {
+  const copilotRetirementOf = (model: ModelPrice) => model.retirements?.find((entry) => entry.channel === "github-copilot");
+
+  it("lists each one, retired on its date on the Copilot channel", () => {
     for (const [modelId, expected] of Object.entries(retired)) {
       const found = findVendorModel(profiles, modelId);
       expect(found, modelId).toBeDefined();
       expect(found?.model.displayName).toBe(expected.name);
-      expect(found?.model.retirements?.map(({ channel, retiredOn }) => [channel, retiredOn]), modelId).toEqual([
-        ["github-copilot", expected.date],
-      ]);
+      expect(copilotRetirementOf(found!.model)?.retiredOn, modelId).toBe(expected.date);
     }
   });
 
-  it("marks no other model as retired", () => {
-    const marked = allModels.filter(({ model }) => (model.retirements?.length ?? 0) > 0).map(({ model }) => model.modelId);
+  it("marks no other model as retired on Copilot", () => {
+    const marked = allModels.filter(({ model }) => copilotRetirementOf(model) !== undefined).map(({ model }) => model.modelId);
     expect(marked.sort()).toEqual(Object.keys(retired).sort());
   });
 
   it("quotes GitHub's retirement entry in a source of the model's own profile", () => {
     for (const [modelId, expected] of Object.entries(retired)) {
       const { profile, model } = findVendorModel(profiles, modelId)!;
-      const [yamlId] = model.retirements![0].sourceIds;
+      const [yamlId] = copilotRetirementOf(model)!.sourceIds;
       const source = profile.sources.find((candidate) => candidate.id === yamlId);
       expect(source?.url, modelId).toContain("model-deprecation-history.yml");
       expect(source?.quote, modelId).toContain(`name: '${expected.name}'`);
@@ -574,7 +574,7 @@ describe("models GitHub retired from Copilot", () => {
   it("quotes GitHub's annual-plan condition for the three models it applies to", () => {
     for (const modelId of ["claude-haiku-4.5", "claude-opus-4.8", "claude-sonnet-4.6"]) {
       const { profile, model } = findVendorModel(profiles, modelId)!;
-      const retirement = model.retirements![0];
+      const retirement = copilotRetirementOf(model)!;
       expect(retirement.note, modelId).toBeDefined();
       const source = profile.sources.find((candidate) => candidate.id === retirement.sourceIds[1]);
       expect(source?.url, modelId).toContain("supported-models#model-retirement-history");
@@ -613,5 +613,81 @@ describe("models GitHub retired from Copilot", () => {
     expect(findVendorModel(profiles, "gemini-4-argon")?.model.cachingKind).toBeUndefined();
     expect(findVendorModel(profiles, "claude-fable-5")?.model.cheaperSiblingId).toBe("claude-opus-5.5");
     expect(findVendorModel(profiles, "claude-opus-5")?.model.cheaperSiblingId).toBe("claude-sonnet-5");
+  });
+});
+
+// The API price books end a model's last price version on the vendor's own
+// shutdown date and cite the vendor's notice. The profile marks the same
+// date on the same channel, so the replay pickers stop offering the model.
+describe("models a vendor retired from its own API", () => {
+  interface BookVersion {
+    modelId: string;
+    effectiveFrom: string;
+    effectiveTo?: string;
+    sourceIds: string[];
+  }
+  interface BookFile {
+    channel: string;
+    sources: { id: string; url: string; quote: string; checkedAt: string }[];
+    versions: BookVersion[];
+  }
+  const bookDir = path.join(fixturesDir, "..", "price-book");
+  const apiBooks: BookFile[] = readdirSync(bookDir)
+    .filter((file) => file.endsWith("-api.json"))
+    .sort()
+    .map((file) => JSON.parse(readFileSync(path.join(bookDir, file), "utf-8")) as BookFile);
+
+  // A model is retired when none of its versions on the channel stays open:
+  // the price ended and no later version took over. A model whose old price
+  // ended because a newer version starts has an open version and is not.
+  function bookRetirement(book: BookFile, modelId: string): { retiredOn: string; sourceIds: string[] } | undefined {
+    const versions = book.versions.filter((version) => version.modelId === modelId);
+    if (versions.length === 0 || versions.some((version) => version.effectiveTo === undefined)) return undefined;
+    const last = versions.reduce((a, b) => (b.effectiveTo! > a.effectiveTo! ? b : a));
+    return { retiredOn: last.effectiveTo!, sourceIds: last.sourceIds };
+  }
+
+  it("marks a profile model retired on an API channel exactly when its last price version there ends with no successor", () => {
+    let checked = 0;
+    for (const book of apiBooks) {
+      for (const { model } of allModels) {
+        const fromBook = bookRetirement(book, model.modelId);
+        const marked = model.retirements?.find((entry) => entry.channel === book.channel);
+        expect(marked?.retiredOn, `${model.modelId} on ${book.channel}`).toBe(fromBook?.retiredOn);
+        if (marked !== undefined) checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it("cites the vendor's notice the price book cites, with the same URL and verbatim quote", () => {
+    for (const book of apiBooks) {
+      for (const { profile, model } of allModels) {
+        const marked = model.retirements?.find((entry) => entry.channel === book.channel);
+        const fromBook = bookRetirement(book, model.modelId);
+        if (marked === undefined || fromBook === undefined) continue;
+        const cited = marked.sourceIds.map((id) => profile.sources.find((source) => source.id === id));
+        const bookSources = fromBook.sourceIds.map((id) => book.sources.find((source) => source.id === id)!);
+        for (const source of cited) {
+          const same = bookSources.find((candidate) => candidate.url === source?.url && candidate.quote === source?.quote);
+          expect(same, `${model.modelId} on ${book.channel}`).toBeDefined();
+          expect(source?.checkedAt, model.modelId).toBe(same?.checkedAt);
+        }
+      }
+    }
+  });
+
+  it("lists the models the vendors retired, with their dates", () => {
+    const marked = allModels.flatMap(({ model }) =>
+      (model.retirements ?? [])
+        .filter((entry) => entry.channel !== "github-copilot")
+        .map((entry) => `${model.modelId} ${entry.channel} ${entry.retiredOn}`),
+    );
+    expect(marked.sort()).toEqual([
+      "claude-opus-4.8-fast anthropic-api 2026-11-30",
+      "gemini-4-argon google-api 2026-12-15",
+      "gpt-5.3-codex openai-api 2027-04-01",
+      "gpt-5.4-nano openai-api 2027-04-01",
+    ]);
   });
 });

@@ -1,14 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { useCallback, useEffect, useMemo } from "react";
-import type { Session, SessionReplay, VendorProfileSummary } from "@agent-cost-analyzer/domain";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { channelLabel, type Session, type SessionReplay, type VendorProfileSummary } from "@agent-cost-analyzer/domain";
 import { useApiClient } from "../../api-client/api-context.js";
 import type { ReplayApi } from "../../api-client/api-client.js";
 import type { RouteControl } from "../../routes/use-route.js";
 import { useAnalyzeReplay, type AnalyzeReplay, type ReplayViewOptions } from "../../state/use-analyze-replay.js";
 import type { ReplayLoader } from "../../state/use-session-replay.js";
 import { profileModelIdFor } from "../../lib/replay-models.js";
-import { replayPickerChannel, withoutRetired } from "../../lib/retired-models.js";
+import { replayChannelFor, retirementOf, withoutRetired, type ModelRetirement } from "../../lib/retired-models.js";
 import { offeredReplayModels, replayOptionsOf, withReplayOptions, withoutReplayOptions } from "./replay-model.js";
 
 export interface UseReplayOptions {
@@ -37,7 +37,16 @@ export interface ReplayController extends AnalyzeReplay {
   // What the turns table adds its Simulated columns for: the ready replay,
   // except while Compare models is open.
   tableReplay?: SessionReplay;
+  // Why a model the user had chosen is gone: its vendor retired it on the
+  // price channel now selected. Shown beside the picker until a model is
+  // picked again or another session opens.
+  retiredNote?: string;
+  // A comparison dropped these models, retired on the selected prices.
+  noteRetiredInComparison(modelIds: readonly string[]): void;
 }
+
+const retiredText = (retirement: ModelRetirement, outcome: string): string =>
+  `${retirement.displayName} was retired from ${channelLabel(retirement.channel)} on ${retirement.retiredOn}, so ${outcome}.`;
 
 // The open session's replay: its model, price channel and Compare models
 // toggle in the route (a change is a replace, route-grammar.md §7), its
@@ -51,14 +60,23 @@ export function useReplay({ control, session, enabled, profiles: allProfiles }: 
   const api: ReplayApi = useApiClient();
   const load = useCallback<ReplayLoader>((sessionId, query, signal) => api.getSessionReplay(sessionId, query, signal), [api]);
   const written = replayOptionsOf(route);
-  // A model retired on the session's price channel is no choice, except the
-  // session's own, which stays so its replay and self-check can be read.
-  const profiles = useMemo(() => {
+  // A model retired on the price channel the replay is priced in (the one
+  // selected, else the session's) is no choice, except the session's own,
+  // which stays so its replay and self-check can be read.
+  const providerId = session?.providerId;
+  const { profiles, channelOf, retiredPick } = useMemo(() => {
     const own = session ? profileModelIdFor(session.model, allProfiles) : undefined;
-    return withoutRetired(allProfiles, replayPickerChannel(session?.providerId), own === undefined ? [] : [own]);
-  }, [allProfiles, session]);
+    const channelOf = replayChannelFor(providerId, written.channel);
+    const retiredPick = written.model === undefined || written.model === own ? undefined : retirementOf(allProfiles, written.model, channelOf);
+    return { profiles: withoutRetired(allProfiles, channelOf, own === undefined ? [] : [own]), channelOf, retiredPick };
+  }, [allProfiles, session, providerId, written.channel, written.model]);
   const offered = useMemo(() => offeredReplayModels(profiles), [profiles]);
-  const unoffered = written.model !== undefined && profiles.length > 0 && !offered.has(written.model);
+  const unoffered = written.model !== undefined && profiles.length > 0 && !offered.has(written.model) && retiredPick === undefined;
+  // Kept with the session it belongs to, so another session never shows it.
+  const [noted, setNoted] = useState<{ sessionId: string; text: string } | undefined>(undefined);
+  const sessionId = session?.id;
+  const setRetiredNote = useCallback((text: string | undefined) => setNoted(text === undefined || sessionId === undefined ? undefined : { sessionId, text }), [sessionId]);
+  const retiredNote = noted !== undefined && noted.sessionId === sessionId ? noted.text : undefined;
   const model = written.model !== undefined && offered.has(written.model) ? written.model : null;
 
   const replay = useAnalyzeReplay({
@@ -84,6 +102,27 @@ export function useReplay({ control, session, enabled, profiles: allProfiles }: 
     if (shown && hasOptions && (unoffered || unavailable)) correct(withoutReplayOptions(route));
   }, [shown, hasOptions, unoffered, unavailable, route, correct]);
 
+  // A retired pick drops the model alone: the user's price and Compare
+  // choices stay, and the note says why the picker went back to Off.
+  useEffect(() => {
+    if (!shown || retiredPick === undefined) return;
+    setRetiredNote(retiredText(retiredPick, "Replay on is back to Off (measured only)"));
+    correct(withReplayOptions(route, { model: null }));
+  }, [shown, retiredPick, route, correct, setRetiredNote]);
+  useEffect(() => {
+    if (written.model !== undefined && retiredPick === undefined) setRetiredNote(undefined);
+  }, [written.model, retiredPick, setRetiredNote]);
+  const noteRetiredInComparison = useCallback(
+    (modelIds: readonly string[]) => {
+      const notes = modelIds.flatMap((id) => {
+        const retirement = retirementOf(allProfiles, id, channelOf);
+        return retirement === undefined ? [] : [retiredText(retirement, "it was removed from the comparison")];
+      });
+      if (notes.length > 0) setRetiredNote(notes.join(" "));
+    },
+    [allProfiles, channelOf, setRetiredNote],
+  );
+
   const compareShown = shown && !unavailable && written.compare;
   const ready = shown ? replay.replay : undefined;
   return {
@@ -93,6 +132,8 @@ export function useReplay({ control, session, enabled, profiles: allProfiles }: 
     profiles,
     shown,
     compareShown,
+    noteRetiredInComparison,
+    ...(retiredNote ? { retiredNote } : {}),
     ...(ready ? { ready } : {}),
     ...(ready && !compareShown ? { tableReplay: ready } : {}),
   };
