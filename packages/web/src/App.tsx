@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { getHostCapabilities } from "./host/current-host-capabilities.js";
 import { performanceMarks as pagePerformanceMarks, type PerformanceMarks } from "./lib/performance-marks.js";
 import { useContainerWidth } from "./lib/use-container-width.js";
@@ -11,7 +11,7 @@ import { providerReady } from "./routes/use-provider-route.js";
 import { useRouteSession } from "./state/use-route-session.js";
 import type { ViewStateStorage } from "./state/view-state-storage.js";
 import { Inspectors } from "./features/inspectors/index.js";
-import { useSimulationModel, useVendorComparison } from "./features/learn-simulation/index.js";
+import { learnProfilesOf, useSimulationModel, useVendorComparison } from "./features/learn-simulation/index.js";
 import { isSimulatedScenario, useSessionTurnsView } from "./features/session-turns/index.js";
 import { useReplay } from "./features/replay/index.js";
 import { useSettings } from "./features/settings/index.js";
@@ -67,9 +67,10 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
 
   // Step 13.7: the model Learn replays its scenarios on, which decides which
   // copy of the open scenario is loaded.
+  const learnProfiles = useMemo(() => learnProfilesOf(vendorProfiles), [vendorProfiles]);
   const simulation = useSimulationModel({
     enabled: features.vendorSimulation,
-    profiles: vendorProfiles,
+    profiles: learnProfiles,
     sessions: lists.sessions,
   });
   const routeSession = useRouteSession({
@@ -88,7 +89,7 @@ export function App({ performanceMarks = pagePerformanceMarks, routeSource, last
   const vendors = useVendorComparison({
     enabled: features.vendorSimulation,
     scenarioId: sessionIsSimulated && session !== null ? session.id : null,
-    profiles: vendorProfiles,
+    profiles: learnProfiles,
   });
 
   // Phase 14 step 14.7: the open Analyze session replayed on another model;

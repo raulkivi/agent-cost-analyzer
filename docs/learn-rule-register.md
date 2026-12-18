@@ -24,7 +24,8 @@ lists the changes with their sources.
 - Models: Claude Fable 5, Gemini 3.8 Flash, Gemini 4 Argon and Grok 4.6 were
   retired from Copilot on 2026-12-14. Google's default model is Gemini 4
   Carbon, and Gemini 4 Hydrogen has no cheaper sibling. Owner decision 2
-  (xAI) now covers Grok 4.5 and 4.7.
+  (xAI) now covers Grok 4.5 and 4.7. These four stay in the profiles, marked
+  retired (see "Retired models" below).
 - Owner decision 7 (Claude Code effort): the cache is kept on Fable 5.1 and
   later, with no version condition.
 
@@ -43,9 +44,7 @@ Recorded in the profiles but not simulated (data updated 2026-12-18). The profil
 - OpenAI GPT-6.2+ `instructions` and `configuration_update`: `openai.json` assumptions cite `openai-pc-instructions-after-input`, `openai-pc-instructions-uncached` and `openai-pc-configuration-update`. On GPT-6.2 Astra, GPT-6.2 Sol and GPT-6.3 Astra a change to top-level `instructions` keeps the prefix, but those tokens are never cached; reusable instructions belong in a developer message, which is cached and changes the prefix. Which placement Copilot uses isn't documented, so `system-changed` stays inferred from `system` (the developer-message case) on every model. `configuration_update` keeps the prefix on "supported GPT-6 and later models", which OpenAI doesn't list, and whether Copilot uses it isn't documented, so `thinking-changed` stays unknown. There is no change type for `text.format`, `parallel_tool_calls` or `text.verbosity`.
 - Anthropic thinking-block preservation: `anthropic.json` assumptions cite `anthropic-pc-thinking-preserved` and `anthropic-pc-thinking-stripped` (preserved on Opus 4.5 and later, Sonnet 4.6 and later, Haiku 5.5 and every Fable and Mythos model; stripped on other models, in the profile Haiku 4.5 and Sonnet 4). No script event or replay change is "non-tool-result user content after thinking": the simulator carries no reasoning into later prompts and never invalidates on a new user message. The effort assumption now names Opus 5, Sonnet 5, Fable 5, Mythos 5 and earlier, as the page does.
 
-Open: data files not yet updated. The register states this; the profile named does not reflect it yet.
-
-- Retired models still in the profiles: `anthropic.json` keeps `claude-haiku-4.5`, `claude-opus-4.8`, `claude-sonnet-4.6` and `claude-sonnet-4` (GitHub retired them; annual plans keep the first three, and GitHub still prices all four), and their `cheaperSiblingId` values (`claude-opus-4.8` to `claude-sonnet-4.6`; `claude-sonnet-4.6` and `claude-sonnet-4` to `claude-haiku-4.5`) name retired models. Whether to keep or remove them is open.
+Retired models stay in the profiles, marked retired (decided 2026-12-18): the profile schema has an optional `retirements` list, one entry per channel with `retiredOn`, an optional `note` and `sourceIds`. Past sessions on a retired model replay again (as the session's own model, the self-check and the as-logged side); Learn and the replay and compare pickers stop offering it from `retiredOn` on the channel. All 11 retirements are on `github-copilot`, each sourced from GitHub's `model-deprecation-history.yml` at 318de94, and the three annual-plan models also quote the rendered page's footnote. No retirement is recorded for any API channel: the repo has no first-party source for one of these models. The seven models GitHub dropped from its price table (Claude Fable 5, Claude Opus 5, Claude Opus 4.8 fast mode, GPT-5.6 Terra, Gemini 3.8 Flash, Gemini 4 Argon, Grok 4.6) are back in the profiles with the caching rules they had before they were removed, and Gemini 3.8 Flash has its own `best-effort` rule (4,096-token minimum, no trailing window, which is documented for Gemini 4 and newer). A data test requires that a model still offered on Copilot never names a Copilot-retired `cheaperSiblingId`, so Learn goldens and savings chains don't change.
 
 Method: one research pass per vendor against the vendor's live docs and
 GitHub's `models-and-pricing.yml`, checked 2026-11-04, then a verification pass
@@ -320,7 +319,7 @@ Copilot-log id column: ids seen in repo tests/fixtures (Agent Host `usage.model`
 | GPT-5.4 nano | OpenAI | gpt-5.4-nano | [inferred] gpt-5.4-nano | 0.20 / 0.02 / n/a / 1.25 | none | - | yes |
 | GPT-5.6 Luna | OpenAI | gpt-5.6-luna | [inferred] | 0.20 / 0.02 / 0.25 / 1.20; >200K: 0.40 / 0.04 / 0.50 / 1.80 | 200K | - | yes |
 | GPT-5.6 Sol | OpenAI | gpt-5.6-sol | [inferred] | 4.00 / 0.40 / 5.00 / 20.00; >272K: 8.00 / 0.80 / 10.00 / 30.00 | 272K | - | yes |
-| GPT-5.6 Terra | OpenAI | gpt-5.6-terra | [inferred] | 2.00 / 0.20 / 2.50 / 12.00; >272K: 4.00 / 0.40 / 5.00 / 18.00 | 272K | - | NO, retired from Copilot 2026-11-16; not in GitHub's price table or the profiles |
+| GPT-5.6 Terra | OpenAI | gpt-5.6-terra | [inferred] | 2.00 / 0.20 / 2.50 / 12.00; >272K: 4.00 / 0.40 / 5.00 / 18.00 | 272K | - | yes, retired from Copilot 2026-11-16; not in GitHub's price table; kept in the profiles, marked retired |
 | GPT-6 Astra | OpenAI | gpt-6-astra | [inferred] | 10.00 / 1.00 / 12.50 / 50.00; >272K: 20.00 / 2.00 / 25.00 / 75.00 | 272K | - | yes |
 | GPT-6 Luna | OpenAI | gpt-6-luna | gpt-6-luna [seen] | 0.10 / 0.01 / 0.125 / 0.50; >272K: 0.20 / 0.02 / 0.25 / 0.75 | 272K | - | yes |
 | GPT-6 Sol | OpenAI | gpt-6-sol | [inferred] | 2.00 / 0.20 / 2.50 / 10.00; >272K: 4.00 / 0.40 / 5.00 / 15.00 | 272K | - | yes |
@@ -334,21 +333,21 @@ Copilot-log id column: ids seen in repo tests/fixtures (Agent Host `usage.model`
 | Claude Sonnet 4 | Anthropic | claude-sonnet-4 | [inferred] | 3.00 / 0.30 / 3.75 / 15.00 | none | - | yes (retired from Copilot 2026-05-01, no annual-plan exception in GitHub's footnotes; still priced in GitHub's table) |
 | Claude Sonnet 4.6 | Anthropic | claude-sonnet-4.6 | claude-sonnet-4.6 [seen] | 3.00 / 0.30 / 3.75 / 15.00 | none | - | yes (retired from Copilot 2026-09-01; annual Copilot Pro and Pro+ plans keep it; still priced in GitHub's table) |
 | Claude Opus 4.8 | Anthropic | claude-opus-4.8 | [inferred] | 5.00 / 0.50 / 6.25 / 25.00 | none | - | yes (retired from Copilot 2026-11-16; individual annual plans keep it; still priced in GitHub's table) |
-| Claude Opus 5 | Anthropic | claude-opus-5 | [inferred] | 5.00 / 0.50 / 6.25 / 25.00 | none | - | NO, retired from Copilot 2026-11-16; not in GitHub's price table or the profiles |
+| Claude Opus 5 | Anthropic | claude-opus-5 | [inferred] | 5.00 / 0.50 / 6.25 / 25.00 | none | - | yes, retired from Copilot 2026-11-16; not in GitHub's price table; kept in the profiles, marked retired |
 | Claude Opus 5.5 | Anthropic | claude-opus-5.5 | [inferred] | 4.00 / 0.20 / 5.00 / 20.00 | none | - | yes |
 | Claude Sonnet 5 | Anthropic | claude-sonnet-5 | claude-sonnet-5 [seen, ~48 hits] | 2.00 / 0.20 / 2.50 / 10.00 | none | - | yes |
 | Claude Sonnet 5.5 | Anthropic | claude-sonnet-5.5 | [inferred] | 2.00 / 0.10 / 2.50 / 10.00 | none | - | yes (default fallback, D3) |
-| Claude Opus 4.8 (fast mode) (preview) | Anthropic | claude-opus-4.8-fast | unknown (likely a separate id or a mode flag) | 10.00 / 1.00 / 12.50 / 50.00 | none | - | NO, retired from Copilot 2026-11-30; not in GitHub's price table or the profiles |
-| Claude Fable 5 | Anthropic | claude-fable-5 | [inferred] | 10.00 / 1.00 / 12.50 / 50.00 | none | - | NO, retired from Copilot 2026-12-14; not in GitHub's price table or the profiles |
+| Claude Opus 4.8 (fast mode) (preview) | Anthropic | claude-opus-4.8-fast | unknown (likely a separate id or a mode flag) | 10.00 / 1.00 / 12.50 / 50.00 | none | - | yes, retired from Copilot 2026-11-30; not in GitHub's price table; kept in the profiles, marked retired |
+| Claude Fable 5 | Anthropic | claude-fable-5 | [inferred] | 10.00 / 1.00 / 12.50 / 50.00 | none | - | yes, retired from Copilot 2026-12-14; not in GitHub's price table; kept in the profiles, marked retired |
 | Claude Fable 5.1 | Anthropic | claude-fable-5.1 | [inferred] | 10.00 / 0.25 / 12.50 / 50.00 | none | - | yes |
 | Claude Fable 5.2 | Anthropic | claude-fable-5.2 | [inferred] | 8.00 / 0.20 / 10.00 / 40.00 | none | - | yes (added 2026-11-16, GitHub table 0b4f884) |
-| Gemini 3.8 Flash | Google | gemini-3.8-flash | unknown | 0.75 / 0.075 / - / 3.75 | none | promo footnote `gemini-flash-promo` removed from GitHub's page | NO, retired from Copilot 2026-12-14; not in GitHub's price table or the profiles |
-| Gemini 4 Argon | Google | gemini-4-argon | unknown | 2.00 / 0.10 / - / 10.00 | none | promo ended 2026-12-01; footnote removed | NO, retired from Copilot 2026-12-14; not in GitHub's price table or the profiles |
+| Gemini 3.8 Flash | Google | gemini-3.8-flash | unknown | 0.75 / 0.075 / - / 3.75 | none | promo footnote `gemini-flash-promo` removed from GitHub's page | yes, retired from Copilot 2026-12-14; not in GitHub's price table; kept in the profiles, marked retired |
+| Gemini 4 Argon | Google | gemini-4-argon | unknown | 2.00 / 0.10 / - / 10.00 | none | promo ended 2026-12-01; footnote removed | yes, retired from Copilot 2026-12-14; not in GitHub's price table; kept in the profiles, marked retired |
 | Gemini 4 Carbon | Google | gemini-4-carbon | unknown | 4.00 / 0.20 / - / 20.00 | none | - (was 2.00 / 0.10 / - / 10.00 promo until 2026-12-01) | yes (added 2026-11-16, GitHub table d8541d4; Google's default model since 2026-12-14) |
 | Gemini 4 Hydrogen | Google | gemini-4-hydrogen | unknown | 1.50 / 0.075 / - / 7.50 | none | - | yes (added 2026-11-16, GitHub table 63ea423) |
 | Gemini 4 Neon | Google | gemini-4-neon | unknown | 3.00 / 0.15 / - / 15.00 | none | - | yes (added after the 2026-11-04 pass; in the profile) |
 | Grok 4.5 | xAI | grok-4.5 | unknown | 2.00 / 0.50 / - / 6.00; >200K: 4.00 / 1.00 / - / 12.00 | 200K | - | yes |
-| Grok 4.6 | xAI | grok-4.6 | unknown | same as Grok 4.5 | 200K | - | NO, retired from Copilot 2026-12-14; not in GitHub's price table or the profiles |
+| Grok 4.6 | xAI | grok-4.6 | unknown | same as Grok 4.5 | 200K | - | yes, retired from Copilot 2026-12-14; not in GitHub's price table; kept in the profiles, marked retired |
 | Grok 4.7 | xAI | grok-4.7 | unknown | same as Grok 4.5 | 200K | - | yes |
 | MAI-Code-1.1-Flash | Microsoft | mai-code-1.1-flash | unknown | 0.20 / 0.02 / - / 1.20 | none | - | NO, disabled (D1) |
 | MAI Code 2 | Microsoft | mai-code-2 | unknown | 0.50 / 0.025 / - / 2.50 | none | promo until 2027-05-17, then 1.00 / 0.05 / - / 5.00 (footnote `mai-code-2-promo`) | NO, disabled (D1) |
@@ -364,21 +363,22 @@ Source: GitHub's `model-deprecation-history.yml` (https://raw.githubusercontent.
 
 | Model (name as GitHub lists it) | Retired | GitHub's suggested alternative | GitHub's condition (verbatim, rendered page) | In GitHub's price table | In the profiles |
 |---|---|---|---|---|---|
-| Claude Fable 5 | 2026-12-14 | Latest Claude Fable model | none | no | no |
-| Claude Haiku 4.5 | 2026-12-14 | Latest Claude Haiku model | "Claude Haiku 4.5 was retired on December 14, 2026, but remains available to individual Copilot subscribers on annual Copilot Pro and Copilot Pro+ plans. It is not available to subscribers on monthly plans." | yes | yes (`claude-haiku-4.5`) |
-| Gemini 3.8 Flash | 2026-12-14 | Gemini 4 Hydrogen | none | no | no |
-| Gemini 4 Argon | 2026-12-14 | Gemini 4 Carbon | none | no | no |
-| Grok 4.6 | 2026-12-14 | Latest Grok model | none | no | no |
-| Claude Opus 4.8 (fast mode) (preview) | 2026-11-30 | Latest Claude Opus model | none | no | no |
-| Claude Opus 4.8 | 2026-11-16 | Latest Claude Opus model | "Claude Opus 4.8 was retired on November 16, 2026, but remains available to individual Copilot subscribers on annual plans. It is not available to subscribers on monthly plans." | yes | yes (`claude-opus-4.8`) |
-| Claude Opus 5 | 2026-11-16 | Latest Claude Opus model | none | no | no |
-| GPT-5.6 Terra | 2026-11-16 | Latest GPT Terra model | none | no | no |
-| Claude Sonnet 4.6 | 2026-09-01 | Latest Claude Sonnet model | "Claude Sonnet 4.6 was retired on September 1, 2026, but remains available to individual Copilot subscribers on annual Copilot Pro and Copilot Pro+ plans. It is not available to subscribers on monthly plans." | yes | yes (`claude-sonnet-4.6`) |
-| Claude Sonnet 4 | 2026-05-01 | Latest Claude Sonnet model | none | yes | yes (`claude-sonnet-4`) |
+| Claude Fable 5 | 2026-12-14 | Latest Claude Fable model | none | no | yes, marked retired |
+| Claude Haiku 4.5 | 2026-12-14 | Latest Claude Haiku model | "Claude Haiku 4.5 was retired on December 14, 2026, but remains available to individual Copilot subscribers on annual Copilot Pro and Copilot Pro+ plans. It is not available to subscribers on monthly plans." | yes | yes (`claude-haiku-4.5`), marked retired |
+| Gemini 3.8 Flash | 2026-12-14 | Gemini 4 Hydrogen | none | no | yes, marked retired |
+| Gemini 4 Argon | 2026-12-14 | Gemini 4 Carbon | none | no | yes, marked retired |
+| Grok 4.6 | 2026-12-14 | Latest Grok model | none | no | yes, marked retired |
+| Claude Opus 4.8 (fast mode) (preview) | 2026-11-30 | Latest Claude Opus model | none | no | yes, marked retired |
+| Claude Opus 4.8 | 2026-11-16 | Latest Claude Opus model | "Claude Opus 4.8 was retired on November 16, 2026, but remains available to individual Copilot subscribers on annual plans. It is not available to subscribers on monthly plans." | yes | yes (`claude-opus-4.8`), marked retired |
+| Claude Opus 5 | 2026-11-16 | Latest Claude Opus model | none | no | yes, marked retired |
+| GPT-5.6 Terra | 2026-11-16 | Latest GPT Terra model | none | no | yes, marked retired |
+| Claude Sonnet 4.6 | 2026-09-01 | Latest Claude Sonnet model | "Claude Sonnet 4.6 was retired on September 1, 2026, but remains available to individual Copilot subscribers on annual Copilot Pro and Copilot Pro+ plans. It is not available to subscribers on monthly plans." | yes | yes (`claude-sonnet-4.6`), marked retired |
+| Claude Sonnet 4 | 2026-05-01 | Latest Claude Sonnet model | none | yes | yes (`claude-sonnet-4`), marked retired |
 
 - The same page's footnotes under the retirement table say the same for three models: "Claude Haiku 4.5 remains available to individual Copilot subscribers on annual Copilot Pro and Copilot Pro+ plans. The retirement of Claude Haiku 4.5 does not apply to these subscribers." ; "Claude Opus 4.8 remains available to individual Copilot subscribers on annual plans. The retirement of Claude Opus 4.8 does not apply to these subscribers." ; "Claude Sonnet 4.6 remains available to individual Copilot subscribers on annual plans. The retirement of Claude Sonnet 4.6 does not apply to these subscribers."
 - GitHub's price table still prices Claude Haiku 4.5, Claude Opus 4.8, Claude Sonnet 4.6 and Claude Sonnet 4. For the first three, annual plans keep the model. Claude Sonnet 4 (retired 2026-05-01) has no exception footnote, so its price row is a GitHub-side inconsistency, not a register error.
-- Claude Opus 5, Claude Fable 5, Claude Opus 4.8 (fast mode) (preview), GPT-5.6 Terra, Gemini 3.8 Flash, Gemini 4 Argon and Grok 4.6 are in neither the price table nor the profiles.
+- Claude Opus 5, Claude Fable 5, Claude Opus 4.8 (fast mode) (preview), GPT-5.6 Terra, Gemini 3.8 Flash, Gemini 4 Argon and Grok 4.6 are not in GitHub's price table. The profiles keep them, marked retired on `github-copilot`; their last Copilot prices stay in the price book with an end date.
+- The profile's `retiredOn` is the retirement date GitHub lists; a model is no longer offered from that day (the price book's matching version ends on the same day, exclusive).
 - Rules above that name a retired model keep the name as the vendor's page lists it; the Anthropic, OpenAI and Google pages describe their own API, where the models may still exist.
 
 
@@ -395,14 +395,16 @@ Source of truth, checked 2026-12-18: `cheaperSiblingId` on each model in `packag
 |---|---|---|
 | Claude Fable 5.1 / 5.2 | claude-opus-5.5 | $4/$20 vs $10/$50 (5.1) or $8/$40 (5.2); chain: Opus 5.5, Sonnet 5.5, Haiku 5.5 |
 | Claude Opus 5.5 | claude-sonnet-5.5 | $2/$10; chain: Sonnet 5.5, Haiku 5.5 |
-| Claude Opus 4.8 | claude-sonnet-4.6 | $3/$15. Sonnet 4.6 is retired from Copilot (2026-09-01; annual plans keep it) but the data still names it; chain: Sonnet 4.6, Haiku 4.5, Haiku 5.5 |
+| Claude Opus 4.8 | claude-sonnet-4.6 | $3/$15. Opus 4.8 and Sonnet 4.6 are both retired from Copilot, so the pointer is never used for a model still on offer there; chain: Sonnet 4.6, Haiku 4.5, Haiku 5.5 |
 | Claude Sonnet 5.5 | claude-haiku-5.5 | $0.10/$0.50 (<=100K); default-model case |
 | Claude Sonnet 5 | claude-haiku-5.5 | same |
-| Claude Sonnet 4.6 | claude-haiku-4.5 | $1/$5. Haiku 4.5 is retired from Copilot (2026-12-14; annual Pro and Pro+ plans keep it) but the data still names it; chain: Haiku 4.5, Haiku 5.5 |
+| Claude Sonnet 4.6 | claude-haiku-4.5 | $1/$5. Sonnet 4.6 and Haiku 4.5 are both retired from Copilot (2026-09-01 and 2026-12-14), so the pointer is never used for a model still on offer there; chain: Haiku 4.5, Haiku 5.5 |
 | Claude Sonnet 4 | claude-haiku-4.5 | same as Sonnet 4.6; Sonnet 4 itself was retired 2026-05-01 |
 | Claude Haiku 4.5 | claude-haiku-5.5 | cheaper and newer (cross-generation, owner to confirm) |
 | Claude Haiku 5.5 | none | cheapest Anthropic model |
-| Claude Opus 5, Claude Fable 5, Claude Opus 4.8 (fast mode) | none | no profile entry (retired from Copilot); they are no sibling target either |
+| Claude Fable 5 | claude-opus-5.5 | retired from Copilot 2026-12-14; kept for past sessions |
+| Claude Opus 5 | claude-sonnet-5 | retired from Copilot 2026-11-16; kept for past sessions |
+| Claude Opus 4.8 (fast mode) | claude-opus-4.8 | retired from Copilot 2026-11-30; kept for past sessions. Its sibling retired earlier (2026-11-16), so the data test lets a retired model name a retired sibling, never a live one |
 | GPT-6.3 Astra | gpt-6.2-sol | $2/$10 vs $8/$40; chain: 6.2 Sol, 6.1 Terra, 6 Luna |
 | GPT-6.2 Astra | gpt-6.2-sol | same |
 | GPT-6.2 Sol | gpt-6.1-terra | $1/$5 |
@@ -411,13 +413,13 @@ Source of truth, checked 2026-12-18: `cheaperSiblingId` on each model in `packag
 | GPT-6.1 Sol | gpt-6.1-terra | $1/$5, same generation |
 | GPT-6.1 Terra | gpt-6-luna | $0.10/$0.50 (no 6.1 Luna) |
 | GPT-6 Luna | none | cheapest OpenAI model |
-| GPT-5.6 Sol | gpt-5.6-luna | $0.20/$1.20 (GPT-5.6 Terra, the former sibling, was retired 2026-11-16 and has no profile entry) |
+| GPT-5.6 Sol | gpt-5.6-luna | $0.20/$1.20 (GPT-5.6 Terra, the former sibling, was retired from Copilot 2026-11-16; it stays in the profile, marked retired, and names gpt-5.6-luna) |
 | GPT-5.6 Luna | gpt-6-luna | $0.10/$0.50; GPT-5.4 nano is not cheaper on output |
 | GPT-5.3-Codex | gpt-5.4-nano | $0.20/$1.25 |
 | GPT-5.4 nano | gpt-6-luna | $0.10/$0.50 |
 | Gemini 4 Carbon | gemini-4-hydrogen | $1.50/$7.50 vs $4.00/$20.00 |
 | Gemini 4 Neon | gemini-4-hydrogen | $1.50/$7.50 vs $3.00/$15.00 |
-| Gemini 4 Hydrogen | none | cheapest Google model (Gemini 4 Argon and 3.8 Flash, the former siblings, were retired 2026-12-14) |
+| Gemini 4 Hydrogen | none | cheapest Google model (Gemini 4 Argon and 3.8 Flash, the former siblings, were retired from Copilot 2026-12-14 and stay in the profile, marked retired; Argon names 3.8 Flash) |
 | MAI Code 2 | mai-code-2-flash | $0.05/$0.25 vs $0.50/$2.50 (both promotional prices); Microsoft is disabled in Learn (D1) |
 | Grok 4.5 / 4.7 | none | identical prices; no cheaper xAI model exists. Owner decision 2: two-model scenarios are skipped for xAI |
 

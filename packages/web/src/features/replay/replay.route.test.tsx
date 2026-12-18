@@ -150,3 +150,65 @@ describe("replay options in the route", () => {
     expect(source.current()).toBe(`${BASE}&replay=claude-sonnet-5.5`);
   });
 });
+
+// A model GitHub retired from Copilot stays known (a past session on it
+// replays) but is no longer a choice for a session priced on Copilot.
+describe("replay picker and models GitHub retired from Copilot", () => {
+  const retirements = [{ channel: "github-copilot", retiredOn: "2026-12-14" }];
+  const profilesWithRetired = REPLAY_PROFILES.map((profile) =>
+    profile.vendorId === "anthropic"
+      ? { ...profile, models: [...profile.models, { modelId: "claude-fable-5", displayName: "Claude Fable 5", simulated: true, retirements }] }
+      : profile,
+  );
+  const copilotSession: Session = { ...full, providerId: "vscode" };
+  const optionsOf = () => screen.getAllByRole("option").map((option) => option.textContent);
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", () => Promise.reject(new Error("A feature test must not reach fetch")));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("leaves a retired model out of a Copilot session's picker", async () => {
+    mount("#/analyze/session/s1?provider=vscode", { session: copilotSession, profiles: profilesWithRetired });
+    await screen.findByLabelText("Replay on");
+
+    expect(optionsOf()).not.toContain("Claude Fable 5");
+    expect(optionsOf()).toContain("claude-sonnet-5.5");
+  });
+
+  it("keeps it in a Claude Code session's picker, where the Anthropic API still serves it", async () => {
+    mount(BASE, { profiles: profilesWithRetired });
+    await screen.findByLabelText("Replay on");
+
+    expect(optionsOf()).toContain("Claude Fable 5");
+  });
+
+  it("keeps the session's own retired model, marked as the session's", async () => {
+    const own: Session = { ...copilotSession, model: "claude-fable-5" };
+    mount("#/analyze/session/s1?provider=vscode", { session: own, profiles: profilesWithRetired });
+    await screen.findByLabelText("Replay on");
+
+    expect(optionsOf()).toContain("Claude Fable 5 (this session)");
+  });
+
+  it("drops a replay=<retired model> a Copilot session's route names, as for any model not offered", async () => {
+    const { source } = mount("#/analyze/session/s1?provider=vscode&replay=claude-fable-5", { session: copilotSession, profiles: profilesWithRetired });
+    await screen.findByLabelText("Replay on");
+
+    await waitFor(() => expect(source.entries.at(-1)).not.toContain("replay="));
+  });
+
+  it("leaves it out of Compare models' Add model list too, while a Claude Code session still lists it", async () => {
+    mount("#/analyze/session/s1?provider=vscode&compare=1", { session: copilotSession, profiles: profilesWithRetired });
+    const add = await screen.findByLabelText("Add model");
+    expect(within(add).queryByRole("option", { name: "Claude Fable 5" })).toBeNull();
+  });
+
+  it("lists it in Compare models' Add model list for a Claude Code session", async () => {
+    mount(`${BASE}&compare=1`, { profiles: profilesWithRetired });
+    const add = await screen.findByLabelText("Add model");
+    expect(within(add).getByRole("option", { name: "Claude Fable 5" })).toBeInTheDocument();
+  });
+});

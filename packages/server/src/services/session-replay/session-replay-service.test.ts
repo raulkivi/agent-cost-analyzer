@@ -976,7 +976,7 @@ describe("SessionReplayService.compare (D4)", () => {
     const resolver = new ReplayModelResolver(profiles);
     const others = profiles
       .flatMap((p) => p.models.map((m) => m.modelId))
-      .filter((id) => id !== SONNET && resolver.resolve(id).known);
+      .filter((id) => id !== SONNET && resolver.resolveTarget(id, CHANNEL.githubCopilot, "2099-01-01").known);
     expect(others.length).toBeGreaterThanOrEqual(MAX_COMPARED_MODELS);
     await expect(
       service.compare({
@@ -1300,5 +1300,119 @@ describe("SessionReplayService.replay: spend between turns (owner's decision 10,
     const result = await serviceOf([providerWith(copilotSession(FOUR_SONNET))]).replay({ sessionId: "s-1", model: "gpt-6.1-sol" });
     if (result.status !== "ok") throw new Error(result.status);
     expect(result.value.coverage.betweenTurns).toBeUndefined();
+  });
+});
+
+// A model GitHub retired from Copilot stays in its vendor profile with a
+// retirement on the github-copilot channel. A session that ran on it still
+// replays, whatever its date; it is just no longer a target there.
+describe("SessionReplayService: models retired from Copilot", () => {
+  const FABLE = "claude-fable-5";
+  const clock = (iso: string) => ({ now: () => new Date(`${iso}T09:00:00.000Z`) });
+  // The session ran on `startedOn` (a date), one request per minute.
+  function sessionOn(providerId: "vscode" | "claude-code", models: string[], startedOn: string) {
+    const start = Date.parse(`${startedOn}T10:00:00.000Z`);
+    const at = (index: number) => new Date(start + index * 60_000).toISOString();
+    const base = providerId === "vscode" ? copilotSession(models) : claudeCodeSession(models);
+    const session = { ...base, startedAt: at(0), turns: base.turns.map((turn, index) => ({ ...turn, startedAt: at(index) })) };
+    const trace = traceOf(providerId, providerId === "vscode" ? "vscode-local" : "claude-code", models);
+    trace.requests = trace.requests.map((r, index) => ({ ...r, startedAt: at(index) }));
+    return new TraceProvider(providerId, [session], [trace]);
+  }
+  const FOUR_FABLE = [FABLE, FABLE, FABLE, FABLE];
+
+  it("replays a session that ran on a retired model, on another model, and self-checks it", async () => {
+    const result = await serviceOf([sessionOn("vscode", FOUR_FABLE, "2026-10-10")], clock("2027-01-15")).replay({
+      sessionId: "s-1",
+      model: "claude-opus-5.5",
+    });
+    if (result.status !== "ok") throw new Error(JSON.stringify(result));
+    expect(result.value.measuredModels).toEqual([FABLE]);
+    expect(result.value.selfCheck).toMatchObject({ model: FABLE, passed: true });
+  });
+
+  it("still replays turns dated on or after the retirement: the log proves the model ran", async () => {
+    for (const day of ["2026-12-14", "2026-12-20"]) {
+      const result = await serviceOf([sessionOn("vscode", FOUR_FABLE, day)], clock("2027-01-15")).replay({
+        sessionId: "s-1",
+        model: "claude-opus-5.5",
+      });
+      if (result.status !== "ok") throw new Error(`${day}: ${JSON.stringify(result)}`);
+      expect(result.value.selfCheck, day).not.toBeNull();
+      expect(result.value.coverage.replayedTurns, day).toBe(4);
+    }
+  });
+
+  it("compares a session on its own retired model, which stays the measured entry", async () => {
+    const result = await serviceOf([sessionOn("vscode", FOUR_FABLE, "2026-10-10")], clock("2027-01-15")).compare({
+      sessionId: "s-1",
+      models: ["claude-opus-5.5"],
+    });
+    if (result.status !== "ok") throw new Error(JSON.stringify(result));
+    expect(result.value.entries.map((entry) => [entry.model, entry.isMeasuredModel])).toEqual([
+      [FABLE, true],
+      ["claude-opus-5.5", false],
+    ]);
+  });
+
+  it("accepts the session's own retired model when it is asked for as the target", async () => {
+    const provider = sessionOn("vscode", FOUR_FABLE, "2026-10-10");
+    const replay = await serviceOf([provider], clock("2027-01-15")).replay({ sessionId: "s-1", model: FABLE });
+    expect(replay.status).toBe("ok");
+    const comparison = await serviceOf([provider], clock("2027-01-15")).compare({ sessionId: "s-1", models: [FABLE] });
+    expect(comparison.status).toBe("ok");
+  });
+
+  it("refuses another model's session being replayed on a model retired on the session's channel", async () => {
+    const result = await serviceOf([copilotProvider(FOUR_SONNET)], clock("2026-12-14")).replay({
+      sessionId: "s-1",
+      model: FABLE,
+    });
+    expect(result).toEqual({
+      status: "unknown-model",
+      reason: "Claude Fable 5 was retired from GitHub Copilot on 2026-12-14, so a session can't be replayed on it there.",
+    });
+  });
+
+  it("offers the model the day before its retirement", async () => {
+    const result = await serviceOf([copilotProvider(FOUR_SONNET)], clock("2026-12-13")).replay({
+      sessionId: "s-1",
+      model: FABLE,
+    });
+    expect(result.status).toBe("ok");
+  });
+
+  it("offers it on a channel that never retired it: a Claude Code session, or API prices asked for", async () => {
+    const onApi = await serviceOf([claudeCodeProvider(FOUR_SONNET)], clock("2027-01-15")).replay({ sessionId: "s-1", model: FABLE });
+    expect(onApi.status).toBe("ok");
+    const apiPrices = await serviceOf([copilotProvider(FOUR_SONNET)], clock("2027-01-15")).replay({
+      sessionId: "s-1",
+      model: FABLE,
+      pricing: "api",
+    });
+    expect(apiPrices.status).toBe("ok");
+  });
+
+  it("refuses it when Copilot prices are asked for a Claude Code session", async () => {
+    const result = await serviceOf([claudeCodeProvider(FOUR_SONNET)], clock("2027-01-15")).replay({
+      sessionId: "s-1",
+      model: FABLE,
+      pricing: "copilot",
+    });
+    expect(result.status).toBe("unknown-model");
+  });
+
+  it("refuses the whole comparison when a target is retired on the session's channel", async () => {
+    const result = await serviceOf([copilotProvider(FOUR_SONNET)], clock("2027-01-15")).compare({
+      sessionId: "s-1",
+      models: ["gpt-6.1-sol", FABLE],
+    });
+    expect(result).toEqual({ status: "unknown-model", reason: expect.stringContaining("retired from GitHub Copilot on 2026-12-14") });
+  });
+
+  it("reads the date from the injected clock, not the wall clock", async () => {
+    const early = await serviceOf([copilotProvider(FOUR_SONNET)], clock("2025-01-01")).replay({ sessionId: "s-1", model: FABLE });
+    const late = await serviceOf([copilotProvider(FOUR_SONNET)], clock("2099-01-01")).replay({ sessionId: "s-1", model: FABLE });
+    expect([early.status, late.status]).toEqual(["ok", "unknown-model"]);
   });
 });

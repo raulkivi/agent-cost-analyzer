@@ -9,6 +9,8 @@ import {
   invalidationRuleSchema,
   layerSchema,
   modelPriceSchema,
+  modelRetirementOn,
+  modelRetirementSchema,
   sourceSchema,
   vendorProfileSchema,
 } from "./vendor-profile.js";
@@ -329,6 +331,51 @@ describe("modelPriceSchema", () => {
     expect(
       modelPriceSchema.safeParse({ ...price, tiers: [noWrite] }).success,
     ).toBe(false);
+  });
+});
+
+const retirement = {
+  channel: "github-copilot",
+  retiredOn: "2026-12-14",
+  sourceIds: ["anthropic-caching"],
+};
+
+describe("model retirement", () => {
+  it("accepts a model with no retirements, so existing data stays valid", () => {
+    expect(modelPriceSchema.safeParse(price).success).toBe(true);
+  });
+
+  it("accepts a retirement per channel, with an optional note", () => {
+    const retirements = [
+      { ...retirement, note: "Annual plans keep it." },
+      { channel: "anthropic-api", retiredOn: "2027-01-01", sourceIds: ["anthropic-caching"] },
+    ];
+    expect(modelPriceSchema.safeParse({ ...price, retirements }).success).toBe(true);
+  });
+
+  it("rejects a retirement with no source, a bad date or a bad channel id", () => {
+    expect(modelRetirementSchema.safeParse({ ...retirement, sourceIds: [] }).success).toBe(false);
+    expect(modelRetirementSchema.safeParse({ ...retirement, retiredOn: "2026-13-40" }).success).toBe(false);
+    expect(modelRetirementSchema.safeParse({ ...retirement, retiredOn: "14 Dec 2026" }).success).toBe(false);
+    expect(modelRetirementSchema.safeParse({ ...retirement, channel: "GitHub Copilot" }).success).toBe(false);
+  });
+
+  it("rejects two retirements for one channel", () => {
+    const retirements = [retirement, { ...retirement, retiredOn: "2027-01-01" }];
+    expect(modelPriceSchema.safeParse({ ...price, retirements }).success).toBe(false);
+  });
+
+  it("finds the retirement on a channel from its date, never before", () => {
+    const model = modelPriceSchema.parse({ ...price, retirements: [retirement] });
+    expect(modelRetirementOn(model, "github-copilot", "2026-12-13")).toBeUndefined();
+    expect(modelRetirementOn(model, "github-copilot", "2026-12-14")?.retiredOn).toBe("2026-12-14");
+    expect(modelRetirementOn(model, "github-copilot", "2027-06-01")?.retiredOn).toBe("2026-12-14");
+  });
+
+  it("applies a retirement to its own channel only", () => {
+    const model = modelPriceSchema.parse({ ...price, retirements: [retirement] });
+    expect(modelRetirementOn(model, "anthropic-api", "2027-06-01")).toBeUndefined();
+    expect(modelRetirementOn(modelPriceSchema.parse(price), "github-copilot", "2027-06-01")).toBeUndefined();
   });
 });
 

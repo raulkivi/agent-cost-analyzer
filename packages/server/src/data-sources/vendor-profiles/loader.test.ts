@@ -176,6 +176,50 @@ describe("loadVendorProfiles", () => {
     );
   });
 
+  it("loads a model with a retirement that cites a profile source", () => {
+    const retirements = [{ channel: "github-copilot", retiredOn: "2026-12-14", sourceIds: ["doc"] }];
+    write(
+      "a.json",
+      profile("alpha", { models: [model("alpha-big", { vendorId: "alpha" }), model("alpha-old", { retirements, vendorId: "alpha" })] }),
+    );
+
+    expect(findVendorModel(loadVendorProfiles(dir), "alpha-old")?.model.retirements).toEqual(retirements);
+  });
+
+  it("rejects a retirement citing an unknown source", () => {
+    write(
+      "a.json",
+      profile("alpha", {
+        models: [
+          model("alpha-big", { vendorId: "alpha" }),
+          model("alpha-old", {
+            vendorId: "alpha",
+            retirements: [{ channel: "github-copilot", retiredOn: "2026-12-14", sourceIds: ["ghost"] }],
+          }),
+        ],
+      }),
+    );
+
+    expect(() => loadVendorProfiles(dir)).toThrow(/a\.json.*model "alpha-old".*retirement.*"ghost"/);
+  });
+
+  it("rejects a default model that is retired on the price channel", () => {
+    write(
+      "a.json",
+      profile("alpha", {
+        models: [
+          model("alpha-big", {
+            vendorId: "alpha",
+            retirements: [{ channel: "github-copilot", retiredOn: "2026-12-14", sourceIds: ["doc"] }],
+          }),
+        ],
+        defaultModelId: "alpha-big",
+      }),
+    );
+
+    expect(() => loadVendorProfiles(dir)).toThrow(/a\.json.*defaultModelId "alpha-big" is retired/);
+  });
+
   it("rejects an assumption citing an unknown source", () => {
     write(
       "a.json",

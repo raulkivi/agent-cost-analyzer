@@ -1,6 +1,6 @@
 # Phase 14: Replay a real Analyze session on another model
 
-**Last changed:** 2026-12-10 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-18 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 **Status: built (8 of 9 steps); the owner's review is open.** Steps
 14.0–14.7 are done (2026-11-07) and shipped from extension 0.4.0 and app
@@ -87,7 +87,11 @@ extension, D5):
 
 - A **Replay on** model picker beside the session title, the same
   component as Learn's `VendorPicker` (vendors with undocumented caching
-  listed, disabled, with the reason, Phase 13 D1).
+  listed, disabled, with the reason, Phase 13 D1). A model its vendor
+  retired on the session's price channel (Claude Fable 5 on Copilot, say) is
+  not listed there, nor in Compare models' Add model list, except the
+  session's own model; the Anthropic API still serves it, so a Claude Code
+  session's picker keeps it.
 - Choosing a model adds **Simulated** columns to the turns table next to
   the measured ones: cache outcome, cache read, AI Credits (and USD on
   hover). Measured columns stay as they are; the simulated ones carry a
@@ -338,7 +342,13 @@ harnesses.
 - **`ReplayModelResolver`.** A log's model id (`claude-opus-5-5`, a date
   suffix, `[1m]`, `copilot/`) resolves to a vendor profile's model through
   Phase 15's shared `candidateModelIds`; no near match is guessed, and a
-  model whose caching is undocumented is refused (Phase 13 D1).
+  model whose caching is undocumented is refused (Phase 13 D1). A model the
+  vendor retired stays in its profile (`ModelPrice.retirements`, one entry
+  per channel), so `resolve` still finds it as a session's own model and its
+  replay and self-check work for turns before and after the retirement.
+  `resolveTarget` refuses it as a target once it is retired on the replay's
+  price channel, with the date, unless it is one of the session's own models;
+  the date comes from the service's injected clock.
 - **Model switches.** On a target model the whole session runs on that one
   model (`withoutModelSwitches`, A1/A5). The self-check keeps them: the
   simulator's new `cheaperModelId` option runs the "cheaper" role on the

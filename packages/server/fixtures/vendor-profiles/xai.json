@@ -59,6 +59,20 @@
       "sourceIds": ["gh-pricing-table", "gh-model-hosting-xai"]
     },
     {
+      "modelId": "grok-4.6",
+      "displayName": "Grok 4.6",
+      "vendorId": "xai",
+      "releaseStatus": "GA",
+      "retirements": [
+        {
+          "channel": "github-copilot",
+          "retiredOn": "2026-12-14",
+          "sourceIds": ["gh-retirement-grok-4.6"]
+        }
+      ],
+      "sourceIds": ["gh-pricing-table", "gh-model-hosting-xai"]
+    },
+    {
       "modelId": "grok-4.7",
       "displayName": "Grok 4.7",
       "vendorId": "xai",
@@ -222,6 +236,13 @@
       "title": "xAI: Prompt caching, usage and pricing",
       "url": "https://docs.x.ai/developers/advanced-api-usage/prompt-caching/usage-and-pricing",
       "quote": "Long context pricing applies when total prompt tokens (including cached tokens) exceed the model's long context threshold. Both cached and non-cached tokens use their respective long-context rates in this case.",
+      "checkedAt": "2026-12-18"
+    },
+    {
+      "id": "gh-retirement-grok-4.6",
+      "title": "GitHub Docs: Copilot model deprecation history at 318de94 (Grok 4.6)",
+      "url": "https://github.com/github/docs/blob/318de94582321d845340d57a051d4dd809ac4968/data/tables/copilot/model-deprecation-history.yml",
+      "quote": "name: 'Grok 4.6'; retirement_date: '2026-12-14'; suggested_alternative: 'Latest Grok model'",
       "checkedAt": "2026-12-18"
     }
   ]

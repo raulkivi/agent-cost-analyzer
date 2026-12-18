@@ -7,6 +7,8 @@ import type { ReplayApi } from "../../api-client/api-client.js";
 import type { RouteControl } from "../../routes/use-route.js";
 import { useAnalyzeReplay, type AnalyzeReplay, type ReplayViewOptions } from "../../state/use-analyze-replay.js";
 import type { ReplayLoader } from "../../state/use-session-replay.js";
+import { profileModelIdFor } from "../../lib/replay-models.js";
+import { replayPickerChannel, withoutRetired } from "../../lib/retired-models.js";
 import { offeredReplayModels, replayOptionsOf, withReplayOptions, withoutReplayOptions } from "./replay-model.js";
 
 export interface UseReplayOptions {
@@ -44,11 +46,17 @@ export interface ReplayController extends AnalyzeReplay {
 // the options are dropped from the route (§4.2) by a guarded correction, and
 // until that lands the render already reads Off, so no request names the
 // model. Until the profiles are loaded nothing can be told, so a model waits.
-export function useReplay({ control, session, enabled, profiles }: UseReplayOptions): ReplayController {
+export function useReplay({ control, session, enabled, profiles: allProfiles }: UseReplayOptions): ReplayController {
   const { route, navigate, correct } = control;
   const api: ReplayApi = useApiClient();
   const load = useCallback<ReplayLoader>((sessionId, query, signal) => api.getSessionReplay(sessionId, query, signal), [api]);
   const written = replayOptionsOf(route);
+  // A model retired on the session's price channel is no choice, except the
+  // session's own, which stays so its replay and self-check can be read.
+  const profiles = useMemo(() => {
+    const own = session ? profileModelIdFor(session.model, allProfiles) : undefined;
+    return withoutRetired(allProfiles, replayPickerChannel(session?.providerId), own === undefined ? [] : [own]);
+  }, [allProfiles, session]);
   const offered = useMemo(() => offeredReplayModels(profiles), [profiles]);
   const unoffered = written.model !== undefined && profiles.length > 0 && !offered.has(written.model);
   const model = written.model !== undefined && offered.has(written.model) ? written.model : null;

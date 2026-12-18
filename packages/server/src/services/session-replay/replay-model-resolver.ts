@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { VendorProfile } from "@agent-cost-analyzer/domain";
+import { channelLabel, modelRetirementOn, type VendorProfile } from "@agent-cost-analyzer/domain";
 import { candidateModelIds } from "../cost-attribution/vendor-resolver.js";
 
 // Phase 14 step 14.4 (docs/plans/analyze-session-replay.md §4.3, §12.1):
@@ -67,6 +67,30 @@ export class ReplayModelResolver {
       vendorId: profile.vendorId,
       modelId: model.modelId,
       profile,
+    };
+  }
+
+  // A model a session may be replayed ON (a target), as opposed to one it
+  // ran on (resolve). A model its vendor retired on `channel` by `today`
+  // isn't offered there any more; one of the session's own models always is,
+  // so replaying a session on its own retired model still works. `today` is
+  // an ISO date handed in, never read from the clock here.
+  resolveTarget(
+    recordedModelId: string,
+    channel: string,
+    today: string,
+    ownRecordedModelIds: readonly string[] = [],
+  ): ReplayModelResolution {
+    const resolved = this.resolve(recordedModelId);
+    if (!resolved.known) return resolved;
+    const model = this.byModelId.get(resolved.modelId.toLowerCase())?.model;
+    const retirement = model === undefined ? undefined : modelRetirementOn(model, channel, today);
+    if (model === undefined || retirement === undefined) return resolved;
+    const isOwn = ownRecordedModelIds.some((own) => this.findModel(own)?.model.modelId === resolved.modelId);
+    if (isOwn) return resolved;
+    return {
+      known: false,
+      reason: `${model.displayName} was retired from ${channelLabel(channel)} on ${retirement.retiredOn}, so a session can't be replayed on it there.`,
     };
   }
 }

@@ -1,10 +1,18 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
-import type { VendorProfileSummary } from "@agent-cost-analyzer/domain";
+import { CHANNEL, type VendorProfileSummary } from "@agent-cost-analyzer/domain";
 import { defaultSimulatedModel } from "../../lib/default-simulated-model.js";
+import { withoutRetired } from "../../lib/retired-models.js";
 
 // The pure rules of Learn's vendor simulation: which model a scenario is
 // replayed on, and which models the Vendors tab compares.
+
+// Learn prices every model from GitHub's Copilot table, so a model Copilot
+// retired is no longer a choice in its picker, its vendors panel or its
+// "How vendors differ" card (the Anthropic API may still serve it).
+export function learnProfilesOf(profiles: VendorProfileSummary[]): VendorProfileSummary[] {
+  return withoutRetired(profiles, CHANNEL.githubCopilot);
+}
 
 // The models a profile simulates (the others are listed, disabled).
 export function simulatedModelIdsOf(profiles: readonly VendorProfileSummary[]): ReadonlySet<string> {

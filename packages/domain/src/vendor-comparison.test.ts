@@ -33,6 +33,21 @@ describe("vendorProfileSummarySchema", () => {
     expect(vendorProfileSummarySchema.parse(summary)).toEqual(summary);
   });
 
+  it("carries the retirements already in effect, one per channel", () => {
+    const retirements = [{ channel: "github-copilot", retiredOn: "2026-12-14" }];
+    const retired = {
+      ...summary,
+      models: [{ modelId: "claude-fable-5", displayName: "Claude Fable 5", simulated: true, retirements }],
+    };
+    expect(vendorProfileSummarySchema.parse(retired).models[0]).toMatchObject({ retirements });
+    expect(() =>
+      vendorProfileSummarySchema.parse({
+        ...retired,
+        models: [{ ...retired.models[0], retirements: [{ channel: "github-copilot", retiredOn: "soon" }] }],
+      }),
+    ).toThrow();
+  });
+
   it("requires a reason for a model that is not simulated", () => {
     const bad = {
       ...summary,

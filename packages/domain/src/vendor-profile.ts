@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { z } from "zod";
+import { channelIdSchema } from "./channels.js";
+import { isoCalendarDateSchema } from "./iso-date.js";
 
 export const layerSchema = z.enum(["tools", "system", "messages"]);
 export const harnessSchema = z.enum([
@@ -104,6 +106,19 @@ export const priceTierSchema = z.object({
   outputUsdPerM: z.number().nonnegative(),
 });
 
+// Where and when a vendor stopped offering a model. Retirement is per
+// channel: GitHub retired Claude Fable 5 from Copilot while the Anthropic API
+// still serves it. A retired model stays in the profile so a past session on
+// it can still be replayed; the pickers stop offering it from `retiredOn`
+// (inclusive) on that channel.
+export const modelRetirementSchema = z.object({
+  channel: channelIdSchema,
+  retiredOn: isoCalendarDateSchema,
+  // A condition the vendor attaches, e.g. a plan that keeps the model.
+  note: z.string().min(1).optional(),
+  sourceIds: z.array(z.string()).min(1),
+});
+
 export const modelPriceSchema = z.object({
   modelId: z.string(),
   displayName: z.string(),
@@ -113,6 +128,12 @@ export const modelPriceSchema = z.object({
   cachingKind: cachingKindSchema.optional(),
   cheaperSiblingId: z.string().optional(),
   promoEndsAt: z.string().optional(),
+  retirements: z
+    .array(modelRetirementSchema)
+    .refine((list) => new Set(list.map((entry) => entry.channel)).size === list.length, {
+      message: "one retirement per channel",
+    })
+    .optional(),
   sourceIds: z.array(z.string()),
 });
 
@@ -146,6 +167,18 @@ export type Source = z.infer<typeof sourceSchema>;
 export type CachingKind = z.infer<typeof cachingKindSchema>;
 export type InvalidationRule = z.infer<typeof invalidationRuleSchema>;
 export type PriceTier = z.infer<typeof priceTierSchema>;
+export type ModelRetirement = z.infer<typeof modelRetirementSchema>;
 export type ModelPrice = z.infer<typeof modelPriceSchema>;
 export type Assumption = z.infer<typeof assumptionSchema>;
 export type VendorProfile = z.infer<typeof vendorProfileSchema>;
+
+// The model's retirement on a channel once `today` (ISO date) has reached
+// it; undefined before, on other channels and for a model that has none.
+// `today` is passed in so this stays a pure function of its inputs.
+export function modelRetirementOn<R extends { channel: string; retiredOn: string }>(
+  model: { retirements?: readonly R[] | undefined },
+  channel: string,
+  today: string,
+): R | undefined {
+  return model.retirements?.find((entry) => entry.channel === channel && entry.retiredOn <= today);
+}

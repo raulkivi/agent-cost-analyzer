@@ -1,9 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import {
+  CHANNEL,
+  channelLabel,
+  modelRetirementOn,
   sumTokenCounts,
   type Harness,
   type ModelPrice,
+  type ModelRetirement,
   type ScenarioScript,
   type Session,
   type VendorComparison,
@@ -27,6 +31,7 @@ export class UnknownModelError extends Error {
   }
 }
 
+const LEARN_PRICE_CHANNEL = CHANNEL.githubCopilot;
 const NOT_SIMULATED = "Not simulated: caching behavior isn't documented";
 const TOTAL_UNKNOWN = "At least one turn's cost is unknown for this vendor.";
 const DEFAULT_VENDOR_ID = "anthropic";
@@ -45,13 +50,30 @@ export class LearnSimulationService {
     private readonly scripts: ScenarioScript[],
     private readonly profiles: VendorProfile[],
     private readonly harness: Harness,
+    // Today, for the cut-off of a retired model; injected so this stays testable.
+    private readonly now: () => Date = () => new Date(),
   ) {}
+
+  // Learn prices every model from GitHub's Copilot table (the profiles take
+  // their tiers from the github-copilot price book), so a model Copilot has
+  // retired stops being offered on every harness.
+  private retirementOf(model: ModelPrice): ModelRetirement | undefined {
+    return modelRetirementOn(model, LEARN_PRICE_CHANNEL, this.now().toISOString().slice(0, 10));
+  }
+
+  private retiredReason(model: ModelPrice, retirement: ModelRetirement): string {
+    return `${model.displayName} was retired from ${channelLabel(retirement.channel)} on ${retirement.retiredOn}, so Learn no longer offers it.`;
+  }
 
   getScenario(id: string, modelId?: string): Session {
     const script = this.findScript(id);
     const { profile, model } = this.resolveModel(
       modelId ?? this.defaultModelId(),
     );
+    const retirement = this.retirementOf(model);
+    if (retirement !== undefined) {
+      throw new UnknownModelError(this.retiredReason(model, retirement));
+    }
     if (!isSimulated(profile, model)) {
       throw new UnknownModelError(`${model.displayName}: ${NOT_SIMULATED}`);
     }
@@ -82,25 +104,28 @@ export class LearnSimulationService {
       vendorId: profile.vendorId,
       displayName: profile.displayName,
       defaultModelId: profile.defaultModelId,
-      models: profile.models.map((model) =>
-        isSimulated(profile, model)
-          ? {
-              modelId: model.modelId,
-              displayName: model.displayName,
-              simulated: true,
-            }
-          : {
-              modelId: model.modelId,
-              displayName: model.displayName,
-              simulated: false,
-              reason: NOT_SIMULATED,
-            },
-      ),
+      models: profile.models.map((model) => ({
+        modelId: model.modelId,
+        displayName: model.displayName,
+        ...(isSimulated(profile, model)
+          ? { simulated: true }
+          : { simulated: false, reason: NOT_SIMULATED }),
+        ...this.retirementsInEffect(model),
+      })),
       assumptions: profile.assumptions,
       sources: profile.sources,
       // ISO dates sort lexically, so the minimum is the oldest check.
       oldestCheckedAt: profile.sources.map((s) => s.checkedAt).sort()[0] ?? "",
     }));
+  }
+
+  // Every channel's retirement already reached, for the pickers to filter on.
+  private retirementsInEffect(model: ModelPrice): { retirements?: { channel: string; retiredOn: string }[] } {
+    const today = this.now().toISOString().slice(0, 10);
+    const reached = (model.retirements ?? [])
+      .filter((entry) => entry.retiredOn <= today)
+      .map(({ channel, retiredOn }) => ({ channel, retiredOn }));
+    return reached.length === 0 ? {} : { retirements: reached };
   }
 
   private compareOne(
@@ -113,6 +138,10 @@ export class LearnSimulationService {
       modelId: model.modelId,
       displayName: model.displayName,
     };
+    const retirement = this.retirementOf(model);
+    if (retirement !== undefined) {
+      return { ...base, simulated: false, reason: this.retiredReason(model, retirement), turns: [] };
+    }
     if (!isSimulated(profile, model)) {
       return { ...base, simulated: false, reason: NOT_SIMULATED, turns: [] };
     }

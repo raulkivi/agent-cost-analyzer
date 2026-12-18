@@ -16,8 +16,8 @@ const profiles = loadVendorProfiles(
   path.resolve(here, "../../../fixtures/vendor-profiles"),
 );
 const scripts = loadScenarioScripts();
-const service = (harness: "claude-code" | "vscode-local" = "claude-code") =>
-  new LearnSimulationService(scripts, profiles, harness);
+const service = (harness: "claude-code" | "vscode-local" = "claude-code", today = "2026-12-18") =>
+  new LearnSimulationService(scripts, profiles, harness, () => new Date(`${today}T09:00:00.000Z`));
 
 describe("LearnSimulationService.getScenario", () => {
   it("defaults to the Anthropic default model", () => {
@@ -119,5 +119,65 @@ describe("LearnSimulationService.listVendorProfiles", () => {
     for (const v of service().listVendorProfiles()) {
       expect(v.oldestCheckedAt).toMatch(/^\d{4}-\d{2}-\d{2}/);
     }
+  });
+});
+
+// Learn prices every model from GitHub's Copilot table, so a model Copilot
+// retired is no longer a choice, whatever harness the scenario shows.
+describe("LearnSimulationService: models retired from Copilot", () => {
+  const modelsOf = (list: ReturnType<ReturnType<typeof service>["listVendorProfiles"]>) =>
+    list.flatMap((vendor) => vendor.models);
+
+  it("lists a retired model with its retirement so the pickers can leave it out", () => {
+    const fable = modelsOf(service().listVendorProfiles()).find((m) => m.modelId === "claude-fable-5");
+    expect(fable).toMatchObject({ simulated: true, retirements: [{ channel: "github-copilot", retiredOn: "2026-12-14" }] });
+  });
+
+  it("lists no retirement on a model that has none, and none before its date", () => {
+    expect(modelsOf(service().listVendorProfiles()).find((m) => m.modelId === "claude-opus-5.5")).not.toHaveProperty("retirements");
+    const early = modelsOf(service("claude-code", "2026-12-13").listVendorProfiles());
+    expect(early.find((m) => m.modelId === "claude-fable-5")).not.toHaveProperty("retirements");
+    expect(early.find((m) => m.modelId === "claude-sonnet-4.6")).toHaveProperty("retirements");
+  });
+
+  it("refuses to simulate a scenario on it, with the date", () => {
+    for (const harness of ["claude-code", "vscode-local"] as const) {
+      expect(() => service(harness).getScenario("cache-basics", "claude-fable-5")).toThrow(
+        new UnknownModelError("Claude Fable 5 was retired from GitHub Copilot on 2026-12-14, so Learn no longer offers it."),
+      );
+    }
+  });
+
+  it("simulates it the day before it is retired", () => {
+    expect(service("claude-code", "2026-12-13").getScenario("cache-basics", "claude-fable-5").model).toBe("claude-fable-5");
+  });
+
+  it("shows it as not simulated, with the reason, when a comparison names it", () => {
+    const comparison = service().compareScenario("cache-basics", ["claude-fable-5", "claude-opus-5.5"]);
+    expect(comparison.entries[0]).toMatchObject({
+      modelId: "claude-fable-5",
+      simulated: false,
+      reason: "Claude Fable 5 was retired from GitHub Copilot on 2026-12-14, so Learn no longer offers it.",
+      turns: [],
+    });
+    expect(comparison.entries[1]).toMatchObject({ modelId: "claude-opus-5.5", simulated: true });
+  });
+
+  it("compares each vendor's default model, which is never retired", () => {
+    const entries = service().compareScenario("cache-basics").entries;
+    expect(entries.every((entry) => entry.simulated || entry.reason !== undefined)).toBe(true);
+    const defaults = profiles.map((profile) => profile.defaultModelId);
+    expect(entries.map((entry) => entry.modelId).sort()).toEqual(
+      expect.arrayContaining(defaults.filter((id) => !id.startsWith("mai-") && !id.startsWith("kimi"))),
+    );
+    expect(entries.filter((entry) => entry.reason?.includes("retired"))).toEqual([]);
+  });
+
+  it("keeps a model out of every simulation's cheaper sibling once Copilot retired it", () => {
+    const retired = new Set(
+      profiles.flatMap((p) => p.models.filter((m) => m.retirements?.some((r) => r.channel === "github-copilot")).map((m) => m.modelId)),
+    );
+    const live = profiles.flatMap((p) => p.models.filter((m) => !retired.has(m.modelId)));
+    expect(live.filter((m) => m.cheaperSiblingId !== undefined && retired.has(m.cheaperSiblingId))).toEqual([]);
   });
 });
