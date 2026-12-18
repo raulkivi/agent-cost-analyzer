@@ -11,7 +11,7 @@ import type {
   Turn,
   TurnCostFigures,
 } from "@agent-cost-analyzer/domain";
-import { costBasisTotals, MAX_EVIDENCE_EXCERPT_LENGTH } from "@agent-cost-analyzer/domain";
+import { BETWEEN_TURNS_MODEL_ID, CHANNEL, costBasisTotals, MAX_EVIDENCE_EXCERPT_LENGTH, unknownCost } from "@agent-cost-analyzer/domain";
 import { TurnCostFigureBuilder, type TurnPricer } from "../pricing/turn-cost-figures.js";
 import { turnLinesOf } from "../pricing/turn-cost-lines.js";
 import type { Attribution, AttributionSnapshot } from "../cost-attribution/session-attributor.js";
@@ -75,6 +75,15 @@ export function attributionRowFields(attribution: Attribution): AttributionRowFi
     ...(channel.known ? {} : { channelUnknownReason: channel.reason }),
   };
 }
+
+// The between-turns row (owner's decisions, 2026-12-16): no turn and no
+// model produced its AI Credits as far as the store records.
+export const BETWEEN_TURNS_VENDOR_UNKNOWN_REASON =
+  "AI Credits spent between turns belong to no turn, so their model and vendor are unknown.";
+export const BETWEEN_TURNS_REPORTED_UNKNOWN_REASON =
+  "The log reports no cost of its own for AI Credits spent between turns; only the billed figure is known.";
+export const BETWEEN_TURNS_PRICED_UNKNOWN_REASON =
+  "AI Credits spent between turns have no tokens or model to price, so only the billed figure is known.";
 
 export function sessionKeyOf(providerId: string, sessionId: string): string {
   return `${providerId}:${sessionId}`;
@@ -176,6 +185,41 @@ function turnRow(
   };
 }
 
+// One row for the session's spend between turns: after its turns, dated at
+// the last turn's start (else the session's), in the session's repository
+// and project, sold by GitHub Copilot, with only the billed figure known.
+function betweenTurnsRow(sessionKey: string, session: Session, aiCredits: number, attribution: Attribution): InsightTurnRow {
+  const time = validTime(session.turns.at(-1)?.startedAt) ?? validTime(session.startedAt);
+  const { repositoryKey, unattributedReason, projectId } = attributionRowFields(attribution);
+  return {
+    key: `${sessionKey}:between`,
+    sessionKey,
+    turnIndex: session.turns.length,
+    model: BETWEEN_TURNS_MODEL_ID,
+    uncachedInput: null,
+    cacheWrite: null,
+    cacheRead: null,
+    reasoning: null,
+    output: null,
+    aiCredits,
+    estimated: false,
+    toolCallCount: null,
+    repositoryKey,
+    ...(unattributedReason !== undefined ? { unattributedReason } : {}),
+    projectId,
+    vendorId: null,
+    vendorUnknownReason: BETWEEN_TURNS_VENDOR_UNKNOWN_REASON,
+    channel: CHANNEL.githubCopilot,
+    ...(time ? { date: time.toISOString().slice(0, 10), at: time.toISOString() } : {}),
+    cost: {
+      billed: { known: true, amount: aiCredits, currency: "AI_CREDITS", basis: "billed" },
+      reported: unknownCost(BETWEEN_TURNS_REPORTED_UNKNOWN_REASON),
+      priced: unknownCost(BETWEEN_TURNS_PRICED_UNKNOWN_REASON),
+    },
+    betweenTurns: true,
+  };
+}
+
 function toolCallRow(turnKey: string, call: ToolCallRecord, callIndex: number): InsightToolCallRow {
   const commandText = call.shell?.command ?? call.argsSummary;
   const command = commandText ? excerptOf(commandText, MAX_EVIDENCE_EXCERPT_LENGTH) : "";
@@ -208,7 +252,8 @@ export function buildInsightRows(
     for (const session of source.sessions) {
       const sessionKey = sessionKeyOf(source.providerId, session.id);
       const turnCosts: TurnCostFigures[] = [];
-      const row = sessionRow(source, session, attributor.session(source.providerId, session));
+      const sessionAttribution = attributor.session(source.providerId, session);
+      const row = sessionRow(source, session, sessionAttribution);
       rows.sessions.push(row);
       for (const turn of session.turns) {
         const turnKey = turnKeyOf(sessionKey, turn.index);
@@ -220,7 +265,11 @@ export function buildInsightRows(
         rows.turns.push(turnRow(sessionKey, session, turn, unknownCalls, attribution, cost, lines));
         turn.toolCalls.forEach((call, callIndex) => rows.toolCalls.push(toolCallRow(turnKey, call, callIndex)));
       }
-      row.cost = costBasisTotals(turnCosts);
+      // All-or-nothing: an unknown session cost never meets an amount between turns.
+      const between = session.costAiCredits.known ? session.betweenTurnsSpend : undefined;
+      const betweenRow = between ? betweenTurnsRow(sessionKey, session, between.aiCredits, sessionAttribution) : undefined;
+      if (betweenRow) rows.turns.push(betweenRow);
+      row.cost = costBasisTotals(turnCosts, betweenRow?.cost ? [betweenRow.cost] : []);
     }
   }
   return rows;

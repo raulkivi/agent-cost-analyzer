@@ -121,7 +121,8 @@ export function CostOverTimeTab({
   const lineOptions = { palette, unit, scope };
   const lines = state.kind === "ready" ? chartLines(state.data.series, lineOptions) : [];
   const kpis = state.kind === "ready" ? costKpis(lines, state.data.summary, range, lineOptions) : undefined;
-  const turns = kpis?.coverage.turns ?? 0;
+  // Spend between turns alone is still a cost to show (owner's decisions, 2026-12-16).
+  const turns = (kpis?.coverage.turns ?? 0) + (kpis?.coverage.betweenTurnsSessions ?? 0);
   const note = ignoredNote(scope.ignored, fieldLabel);
 
   return (

@@ -3,6 +3,7 @@
 import {
   addDays,
   AI_CREDIT_CONVERSION_NOTE,
+  isTurnRow,
   MIN_ESTIMATE_UNITS,
   percentile,
   toUsd,
@@ -32,6 +33,19 @@ export interface EstimateQuery {
 }
 
 const round = (value: number) => Math.round(value * 1e9) / 1e9;
+
+// Owner's decision 8 (2026-12-16): spend between turns is billed but never
+// priced, so it is left out of every unit and named instead.
+export const ESTIMATE_BETWEEN_TURNS_LEFT_OUT_REASON =
+  "AI Credits that background subagent runs spent between turns have no priced figure, so the estimate leaves them out.";
+
+function betweenTurnsLeftOut(rows: readonly CostCubeRow[]): Pick<CostEstimate, "betweenTurnsLeftOut"> {
+  const between = rows.filter((row) => !isTurnRow(row) && row.cost.billed.known);
+  const aiCredits = round(between.reduce((sum, row) => sum + (row.cost.billed.known ? row.cost.billed.amount : 0), 0));
+  return aiCredits > 0
+    ? { betweenTurnsLeftOut: { aiCredits, sessions: new Set(between.map((row) => row.sessionKey)).size, reason: ESTIMATE_BETWEEN_TURNS_LEFT_OUT_REASON } }
+    : {};
+}
 
 interface Unit {
   rows: CostCubeRow[];
@@ -72,7 +86,8 @@ export function estimateRows(cube: CostCube, query: Pick<EstimateQuery, "target"
 
 export function buildCostEstimate(cube: CostCube, query: EstimateQuery, figureOf: EstimateFigureOf = pricedFigure): CostEstimate {
   const { since, until } = windowOf(query);
-  const rows = estimateRows(cube, query);
+  const target = estimateRows(cube, query);
+  const rows = target.filter(isTurnRow);
 
   const days = unitsOf(rows, (row) => row.date, figureOf);
   const units = query.unit === "activeDays" ? days : unitsOf(rows, (row) => row.sessionKey, figureOf);
@@ -95,6 +110,7 @@ export function buildCostEstimate(cube: CostCube, query: EstimateQuery, figureOf
     history: { units: units.length, knownUnits: known.length, turns: rows.length, totalUsd },
     runRate: { perActiveDayUsd: knownDays.length > 0 ? round(knownDaysUsd / knownDays.length) : null, perWeekUsd: round(knownDaysUsd / query.weeks) },
     ...(userPriceVersionIds.length > 0 ? { userPriceVersionIds } : {}),
+    ...betweenTurnsLeftOut(target),
   };
 
   if (known.length < MIN_ESTIMATE_UNITS) {

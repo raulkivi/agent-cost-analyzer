@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import type { AppSettingsStore } from "../data-sources/log-providers/app-settings.js";
-import { COST_BASIS_INSTRUCTIONS, REPLAY_INSTRUCTIONS, subagentInstructions, type McpIdentity } from "../mcp/mcp-identity.js";
+import { betweenTurnsInstructions, COST_BASIS_INSTRUCTIONS, REPLAY_INSTRUCTIONS, subagentInstructions, type McpIdentity } from "../mcp/mcp-identity.js";
 import { EXTENSION_TOOL_GROUPS, type McpServerDeps } from "../mcp/mcp-server.js";
 import { loadVendorProfiles } from "../data-sources/vendor-profiles/loader.js";
 import { createCopilotAttribution } from "./create-copilot-attribution.js";
@@ -40,11 +40,12 @@ export const COPILOT_MCP_IDENTITY: McpIdentity = {
     "Workflow: find a session with list_sessions (query/since/until), then drill in with get_session_cost (spend), get_session_audit and list_tool_calls (tool-call failures), and get_turn (one turn's prompt, response, usage, usage per model request and calls). For trends use get_cost_rollup, get_audit_rollup and list_findings (security, anomalies, behavior changes).",
     'Scope: only the VS Code Copilot Chat provider ("vscode") is available here, so the `provider` argument can be left out (list_log_providers shows why a source has no sessions).',
     "Units: token counts are tokens; AI Credits are GitHub Copilot's billing unit. A null figure is unknown, never zero: check knownTurns vs turns and unavailableReasons before comparing. `estimated` marks local-tokenizer estimates.",
-    "Dates are ISO (YYYY-MM-DD or a timestamp), inclusive, compared against each session's start.",
+    "Dates are ISO (YYYY-MM-DD or a timestamp), inclusive. The session tools (list_sessions, get_cost_rollup, get_audit_rollup, list_findings) compare them against each session's start; the cost tools by repository and project compare them against each turn's own date, so a session that started before the range still counts its turns dated in it.",
     "Cost by repository: list_repositories first (list_projects has no projects here: they are edited in the standalone Agent Cost Analyzer app, so every turn is in No project), then get_repository_cost or get_project_cost (over time, by model) or compare_costs (several side by side), then explain_cost_change (usage, price and mix effects) and get_price_changes for the price changes behind it.",
     COST_BASIS_INSTRUCTIONS,
     REPLAY_INSTRUCTIONS,
     subagentInstructions(false),
+    betweenTurnsInstructions(false),
   ].join("\n\n"),
   logSourcesDescription: "VS Code GitHub Copilot Chat",
   providerArgDescription: 'Log provider id; only "vscode" (VS Code GitHub Copilot Chat) exists here, so this can be left out (see list_log_providers).',

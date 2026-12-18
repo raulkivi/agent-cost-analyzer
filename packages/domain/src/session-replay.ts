@@ -79,6 +79,8 @@ export const replaySubagentRunsSchema = z
   .object({ runs: count, costAiCredits: tokenCountSchema, tokens: subagentTokensSchema.optional(), cost: turnCostFiguresSchema.optional() })
   .strict();
 
+export const replayBetweenTurnsSchema = z.object({ aiCredits: z.number().positive(), reason: z.string().min(1) }).strict();
+
 export const replayCoverageSchema = z
   .object({
     turns: count,
@@ -90,6 +92,9 @@ export const replayCoverageSchema = z
     subagentRuns: replaySubagentRunsSchema.optional(),
     // Copilot's helper agents' requests, outside the replay (their cost stays in the measured figures); absent when none.
     helperRequests: helperRequestsSchema.optional(),
+    // Agent Host: AI Credits spent between turns, in the session's bill but
+    // in no turn, so outside the replay; absent when none.
+    betweenTurns: replayBetweenTurnsSchema.optional(),
   })
   .strict()
   .refine((coverage) => coverage.replayedTurns <= coverage.turns, { message: "replayedTurns cannot exceed turns", path: ["replayedTurns"] })
@@ -173,6 +178,8 @@ export const sessionReplayComparisonSchema = z
     subagentRuns: replaySubagentRunsSchema.optional(),
     // The helper agents' requests every entry leaves out, as in a single replay's coverage.
     helperRequests: helperRequestsSchema.optional(),
+    // The spend between turns every entry leaves out, as in a single replay's coverage.
+    betweenTurns: replayBetweenTurnsSchema.optional(),
   })
   .strict();
 

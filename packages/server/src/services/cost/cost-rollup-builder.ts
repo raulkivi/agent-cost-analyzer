@@ -3,7 +3,7 @@
 import {
   buildCostReconciliation,
   channelLabel,
-  costBasisTotals,
+  isTurnRow,
   splitByModel,
   splitByVendor,
   type CostGroup,
@@ -12,7 +12,18 @@ import {
   type InsightTurnRow,
 } from "@agent-cost-analyzer/domain";
 import { keyMatches } from "../cost-attribution/repository-key-privacy.js";
-import { byCostDescending, cacheHitRatio, costFigures, costMeasures, costOf, groupBy, rankingFor, type TurnFigures } from "./cost-aggregation.js";
+import {
+  betweenTurnsAiCredits,
+  byCostDescending,
+  cacheHitRatio,
+  costFigures,
+  costMeasures,
+  costOf,
+  costTotalsOf,
+  groupBy,
+  rankingFor,
+  type TurnFigures,
+} from "./cost-aggregation.js";
 import { sessionActivity } from "./session-activity.js";
 
 // Phase 9.12 (https://github.com/raulkivi/agent-cost-analyzer/blob/5d430c726b7c/docs/plans/mcp-tools-v2.md §4.1): the dashboard's flat
@@ -55,7 +66,7 @@ type GroupKey = { key: string | null; reason?: string };
 
 // One group per value, known values by preferred USD (descending) then key,
 // the unknown bucket last.
-function groupsOf<T extends Pick<InsightTurnRow, "cost">>(
+function groupsOf<T extends Pick<InsightTurnRow, "cost" | "betweenTurns">>(
   turns: readonly T[],
   keyOf: (turn: T) => GroupKey,
   label: (key: string) => string,
@@ -73,13 +84,20 @@ function groupsOf<T extends Pick<InsightTurnRow, "cost">>(
       key,
       label: key === null ? unknownLabel : label(key),
       ...(key === null && group.reason ? { reason: group.reason } : {}),
-      turns: group.turns.length,
-      cost: costBasisTotals(group.turns.map(costOf)),
+      turns: group.turns.filter(isTurnRow).length,
+      cost: costTotalsOf(group.turns),
     }))
     .sort((a, b) => {
       if ((a.key === null) !== (b.key === null)) return a.key === null ? 1 : -1;
       return (b.cost.preferred.usd ?? -1) - (a.cost.preferred.usd ?? -1) || (a.key ?? "").localeCompare(b.key ?? "");
     });
+}
+
+// The spend between turns the totals include, over how many sessions.
+function betweenTurnsOf(turns: readonly InsightTurnRow[]): Pick<CostRollup, "betweenTurns"> {
+  const rows = turns.filter((turn) => !isTurnRow(turn) && turn.aiCredits !== null);
+  const aiCredits = betweenTurnsAiCredits(rows);
+  return aiCredits > 0 ? { betweenTurns: { aiCredits, sessions: new Set(rows.map((row) => row.sessionKey)).size } } : {};
 }
 
 export function buildCostRollup(source: InsightsDataset, options: CostRollupOptions = {}, context: CostRollupContext = {}): CostRollup {
@@ -132,9 +150,9 @@ export function buildCostRollup(source: InsightsDataset, options: CostRollupOpti
     ...(dataset.until ? { until: dataset.until } : {}),
     providers: dataset.providers,
     sessionCount: dataset.sessions.length,
-    turnCount: dataset.turns.length,
+    turnCount: dataset.turns.filter(isTurnRow).length,
     totals: costMeasures(dataset.turns),
-    cost: costBasisTotals(dataset.turns.map(costOf)),
+    cost: costTotalsOf(dataset.turns),
     cacheHitRatio: cacheHitRatio(dataset.turns),
     byProvider,
     byModel,
@@ -160,8 +178,10 @@ export function buildCostRollup(source: InsightsDataset, options: CostRollupOpti
       channelLabel,
       "Unknown channel",
     ),
+    // Billed against priced per turn: spend between turns has no priced figure to compare.
     reconciliation: buildCostReconciliation(
-      modelParts.map((turn) => ({ month: turn.date?.slice(0, 7), model: turn.model, cost: costOf(turn) })),
+      modelParts.filter(isTurnRow).map((turn) => ({ month: turn.date?.slice(0, 7), model: turn.model, cost: costOf(turn) })),
     ),
+    ...betweenTurnsOf(dataset.turns),
   };
 }

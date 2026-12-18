@@ -7,6 +7,7 @@ import { cpSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
+import { GAP_SESSION_ID, addAgentHostGapSession } from "../../../server/src/test-support/agent-host-gap-session.ts";
 import { COPILOT_CLI_FIXTURE_HOME, COPILOT_CLI_FIXTURE_SESSION_IDS, writeCopilotCliAgentHostStores } from "../../../server/src/test-support/copilot-cli-fixtures.ts";
 import { USAGE_LOG_USER_MESSAGE, USAGE_MAIN_JSONL, USAGE_SESSION_ID, seedSubagentAuditFixtureSession, seedSubagentFixtureSession } from "../../../server/src/test-support/copilot-session-store.ts";
 import { SAVINGS_AGENT_HOST_SESSION_ID, SAVINGS_VSCODE_SESSION_ID, writeSavingsAgentHostSession, writeSavingsVscodeSession } from "../../../server/src/test-support/savings-fixtures.ts";
@@ -63,12 +64,26 @@ export const AUDIT_RUNS_SESSION = {
   agoMs: 50_000,
 };
 
+// An Agent Host session whose background subagent runs spent AI Credits
+// between turns: turns of 1.00 and 2.00, a running total of 5.00. Opt-in
+// (`betweenTurnsSession`), and dated 60 days before `now`, so it falls outside
+// every "today" and month figure and sorts below the other sessions.
+export const BETWEEN_TURNS_SESSION = {
+  id: GAP_SESSION_ID,
+  title: "Background runs between turns",
+  agoMs: 60 * 24 * 60 * 60 * 1000,
+  expectedCredits: 5,
+  expectedBetweenTurns: 2,
+};
+
 // Every session dated before `now` is a "today" session; the largest offset is the savings session's 30 minutes.
 const TODAY_SPAN_MS = 30 * 60 * 1000;
 
 export interface UiFixtureOptions {
   sessionCount?: number;
   now?: Date;
+  // Add the Agent Host session of BETWEEN_TURNS_SESSION.
+  betweenTurnsSession?: boolean;
 }
 
 export interface UiFixture {
@@ -122,6 +137,18 @@ export function createUiFixture(rootDir: string, options: UiFixtureOptions = {})
   seedEmptyWindowSession(userDir, now);
   seedSubagentSessions(userDir, now);
   writeCopilotCliAgentHostStores(userDataDir, now, 60_000 * todayScale(now, TODAY_SPAN_MS));
+  if (options.betweenTurnsSession) {
+    const workingFolder = path.join(rootDir, "between-turns-workspace");
+    mkdirSync(workingFolder, { recursive: true });
+    addAgentHostGapSession(userDataDir, {
+      startTimeMs: now.getTime() - BETWEEN_TURNS_SESSION.agoMs,
+      workingFolder,
+      turns: [
+        { nanoAiu: 1e9, sessionNanoAiu: 1e9 },
+        { nanoAiu: 2e9, sessionNanoAiu: 5e9 },
+      ],
+    });
+  }
   // A copy: once enabled, the Copilot Chat built in to VS Code writes its own
   // logs into COPILOT_HOME, which must not be the repo's fixture directory.
   const copilotHome = path.join(rootDir, "copilot-home");
@@ -155,7 +182,7 @@ export function createUiFixture(rootDir: string, options: UiFixtureOptions = {})
     },
     // The large and empty-window sessions, the two classic subagent sessions and the
     // subagent tool audit session, the Copilot CLI fixtures and the two savings sessions.
-    listedSessionCount: base.sessionCount + 2 + 3 + Object.keys(COPILOT_CLI_FIXTURE_SESSION_IDS).length + 2,
+    listedSessionCount: base.sessionCount + 2 + 3 + Object.keys(COPILOT_CLI_FIXTURE_SESSION_IDS).length + 2 + (options.betweenTurnsSession ? 1 : 0),
   };
 }
 

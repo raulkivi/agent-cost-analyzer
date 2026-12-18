@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import type {
+  BetweenTurnsSpend,
   CopilotEventLogStatus,
   Session,
   TokenCount,
@@ -50,6 +51,10 @@ export const AGENT_HOST_TURN_COST_UNAVAILABLE_REASON =
   "VS Code's Agent Host recorded no AI Credits for this turn.";
 export const AGENT_HOST_SESSION_COST_UNAVAILABLE_REASON =
   "VS Code's Agent Host recorded no AI Credits for at least one turn of this session, so its total is unknown.";
+// The session's running total exceeds the sum of its turns (owner's
+// decisions, 2026-12-16): the difference is billed, but in no turn.
+export const AGENT_HOST_BETWEEN_TURNS_REASON =
+  "Background subagent runs kept working between turns; the session's running total counts their AI Credits, but no turn does.";
 // Phase 15 step 15.1: neither the catalog payload nor the event log names a
 // local folder (a remote window, or the log wasn't read or has no start).
 export const AGENT_HOST_NO_FOLDER_REASON =
@@ -267,19 +272,65 @@ function isoStart(startedAtMs: number): string | undefined {
   return Number.isFinite(startedAtMs) ? new Date(startedAtMs).toISOString() : undefined;
 }
 
+interface SessionBill {
+  cost: TokenCount;
+  betweenTurnsSpend?: BetweenTurnsSpend;
+}
+
+// The last turn, in rowid order, whose running total is valid (the reader
+// turns a malformed one into null). Not the largest: the store's own
+// closing figure is the last one it wrote.
+// The last turn in rowid order with a valid running total (the reader
+// reads a malformed one as null), as its index and value.
+function lastRunningNanoAiu(rows: readonly AgentHostTurnRow[]): { index: number; running: number } | null {
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const running = rows[i]!.usage?.sessionNanoAiu ?? null;
+    if (running !== null) {
+      return { index: i, running };
+    }
+  }
+  return null;
+}
+
+const ownNanoAiu = (rows: readonly AgentHostTurnRow[]): number => rows.reduce((total, row) => total + (row.usage?.nanoAiu ?? 0), 0);
+
+// The running total R of the last turn k that records one, minus the turns
+// up to and including k, in nanoAiu, when positive: background subagent
+// runs that kept working between turns are in R and in no turn. A running
+// total at or below those turns only lags, so they stand. The turns after
+// k add their own figures to the bill.
+function betweenTurnsNanoAiu(rows: readonly AgentHostTurnRow[]): { bill: number; between: number } | null {
+  const last = lastRunningNanoAiu(rows);
+  if (last === null) {
+    return null;
+  }
+  const between = last.running - ownNanoAiu(rows.slice(0, last.index + 1));
+  return between > 0 ? { bill: ownNanoAiu(rows) + between, between } : null;
+}
+
 // All-or-nothing like the classic path (constraint 6), and unknown rather
-// than 0 when there's nothing to sum, as computeSessionCost does.
-function sessionCost(store: AgentHostSessionStoreContents | null, turns: Turn[]): TokenCount {
+// than 0 when there's nothing to sum, as computeSessionCost does; an unknown
+// turn leaves no amount between turns either.
+function sessionBill(store: AgentHostSessionStoreContents | null, turns: Turn[]): SessionBill {
   if (store === null) {
-    return unavailableTokenCount(AGENT_HOST_SESSION_DB_MISSING_REASON);
+    return { cost: unavailableTokenCount(AGENT_HOST_SESSION_DB_MISSING_REASON) };
   }
   if (turns.length === 0) {
-    return unavailableTokenCount(AGENT_HOST_NO_TURNS_REASON);
+    return { cost: unavailableTokenCount(AGENT_HOST_NO_TURNS_REASON) };
   }
-  return sumTokenCounts(
+  const sum = sumTokenCounts(
     turns.map((built) => built.usage.costAiCredits),
     AGENT_HOST_SESSION_COST_UNAVAILABLE_REASON,
   );
+  const gap = sum.known ? betweenTurnsNanoAiu(store.turns) : null;
+  if (gap === null) {
+    return { cost: sum };
+  }
+  const sessionTotalAiCredits = nanoAiuToAiCredits(gap.bill);
+  return {
+    cost: known(sessionTotalAiCredits),
+    betweenTurnsSpend: { aiCredits: nanoAiuToAiCredits(gap.between), sessionTotalAiCredits, reason: AGENT_HOST_BETWEEN_TURNS_REASON },
+  };
 }
 
 // No providerId: the provider that lists the session stamps its own.
@@ -290,6 +341,7 @@ export function buildAgentHostSession({ catalogRow, store, eventLog }: AgentHost
   const startedAt = isoStart(catalogRow.startedAtMs);
   // The Tools tab stays unset: the log records no tool definitions (owner, 2026-10-29).
   const systemPrompt = eventLog?.status === "read" ? buildAgentHostSystemPrompt(eventLog.events)?.components : undefined;
+  const bill = sessionBill(store, turns);
   return {
     id: catalogRow.id,
     mode: "analyze",
@@ -297,7 +349,8 @@ export function buildAgentHostSession({ catalogRow, store, eventLog }: AgentHost
     model: store?.model ?? lastTurnModel(rows) ?? UNKNOWN_MODEL,
     turns,
     turnCount: turns.length,
-    costAiCredits: sessionCost(store, turns),
+    costAiCredits: bill.cost,
+    ...(bill.betweenTurnsSpend ? { betweenTurnsSpend: bill.betweenTurnsSpend } : {}),
     usageDataAvailable: rows.some(hasUsageRecord),
     copilotHarness: "agent-host",
     ...(eventLog ? { copilotEventLog: eventLogStatus(eventLog) } : {}),

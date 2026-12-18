@@ -3,7 +3,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { InsightFinding, InsightTurnRow } from "@agent-cost-analyzer/domain";
+import { BETWEEN_TURNS_MODEL_ID, type InsightFinding, type InsightTurnRow } from "@agent-cost-analyzer/domain";
 import { COST_FIXTURE_NOW, sampleCostVariance, sampleProjectCost, withUserPrices } from "../../test-support/cost-fixture.js";
 import { ProjectTab } from "./ProjectTab.js";
 
@@ -197,6 +197,21 @@ describe("ProjectTab (plan §11.4, board 3)", () => {
     const section = await screen.findByRole("region", { name: "Reconciliation" });
     const table = within(section).getByRole("table", { name: /Billed minus priced/ });
     expect(within(table).getAllByRole("row").map((row) => row.textContent)).toEqual(["ModelOct 2026", "claude-haiku-5+4.00", "gpt-5.5+10.00"]);
+  });
+
+  // Spend between turns (owner's decisions, 2026-12-16) has no priced figure and is no turn.
+  it("leaves a session's spend between turns out of the reconciliation", async () => {
+    const between: InsightTurnRow = {
+      ...copilotTurn("2026-10-10", 50, 0),
+      key: "vscode:s1:between",
+      model: BETWEEN_TURNS_MODEL_ID,
+      betweenTurns: true,
+      cost: { billed: { known: true, amount: 50, currency: "AI_CREDITS", basis: "billed" }, reported: { known: false, reason: "n/a" }, priced: { known: false, reason: "no tokens" } },
+    };
+    renderTab({ turns: [copilotTurn("2026-10-10", 224, 200), between] });
+    const section = await screen.findByRole("region", { name: "Reconciliation" });
+    const table = within(section).getByRole("table", { name: /Billed minus priced/ });
+    expect(within(table).getAllByRole("row").map((row) => row.textContent)).toEqual(["ModelOct 2026", "gpt-5.5+24.00"]);
   });
 
   it("says when there is nothing to reconcile", async () => {

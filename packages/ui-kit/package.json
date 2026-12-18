@@ -8,6 +8,7 @@
   "exports": {
     "./lib/ai-credits-usd": "./src/lib/ai-credits-usd.ts",
     "./lib/format-ai-credits": "./src/lib/format-ai-credits.ts",
+    "./lib/between-turns-text": "./src/lib/between-turns-text.ts",
     "./lib/cost/cost-format": "./src/lib/cost/cost-format.ts",
     "./ui/Tag": "./src/components/ui/Tag.tsx",
     "./ui/StatTile": "./src/components/ui/StatTile.tsx",

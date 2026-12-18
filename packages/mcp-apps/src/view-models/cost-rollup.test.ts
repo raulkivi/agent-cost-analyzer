@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Raul Kivi
 // SPDX-License-Identifier: MIT
 import { describe, expect, it } from "vitest";
+import { BETWEEN_TURNS_MODEL_ID } from "@agent-cost-analyzer/domain";
 import { toCostRollupViewModel } from "./cost-rollup.js";
 import { costRollup, measures, total } from "./fixtures.js";
 
@@ -118,5 +119,14 @@ describe("toCostRollupViewModel active sessions (plan §4.7)", () => {
     expect(vm.topSessions.map((session) => session.active)).toEqual([true, false, false]);
     expect(vm.topSessions[0]?.activeHint).toBe("Latest turn started in the last 15 minutes; figures may still change");
     expect(vm.topSessions[1]?.activeHint).toBeUndefined();
+  });
+});
+
+// Spend between turns (owner's decisions, 2026-12-16) is on a placeholder model.
+describe("toCostRollupViewModel and spend between turns", () => {
+  it("shows the placeholder model as Between turns", () => {
+    const rollup = costRollup();
+    const byModel = [...rollup.byModel, { ...rollup.byModel[0]!, model: BETWEEN_TURNS_MODEL_ID }];
+    expect(toCostRollupViewModel({ ...rollup, byModel }).byModel.map((row) => row.label)).toContain("Between turns");
   });
 });

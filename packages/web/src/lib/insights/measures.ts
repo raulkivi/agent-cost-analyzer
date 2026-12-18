@@ -3,7 +3,9 @@
 import { bars, columnsOverTime, fromCoverage, type BarsModel, type ColumnsOverTimeModel } from "@agent-cost-analyzer/charts-core";
 import {
   costFigureFor,
+  holdsBetweenTurns,
   isFailedStatus,
+  isTurnRow,
   splitByModel,
   sumCostFigures,
   type CostBasisChoice,
@@ -48,6 +50,20 @@ export function sumWithCoverage<T>(rows: readonly T[], pick: (row: T) => number 
   return { total, known, count: rows.length };
 }
 
+// Spend between turns (owner's decisions, 2026-12-16): an Agent Host
+// session's AI Credits that no turn holds arrive as one flagged row. Money
+// counts it; turn counts, token measures and coverage do not.
+function splitBetweenTurns(rows: readonly InsightTurnRow[]): { turns: InsightTurnRow[]; between: InsightTurnRow[] } {
+  return { turns: rows.filter(isTurnRow), between: rows.filter((row) => !isTurnRow(row)) };
+}
+
+// AI Credits over the turns, with their coverage, plus the spend between turns.
+function aiCreditsCoverage(rows: readonly InsightTurnRow[]): Coverage {
+  const { turns, between } = splitBetweenTurns(rows);
+  const coverage = sumWithCoverage(turns, (turn) => turn.aiCredits);
+  return { ...coverage, total: between.reduce((sum, row) => sum + (row.aiCredits ?? 0), coverage.total) };
+}
+
 export interface InsightKpis {
   sessions: number;
   turns: number;
@@ -83,12 +99,13 @@ export function computeKpis(view: InsightRowsView): InsightKpis {
   for (const finding of securityFindings) {
     securityFindingsBySeverity[finding.severity] += 1;
   }
+  const turns = view.turns.filter(isTurnRow);
   return {
     sessions: view.sessions.length,
-    turns: view.turns.length,
-    aiCredits: sumWithCoverage(view.turns, (turn) => turn.aiCredits),
-    output: sumWithCoverage(view.turns, (turn) => turn.output),
-    cacheHitRatio: cacheHitRatio(view.turns),
+    turns: turns.length,
+    aiCredits: aiCreditsCoverage(view.turns),
+    output: sumWithCoverage(turns, (turn) => turn.output),
+    cacheHitRatio: cacheHitRatio(turns),
     toolCalls: view.toolCalls.length,
     failed,
     knownOutcomes: knownOutcomes.length,
@@ -115,7 +132,7 @@ export function aiCreditsByDay(
 ): ({ date: string } & Coverage)[] {
   const dateOf = new Map(sessions.map((session) => [session.key, session.date]));
   return [...groupBy(turns, (turn) => dateOf.get(turn.sessionKey))]
-    .map(([date, dayTurns]) => ({ date, ...sumWithCoverage(dayTurns, (turn) => turn.aiCredits) }))
+    .map(([date, dayTurns]) => ({ date, ...aiCreditsCoverage(dayTurns) }))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
@@ -143,7 +160,7 @@ export type TokenKind = (typeof TOKEN_KINDS)[number];
 // Each type carries its coverage (how many of the model's turns report it):
 // a type no turn reports is unknown, never 0 (constraint 6).
 export function tokensByModel(turns: readonly InsightTurnRow[]): ({ model: string } & Record<TokenKind, Coverage>)[] {
-  return [...groupBy(turns.flatMap(splitByModel), (turn) => turn.model)]
+  return [...groupBy(turns.filter(isTurnRow).flatMap(splitByModel), (turn) => turn.model)]
     .map(([model, modelTurns]) => ({
       model,
       ...(Object.fromEntries(TOKEN_KINDS.map((kind) => [kind, sumWithCoverage(modelTurns, (turn) => turn[kind])])) as Record<TokenKind, Coverage>),
@@ -205,7 +222,7 @@ export function topSessionsByCredits(
   return sessions
     .map((session) => {
       const sessionTurns = turnsBySession.get(session.key) ?? [];
-      return { session, aiCredits: sumWithCoverage(sessionTurns, (turn) => turn.aiCredits), turns: sessionTurns.length };
+      return { session, aiCredits: aiCreditsCoverage(sessionTurns), turns: sessionTurns.filter(isTurnRow).length };
     })
     .sort((a, b) => b.aiCredits.total - a.aiCredits.total || b.turns - a.turns)
     .slice(0, limit);
@@ -217,13 +234,15 @@ export function topSessionsByCredits(
 const NOT_COMPUTED = { known: false as const, reason: "No cost figures for this turn." };
 const NO_FIGURES: TurnCostFigures = { billed: NOT_COMPUTED, reported: NOT_COMPUTED, priced: NOT_COMPUTED };
 
-export function costTotalFor(turns: readonly InsightTurnRow[], basis: CostBasisChoice): CostTotal {
-  return sumCostFigures(turns.map((turn) => costFigureFor(turn.cost ?? NO_FIGURES, basis)));
+export function costTotalFor(rows: readonly InsightTurnRow[], basis: CostBasisChoice): CostTotal {
+  const { turns, between } = splitBetweenTurns(rows);
+  const figureOf = (row: InsightTurnRow) => costFigureFor(row.cost ?? NO_FIGURES, basis);
+  return sumCostFigures(turns.map(figureOf), between.map(figureOf));
 }
 
 // Each currency in its own unit, never added together: "0.50 AI Credits + $0.70".
 export function formatCostTotal(total: CostTotal): string {
-  if (total.knownTurns === 0) return "—";
+  if (total.knownTurns === 0 && !holdsBetweenTurns(total)) return "—";
   return total.amounts
     .map((amount) => (amount.currency === "AI_CREDITS" ? `${amount.amount.toFixed(2)} AI Credits` : formatUsd(amount.amount)))
     .join(" + ");

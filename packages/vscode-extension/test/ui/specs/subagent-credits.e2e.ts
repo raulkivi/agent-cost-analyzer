@@ -5,11 +5,12 @@
 // the server's subagent fixtures: one with a runSubagent ("Explore", 1.10) and
 // a searchSubagent run (0.00, D8), one whose child log is missing. The status
 // bar total is checked with the other status bar checks, in the launch where
-// Copilot Chat is enabled (copilot-available.e2e.ts).
+// Copilot Chat is enabled (copilot-available.e2e.ts). A third seeded session, an
+// Agent Host one with spend between turns, checks that tooltip's two lines.
 import { browser, expect } from "@wdio/globals";
 import { INTERNAL_COMMAND_IDS } from "../../../src/diagnostics/test-hooks.js";
 import type { SessionNode, SessionsTreeNode } from "../../../src/sidebar/sessions-tree-model.js";
-import { DANGLING_SESSION, SUBAGENT_SESSION } from "../../../scripts/ui-automation/ui-fixture.mts";
+import { BETWEEN_TURNS_SESSION, DANGLING_SESSION, SUBAGENT_SESSION } from "../../../scripts/ui-automation/ui-fixture.mts";
 import { AnalyzerPanel } from "../support/analyzer-panel.js";
 import { wdioVscodeHost as host } from "../support/vscode-host.js";
 
@@ -35,6 +36,26 @@ suite("Classic subagent runs (step 10.19)", () => {
 
     expect(node.description).toBe("5.10");
     expect(node.tooltip.split("\n")).toEqual(expect.arrayContaining(["5.10 AI Credits", "incl. 1.10 AI Credits from 2 subagent runs"]));
+  });
+
+  // An Agent Host session whose background subagent runs kept working between
+  // turns: turns of 1.00 and 2.00 and a running total of 5.00.
+  test("the tooltip of a session with spend between turns names the amount and the reason", async () => {
+    const node = await sessionNode(BETWEEN_TURNS_SESSION.id);
+    const lines = node.tooltip.split("\n");
+
+    expect(node.description).toBe("5.00");
+    expect(lines).toContain("5.00 AI Credits");
+    const at = lines.indexOf("incl. 2.00 AI Credits between turns");
+    expect(at).toBeGreaterThan(-1);
+    expect(lines[at + 1]).toMatch(/^Background subagent runs kept working between turns/);
+  });
+
+  test("a session without spend between turns has neither line", async () => {
+    const node = await sessionNode(SUBAGENT_SESSION.id);
+
+    expect(node.tooltip).not.toContain("between turns");
+    expect(node.tooltip).not.toContain("Background subagent runs");
   });
 
   test("a session with a dangling child ref shows AI Credits unknown and the missing-log reason, never a figure", async () => {

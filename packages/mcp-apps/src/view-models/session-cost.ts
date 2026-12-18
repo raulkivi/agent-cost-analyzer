@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 import type { SessionCost, TriggeredEvent, TurnSeries } from "@agent-cost-analyzer/domain";
 import { formatAiCreditsValue } from "@agent-cost-analyzer/ui-kit/lib/format-ai-credits";
+import { betweenTurnsNote } from "@agent-cost-analyzer/ui-kit/lib/between-turns-text";
 import { formatUsd } from "@agent-cost-analyzer/ui-kit/lib/ai-credits-usd";
 import { UNKNOWN_TEXT, formatDay, formatPercent, formatTokens, measureView, pluralize, valueView } from "./format.js";
 import type { MeasureView } from "./format.js";
@@ -58,6 +59,8 @@ export interface ContextOverheadView {
 
 export interface SessionCostViewModel extends ActiveView {
   activeNote?: string;
+  // Agent Host: the AI Credits the total holds that no turn does; absent when none.
+  betweenTurnsNote?: string;
   sessionId: string;
   title: string;
   model: string;
@@ -171,6 +174,7 @@ export function toSessionCostViewModel(cost: SessionCost, series?: TurnSeries): 
     turnsText: pluralize(cost.turnCount, "turn"),
     ...activeView(cost.active),
     ...(cost.active === true ? { activeNote: ACTIVE_NOTE } : {}),
+    ...(cost.betweenTurns === undefined ? {} : { betweenTurnsNote: betweenTurnsNote(cost.betweenTurns) }),
     tiles: {
       ...(cost.withoutAiCredits === true ? { pricedCost: pricedCostTile(cost) } : {}),
       aiCredits: creditsTile(cost),

@@ -63,7 +63,9 @@ export function unitLabelOf(currency: Currency | null): string {
 
 function bar(point: PointView, currency: Currency | null): ChartBar {
   const base = { period: point.period, label: point.label };
-  if (point.turns === 0) return { ...base, state: "empty", value: null, title: `${point.label}: 0 turns` };
+  // A bucket of no turn can still hold spend between turns, a known amount
+  // (owner's decisions, 2026-12-16): only one with nothing known is idle.
+  if (point.turns === 0 && point.unknown) return { ...base, state: "empty", value: null, title: `${point.label}: 0 turns` };
   const money = currency === null ? undefined : point.cost.find((view) => view.known && view.currency === currency);
   if (money?.amount === null || money === undefined) {
     // Known in another currency only: say which figure is missing.

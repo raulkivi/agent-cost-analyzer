@@ -1273,3 +1273,32 @@ describe("SessionReplayService.replay: Claude Code subagent runs (step CS11)", (
     expect(result.value.coverage.subagentRuns).toEqual({ runs: 1, costAiCredits: { known: true, value: 40 } });
   });
 });
+
+describe("SessionReplayService.replay: spend between turns (owner's decision 10, 2026-12-16)", () => {
+  const REASON = "Background subagent runs kept working between turns.";
+  function withSpend(): Session {
+    const session = copilotSession(FOUR_SONNET);
+    return { ...session, costAiCredits: k(10), betweenTurnsSpend: { aiCredits: 2, sessionTotalAiCredits: 10, reason: REASON } };
+  }
+  const providerWith = (session: Session) => new TraceProvider("vscode", [session], [traceOf("vscode", "vscode-local", FOUR_SONNET)]);
+
+  it("names the amount it leaves out in the coverage, and the measured total stays the turns'", async () => {
+    const result = await serviceOf([providerWith(withSpend())]).replay({ sessionId: "s-1", model: "gpt-6.1-sol" });
+    if (result.status !== "ok") throw new Error(result.status);
+    expect(result.value.coverage.betweenTurns).toEqual({ aiCredits: 2, reason: REASON });
+    expect(result.value.totals.measured).toEqual({ value: 8, knownTurns: 4, turns: 4 });
+    expect(sessionReplaySchema.safeParse(result.value).success).toBe(true);
+  });
+
+  it("carries the amount into a comparison", async () => {
+    const result = await serviceOf([providerWith(withSpend())]).compare({ sessionId: "s-1", models: ["gpt-6.1-sol"] });
+    if (result.status !== "ok") throw new Error(result.status);
+    expect(result.value.betweenTurns).toEqual({ aiCredits: 2, reason: REASON });
+  });
+
+  it("is absent for a session without spend between turns", async () => {
+    const result = await serviceOf([providerWith(copilotSession(FOUR_SONNET))]).replay({ sessionId: "s-1", model: "gpt-6.1-sol" });
+    if (result.status !== "ok") throw new Error(result.status);
+    expect(result.value.coverage.betweenTurns).toBeUndefined();
+  });
+});

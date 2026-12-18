@@ -26,7 +26,7 @@ export class PriceChangeFindingDetector implements FindingDetector {
   detect(input: DetectorInput): InsightFinding[] {
     if (input.pricing === "today") return [];
     const turns: ObservedTurn[] = input.rows.turns.flatMap(splitByModel).flatMap((row) =>
-      row.date !== undefined && row.cost !== undefined ? [{ date: row.date, model: row.model, channel: row.channel, sessionKey: row.sessionKey, cost: row.cost }] : [],
+      row.date !== undefined && row.cost !== undefined ? [{ date: row.date, model: row.model, channel: row.channel, sessionKey: row.sessionKey, cost: row.cost, ...(row.betweenTurns ? { betweenTurns: true } : {}) }] : [],
     );
     return this.detector.observed(turns).map((change) => {
       const first = change.weeks[0]!;

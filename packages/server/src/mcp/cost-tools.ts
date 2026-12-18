@@ -5,6 +5,7 @@ import type { McpServer, CallToolResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import {
   ACTIVE_SESSION_WINDOW_MINUTES,
+  BETWEEN_TURNS_MODEL_ID,
   costComparisonSchema,
   costRollupSchema,
   costSeriesSchema,
@@ -62,13 +63,17 @@ function withSentence(result: CallToolResult, sentence: string | undefined): Cal
   return sentence ? { ...result, content: [...result.content, { type: "text", text: sentence }] } : result;
 }
 
+// Owner's decisions, 2026-12-16: an Agent Host session's bill can hold AI
+// Credits no turn does.
+const SESSION_BETWEEN_TURNS_TEXT = `\`betweenTurns\` (AI Credits that background subagent runs spent between turns of a VS Code Agent Host session: in the totals and cost, never in knownTurns, turns or topTurns; by model they show as "${BETWEEN_TURNS_MODEL_ID}").`;
+
 export function registerCostTools(server: McpServer, deps: McpToolDeps, guarded: Guard): void {
   server.registerTool(
     "get_session_cost",
     {
       title: "Get session cost",
       description:
-        "Explains what one session cost and why: token totals (uncached input, cache write, cache read, reasoning, output) and AI Credits, each with turn coverage; cache hit ratio; spend per model; the most expensive turns; cost-relevant events (compaction, cache expiry, model switch, ...); and context overhead (system-prompt parts, tools defined but never used); the session's repository and project; " + subagentToolTexts(deps.identity.readsClaudeCode === true).session + " null means unknown, never zero — see unavailableReasons. " +
+        "Explains what one session cost and why: token totals (uncached input, cache write, cache read, reasoning, output) and AI Credits, each with turn coverage; cache hit ratio; spend per model; the most expensive turns; cost-relevant events (compaction, cache expiry, model switch, ...); and context overhead (system-prompt parts, tools defined but never used); the session's repository and project; " + subagentToolTexts(deps.identity.readsClaudeCode === true).session + " " + SESSION_BETWEEN_TURNS_TEXT + " null means unknown, never zero — see unavailableReasons. " +
         ACTIVE_TEXT +
         " " +
         COST_BASIS_TEXT,
@@ -92,7 +97,7 @@ export function registerCostTools(server: McpServer, deps: McpToolDeps, guarded:
     {
       title: "Get cross-session cost rollup",
       description:
-        "Answers \"what is driving my spend?\" across every available provider (or one, with `provider`) in a date window, optionally for one repository or project: token and AI Credits totals with coverage, per-basis cost totals, cache hit ratio, spend by provider, model, day, repository, project, vendor and channel, the most expensive sessions, and `reconciliation` (Copilot's billed AI Credits against the price book, per model and month: a steady gap means the price book is out of date). Follow up with get_session_cost on a top session. The same data the web Dashboard shows. " +
+        "Answers \"what is driving my spend?\" across every available provider (or one, with `provider`) in a date window, optionally for one repository or project: token and AI Credits totals with coverage, per-basis cost totals, cache hit ratio, spend by provider, model, day, repository, project, vendor and channel, the most expensive sessions, and `reconciliation` (Copilot's billed AI Credits against the price book, per model and month: a steady gap means the price book is out of date), and `betweenTurns` (AI Credits that background subagent runs spent between turns of VS Code Agent Host sessions: in every money total, never in turnCount or turn coverage). Follow up with get_session_cost on a top session. The same data the web Dashboard shows. " +
         ACTIVE_TEXT +
         " " +
         COST_BASIS_TEXT,
@@ -127,7 +132,7 @@ export function registerCostTools(server: McpServer, deps: McpToolDeps, guarded:
 // with the cost analyses (the standalone server; the extension's server
 // gets them with step 15.13's toolGroups).
 const SERIES_TEXT =
-  "Returns totals per basis with coverage (knownTurns of turns), one point per bucket in the range (UTC; a bucket with turns but nothing known has usd null and no amounts: a gap, never 0) with a running total, a breakdown by vendor then model, and the documented price changes in the range for the models priced (priceChanges). Turns are bucketed by their own date; sessions are selected by their start. Local repositories are named by folder only.";
+  "Returns totals per basis with coverage (knownTurns of turns), one point per bucket in the range (UTC; a bucket with turns but nothing known has usd null and no amounts: a gap, never 0) with a running total, a breakdown by vendor then model, and the documented price changes in the range for the models priced (priceChanges). Every turn dated in the range counts, whatever the start date of its session; `limit` takes the most recent sessions per provider that started by the last day. Local repositories are named by folder only.";
 
 function seriesArgs(deps: McpToolDeps) {
   return {
@@ -256,6 +261,7 @@ export function registerCostAnalysisTools(
         "Answers \"costs went up 30%: was it a price change, more work, or a different model?\" for one repository (key from list_repositories) or project (id from list_projects) between period A and period B. " +
         "On the priced basis, as of use (tokens × the price version in force when each turn ran), per currency: the usage effect (more or fewer tokens at A's average price), the price effect (B's tokens × the change in unit price) and the mix effect (work moved between models), which add up exactly to the change; " +
         "per model and token type (uncached input, cache read, cache write, output) with unit prices and the price versions behind them; turns without a priced figure counted as notExplained with reasons, never 0; and the documented price changes between the periods. " +
+        "Each period holds every turn dated in it, whatever the start date of its session; `limit` takes the most recent sessions per provider that started by the later period's last day. " +
         "Follow up with get_price_changes for the models with the largest price effect. Local repositories are named by folder only. Currencies stay apart unless currency is \"usd\" (1 AI Credit = $0.01).",
       inputSchema: z.object({
         groupBy: z.enum(["repository", "project"]).describe("Explain a repository's or a project's change."),
