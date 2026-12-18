@@ -48,7 +48,7 @@ describe("openai-api price book data", () => {
       expect(version.sourceIds.length, version.id).toBeGreaterThan(0);
       for (const id of version.sourceIds) {
         expect(id, version.id).toMatch(/^openai-api-/);
-        expect(byId.get(id)?.url, `${version.id} -> ${id}`).toMatch(/^https:\/\/(developers|platform)\.openai\.com\//);
+        expect(byId.get(id)?.url, `${version.id} -> ${id}`).toMatch(/^https:\/\/((developers|platform)\.)?openai\.com\//);
         expect(byId.get(id)?.checkedAt, `${version.id} -> ${id}`).toBe(pastStateSourceIds.has(id) ? "2026-11-06" : "2026-12-18");
         expect(byId.get(id)?.quote, `${version.id} -> ${id}`).toBeTruthy();
       }
@@ -158,17 +158,44 @@ describe("openai-api price book data", () => {
     }
   });
 
-  it("prices GPT-6.3 Astra, GPT-6.2 Astra and GPT-6.2 Sol from 2026-12-18, the first date an OpenAI source gives their price", () => {
+  it("prices GPT-6.3 Astra, GPT-6.2 Astra and GPT-6.2 Sol from their release dates, which the launch posts' prices cover", () => {
     const expected = {
-      "gpt-6.3-astra": [8, 0.4, 10, 20, 40, 16, 0.8, 20, 40, 60],
-      "gpt-6.2-astra": [8, 0.4, 10, 20, 40, 16, 0.8, 20, 40, 60],
-      "gpt-6.2-sol": [2, 0.1, 2.5, 5, 10, 4, 0.2, 5, 10, 15],
+      "gpt-6.3-astra": ["2026-12-11", [8, 0.4, 10, 20, 40, 16, 0.8, 20, 40, 60]],
+      "gpt-6.2-astra": ["2026-11-17", [8, 0.4, 10, 20, 40, 16, 0.8, 20, 40, 60]],
+      "gpt-6.2-sol": ["2026-11-17", [2, 0.1, 2.5, 5, 10, 4, 0.2, 5, 10, 15]],
     } as const;
-    for (const [modelId, [input, cached, write, extended, output, longInput, longCached, longWrite, longExtended, longOutput]] of Object.entries(expected)) {
-      expect(lookupAt(modelId, "2026-12-18T00:00:00Z").tiers, modelId).toEqual([
+    for (const [modelId, [released, [input, cached, write, extended, output, longInput, longCached, longWrite, longExtended, longOutput]]] of Object.entries(expected)) {
+      const tiers = [
         { maxInputTokens: 272000, inputUsdPerM: input, cachedInputUsdPerM: cached, cacheWriteUsdPerM: write, extendedCacheWriteUsdPerM: extended, outputUsdPerM: output },
         { inputUsdPerM: longInput, cachedInputUsdPerM: longCached, cacheWriteUsdPerM: longWrite, extendedCacheWriteUsdPerM: longExtended, outputUsdPerM: longOutput },
-      ]);
+      ];
+      expect(lookupAt(modelId, `${released}T00:00:00Z`).id, modelId).toBe(`openai-api:${modelId}:${released}`);
+      expect(lookupAt(modelId, `${released}T00:00:00Z`).tiers, modelId).toEqual(tiers);
+      expect(lookupAt(modelId, "2026-12-17T12:00:00Z").tiers, modelId).toEqual(tiers);
+      expect(lookupAt(modelId, "2026-12-18T00:00:00Z").tiers, modelId).toEqual(tiers);
+      const before = new Date(Date.parse(`${released}T00:00:00Z`) - 1).toISOString();
+      expect(book.priceFor("openai-api", modelId, before).known, modelId).toBe(false);
+      const sourceUrls = lookupAt(modelId, `${released}T00:00:00Z`).sourceIds.map((id) => sources.find((cited) => cited.id === id)?.url);
+      expect(sourceUrls, modelId).toContain(`https://openai.com/index/${modelId === "gpt-6.3-astra" ? "introducing-gpt-6-3-astra" : "introducing-gpt-6-2-astra-sol"}/`);
+    }
+  });
+
+  it("lists the -pro models with cached input priced at the full input price, as the pricing page shows no cached price", () => {
+    const expected = {
+      "gpt-5.5-pro": [30, 180, 60, 270],
+      "gpt-5.4-pro": [30, 180, 60, 270],
+      "gpt-5.2-pro": [21, 168],
+    } as const;
+    for (const [modelId, [input, output, longInput, longOutput]] of Object.entries(expected as Record<string, readonly number[]>)) {
+      const version = lookupAt(modelId, "2026-12-18T00:00:00Z");
+      expect(version.tiers[0], modelId).toMatchObject({ inputUsdPerM: input, cachedInputUsdPerM: input, cacheWriteUsdPerM: null, outputUsdPerM: output });
+      if (longInput !== undefined) {
+        expect(version.tiers[1], modelId).toMatchObject({ inputUsdPerM: longInput, cachedInputUsdPerM: longInput, cacheWriteUsdPerM: null, outputUsdPerM: longOutput });
+      } else {
+        expect(version.tiers, modelId).toHaveLength(1);
+      }
+      expect(version.note, modelId).toMatch(/no cached-input price is published/);
+      expect(version.note, modelId).toMatch(/full input price is assumed/);
       expect(book.priceFor("openai-api", modelId, "2026-12-17T23:59:59Z").known, modelId).toBe(false);
     }
   });

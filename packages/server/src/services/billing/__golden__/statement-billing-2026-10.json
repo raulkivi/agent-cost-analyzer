@@ -120,7 +120,7 @@
     },
     "provenance": {
       "appVersion": "0.0.0-test",
-      "priceBookHash": "21a5f36c531b",
+      "priceBookHash": "018f824253bd",
       "projectsFileHash": "b1e3876edce6",
       "priceVersionIds": [
         "openai-api:gpt-6.1-sol:2026-10-20"
