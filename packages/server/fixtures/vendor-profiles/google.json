@@ -267,14 +267,14 @@
       "title": "Google Cloud: Zero data retention (durable data caching)",
       "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention",
       "quote": "Implicit caching uses two storage tiers",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "google-zdr-eviction",
       "title": "Google Cloud: Zero data retention (durable cache deletion)",
       "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention",
       "quote": "It's deleted no later than 24 hours after it's written, and is often evicted sooner.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     }
   ]
 }

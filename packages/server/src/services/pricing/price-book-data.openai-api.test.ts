@@ -22,20 +22,34 @@ function lookupAt(modelId: string, at: string) {
   return lookup.version;
 }
 
+// Quotes of pricing rows, promo sentences and notice sentences that the
+// pages no longer show; they record the page as checked on 2026-11-06.
+const pastStateSourceIds = new Set([
+  "openai-api-pricing-gpt-5",
+  "openai-api-pricing-gpt-5-mini",
+  "openai-api-pricing-gpt-5-nano",
+  "openai-api-pricing-o3",
+  "openai-api-pricing-gpt-5-6-sol-promo-row",
+  "openai-api-pricing-gpt-5-6-sol-promo",
+  "openai-api-deprecations-2026-10-01",
+  "openai-api-deprecations-2026-06-11",
+  "openai-api-deprecations-2026-10-14",
+]);
+
 describe("openai-api price book data", () => {
   it("loads through BundledPriceBookSource as its own channel", () => {
     expect(book.list({}).channels).toContain("openai-api");
     expect(versions.length).toBeGreaterThan(0);
   });
 
-  it("cites only openai-api- sources, each an OpenAI page with a quote checked on 2026-11-06", () => {
+  it("cites only openai-api- sources, each an OpenAI page with a quote checked on 2026-12-18 (2026-11-06 where the page no longer shows it)", () => {
     const byId = new Map(sources.map((cited) => [cited.id, cited]));
     for (const version of versions) {
       expect(version.sourceIds.length, version.id).toBeGreaterThan(0);
       for (const id of version.sourceIds) {
         expect(id, version.id).toMatch(/^openai-api-/);
         expect(byId.get(id)?.url, `${version.id} -> ${id}`).toMatch(/^https:\/\/(developers|platform)\.openai\.com\//);
-        expect(byId.get(id)?.checkedAt, `${version.id} -> ${id}`).toBe("2026-11-06");
+        expect(byId.get(id)?.checkedAt, `${version.id} -> ${id}`).toBe(pastStateSourceIds.has(id) ? "2026-11-06" : "2026-12-18");
         expect(byId.get(id)?.quote, `${version.id} -> ${id}`).toBeTruthy();
       }
     }
@@ -97,12 +111,19 @@ describe("openai-api price book data", () => {
     });
   });
 
-  it("prices GPT-5.6 Sol as a promotion ending 2026-11-30, with no price after it", () => {
+  it("prices GPT-5.6 Sol as a promotion ending 2026-11-30, then at the list price the pricing page shows", () => {
     const version = lookupAt("gpt-5.6-sol", "2026-11-06T00:00:00Z");
     expect(version.kind).toBe("promo");
     expect(version.promoEndsAt).toBe("2026-11-30");
     expect(version.tiers[0]).toMatchObject({ inputUsdPerM: 4, cachedInputUsdPerM: 0.4, cacheWriteUsdPerM: 5, outputUsdPerM: 20 });
-    expect(book.priceFor("openai-api", "gpt-5.6-sol", "2026-12-01T00:00:00Z").known).toBe(false);
+    expect(lookupAt("gpt-5.6-sol", "2026-11-30T23:59:59Z").id).toBe(version.id);
+    const list = lookupAt("gpt-5.6-sol", "2026-12-01T00:00:00Z");
+    expect(list).toMatchObject({ id: "openai-api:gpt-5.6-sol:2026-12-01", kind: "list" });
+    expect(list.effectiveTo).toBeUndefined();
+    expect(list.tiers).toEqual([
+      { maxInputTokens: 272000, inputUsdPerM: 5, cachedInputUsdPerM: 0.5, cacheWriteUsdPerM: 6.25, extendedCacheWriteUsdPerM: 12.5, outputUsdPerM: 30 },
+      { inputUsdPerM: 10, cachedInputUsdPerM: 1, cacheWriteUsdPerM: 12.5, extendedCacheWriteUsdPerM: 25, outputUsdPerM: 45 },
+    ]);
   });
 
   it("charges no cache write on models before GPT-5.6", () => {
@@ -135,5 +156,51 @@ describe("openai-api price book data", () => {
       expect(lookupAt(modelId, "2026-11-06T00:00:00Z").tiers[0]).toMatchObject({ extendedCacheWriteUsdPerM: input * 2.5 });
       expect(book.priceFor("openai-api", modelId, "2026-09-30T23:59:59Z").known).toBe(false);
     }
+  });
+
+  it("prices GPT-6.3 Astra, GPT-6.2 Astra and GPT-6.2 Sol from 2026-12-18, the first date an OpenAI source gives their price", () => {
+    const expected = {
+      "gpt-6.3-astra": [8, 0.4, 10, 20, 40, 16, 0.8, 20, 40, 60],
+      "gpt-6.2-astra": [8, 0.4, 10, 20, 40, 16, 0.8, 20, 40, 60],
+      "gpt-6.2-sol": [2, 0.1, 2.5, 5, 10, 4, 0.2, 5, 10, 15],
+    } as const;
+    for (const [modelId, [input, cached, write, extended, output, longInput, longCached, longWrite, longExtended, longOutput]] of Object.entries(expected)) {
+      expect(lookupAt(modelId, "2026-12-18T00:00:00Z").tiers, modelId).toEqual([
+        { maxInputTokens: 272000, inputUsdPerM: input, cachedInputUsdPerM: cached, cacheWriteUsdPerM: write, extendedCacheWriteUsdPerM: extended, outputUsdPerM: output },
+        { inputUsdPerM: longInput, cachedInputUsdPerM: longCached, cacheWriteUsdPerM: longWrite, extendedCacheWriteUsdPerM: longExtended, outputUsdPerM: longOutput },
+      ]);
+      expect(book.priceFor("openai-api", modelId, "2026-12-17T23:59:59Z").known, modelId).toBe(false);
+    }
+  });
+
+  it("ends each deprecated model on the shutdown date in the deprecations page's table row, which the version cites", () => {
+    const shutdowns: Record<string, string[]> = {
+      "2026-12-11": ["gpt-5", "gpt-5-mini", "gpt-5-nano", "o3"],
+      "2027-01-14": ["gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini"],
+      "2027-04-01": ["gpt-5.1", "gpt-5.3-codex", "gpt-5.4-nano"],
+    };
+    const text = { "2026-12-11": "Dec 11, 2026", "2027-01-14": "Jan 14, 2027", "2027-04-01": "Apr 1, 2027" } as const;
+    for (const [effectiveTo, modelIds] of Object.entries(shutdowns)) {
+      for (const modelId of modelIds) {
+        const ended = versions.find((version) => version.modelId === modelId);
+        expect(ended?.effectiveTo, modelId).toBe(effectiveTo);
+        const rows = ended?.sourceIds
+          .map((id) => sources.find((candidate) => candidate.id === id))
+          .filter((cited) => cited?.url === "https://developers.openai.com/api/docs/deprecations" && cited.checkedAt === "2026-12-18");
+        expect(rows?.length, modelId).toBe(1);
+        expect(rows?.[0]?.quote, modelId).toContain(`**${text[effectiveTo as keyof typeof text]}**`);
+        expect(rows?.[0]?.quote, modelId).toContain(`\`${modelId}\``);
+        expect(book.priceFor("openai-api", modelId, `${effectiveTo}T00:00:00Z`).known, modelId).toBe(false);
+        const before = new Date(Date.parse(`${effectiveTo}T00:00:00Z`) - 1000).toISOString();
+        expect(book.priceFor("openai-api", modelId, before).known, modelId).toBe(true);
+      }
+    }
+  });
+
+  it("cites the short/long context sentence as the pricing page words it today", () => {
+    const cited = sources.find((candidate) => candidate.id === "openai-api-pricing-context-length");
+    expect(cited?.quote).toBe(
+      "For models and service tiers with Long rates, use Short for requests with up to 272,000 input tokens, including cached input. Above 272,000 input tokens, Long rates apply to all input and output tokens in that request.",
+    );
   });
 });

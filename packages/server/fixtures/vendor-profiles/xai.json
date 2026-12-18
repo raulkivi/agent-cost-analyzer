@@ -131,7 +131,7 @@
       "title": "GitHub Docs: Hosting of models for GitHub Copilot (xAI models)",
       "url": "https://docs.github.com/en/copilot/reference/ai-models/model-hosting",
       "quote": "These models are hosted on xAI. xAI operates these models in GitHub Copilot under a zero data retention API policy.",
-      "checkedAt": "2026-11-05"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "xai-caching-automatic",
@@ -152,7 +152,7 @@
       "title": "xAI: Prompt caching, how it works",
       "url": "https://docs.x.ai/developers/advanced-api-usage/prompt-caching/how-it-works",
       "quote": "Prompt caching is not 100% guaranteed. Cache entries can be evicted due to memory pressure, and requests may be routed to different servers.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "xai-caching-eviction",
@@ -166,14 +166,14 @@
       "title": "xAI: Prompt caching, best practices (cacheable prefix)",
       "url": "https://docs.x.ai/developers/advanced-api-usage/prompt-caching/best-practices",
       "quote": "The cacheable prefix includes all messages up to and including tool call results.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "xai-caching-front-load",
       "title": "xAI: Prompt caching, best practices (prompt structure)",
       "url": "https://docs.x.ai/developers/advanced-api-usage/prompt-caching/best-practices",
       "quote": "**Front-load static content** — Place system prompts, few-shot examples, and reference documents at the beginning where they form a stable prefix.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     },
     {
       "id": "xai-caching-earlier-messages",
@@ -222,7 +222,7 @@
       "title": "xAI: Prompt caching, usage and pricing",
       "url": "https://docs.x.ai/developers/advanced-api-usage/prompt-caching/usage-and-pricing",
       "quote": "Long context pricing applies when total prompt tokens (including cached tokens) exceed the model's long context threshold. Both cached and non-cached tokens use their respective long-context rates in this case.",
-      "checkedAt": "2026-11-04"
+      "checkedAt": "2026-12-18"
     }
   ]
 }
