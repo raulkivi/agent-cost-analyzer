@@ -1,6 +1,6 @@
 # Agent Cost Analyzer
 
-**Last changed:** 2026-12-15 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-19 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 [![Works with GitHub Copilot Chat](https://img.shields.io/badge/works_with-GitHub_Copilot_Chat-informational)](docs/UserGuide.md#choosing-a-log-provider)
 [![Works with Claude Code](https://img.shields.io/badge/works_with-Claude_Code-informational)](docs/UserGuide.md#choosing-a-log-provider)
@@ -59,7 +59,7 @@ Both run locally and are read-only. Nothing leaves your machine.
 1. Install **AI Credits Analyzer** from the
    [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=raulkivi.ai-credits-analyzer),
    or from [Open VSX](https://open-vsx.org/extension/raulkivi/ai-credits-analyzer)
-   for VSCodium and similar editors. It needs VS Code 1.150 or later and
+   for VSCodium and similar editors. It needs VS Code 1.151 or later and
    GitHub Copilot Chat.
 2. Turn on Copilot Chat's debug file logging, so Copilot Chat records token
    and AI Credits data. The extension's **Setup** view has a **Fix** button
