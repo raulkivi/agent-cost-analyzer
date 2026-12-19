@@ -48,7 +48,7 @@ export function CompareRows({ vm, focusOnMount, onOpen }: { vm: ReplayCompareVie
           <span>{vm.measuredModel === undefined ? "from the log" : `${vm.measuredModel} · from the log`}</span>
         </div>
         <span className="rp-track" aria-hidden="true">
-          {measuredWidth !== undefined && <span className="rp-bar rp-bar--measured" data-bar="measured" style={{ width: measuredWidth }} />}
+          {measuredWidth !== undefined && <span className="rp-bar rp-bar--measured" data-bar="measured" data-series="measured" style={{ width: measuredWidth }} />}
         </span>
         <div className="rp-figure">
           <b className={vm.measured.known ? undefined : "view-unknown"}>{vm.measured.text}</b>
@@ -65,7 +65,7 @@ export function CompareRows({ vm, focusOnMount, onOpen }: { vm: ReplayCompareVie
               <span>{vendorLine(entry)}</span>
             </div>
             <span className="rp-track" aria-hidden="true">
-              {width !== undefined && <span className={entry.partial ? "rp-bar rp-bar--simulated rp-bar--floor" : "rp-bar rp-bar--simulated"} data-bar="simulated" {...(entry.partial ? { "data-floor": "" } : {})} style={{ width }} />}
+              {width !== undefined && <span className={entry.partial ? "rp-bar rp-bar--simulated rp-bar--floor" : "rp-bar rp-bar--simulated"} data-bar="simulated" data-series="simulated" {...(entry.partial ? { "data-floor": "" } : {})} style={{ width }} />}
             </span>
             <div className="rp-figure">
               <b className={entry.total.known ? undefined : "view-unknown"}>

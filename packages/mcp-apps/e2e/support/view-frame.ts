@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MIT
 import type { Frame, FrameLocator, Locator, Page } from "@playwright/test";
 import { axeViolations } from "../../../web/e2e/support/axe.js";
+import { judgeProbe, type Probe } from "../../../vscode-extension/scripts/ui-check/judge.mts";
+import { PROBE_SCRIPT } from "../../../vscode-extension/scripts/ui-check/probe.mts";
 
 // Page objects for one view in the fake host's iframe (step 10.17 G5), so
 // specs read as the checklists do and hold no selectors. ViewFrame is the
@@ -167,6 +169,18 @@ export class ViewFrame {
       document.documentElement.style.backgroundColor = "var(--color-background-primary, Canvas)";
     });
     return axeViolations(frame);
+  }
+
+  // Text contrast, fit and chart marks, judged as the extension's UI check
+  // judges a webview (scripts/ui-check): the same probe and judge the real-Copilot
+  // gate runs on these views. The host's ground is painted first, as for axe.
+  async probeFindings(): Promise<{ texts: number; marks: number; findings: string[] }> {
+    const frame = await this.frame();
+    await frame.evaluate(() => {
+      document.documentElement.style.backgroundColor = "var(--color-background-primary, Canvas)";
+    });
+    const probe = (await frame.evaluate(`${PROBE_SCRIPT}`)) as Probe;
+    return { texts: probe.texts.length, marks: probe.marks?.length ?? 0, findings: judgeProbe(probe) };
   }
 
   private async frame(): Promise<Frame> {

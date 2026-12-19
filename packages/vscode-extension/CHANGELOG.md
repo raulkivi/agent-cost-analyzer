@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Learn mode's vendor assumptions now state four documented behaviors the simulation doesn't model, with their sources: OpenAI's top-level instructions and `configuration_update` effort changes on newer GPT models, Anthropic's thinking-block preservation per model, and Claude Code rebuilding the project context (CLAUDE.md, memory) after compaction. Scenario 3 notes the Claude Code difference. The Anthropic effort assumption now names the models Anthropic lists. No simulated figure changes.
 
 ### Fixed
+- Session cost in chat: the "Context overhead" bar now tells its parts apart by pattern as well as color, and every part reaches 3:1 contrast on the page in light and dark themes.
 - The "Replay on" and Compare models "Add model" pickers follow the selected prices. If switching prices retires the chosen model, the picker returns to Off with a note naming the model, channel and date.
 - Past sessions on models GitHub removed from Copilot (Claude Fable 5, Claude Opus 5, Gemini 3.8 Flash, Gemini 4 Argon, Grok 4.6 and others) are no longer "not replayable".
 - Detail sessions of VS Code Copilot Chat now stay in the session cache: the cache weighs a session by the memory it holds rather than by the size of its log files, so opening a session again no longer rebuilds it.

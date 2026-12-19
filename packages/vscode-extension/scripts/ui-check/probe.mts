@@ -55,8 +55,12 @@ export const PROBE_SCRIPT = `(() => {
   // Chart marks (chart-marks.ts): svg shapes and html bars that carry data,
   // found by the series attributes the chart components set, plus the legend
   // swatches. Gridlines, bands, crosshairs and transparent hit areas are not
-  // data and are not marks.
-  const SERIES_ATTRS = ["data-line", "data-status", "data-segment", "data-bar", "data-step"];
+  // data and are not marks. [data-bar] is deliberately not here: the chart
+  // core's renderers set it to the bar's key (a day, a week, a turn), so the
+  // bars of one series would each read as a series of their own. The
+  // attributes below name a series: a line, a status or segment of a stack,
+  // a waterfall step, or data-series where a bar's own attribute is its key.
+  const SERIES_ATTRS = ["data-series", "data-line", "data-status", "data-segment", "data-step"];
   const seriesOf = (el) => {
     for (const name of SERIES_ATTRS) {
       const owner = el.closest("[" + name + "]");
@@ -89,7 +93,8 @@ export const PROBE_SCRIPT = `(() => {
     if (/(grid|baseline|band|crosshair|axis|link|marker-line)/.test(cls)) continue;
     const svg = el.closest("svg");
     const style = getComputedStyle(el);
-    const series = seriesOf(el);
+    // A drawn bar is data whether or not it names a series.
+    const series = seriesOf(el) !== "" || !!el.closest("[data-bar]");
     const isChart = svg.classList.contains("chart-svg") || svg.classList.contains("waterfall") || svg.getAttribute("role") === "img" && svg.hasAttribute("aria-label");
     if (!isChart) continue;
     const labelled = el.hasAttribute("data-step") || !!svg.querySelector("[data-direct-label]");
@@ -131,7 +136,7 @@ export const PROBE_SCRIPT = `(() => {
   // Html bars. A bar alone in its row (a replay bar, one segment of a row) is
   // named by the row's label; segments stacked in a row only by the legend.
   for (const el of document.body.querySelectorAll("[data-segment], [data-bar]")) {
-    if (!shown(el)) continue;
+    if (el instanceof SVGElement || !shown(el)) continue;
     const row = el.closest(".hbar-row, [data-row]");
     const alone = !!row && row.querySelectorAll("[data-segment], [data-bar]").length === 1;
     const image = getComputedStyle(el).backgroundImage;

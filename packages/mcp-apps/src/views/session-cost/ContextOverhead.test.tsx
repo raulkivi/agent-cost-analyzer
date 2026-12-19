@@ -25,7 +25,7 @@ const overheadOf = (components: { label: string; value: number }[]): ContextOver
 const segmentBackgrounds = (overhead: ContextOverheadView): string[] => {
   const { container } = render(<ContextOverhead overhead={overhead} />);
   const spans = Array.from(container.querySelectorAll<HTMLSpanElement>(".view-stack > span"));
-  return spans.map((span) => span.style.background);
+  return spans.map((span) => span.style.backgroundColor);
 };
 
 describe("ContextOverhead colours", () => {
@@ -79,9 +79,9 @@ describe("ContextOverhead unknown component", () => {
 
   it("still colors the known segments from the same shades, the marker none", () => {
     const all = spans(withUnknownTools);
-    expect(all[0]!.style.background).toBe("var(--color-accent)");
-    expect(all[1]!.style.background).toBe("var(--color-accent-fill-active)");
-    expect(all[2]!.style.background).toBe("");
+    expect(all[0]!.style.backgroundColor).toBe("var(--color-accent)");
+    expect(all[1]!.style.backgroundColor).toBe("var(--color-accent-fill-active)");
+    expect(all[2]!.style.backgroundColor).toBe("");
   });
 
   it("says in the chart's name how many components are unknown, and keeps the legend's Unknown", () => {

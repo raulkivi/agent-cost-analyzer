@@ -1,6 +1,6 @@
 # MCP App views in a fake host
 
-**Last changed:** 2026-12-09 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-19 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Step 10.17 task G5 ([release-ui-gate.md](../../../docs/plans/release-ui-gate.md), decision D3): Playwright runs the built `dist/views.html` in a fake MCP Apps host, against the real MCP server over stdio, in place of the Claude Desktop hand checks (A16 §2, A24 §2). It proves the views against the protocol and Claude's recorded theme sets, not Claude Desktop's own chrome (risk R4).
 
@@ -29,6 +29,7 @@ Every spec runs in Claude light and Claude dark (`inEachClaudeSet`), with axe in
 
 | Row | Spec |
 |---|---|
+| 1.8 charts, on the chat views: the extension's UI-check probe and judge (`scripts/ui-check`) over U1 (also with a system-prompt split), U2, U3, U4, U9, U10 and U11 in the four VS Code themes: every mark 3:1 on its ground, neighboring series told apart; plus the probe's reading of series on hand-written charts | `specs/chart-marks.spec.ts` |
 | A24 2.1 U9 repository: title, four basis tiles, chart, no top sessions, no vendor table, footer | `specs/u9-repository.spec.ts` |
 | A24 2.2 U9 project: Project cost kicker, vendor then model, tokens by type, top sessions | `specs/u9-project.spec.ts` |
 | A24 2.3 two currencies: U9 tile lines and the Currency control (AI Credits \| USD, AI Credits selected, chart unit switches); U10 cells and Together; U11 headings and the single Not explained tile | `specs/u9-project.spec.ts`, `specs/u10-project-chain.spec.ts`, `specs/u11-cost-change.spec.ts` |
