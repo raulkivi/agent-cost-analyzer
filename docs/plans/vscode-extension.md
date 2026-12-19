@@ -1,6 +1,6 @@
 # VS Code extension: implementation and deployment plan
 
-**Last changed:** 2026-12-18 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
+**Last changed:** 2026-12-19 · **Source:** https://github.com/raulkivi/agent-cost-analyzer
 
 Status: **code and docs complete (Phase 10, #57-#80); 0.1.0 released
 (`ext-v0.1.0`, 2026-11-03).** Some VS Code manual checks stay open, see
@@ -218,8 +218,9 @@ flowchart LR
   and Node version for `node:sqlite` (R1) and one VS Code API level for
   MCP registration (D7). The trade-off is that users on an older VS Code
   keep the last extension version that was compatible with their editor.
-  The Marketplace handles this automatically. Current: `^1.150.0`
-  (stable 1.150.0, 2026-12-15; `@types/vscode` 1.150.0).
+  The Marketplace handles this automatically. Current: `^1.151.0`
+  (stable 1.151.1, 2026-12-19; `@types/vscode` stays 1.150.0, the newest
+  typings published).
 - **D10: Native sidebar for navigation, editor panel for analysis**
   (decided 2026-10-24). The extension adds an Activity Bar icon whose view
   container holds native TreeViews (not webviews): **Sessions** and
