@@ -11,8 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-19
+
 ### Added
 - A model its vendor retired now stays in the vendor profile with a retirement date per channel, so sessions that ran on it (for example Claude Fable 5, retired from Copilot on 2026-12-14) can be replayed again.
+- The MCP tool `get_turn` gives a turn's usage per round, one round per model request: tokens, and AI Credits where Copilot Chat's debug log records them per request. A figure the log keeps only per turn, such as an Agent Host turn's AI Credits, is unknown with a reason, never 0. Requests the turn counts that no round shows (a helper agent's request, a subagent's calls) are listed apart, so the rounds plus them add up to the turn's own figures.
 
 ### Changed
 - The savings report skips a cheaper model its vendor retired on the session's price channel and takes the next one still offered; when every cheaper model is retired the session is listed as not analyzed.
@@ -22,20 +25,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Anthropic, OpenAI and Gemini API price books now price Claude Fable 5.2 and Claude Mythos 5.2 (from 2026-11-09; their fast mode from 2026-11-09 for Fable and 2026-12-18 for Mythos), Gemini 4 Carbon (from 2026-11-10), Neon (2026-11-18) and Hydrogen (2026-11-12), and GPT-6.2 Astra and GPT-6.2 Sol (from 2026-11-17) and GPT-6.3 Astra (from 2026-12-11), their release dates. `gpt-5.5-pro`, `gpt-5.4-pro` and `gpt-5.2-pro` are priced from 2026-12-18; OpenAI publishes no cached-input price for them, so cached tokens cost the full input price. GPT-5.6 Sol has its list price from 2026-12-01, after its promotion. They end Claude Opus 4.8 fast mode on 2026-11-30, GPT-5, GPT-5 mini, GPT-5 nano and o3 on 2026-12-11, GPT-4o, GPT-4o mini, GPT-4.1 and GPT-4.1 mini on 2027-01-14, and GPT-5.1, GPT-5.3 Codex and GPT-5.4 nano on 2027-04-01, the vendors' shutdown dates: turns before then keep their price, and later turns on these models have an unknown price.
 - Learn scenario 13's explanations now say the 1-hour cache is the Claude Code subscription default (5 minutes for API-key use and subagents) and show what it costs and saves; its turns and figures are unchanged.
 - Learn mode's vendor assumptions now state four documented behaviors the simulation doesn't model, with their sources: OpenAI's top-level instructions and `configuration_update` effort changes on newer GPT models, Anthropic's thinking-block preservation per model, and Claude Code rebuilding the project context (CLAUDE.md, memory) after compaction. Scenario 3 notes the Claude Code difference. The Anthropic effort assumption now names the models Anthropic lists. No simulated figure changes.
-
-### Fixed
-- Session cost in chat: the "Context overhead" bar now tells its parts apart by pattern as well as color, and every part reaches 3:1 contrast on the page in light and dark themes.
-- The "Replay on" and Compare models "Add model" pickers follow the selected prices. If switching prices retires the chosen model, the picker returns to Off with a note naming the model, channel and date.
-- Past sessions on models GitHub removed from Copilot (Claude Fable 5, Claude Opus 5, Gemini 3.8 Flash, Gemini 4 Argon, Grok 4.6 and others) are no longer "not replayable".
-- Detail sessions of VS Code Copilot Chat now stay in the session cache: the cache weighs a session by the memory it holds rather than by the size of its log files, so opening a session again no longer rebuilds it.
-- Learn scenario texts now match their tables. Scenario 14 starts on the cheaper model and switches to the more capable one at turn 3, as its text says (it switched to the cheaper one before); its figures change. Other explanations were corrected where they contradicted the table: scenario 1 no longer mentions image tokens, scenarios 4, 5 and 14 no longer call a cache miss "uncached" input, scenario 5 no longer says its spike is smaller than a model switch's, scenario 10 says the tool definitions are still read, scenario 11 says its turn carries the instructions-change tag, scenario 12 compares running totals at the same turn, and scenario 16 says a thinking toggle misses the conversation cache.
-
-## [1.2.0] - 2026-12-18
-
-### Added
-- The MCP tool `get_turn` gives a turn's usage per round, one round per model request: tokens, and AI Credits where Copilot Chat's debug log records them per request. A figure the log keeps only per turn, such as an Agent Host turn's AI Credits, is unknown with a reason, never 0. Requests the turn counts that no round shows (a helper agent's request, a subagent's calls) are listed apart, so the rounds plus them add up to the turn's own figures.
-
-### Changed
 - **Requires VS Code 1.150 or later** (was 1.146).
 - The timeline under the turns table is a strip of one column per turn, its height the turn's cost (AI Credits where Copilot Chat records them), instead of a plain slider. An unknown cost is a hatched column at half height, never an empty one; a compaction turn has a cap; the current turn is ringed in the editor's focus color. The head reads "Turn 3 of 8 · 5.37 AI Credits", Previous and Next step one turn, and clicking or dragging along the strip picks a turn. It is one slider for the keyboard: Left and Right step, Home and End jump. In High Contrast the columns take the link color and the current turn the focus color.
 - The panel's right column switch (Explanation, System prompt, Tools; Explanation and Vendors in Learn) is a row of tabs: the selected tab has a 2px underline in the editor's link color, arrow keys, Home and End move between tabs, and the row scrolls sideways in a narrow panel. Dense keeps the 28px row.
@@ -73,6 +62,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Gemini simulations apply two caching rules Google documents for Gemini 4. A prompt under 4,096 tokens reads nothing from the cache. A turn that adds fewer than 2,050 tokens reads the previous request without its last 2,050 tokens, so those tokens are billed again at the standard input rate. Gemini figures rise in Learn mode and in session replay and Compare models ("would have cost about"). A cache miss on a prompt below a model's minimum is no longer labeled a cache expiry; this also changes Claude Haiku 4.5 turns under its 4,096-token minimum.
 
 ### Fixed
+- Session cost in chat: the "Context overhead" bar now tells its parts apart by pattern as well as color, and every part reaches 3:1 contrast on the page in light and dark themes.
+- The "Replay on" and Compare models "Add model" pickers follow the selected prices. If switching prices retires the chosen model, the picker returns to Off with a note naming the model, channel and date.
+- Past sessions on models GitHub removed from Copilot (Claude Fable 5, Claude Opus 5, Gemini 3.8 Flash, Gemini 4 Argon, Grok 4.6 and others) are no longer "not replayable".
+- Detail sessions of VS Code Copilot Chat now stay in the session cache: the cache weighs a session by the memory it holds rather than by the size of its log files, so opening a session again no longer rebuilds it.
+- Learn scenario texts now match their tables. Scenario 14 starts on the cheaper model and switches to the more capable one at turn 3, as its text says (it switched to the cheaper one before); its figures change. Other explanations were corrected where they contradicted the table: scenario 1 no longer mentions image tokens, scenarios 4, 5 and 14 no longer call a cache miss "uncached" input, scenario 5 no longer says its spike is smaller than a model switch's, scenario 10 says the tool definitions are still read, scenario 11 says its turn carries the instructions-change tag, scenario 12 compares running totals at the same turn, and scenario 16 says a thinking toggle misses the conversation cache.
 - A period's cost now includes every turn dated in it, even from a session that started before the period, in `explain_cost_change`, `get_project_cost`, `get_repository_cost`, `compare_costs` (both periods), `estimate_cost`, observed `get_price_changes`, and the Dashboard's cost series, comparison, Project tab and variance. Before, those turns were missing and totals came out too low; the same month could differ between tools.
 - Reading a log with very long lines is much faster. A record of many megabytes, such as a logged API request in a recent Claude Code session, made the reader copy the unfinished line again with every chunk it read; on a large log folder the cost tools could take over a minute and time out in an MCP client. The line is now joined once.
 - A Claude Code session with a subagent run whose transcript is missing no longer loses the figures and priced cost of its first turn; only the turn that started the run is unknown.
