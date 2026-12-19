@@ -17,8 +17,21 @@ const SESSION = { sessionId: "1c7604a0-1488-4b5d-880a-f80fd693475e", provider: "
 const PORTAL = "github.com/acme/portal-web";
 const BILLING = "github.com/acme/billing";
 
+const CLAUDE_CODE = "claude-code";
+const REPLAY_MODEL = "gpt-6.1-sol";
+
+// The fixture home's two-turn Claude Code session of 2026-10-05, which U12 replays.
+async function replaySession(host: McpHost): Promise<{ sessionId: string; provider: string }> {
+  const { sessions } = (await host.lookup("list_sessions", { provider: CLAUDE_CODE })) as { sessions: { id: string; startedAt?: string }[] };
+  const found = sessions.find((session) => session.startedAt === "2026-10-05T09:00:00.000Z");
+  expect(found, "the fixture home's 2026-10-05 session").toBeDefined();
+  return { sessionId: found!.id, provider: CLAUDE_CODE };
+}
+
+// Every view the real-Copilot gate's two theme tests judge (copilot-views.e2e.ts, copilot-increment3-views.e2e.ts).
 const VIEWS: { name: string; show: (host: McpHost) => ReturnType<McpHost["show"]> }[] = [
   { name: "U9 repository", show: (host) => host.show("get_repository_cost", { repository: PORTAL, since: "2026-08-09", until: "2026-11-06", bucket: "week" }) },
+  { name: "U9 missing repository", show: (host) => host.show("get_repository_cost", { repository: "github.com/acme/no-such-repository" }) },
   { name: "U9 project", show: (host) => host.show("get_project_cost", { projectId: "portal" }) },
   { name: "U10 compare", show: (host) => host.show("compare_costs", { groupBy: "repository", ids: [PORTAL, BILLING], ...OCTOBER }) },
   { name: "U11 change", show: (host) => host.show("explain_cost_change", { groupBy: "project", id: "portal", periodA: { since: "2026-10-01", until: "2026-10-06" }, periodB: { since: "2026-10-07", until: "2026-10-31" } }) },
@@ -38,7 +51,12 @@ const VIEWS: { name: string; show: (host: McpHost) => ReturnType<McpHost["show"]
   },
   { name: "U2 rollup", show: (host) => host.show("get_cost_rollup", OCTOBER) },
   { name: "U3 findings", show: (host) => host.show("list_findings", {}) },
-  { name: "U4 audit rollup", show: (host) => host.show("get_audit_rollup", { provider: "claude-code", ...OCTOBER }) },
+  { name: "U4 audit rollup", show: (host) => host.show("get_audit_rollup", { provider: CLAUDE_CODE, ...OCTOBER }) },
+  { name: "U4 session audit", show: async (host) => host.show("get_session_audit", await replaySession(host)) },
+  { name: "U5 session picker", show: (host) => host.show("list_sessions", { provider: CLAUDE_CODE, ...OCTOBER }) },
+  { name: "U12 compare", show: async (host) => host.show("compare_models_for_session", { ...(await replaySession(host)), models: [REPLAY_MODEL] }) },
+  { name: "U12 replay", show: async (host) => host.show("replay_session", { ...(await replaySession(host)), model: REPLAY_MODEL }) },
+  { name: "U13 price changes", show: (host) => host.show("get_price_changes", { since: "2026-09-01", until: "2026-10-31" }) },
 ];
 
 for (const set of VSCODE_SETS) {
@@ -108,3 +126,54 @@ test.describe("probe: series", () => {
     expect(judgeProbe((await page.evaluate(PROBE_SCRIPT)) as Probe)).toEqual([expect.stringContaining("chart mark contrast")]);
   });
 });
+
+// An open mark (U12's simulated diamonds) is filled with the ground and
+// stroked in its series color: what shows is the stroke, so that is judged.
+
+openMarks();
+function openMarks(): void {
+  const GROUND = "rgb(31, 31, 31)";
+  const open = (fill: string, stroke: string, group = "data-series=\"simulated\"") =>
+    `<html><body style="background:${GROUND}"><svg class="chart-svg" role="img" aria-label="Test chart" width="200" height="100"><g ${group}><path d="M20 10l10 10-10 10-10-10z" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/></g></svg></body></html>`;
+
+  test.describe("probe: open marks", () => {
+    test("a diamond filled with the ground and stroked in a visible color is a marker judged by its stroke, and passes", async ({ page }) => {
+      await page.setContent(open(GROUND, SAME));
+      const probe = (await page.evaluate(PROBE_SCRIPT)) as Probe;
+      expect(probe.marks!.map((mark) => [mark.kind, mark.paint])).toEqual([["marker", SAME]]);
+      expect(judgeProbe(probe)).toEqual([]);
+    });
+
+    test("the same holds for a series-less open mark and for a transparent fill", async ({ page }) => {
+      await page.setContent(open(GROUND, SAME, ""));
+      expect(judgeProbe((await page.evaluate(PROBE_SCRIPT)) as Probe)).toEqual([]);
+      await page.setContent(open("none", SAME));
+      expect(judgeProbe((await page.evaluate(PROBE_SCRIPT)) as Probe)).toEqual([]);
+    });
+
+    test("an open mark whose stroke is under 3:1 is still reported", async ({ page }) => {
+      await page.setContent(open(GROUND, "rgb(40, 40, 40)"));
+      expect(judgeProbe((await page.evaluate(PROBE_SCRIPT)) as Probe)).toEqual([expect.stringContaining("chart mark contrast")]);
+    });
+
+    test("a filled mark that is invisible (fill is the ground, no stroke) is still reported", async ({ page }) => {
+      await page.setContent(open(GROUND, "none"));
+      expect(judgeProbe((await page.evaluate(PROBE_SCRIPT)) as Probe)).toEqual([expect.stringContaining("chart mark contrast 1.0:1")]);
+    });
+
+    test("a filled mark with a visible outline is still judged by its fill", async ({ page }) => {
+      await page.setContent(open("rgb(80, 80, 80)", SAME));
+      const probe = (await page.evaluate(PROBE_SCRIPT)) as Probe;
+      expect(probe.marks!.map((mark) => mark.kind)).toEqual(["bar"]);
+      expect(judgeProbe(probe)).toHaveLength(1);
+    });
+
+    test("measured and simulated of one color are told apart by a dash, and reported without one", async ({ page }) => {
+      const line = (name: string, dash: string, y: number) => `<g data-series="${name}"><path d="M0 ${y}L50 ${y + 20}" fill="none" stroke="${SAME}" stroke-width="1.8" ${dash}/></g>`;
+      await page.setContent(`<html><body style="background:${GROUND}"><svg class="chart-svg" role="img" aria-label="Test chart" width="200" height="100">${line("measured", "", 10)}${line("simulated", 'stroke-dasharray="5 3"', 40)}</svg></body></html>`);
+      expect(judgeProbe((await page.evaluate(PROBE_SCRIPT)) as Probe)).toEqual([]);
+      await page.setContent(`<html><body style="background:${GROUND}"><svg class="chart-svg" role="img" aria-label="Test chart" width="200" height="100">${line("measured", "", 10)}${line("simulated", "", 40)}</svg></body></html>`);
+      expect(judgeProbe((await page.evaluate(PROBE_SCRIPT)) as Probe)).toEqual([expect.stringContaining("series not distinguishable: Test chart measured / simulated")]);
+    });
+  });
+}

@@ -83,6 +83,26 @@ export const PROBE_SCRIPT = `(() => {
     const m = /url\\(["']?#([^"')]+)["']?\\)/.exec(getComputedStyle(el).fill);
     return m ? document.getElementById(m[1]) : null;
   };
+  // Any CSS color as [r, g, b, a], through a canvas (computed colors can be color(srgb ...)).
+  const rgbaOf = (() => {
+    const context = document.createElement("canvas").getContext("2d");
+    return (color) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = "#000";
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      return Array.from(context.getImageData(0, 0, 1, 1).data);
+    };
+  })();
+  // An open mark is filled with its ground (or not at all) to hide what is
+  // under it: its visible paint is its stroke. Filled with anything else it
+  // is a solid mark and the fill is judged.
+  const fillIsGround = (el, fill) => {
+    const own = rgbaOf(fill);
+    if (own[3] < 13) return true;
+    const ground = backgroundsOf(el).map(rgbaOf).find((rgba) => rgba[3] > 250);
+    return !!ground && Math.max(...own.slice(0, 3).map((channel, i) => Math.abs(channel - ground[i]))) <= 12;
+  };
   const marks = [];
   const pushMark = (el, kind, paint, cue, labelled) => {
     marks.push({ chart: chartOf(el), series: seriesOf(el), kind, paint, backgrounds: backgroundsOf(el), cue, labelled });
@@ -123,9 +143,10 @@ export const PROBE_SCRIPT = `(() => {
       pushMark(el, "marker", filled ? style.fill : style.stroke, "", labelled);
     } else if (el.tagName === "path" && stroked && !filled) {
       pushMark(el, "line", style.stroke, style.strokeDasharray === "none" ? "" : style.strokeDasharray, labelled);
-    } else if (el.tagName === "path" && stroked && filled && !series) {
+    } else if (el.tagName === "path" && stroked && filled && (!series || fillIsGround(el, style.fill))) {
       // An open marker (U12's simulated diamonds, A33): its outline is the
-      // mark; the fill is the ground, painted to hide the line under it.
+      // mark; the fill is the ground, painted to hide the line under it. A
+      // mark in a series is open only when its fill is the ground.
       pushMark(el, "marker", style.stroke, "", labelled);
     } else if (filled && series) {
       pushMark(el, "bar", style.fill, "", labelled);
