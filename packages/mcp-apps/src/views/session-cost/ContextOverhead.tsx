@@ -14,8 +14,10 @@ import { contextPartition } from "./context-partition.js";
 // The first segment is the chart bars' data accent, so a single-segment bar
 // matches the turn chart in both themes. --color-accent-fill-active is the
 // strong accent shade, which is pale in dark mode and reads as a glaring
-// block when it is the only color.
-const SHADES = ["var(--color-accent)", "var(--color-accent-fill-active)", "var(--color-text-muted)", "var(--color-surface-selected)"];
+// block when it is the only color. Every shade reaches 3:1 on the ground
+// (the pale --color-surface-selected did not: 1.3:1); neighbors also differ by
+// pattern (PartitionBar).
+const SHADES = ["var(--color-accent)", "var(--color-accent-fill-active)", "var(--color-text-muted)", "var(--color-accent-fill)"];
 
 export function ContextOverhead({ overhead }: { overhead: ContextOverheadView }) {
   const { systemPrompt } = overhead;

@@ -101,6 +101,9 @@ describe("ReplayView, compare mode", () => {
     expect(rowOf("claude-haiku-5.5").querySelector("[data-bar='measured']")).toBeNull();
     expect(document.querySelector("li[data-row='measured'] [data-bar='measured']")).not.toBeNull();
     expect(rowOf("claude-haiku-5.5").querySelector("[data-bar='simulated']")).not.toBeNull();
+    // [data-bar] is a bar's own key; data-series names the series the UI check tells apart.
+    expect(document.querySelector("[data-bar='measured'][data-series='measured']")).not.toBeNull();
+    expect(rowOf("claude-haiku-5.5").querySelector("[data-bar='simulated'][data-series='simulated']")).not.toBeNull();
     expect(rowOf("gpt-6.1-sol").querySelector("[data-bar='simulated'][data-floor]")).not.toBeNull();
     expect(rowOf("claude-haiku-5.5").querySelector("[data-bar='simulated'][data-floor]")).toBeNull();
   });
